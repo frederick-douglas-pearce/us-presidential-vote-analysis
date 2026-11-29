@@ -4,12 +4,14 @@ The dashboard ships no analytics tag yet (#506 adds it). This script loads the r
 hosted tracker into the live dashboard in a browser, as #506's tag would, with a dummy
 website id, and records what it would send.
 
-**It fails closed.** Every request the page makes is routed. The dashboard's own
-requests and plain reads (``GET``/``HEAD``, such as the plotly.js CDN and the tracker
-script itself) go through. Every other request (any ``POST``, and any read of a
-``*.umami.is`` URL that is not the tracker script) is answered locally, recorded, and
-never reaches the network; one to a host other than the tracker's collection host
-(``gateway.umami.is``) is reported as ``unexpected`` and makes the run exit nonzero.
+**It fails closed.** Every request the page makes is routed. Plain reads (``GET``/
+``HEAD``: the dashboard's pages and assets, the plotly.js CDN, the tracker script
+itself) and the dashboard's own Dash callbacks (``POST`` to a ``/_dash-`` path) go
+through. Every other request is answered locally, recorded, and never reaches the
+network: any other ``POST``, the dashboard's host included, and any read of a
+``*.umami.is`` URL that is not the tracker script. One that is not a ``POST`` to the
+tracker's collection host (``gateway.umami.is``) is reported as ``unexpected`` and makes
+the run exit nonzero.
 The tracker script is still fetched from ``cloud.umami.is``, as any visitor's browser
 fetches it; nothing it would send leaves the machine.
 
@@ -49,7 +51,11 @@ every scenario but ``blocked-script``, where it must not have. So a zero from
 
 **It refuses to run on a page that already ships a tracker tag** (#506 onward): the
 injected tracker and the page's own would both count, and the page's would send under
-the real website id. #506 extends this script for that case, knowing its tag.
+the real website id. Before any browser starts, it fetches the landing page's HTML once
+and stops if that carries a ``data-website-id``. Inside the browser it also counts tags
+before injecting its own, and stops on any it finds; whatever such a tag sent before
+that check was routed like any other request, so it was answered locally, never sent
+on. #506 extends this script for that case, knowing its tag.
 
 Prints one JSON document. Playwright is in the ``dev`` dependency group, so after
 ``uv run playwright install chromium``:
@@ -63,6 +69,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import urllib.request
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -89,6 +96,11 @@ LANDING = "/elections?utm_source=probe&utm_medium=test"
 #: between a URL change and its send.
 SETTLE_S = 3.0
 READ_METHODS = ("GET", "HEAD")
+#: The dashboard's own callback requests, the only ``POST`` allowed through.
+DASH_POST_PREFIX = "/_dash-"
+#: Sent on the one plain fetch of the landing HTML; ``usvote-`` is the prefix the
+#: own-traffic filter matches (``docs/traffic.md`` §7).
+USER_AGENT = "usvote-probe-umami"
 
 # The init script. It runs before any page script. It counts tracker tags the page
 # already ships (the probe then refuses to run), sets the opt-out when asked, defines
@@ -166,7 +178,12 @@ def run_scenario(
                 route.continue_()
             return
         host = _host(url)
-        if host == origin_host or (method in READ_METHODS and not _is_umami(url)):
+        dash_callback = (
+            host == origin_host
+            and method == "POST"
+            and urlsplit(url).path.startswith(DASH_POST_PREFIX)
+        )
+        if dash_callback or (method in READ_METHODS and not _is_umami(url)):
             route.continue_()
             return
         # Answered here, never sent on.
@@ -279,12 +296,28 @@ def run_scenario(
     }
 
 
+def page_ships_a_tag(base: str) -> bool:
+    """Whether the landing page's served HTML already carries a tracker tag."""
+    request = urllib.request.Request(
+        f"{base}{LANDING}", headers={"User-Agent": USER_AGENT}
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return b"data-website-id" in response.read()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
     parser.add_argument("--base", default=DEFAULT_BASE, help="dashboard origin")
     parser.add_argument("--script-url", default=DEFAULT_SCRIPT)
     parser.add_argument("--scenario", choices=SCENARIOS, action="append")
     args = parser.parse_args(argv)
+    base = args.base.rstrip("/")
+    if page_ships_a_tag(base):
+        parser.exit(
+            1,
+            "the landing page already ships a tracker tag (data-website-id); this probe"
+            " would double-count and send under the real id. #506 extends it.\n",
+        )
     results = []
     status = 0
     with sync_playwright() as pw:
@@ -297,7 +330,7 @@ def main(argv: list[str] | None = None) -> int:
                 try:
                     result = run_scenario(
                         context.new_page(),
-                        args.base.rstrip("/"),
+                        base,
                         args.script_url,
                         scenario,
                     )

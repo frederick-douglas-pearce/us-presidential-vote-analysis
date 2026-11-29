@@ -496,17 +496,19 @@ reference hook; #506 ships it.
 is in #506's event set (owner, 2026-11-29): the filter's key, never its value.** That
 answers #506's condition, which includes the event only if filter changes "are not already
 pageviews": under the hook, they are not. #506's plan sets the event's property, when it
-fires, and its volume. A visit that lands and only filters has one pageview, and two
-consequences follow, per Umami's metric definitions (docs.umami.is/docs/metric-definitions,
-read 2026-11-29):
+fires, and its volume. A visit that lands and only filters has one pageview. How Umami
+reports it is **unverified on both counts**, for #506 to check in a recorded session. The
+metric definitions (docs.umami.is/docs/metric-definitions, read 2026-11-29) say:
 
-- **Visit time:** none. Total time "is only calculated for visitors that visit more than
-  one page", so such a visit adds no time with or without `filter-change`.
-- **Bounce:** "a visit has only 1 event". With a `filter-change` event the visit has two
-  events, so it should not be a bounce, but this is **unverified**. Whether a custom event
-  counts toward a bounce has changed upstream: umami-software/umami PR #3614, a threshold
-  on custom events, was closed with parts ported to v3 in #4408. Which rule Umami Cloud
-  runs is #506's to check in a recorded session.
+- **Visit time:** "Total time is only calculated for visitors that visit more than one
+  page", but also "The difference between the first and last event timestamps per visit is
+  summed into a duration time". A `filter-change` event is a timestamped event, so whether
+  such a visit gets a duration is not settled by the docs.
+- **Bounce:** "A bounce is defined when a visit has only 1 event." Upstream, umami-software/umami
+  PR #4408 (merged 2026-07-29, #3614 remade for v3) counts a visit as a bounce when its
+  custom events fall below a configurable `BOUNCE_THRESHOLD`, default 1. By that rule, a
+  visit with one `filter-change` event is not a bounce. Its description calls the default
+  "current behavior", and which rule Umami Cloud runs is not stated.
 
 **Under a future CSP**, the tag needs `script-src https://cloud.umami.is` and
 `connect-src https://gateway.umami.is`. The hook is an inline script, so its hash must be
@@ -524,7 +526,7 @@ The tracker sends nothing when any of these holds (from its source):
 | Who | How | Why that one |
 |---|---|---|
 | The owner's browsing | `localStorage.setItem('umami.disabled', 1)` in the console on the dashboard's host (docs.umami.is/docs/exclude-my-own-visits), once in each browser profile, and again after clearing that host's site data | the blog's method. Storage is per origin, so the blog's setting does not cover the dashboard, and **a private window is never covered**: review in a normal window |
-| Tools that drive a browser over the live site: the #515 audit, `scripts/measure_dashboard_cold_start.py`, and this probe's own runs | **set `umami.disabled` in an init script before the first navigation**, as #515 sets its theme key (`explore-theme`) | it works on a fresh context with empty storage, and it leaves the run unintercepted. The tracker script still downloads, as it does for a visitor, so the cold-start tool measures what a visitor gets. `data-domains` cannot help, because these tools run on the live host |
+| Tools that drive a browser over the live site: the #515 audit and `scripts/measure_dashboard_cold_start.py` | **set `umami.disabled` in an init script before the first navigation**, as #515 sets its theme key (`explore-theme`) | it works on a fresh context with empty storage, and it leaves the run unintercepted. The tracker script still downloads, as it does for a visitor, so the cold-start tool measures what a visitor gets. `data-domains` cannot help, because these tools run on the live host |
 | A tool that does not time the page and cannot set storage | block the tracker's script request (a Playwright route on `cloud.umami.is` that aborts) | the fallback only. A route intercepts every request in the run, and the page then makes one request fewer than a visitor's, so it is **not** for the cold-start tool |
 | A local or preview build | `data-domains` (the live host only) | as the blog does for its local audit |
 
@@ -532,8 +534,13 @@ The probe shows both methods send nothing, and it checks that the zero is the me
 the `opt-out` scenario the tracker loaded (`window.umami` defined) and sent nothing. In
 `blocked-script` it never loaded. Headless loads would add up to about 400 pageviews a
 month if not kept out (#503), so **the opt-out is required in each tool**, not optional. If
-Umami ever renames the key, the tools would start counting with no error, so #506's
-recorded check re-runs the probe's `opt-out` scenario.
+Umami ever renames the key, the tools would start counting with no error. So the decision
+draft on #506 asks #506 to extend the probe to the tagged page and to re-run its `opt-out`
+scenario as the recorded check its AC asks for.
+
+**The probe keeps itself out differently**: it answers every send locally and refuses to
+run on a page that already ships a tag (§10.5). Its `opt-out` scenario sets the key only to
+test the key.
 
 ### 10.5 Re-running the probe
 
@@ -545,5 +552,14 @@ uv run python scripts/probe_umami_tracking.py --scenario opt-out     # one
 
 It prints JSON, labeling each send with the step it arrived in, and exits nonzero if a
 precondition fails or a request it did not expect appears. **It refuses to run once the
-page ships its own tag** (#506). The injected tracker and the page's own would both count,
-and the page's would send under the real website id. #506 extends the probe for that case.
+page ships its own tag** (#506), because the injected tracker and the page's own would both
+count, and the page's would send under the real website id. It checks twice:
+
+- before any browser starts, one plain fetch of the landing HTML; it stops if the HTML
+  carries `data-website-id`;
+- in the browser, before injecting its own tag.
+
+Until the second check runs, a tag the page added would have its requests routed like any
+other, so none of them leaves the machine. That holds even if the tag posts to the
+dashboard's own host: only Dash's own `/_dash-` callbacks go through. #506 extends the
+probe for the tagged page.
