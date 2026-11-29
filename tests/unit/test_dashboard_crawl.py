@@ -11,8 +11,10 @@ from __future__ import annotations
 import copy
 import logging
 import xml.etree.ElementTree as ET
+from collections.abc import Callable
 from typing import Any
 
+import dash
 import pytest
 
 from explore import api, crawl
@@ -72,6 +74,19 @@ def serve(monkeypatch: pytest.MonkeyPatch, bodies: dict[str, Any]) -> list[str]:
     return calls
 
 
+def sources() -> dict[str, Any]:
+    """The three bodies the sitemap reads, as recorded."""
+    return {p: RECORDED[p] for p in (api.ELECTIONS_PATH, ROSTER, api.CANDIDATES_PATH)}
+
+
+def assert_unavailable(response: Any) -> None:
+    """The not-ready answer: 503, empty, retry in a minute, stored by nothing."""
+    assert response.status_code == 503, response.status_code
+    assert response.data == b""
+    assert response.headers["Retry-After"] == "60"
+    assert response.headers["Cache-Control"] == "no-store"
+
+
 def warm(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """A process client warmed by a real refresh over the registered prefetch paths."""
     fetch, calls = fake_fetch(RECORDED)
@@ -123,95 +138,121 @@ class TestSitemap:
             assert head.canonical == url, (url, head.canonical)
             assert not head.noindex, url
 
-    @pytest.mark.parametrize(
-        "missing", [None, api.ELECTIONS_PATH, ROSTER, api.CANDIDATES_PATH]
-    )
-    def test_a_cache_without_a_source_answers_503_never_a_partial_list(
-        self, monkeypatch: pytest.MonkeyPatch, missing: str | None
+    def test_a_cold_cache_answers_503_with_no_fetch_or_wait(
+        self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        if missing is None:
-            monkeypatch.setattr(api, "CLIENT", offline_client())  # no snapshot at all
-            calls: list[str] = []
-        else:
-            bodies = {p: RECORDED[p] for p in (api.ELECTIONS_PATH, ROSTER)}
-            bodies[api.CANDIDATES_PATH] = RECORDED[api.CANDIDATES_PATH]
-            bodies.pop(missing)
-            calls = serve(monkeypatch, bodies)
+        # No snapshot yet: the route must neither fill (refresh) nor wait (view) on the
+        # request thread (D071(g)); both are spied, and the transport too.
+        fetch, calls = fake_fetch({api.META_PATH: RECORDED[api.META_PATH]})
+        client = offline_client(fetch)
+        client.ensure_refresher = lambda: None  # type: ignore[method-assign]
+
+        def forbidden(*_args: Any, **_kwargs: Any) -> Any:
+            raise AssertionError("the sitemap waited on or filled the cache")
+
+        monkeypatch.setattr(client, "view", forbidden)
+        monkeypatch.setattr(client, "refresh", forbidden)
+        monkeypatch.setattr(api, "CLIENT", client)
+        assert client.snapshot is None
         response = appmod.server.test_client().get("/sitemap.xml")
-        assert response.status_code == 503
-        assert response.data == b""
-        assert response.headers["Retry-After"] == "60"
-        assert response.headers["Cache-Control"] == "no-store"
+        assert_unavailable(response)
         assert calls == []
 
-    def test_a_malformed_roster_answers_503(
+    @pytest.mark.parametrize(
+        "missing", [api.ELECTIONS_PATH, ROSTER, api.CANDIDATES_PATH]
+    )
+    def test_a_cache_without_a_source_answers_503_never_a_partial_list(
+        self, monkeypatch: pytest.MonkeyPatch, missing: str
+    ) -> None:
+        bodies = sources()
+        bodies.pop(missing)
+        calls = serve(monkeypatch, bodies)
+        assert_unavailable(appmod.server.test_client().get("/sitemap.xml"))
+        assert calls == []  # the fake fetch logs a path before it fails on it
+
+    @pytest.mark.parametrize(
+        ("source", "break_it"),
+        [
+            # A roster row with no USPS code.
+            (ROSTER, lambda b: b["data"][0].update(state_usps="georgia")),
+            # CR1: a roster whose rows name another year than its coverage.year_max,
+            # which the state judge refuses: 503, never 200 with no state pages.
+            (
+                ROSTER,
+                lambda b: b["meta"]["provenance"]["coverage"].update(year_max=2020),
+            ),
+            # A candidate index with one bad slug names no slug: 503, never a list with
+            # no candidate pages (the owner's ruling, D126(e) amended).
+            (api.CANDIDATES_PATH, lambda b: b["data"].append({"candidate_slug": "No"})),
+            (api.CANDIDATES_PATH, lambda b: b.update(data=[])),
+            # An index with no coverage at all, and one serving no readable year.
+            (api.ELECTIONS_PATH, lambda b: b.pop("meta")),
+            (api.ELECTIONS_PATH, lambda b: b.update(data=[{"year": "x"}])),
+        ],
+    )
+    def test_a_malformed_source_answers_503_never_a_partial_list(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        source: str,
+        break_it: Callable[[dict[str, Any]], Any],
+    ) -> None:
+        bodies = sources()
+        bodies[source] = copy.deepcopy(bodies[source])
+        break_it(bodies[source])
+        serve(monkeypatch, bodies)
+        assert_unavailable(appmod.server.test_client().get("/sitemap.xml"))
+
+    def test_an_index_without_year_min_still_lists_every_page(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        roster = copy.deepcopy(RECORDED[ROSTER])
-        roster["data"][0]["state_usps"] = "georgia"
-        serve(
-            monkeypatch,
-            {
-                api.ELECTIONS_PATH: RECORDED[api.ELECTIONS_PATH],
-                ROSTER: roster,
-                api.CANDIDATES_PATH: RECORDED[api.CANDIDATES_PATH],
-            },
-        )
+        # CR2: the election judge reads the index's rows, not its span, so an index the
+        # router still serves from must not make the sitemap 503.
+        bodies = sources()
+        index = copy.deepcopy(bodies[api.ELECTIONS_PATH])
+        del index["meta"]["provenance"]["coverage"]["year_min"]
+        bodies[api.ELECTIONS_PATH] = index
+        serve(monkeypatch, bodies)
         response = appmod.server.test_client().get("/sitemap.xml")
-        assert response.status_code == 503
-        assert response.headers["Cache-Control"] == "no-store"
+        assert response.status_code == 200
+        assert locs(response.data) == EXPECTED_URLS
 
-    def test_a_malformed_candidate_index_lists_no_candidate(
+    @pytest.mark.parametrize(
+        ("extra", "bodies"),
+        [
+            # Not found: no page matches.
+            ("/no-such-view", None),
+            # Found, but not its own canonical URL: resolve strips the slash.
+            ("/elections/", None),
+            # Found and canonical, but unchecked: the roster is not cached, so the
+            # state judge never ran (``path_vars is None``).
+            ("/state/GA", {api.ELECTIONS_PATH: RECORDED[api.ELECTIONS_PATH]}),
+        ],
+    )
+    def test_any_path_that_does_not_resolve_to_itself_answers_503(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        extra: str,
+        bodies: dict[str, Any] | None,
+    ) -> None:
+        serve(monkeypatch, sources() if bodies is None else bodies)
+        monkeypatch.setattr(crawl, "sitemap_paths", lambda _pages, _r: ["/", extra])
+        with caplog.at_level(logging.ERROR, logger="explore.app"):
+            response = appmod.server.test_client().get("/sitemap.xml")
+        assert_unavailable(response)
+        logged = [r for r in caplog.records if "do not resolve" in r.getMessage()]
+        assert len(logged) == 1 and repr(extra) in logged[0].getMessage()
+
+    def test_a_template_with_no_reader_is_a_server_error_not_a_503(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        candidates = copy.deepcopy(RECORDED[api.CANDIDATES_PATH])
-        candidates["data"].append({"candidate_slug": "Not A Slug"})
-        serve(
-            monkeypatch,
-            {
-                api.ELECTIONS_PATH: RECORDED[api.ELECTIONS_PATH],
-                ROSTER: RECORDED[ROSTER],
-                api.CANDIDATES_PATH: candidates,
-            },
-        )
-        urls = locs(appmod.server.test_client().get("/sitemap.xml").data)
-        assert not [u for u in urls if "/candidate/" in u]
-        # The router refuses every slug from that index too, so nothing it lists 404s.
-        assert urls == [u for u in EXPECTED_URLS if "/candidate/" not in u]
-
-    def test_a_path_that_does_not_resolve_to_itself_is_left_out_and_logged(
-        self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-    ) -> None:
+        # CR6: a programming error must not read as "not ready" forever.
         warm(monkeypatch)
-        real = crawl.sitemap_paths
-        monkeypatch.setattr(
-            crawl, "sitemap_paths", lambda pages, r: [*real(pages, r), "/no-such-view"]
-        )
-        with caplog.at_level(logging.ERROR):
-            urls = locs(appmod.server.test_client().get("/sitemap.xml").data)
-        assert urls == EXPECTED_URLS
-        assert any("/no-such-view" in r.getMessage() for r in caplog.records)
-
-    def test_an_unchecked_value_resolves_with_no_variables(self) -> None:
-        # The premise of the filter's ``path_vars is not None``: with the roster absent,
-        # /state/GA resolves unchecked, canonical but with no accepted variables.
-        snapshot = api.Snapshot(
-            version="v", responses={api.ELECTIONS_PATH: RECORDED[api.ELECTIONS_PATH]}
-        )
-        resolution = appmod.resolve("/state/GA", "", snapshot)
-        assert resolution.found and resolution.path_vars is None
-
-    def test_an_unserved_year_is_never_listed(self) -> None:
-        index = RECORDED[api.ELECTIONS_PATH]
-        values = crawl.variable_values(
-            {
-                api.ELECTIONS_PATH: index,
-                ROSTER: RECORDED[ROSTER],
-                api.CANDIDATES_PATH: RECORDED[api.CANDIDATES_PATH],
-            }
-        )
-        assert values["year"] == [str(y) for y in YEARS]
-        assert "1825" not in values["year"]
+        registry = {**dash.page_registry, "fake.party": {"path_template": "/p/<party>"}}
+        monkeypatch.setattr(dash, "page_registry", registry)
+        monkeypatch.setattr(appmod.server, "testing", False)  # Flask's own 500
+        response = appmod.server.test_client().get("/sitemap.xml")
+        assert response.status_code == 500
 
 
 class TestCrawlModule:
@@ -232,6 +273,20 @@ class TestCrawlModule:
         body = crawl.sitemap_xml(["https://h/a&b<c"])
         assert "<loc>https://h/a&amp;b&lt;c</loc>" in body
         assert locs(body.encode()) == ["https://h/a&b<c"]
+
+    def test_the_values_are_read_from_the_sources_alone(self) -> None:
+        # The readings and SOURCES cannot drift: the keys read are exactly SOURCES,
+        # resolved over the index's coverage.
+        coverage = api.coverage_vars(RECORDED[api.ELECTIONS_PATH])
+        read: list[str] = []
+
+        class Spy(dict[str, Any]):
+            def get(self, key: str, default: Any = None) -> Any:
+                read.append(key)
+                return super().get(key, default)
+
+        crawl.variable_values(Spy(sources()))
+        assert set(read) == {source.format(**coverage) for source in crawl.SOURCES}
 
     def test_every_source_is_prefetched(self) -> None:
         coverage = api.coverage_vars(RECORDED[api.ELECTIONS_PATH])
@@ -298,3 +353,52 @@ class TestRefresh:
         with pytest.raises(TypeError):
             client.refresh()
         assert client.snapshot is None
+
+
+def next_version(bodies: dict[str, Any]) -> tuple[Any, list[str]]:
+    """A fetch answering ``bodies`` under a new snapshot version, ``next``."""
+    meta = copy.deepcopy(RECORDED[api.META_PATH])
+    meta["provenance"]["snapshot_version"] = "next"
+    return fake_fetch({**bodies, api.META_PATH: meta}, version="next")
+
+
+class TestRefreshFromTheFreshIndex:
+    def test_a_new_election_prefetches_the_new_roster_not_the_serving_one(
+        self,
+    ) -> None:
+        # GE4: the template is resolved from the fresh index. The serving snapshot's
+        # index names 2024; the new version's names 2028. Resolving from the serving
+        # one would fetch /v1/elections/2024, which the new version does not answer.
+        fetch, _ = fake_fetch(RECORDED)
+        client = offline_client(fetch, prefetch_paths=api.registered_prefetch_paths)
+        client.refresh()
+        assert client.snapshot is not None and ROSTER in client.snapshot.responses
+
+        index = copy.deepcopy(RECORDED[api.ELECTIONS_PATH])
+        index["data"].append({**index["data"][-1], "year": 2028})
+        index["meta"]["provenance"]["coverage"]["year_max"] = 2028
+        roster = copy.deepcopy(RECORDED[ROSTER])
+        for row in roster["data"]:
+            row["year"] = 2028
+        roster["meta"]["provenance"]["coverage"]["year_max"] = 2028
+        bodies = {
+            api.ELECTIONS_PATH: index,
+            "/v1/elections/2028": roster,
+            api.CANDIDATES_PATH: RECORDED[api.CANDIDATES_PATH],
+        }
+        client._fetch, calls = next_version(bodies)
+        fresh = client.refresh()
+        assert "/v1/elections/2028" in calls and ROSTER not in calls
+        assert fresh.version == "next" and "/v1/elections/2028" in fresh.responses
+        assert client.snapshot is fresh
+
+    def test_a_malformed_coverage_keeps_the_old_snapshot_serving(self) -> None:
+        fetch, _ = fake_fetch(RECORDED)
+        client = offline_client(fetch, prefetch_paths=api.registered_prefetch_paths)
+        old = client.refresh()
+        index = copy.deepcopy(RECORDED[api.ELECTIONS_PATH])
+        index["meta"]["provenance"]["coverage"]["year_max"] = 1999
+        client._fetch, _ = next_version({**RECORDED, api.ELECTIONS_PATH: index})
+        with pytest.raises(TypeError):
+            client.refresh()
+        assert client.snapshot is old

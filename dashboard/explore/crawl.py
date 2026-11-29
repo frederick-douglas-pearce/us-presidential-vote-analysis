@@ -7,14 +7,16 @@ later (the privacy page, #505; the accessibility statement, #519) joins it with 
 change here. A templated page is listed once for each value of its path variables,
 substituted by name from :func:`variable_values`: the years the elections index
 serves, the states the roster names and the slugs the candidate index lists. Each is
-read by the same function the page's own ``validate`` judge reads it with, so a value
-the router refuses is not in the sitemap; ``explore.app`` also resolves every path
-before it lists it.
+read by the enumerator the page's own ``validate`` judge is defined on
+(:data:`READERS`), so the sitemap lists exactly the values the router serves.
+``explore.app`` still resolves every path before it lists one, and any it refuses
+makes the sitemap answer 503 rather than leave the path out (D126(d), amended).
 
 The sources (:data:`SOURCES`) are prefetched (D126, amending D072), so a warm snapshot
 holds every one, and the sitemap never fetches and never waits on the API (D071(g)).
-A snapshot missing one raises :class:`NotReady`, and the route answers 503 rather than
-a partial list, which a crawler could read as the whole site.
+A snapshot missing one raises :class:`NotReady`, and a malformed one ``KeyError`` or
+``TypeError`` from its enumerator; the route answers 503 to all three rather than a
+partial list, which a crawler could read as the whole site.
 
 ``robots.txt`` allows everything. It does not disallow Dash's ``/_dash-*`` paths, nor
 ``/assets/``: a page's server HTML holds only its title and Open Graph tags, so a
@@ -32,53 +34,58 @@ from __future__ import annotations
 import html
 import itertools
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
-from explore import api, candidate_view, elections_view, state_view
+from explore import api, candidate_view, election_view, state_view
 
 #: A path template's variables, ``<year>`` and the like: the substitution the router's
 #: matcher and ``explore.app.resolve`` use, shared so the two cannot drift.
 PATH_VARIABLE_RE = re.compile("<(.*?)>")
 
-#: The snapshot bodies the sitemap reads. Each is prefetched by a registered page
-#: (D126); ``TestSources`` checks that, so a page that stops prefetching one fails a
-#: test rather than leaving the sitemap answering 503.
-SOURCES = (api.ELECTIONS_PATH, api.ROSTER_PATH, api.CANDIDATES_PATH)
+#: Each path variable a page template may name: the snapshot body its values come from,
+#: and the enumerator the variable's ``validate`` judge is defined on (D126(d)).
+#: Every enumerator raises ``KeyError`` or ``TypeError`` for a malformed body.
+READERS: dict[str, tuple[str, Callable[[Any], Iterable[Any]]]] = {
+    "year": (api.ELECTIONS_PATH, election_view.index_years),
+    "usps": (api.ROSTER_PATH, state_view.roster_states),
+    "slug": (api.CANDIDATES_PATH, candidate_view.index_slugs),
+}
+
+#: The snapshot bodies the sitemap reads, from :data:`READERS`. Each is prefetched by
+#: a registered page (D126); ``TestCrawlModule.test_every_source_is_prefetched`` checks
+#: that, so a page that stops prefetching one fails a test rather than leaving the
+#: sitemap answering 503.
+SOURCES = tuple(dict.fromkeys(source for source, _ in READERS.values()))
 
 #: The sitemaps protocol's namespace (sitemaps.org, version 0.9).
 SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 
 
 class NotReady(Exception):
-    """The snapshot does not hold every source the sitemap reads."""
+    """The sitemap cannot be built whole from this snapshot: a source it reads is
+    missing, or a path it lists does not resolve to itself (``explore.app``)."""
 
 
 def variable_values(responses: Mapping[str, Any]) -> dict[str, list[str]]:
-    """Every value of each path variable a page template names, sorted.
+    """Every value of each path variable in :data:`READERS`, as strings, sorted.
 
-    ``year`` from the elections index (:func:`explore.elections_view.served_years`),
-    ``usps`` from the roster (:func:`explore.state_view.roster`) and ``slug`` from the
-    candidate index (:func:`explore.candidate_view.listed`, all or nothing, so a
-    malformed index names no slug). :class:`NotReady` when a source is not in
-    ``responses``; ``TypeError`` or ``KeyError`` from a malformed index or roster.
+    Each source is resolved over :data:`~explore.api.COVERAGE_VARS` from the index in
+    ``responses`` and read with its enumerator. :class:`NotReady` when a source is not
+    in ``responses``; ``KeyError`` or ``TypeError`` from a malformed body.
     """
     index = responses.get(api.ELECTIONS_PATH)
     if index is None:
         raise NotReady(api.ELECTIONS_PATH)
-    roster_path = api.ROSTER_PATH.format(**api.coverage_vars(index))
-    roster = responses.get(roster_path)
-    if roster is None:
-        raise NotReady(roster_path)
-    candidates = responses.get(api.CANDIDATES_PATH)
-    if candidates is None:
-        raise NotReady(api.CANDIDATES_PATH)
-    _, states = state_view.roster(roster)
-    return {
-        "year": [str(year) for year in sorted(elections_view.served_years(index))],
-        "usps": sorted(states),
-        "slug": sorted(candidate_view.listed(candidates)),
-    }
+    coverage = api.coverage_vars(index)
+    values: dict[str, list[str]] = {}
+    for name, (source, enumerate_values) in READERS.items():
+        path = source.format(**coverage)
+        body = responses.get(path)
+        if body is None:
+            raise NotReady(path)
+        values[name] = sorted(str(value) for value in enumerate_values(body))
+    return values
 
 
 def sitemap_paths(

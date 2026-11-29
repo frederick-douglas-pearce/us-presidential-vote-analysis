@@ -125,11 +125,24 @@ def on_roster(path_vars: dict[str, Any], body: Any) -> bool:
     if not isinstance(usps, str) or not query.USPS_RE.fullmatch(usps):
         return False
     try:
-        named, states = roster(body)
-        latest = query.checked_year(body["meta"]["provenance"]["coverage"]["year_max"])
+        return usps in roster_states(body)
     except (KeyError, TypeError):
         return False
-    return named == latest and usps in states
+
+
+def roster_states(body: Any) -> dict[str, str]:
+    """The states the roster serves, ``{usps: name}``: :func:`roster`'s, only if the
+    year its rows name is its own ``coverage.year_max``; else ``TypeError`` (or
+    ``KeyError`` for a body with no coverage).
+
+    The one enumerator the state pages' judge (:func:`on_roster`) and the sitemap
+    (:mod:`explore.crawl`, #508, D126) share, so a code one lists the other serves.
+    """
+    named, states = roster(body)
+    latest = query.checked_year(body["meta"]["provenance"]["coverage"]["year_max"])
+    if named != latest:
+        raise TypeError("the roster's rows do not name its coverage.year_max")
+    return states
 
 
 def served_years(index: Any) -> set[int]:

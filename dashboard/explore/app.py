@@ -1211,14 +1211,16 @@ def sitemap_urls(snapshot: api.Snapshot) -> list[str]:
     """Every sitemap URL, each a path :func:`resolve` serves as its own canonical URL.
 
     The paths come from :func:`explore.crawl.sitemap_paths` over the registry without
-    the custom-404 page. A path is kept only if it resolves to a page, its variables
-    were checked and accepted rather than left unchecked, and its canonical URL is the
-    URL itself (D073). Any other is left out and logged at error level, since the
-    sitemap's values come from the judges' own sources and should never be refused.
-    :class:`explore.crawl.NotReady` propagates.
+    the custom-404 page, their values from the enumerators the pages' judges are
+    defined on, so every one should resolve: to a page, with its variables checked and
+    accepted rather than left unchecked, and with a canonical URL that is the URL
+    itself (D073). One that does not is a defect, never a page to leave out quietly, so
+    it raises :class:`explore.crawl.NotReady` (a 503), logged once at error level with
+    the first such path and the count (D126(d), amended).
     """
     pages = [p for p in dash.page_registry.values() if not is_not_found_page(p)]
     urls: list[str] = []
+    refused: list[str] = []
     for path in crawl.sitemap_paths(pages, snapshot.responses):
         url = canonical_url(path)
         resolution = resolve(path, "", snapshot)
@@ -1229,7 +1231,14 @@ def sitemap_urls(snapshot: api.Snapshot) -> list[str]:
         ):
             urls.append(url)
         else:
-            log.error("sitemap: %r does not resolve to itself; left out", path)
+            refused.append(path)
+    if refused:
+        log.error(
+            "sitemap: %d paths do not resolve to themselves (first %r); answering 503",
+            len(refused),
+            refused[0],
+        )
+        raise crawl.NotReady(f"{len(refused)} paths do not resolve to themselves")
     return urls
 
 
@@ -1246,9 +1255,12 @@ def _robots() -> flask.Response:
 def _sitemap() -> flask.Response:
     """``sitemap.xml`` from the snapshot in memory, never a fetch or a wait (#508).
 
-    With no snapshot, or one missing a source the sitemap reads, or a malformed one, a
-    503 with an empty body that nothing may store, so a crawler retries rather than
-    reading a partial list as the whole site.
+    With no snapshot, one missing a source the sitemap reads, a malformed source
+    (``KeyError`` or ``TypeError`` from its enumerator) or a path that does not resolve
+    to itself, a 503 with an empty body that nothing may store, so a crawler retries
+    rather than reading a partial list as the whole site. Any other exception, such as
+    the ``ValueError`` for a template naming a variable with no reader, is a
+    programming error and reaches Flask as a 500.
     """
     snapshot = api.CLIENT.snapshot
     try:
@@ -1258,7 +1270,7 @@ def _sitemap() -> flask.Response:
     except crawl.NotReady as exc:
         log.warning("sitemap not ready: %s", exc)
         return _sitemap_unavailable()
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError):
         log.exception("sitemap: a source the sitemap reads is malformed")
         return _sitemap_unavailable()
     response = flask.make_response(body)

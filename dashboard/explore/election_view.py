@@ -82,17 +82,33 @@ def margin_cells(block: dict[str, Any], year: int, coverage: Any) -> dict[str, s
     }
 
 
+def index_years(body: Any) -> set[int]:
+    """The years a ``/v1/elections`` body serves: its row years, each checked by
+    :func:`explore.query.checked_year`, a row whose year is refused skipped; or
+    ``TypeError`` if it serves none.
+
+    The one enumerator the election pages' judge (:func:`served_year`) and the sitemap
+    (:mod:`explore.crawl`, #508, D126) share, so a year one lists the other serves.
+    """
+    years = {year for row in year_rows(body) if (year := row_year(row)) is not None}
+    if not years:
+        raise TypeError("/v1/elections serves no year")
+    return years
+
+
 def served_year(path_vars: dict[str, Any], body: Any) -> bool:
     """Whether ``path_vars["year"]`` is a year ``/v1/elections`` serves.
 
-    Pure and total: four ASCII digits, equal to a row year of the index (each checked
-    by :func:`explore.query.checked_year`), never a literal. A malformed body serves
-    nothing.
+    Pure and total: four ASCII digits, one of :func:`index_years`, never a literal. A
+    malformed body serves nothing.
     """
     year = path_vars.get("year")
     if not isinstance(year, str) or not query.YEAR_RE.fullmatch(year):
         return False
-    return any(row_year(row) == int(year) for row in year_rows(body))
+    try:
+        return int(year) in index_years(body)
+    except TypeError:
+        return False
 
 
 def index_row(index: dict[str, Any], year: str) -> dict[str, Any]:
