@@ -272,8 +272,9 @@ The app serves two crawler files from routes of its own, never static files (D12
 - **`/sitemap.xml`** lists every page as its canonical URL: the static pages, each
   election's three pages, each state's three and each candidate's. It is built from the
   snapshot in memory (the index, the state roster and the candidate index, all prefetched),
-  never from a request to the API. Until the instance's first refresh it answers 503 with
-  `Retry-After: 60` and an empty body, which a crawler retries.
+  never from a request to the API. Until the instance's first refresh, or while a source
+  is missing or malformed, it answers 503 with `Retry-After: 60` and an empty body, which
+  a crawler retries.
 
 Once, by the owner, after the first deploy that serves them:
 
