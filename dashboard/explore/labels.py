@@ -371,7 +371,9 @@ PRIVACY_PAGEVIEW_INTRO = "For each page you view, Umami records:"
 PRIVACY_PAGEVIEW_ITEMS = (
     "the address of the page you viewed, including any filters in it, and the page's "
     "title",
-    "any campaign tags in that address, which Umami also records on their own",
+    "any campaign tags in that address, and any click codes that advertising and "
+    "social media services add to links, both of which Umami also records on their "
+    "own",
     "the address of the page you came from (the referrer)",
     "the name of the site the page is on, which tells this site's pages from the "
     "blog's",

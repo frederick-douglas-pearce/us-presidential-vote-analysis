@@ -1731,14 +1731,21 @@ articles and announcements). Every rule binds all three unless the rule states a
   This is not the server log's *landing* (`docs/traffic.md` §6.1), which counts document loads
   only. Each pageview carries the fields Umami's metric definitions list: URL path and query,
   page title, referrer, hostname, browser, OS, device type, screen size, language, country,
-  region (ISO 3166-2 subdivision) and city, plus the UTM fields parsed from the query. Country,
+  region (ISO 3166-2 subdivision) and city, plus the UTM fields parsed from the query and the ad
+  click IDs captured from it when present (`gclid`, `fbclid`, `msclkid`, `ttclid`, `li_fat_id`,
+  `twclid`), each stored as its own field. The metric definitions also list Web Vitals (LCP, INP,
+  CLS, FCP, TTFB), stored alongside each event; the tracker as served
+  (cloud.umami.is/script.js, read 2026-11-29) sends them only when the tag sets
+  `data-performance="true"`, off by default, and this site's tag does not set it (#506), so its
+  pageviews carry none. Country,
   region and city are derived from the IP address ("approximate location", Umami's FAQ).
 - **Shown as:** not as a word. It is described by `labels.PRIVACY_PAGEVIEW_HEADING`,
   `labels.PRIVACY_PAGEVIEW_INTRO`, `labels.PRIVACY_PAGEVIEW_ITEMS` and
-  `labels.PRIVACY_PAGE_CHANGES` on the privacy page.
+  `labels.PRIVACY_PAGE_CHANGES` on the privacy page. The ad click IDs are shown as "click codes"
+  in `labels.PRIVACY_PAGEVIEW_ITEMS`.
 - **Source:** `docs/traffic.md` §10.3 (owner decision, #504, 2026-11-28); #506's decision draft,
-  (c); Umami's metric definitions (docs.umami.is/docs/metric-definitions) and FAQ (read
-  2026-11-29).
+  (c); Umami's metric definitions (docs.umami.is/docs/metric-definitions) and FAQ, and the Umami
+  tracker, cloud.umami.is/script.js (read 2026-11-29).
 - **Not:** A landing in the App Engine request log. A visit or session.
 - **Status:** settled
 
@@ -2077,7 +2084,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   always shown, and `labels.SITE_NAME_REST`, shown from 45rem up and visually hidden below);
   "this site" in `NOT_FOUND_SENTENCE` in `pages/not_found_404.py`; the home page's heading
   (`labels.HOME_HEADING`, in `layout` in `pages/home.py`). "This site" throughout the privacy
-  page (`labels.PRIVACY_*`).
+  page (`labels.PRIVACY_*`). Its address, `config.CANONICAL_HOST`, in `labels.PRIVACY_HOSTS` on
+  the privacy page, through the `{host}` placeholder that `pages/privacy.py` fills.
 - **Source:** `config.SITE_TITLE`; `config.CANONICAL_HOST`; D071(c); the short form and the
   link's accessible name: #448; reader wording: owner decision at #448's plan gate, 2026-11-06
   ("Explore" for now; the owner may switch the short form to "Home" once it is seen on the

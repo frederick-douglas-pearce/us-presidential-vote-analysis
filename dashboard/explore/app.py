@@ -977,7 +977,6 @@ NAV_TABLE: tuple[NavEntry, ...] = tuple(
 )
 
 
-
 def check_static_pages(registry: Mapping[str, Mapping[str, Any]]) -> None:
     """Raise ``RuntimeError`` for the first static page in ``registry`` out of its
     contract (:func:`static_page_problems`, #505)."""

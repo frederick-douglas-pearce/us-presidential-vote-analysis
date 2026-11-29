@@ -8067,7 +8067,7 @@ with the API refused; a page that reads no data has no degraded state.
   renders its marker and has no `validate`. The e2e card test's painted set widens from
   `main *` to `main *, .site-footer, .site-footer *`, since on the privacy page the site footer,
   not a provenance footer, is what follows the last card, and `/privacy` joins the layout checks
-  at every width (its text wraps anywhere, `#privacy-page p, li`, since it names hosts and a
+  at every width (its text wraps anywhere, `#privacy-page p, #privacy-page li`, since it names hosts and a
   line of code with no break opportunity). `/privacy` is in the D126 sitemap by
   construction (`crawl.sitemap_paths` lists every registered page).
 - **(f) Before #506.** The page describes Umami as the measurement the site "is set up to" use,

@@ -56,9 +56,10 @@ def test_every_page_state_shows_the_privacy_link_last_in_tab_order(
     expect(link).to_be_visible()
     expect(link).to_have_text(labels.SITE_FOOTER_PRIVACY_LINK)
     expect(link).to_have_attribute("href", "/privacy")
-    # With no positive tab index anywhere in the document (checked here, over the
-    # header, the footer and every page state), Tab follows document order, so the
-    # last focusable element in document order is the last one Tab reaches.
+    # With no positive tab index anywhere in the document (checked here, header and
+    # footer included, in each of the three states in STATES), Tab follows document
+    # order, so the last focusable element in document order is the last one Tab
+    # reaches.
     order = page.evaluate(
         """footerId => {
             const all = [...document.querySelectorAll(

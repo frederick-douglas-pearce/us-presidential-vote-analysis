@@ -171,11 +171,14 @@ def test_space_separates_every_card(page: Page, path: str, width: int) -> None:
 def test_every_width_keeps_order_measure_and_tables(
     page: Page, path: str, tables: tuple[str, ...], width: int
 ) -> None:
-    """Home and the States page take the layout checks every other page's own suite
-    runs (#567's 360 px criterion; neither had a layout test). The checks root at
-    ``main``, which holds the cards, their headings, home's browse links and the footer
-    (#567's review, round 2). Home shows no table; the States page shows its history
-    table since #641, which the table check holds."""
+    """Home, the States page and the privacy page take the layout checks every other
+    page's own suite runs (#567's 360 px criterion; none had a layout test; the privacy
+    page since #505, whose text wraps anywhere so its hosts and its line of code never
+    scroll the page sideways at 360 px). The checks root at ``main``, which holds the
+    cards, their headings, home's browse links and, where a page has one, the
+    provenance footer (#567's review, round 2); the privacy page has none. Home and the
+    privacy page show no table; the States page shows its history table since #641,
+    which the table check holds."""
     open_page(page, path, width)
     assert_layout_holds(page, "main", tables, width, tables_expected=bool(tables))
 

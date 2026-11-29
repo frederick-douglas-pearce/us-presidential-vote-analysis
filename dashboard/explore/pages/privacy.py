@@ -63,9 +63,11 @@ def _filled(name: str) -> Any:
 
 
 def sentence(template: str) -> html.P:
-    """One paragraph from a ``labels.PRIVACY_*`` sentence, each ``{name}`` built as its
-    link (or ``{code}`` as code). A name with no meaning raises ``KeyError``, a bug
-    that fails the page's tests."""
+    """One paragraph from a ``labels.PRIVACY_*`` sentence, each ``{name}`` filled from
+    :data:`_FILLS` (``code``, set as code; ``email``, the contact link; ``host``, the
+    canonical host as text) or built as its link from ``labels.PRIVACY_LINKS``. A name
+    with no meaning raises ``KeyError``, a bug that fails the page's tests
+    (``test_a_sentence_naming_no_link_fails``)."""
     parts: list[Any] = []
     last = 0
     for match in _PLACEHOLDER.finditer(template):
