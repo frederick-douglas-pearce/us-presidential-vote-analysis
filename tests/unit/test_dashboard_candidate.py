@@ -20,7 +20,7 @@ import dash
 import pytest
 from dash import no_update
 
-from explore import api, components, election_view, labels
+from explore import api, candidate_view, components, election_view, labels
 from tests.dashboard_cards import in_one_card
 from tests.unit.test_dashboard_app import (
     RECORDED,
@@ -89,15 +89,15 @@ def years_shown(tree: Any) -> list[int]:
 
 def test_the_page_is_registered_as_planned() -> None:
     assert PAGE["path_template"] == "/candidate/<slug>"
-    assert PAGE["prefetch"] == (api.ELECTIONS_PATH,)
-    # The index is a miss, not a prefetch: D072's extent is unchanged (#310 owns it).
-    assert PAGE["on_miss"] == (api.CANDIDATES_PATH, "/v1/candidates/{slug}")
+    # The index is prefetched since #508 (D126, amending D072), for the sitemap.
+    assert PAGE["prefetch"] == (api.ELECTIONS_PATH, api.CANDIDATES_PATH)
+    assert PAGE["on_miss"] == ("/v1/candidates/{slug}",)
     assert api.CANDIDATES_PATH == "/v1/candidates"
     assert PAGE["success"] == PAGE_ID
     # The registered judge is the one the layout calls, so the index's 404 and the
     # page's not-found state decide alike.
     assert PAGE["validate"] is MOD["VALIDATE"]
-    assert PAGE["validate"] == (api.CANDIDATES_PATH, MOD["on_index"])
+    assert PAGE["validate"] == (api.CANDIDATES_PATH, candidate_view.on_index)
     assert PAGE["query"] is MOD["parse_filters"]
 
 
@@ -123,7 +123,7 @@ class TestOnIndex:
         "slug", sorted(i["candidate_slug"] for i in CANDIDATES["data"])
     )
     def test_every_slug_the_index_lists_is_accepted(self, slug: str) -> None:
-        assert MOD["on_index"]({"slug": slug}, CANDIDATES) is True
+        assert candidate_view.on_index({"slug": slug}, CANDIDATES) is True
 
     @pytest.mark.parametrize(
         "slug",
@@ -140,7 +140,7 @@ class TestOnIndex:
         ],
     )
     def test_anything_else_is_refused(self, slug: Any) -> None:
-        assert MOD["on_index"]({"slug": slug}, CANDIDATES) is False
+        assert candidate_view.on_index({"slug": slug}, CANDIDATES) is False
 
     @pytest.mark.parametrize(
         "change",
@@ -161,12 +161,12 @@ class TestOnIndex:
     def test_a_malformed_index_lists_no_slug_at_all(self, change: Any) -> None:
         body = copy.deepcopy(CANDIDATES)
         change(body)
-        assert MOD["listed"](body) == set()
-        assert MOD["on_index"]({"slug": SLUG}, body) is False
+        assert candidate_view.listed(body) == set()
+        assert candidate_view.on_index({"slug": SLUG}, body) is False
 
     @pytest.mark.parametrize("body", [None, "x", 7, []])
     def test_a_body_that_is_no_object_lists_none(self, body: Any) -> None:
-        assert MOD["on_index"]({"slug": SLUG}, body) is False
+        assert candidate_view.on_index({"slug": SLUG}, body) is False
 
 
 # --- T5 from the recorded rows --------------------------------------------------------

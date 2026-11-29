@@ -147,8 +147,9 @@ dash.register_page(
         "One US state's electoral votes for each candidate in every presidential "
         "election in this dataset, with the popular vote where the dataset has it."
     ),
-    prefetch=(api.ELECTIONS_PATH,),
-    on_miss=(api.ROSTER_PATH, "/v1/states/{usps}"),
+    # The roster is prefetched for the sitemap (#508, D126).
+    prefetch=(api.ELECTIONS_PATH, api.ROSTER_PATH),
+    on_miss=("/v1/states/{usps}",),
     success=PAGE_ID,
     validate=VALIDATE,
     not_found=NOT_FOUND,

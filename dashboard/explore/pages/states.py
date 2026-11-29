@@ -185,8 +185,9 @@ dash.register_page(
     path="/states",
     title=f"States — {SITE_TITLE}",
     description=DESCRIPTION,
-    prefetch=(api.ELECTIONS_PATH,),
-    on_miss=(api.ROSTER_PATH, api.ELECTION_STATES_PATH),
+    # The roster is prefetched for the sitemap (#508, D126).
+    prefetch=(api.ELECTIONS_PATH, api.ROSTER_PATH),
+    on_miss=(api.ELECTION_STATES_PATH,),
     success=PAGE_ID,
     query=parse_metric,
     # The site navigation link this page marks (#448):

@@ -115,11 +115,14 @@ READS_BEFORE = {
     ],
 }
 
-#: The server's routes before #309: a download adds none.
+#: The server's routes before #309, plus #508's two crawler routes: a download adds
+#: none.
 ROUTES = {
     "/",
     "/<path:path>",
     "/_ah/warmup",
+    "/robots.txt",
+    "/sitemap.xml",
     "/_dash-component-suites/<string:package_name>/<path:fingerprinted_path>",
     "/_dash-dependencies",
     "/_dash-layout",

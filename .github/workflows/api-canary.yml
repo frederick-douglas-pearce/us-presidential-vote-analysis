@@ -37,9 +37,9 @@ jobs:
     runs-on: ubuntu-latest
     # Worst cases: each expect_status is 3 tries × 20 s + 2 × 10 s of sleeps (80 s). The
     # API checks through Cloudflare and direct are 5 of them (400 s). The dashboard path
-    # is two expect_status calls (160 s) + 12 content tries × 20 s + 11 × 60 s + the 20 s
-    # redirect (1080 s). Total ≈ 1480 s ≈ 24.7 min; the dead-man's-switch step adds at
-    # most ≈ 87 s (4 tries × 20 s + 7 s of retry backoff), ≈ 26 min in all, under 30. Add
+    # is three expect_status calls (240 s) + 12 content tries × 20 s + 11 × 60 s + the
+    # 20 s redirect (1160 s). Total ≈ 1560 s = 26 min; the dead-man's-switch step adds at
+    # most ≈ 87 s (4 tries × 20 s + 7 s of retry backoff), ≈ 27.5 min in all, under 30. Add
     # a check's 80 s when adding one, and keep the total under the limit.
     timeout-minutes: 30
     # Never checks out, never calls the API — no token needed at all.
@@ -229,6 +229,14 @@ jobs:
             expect_status "dashboard plotly.js (#430)" \
               "https://${EXPLORE_HOST}/_dash-component-suites/plotly/package_data/plotly.min.js" \
               404 --head
+
+            # The crawler file (#508): a route of its own, so a regression to Dash's
+            # catch-all (a 404 page marked noindex) shows here, and it names the sitemap.
+            if expect_status "dashboard /robots.txt (#508)" \
+              "https://${EXPLORE_HOST}/robots.txt" 200; then
+              grep -qF "Sitemap: https://${EXPLORE_HOST}/sitemap.xml" "$BODY" \
+                || fail "dashboard /robots.txt names no https://${EXPLORE_HOST}/sitemap.xml"
+            fi
 
             # The page content, fetched the way a browser renders it (the Dash Pages
             # routing callback). A 200 alone proves nothing: the degraded page ("the

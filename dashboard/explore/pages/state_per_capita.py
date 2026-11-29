@@ -105,8 +105,9 @@ dash.register_page(
         "How many people one US state's electoral votes stood for in every "
         "presidential election in this dataset."
     ),
-    prefetch=(api.ELECTIONS_PATH,),
-    on_miss=(api.ROSTER_PATH, "/v1/states/{usps}/per-capita"),
+    # The roster is prefetched for the sitemap (#508, D126).
+    prefetch=(api.ELECTIONS_PATH, api.ROSTER_PATH),
+    on_miss=("/v1/states/{usps}/per-capita",),
     success=PAGE_ID,
     validate=VALIDATE,
     not_found=NOT_FOUND,
