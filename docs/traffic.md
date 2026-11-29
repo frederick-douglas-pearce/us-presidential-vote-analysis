@@ -420,7 +420,8 @@ answers every request the tracker sends locally. The probe fetches the script fr
 
 **The tracker's hosts.** It loads from `cloud.umami.is` and posts to
 `https://gateway.umami.is/api/send` (its default when the tag sets no `data-host-url`). A
-CSP, a test harness's routes and a privacy page all need both hosts.
+CSP, a test harness's routes and a privacy page all need both hosts. The dashboard's privacy
+page (`/privacy`, #505) names both, and says the tracker is not on yet until #506 adds it.
 
 ### 10.1 Volume and the free plan
 

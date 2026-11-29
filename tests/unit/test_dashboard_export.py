@@ -71,6 +71,7 @@ FIGURE_COLUMNS = set(state_view.HISTORY_VALUE_KEYS)
 READS_BEFORE = {
     "/": ["/v1/meta"],
     "/not-found-404": [],  # the custom-404 page reads no data (#325)
+    "/privacy": [],  # the privacy page reads no data (#505)
     # The index, then N1 for the averages, in the same view (#437); no N2 since #562.
     "/elections": ["/v1/elections", "/v1/elections/summary"],
     # Chart C2's page and C4 and C5's (#562): the index, then N1, in the same view.

@@ -37,6 +37,7 @@ body:
         - /state/{usps}/elections
         - /state/{usps}/per-capita
         - /candidate/{slug}
+        - /privacy
         - Page not found (the link matches no page)
         - other
     validations:

@@ -40,6 +40,8 @@ CARD_COUNTS = {
     "/state/<usps>/elections": 1,  # T4 with its filters (#619)
     "/state/<usps>/per-capita": 1,
     "/candidate/<slug>": 1,
+    # One per section, each opened by its H2 (#505, D111(a)).
+    "/privacy": 6,
     "/not-found-404": 0,
 }
 
@@ -244,7 +246,11 @@ class _DownClient:
 
 class TestNoSectionNoCard:
     @pytest.mark.parametrize(
-        "key", [k for k in CARD_COUNTS if k != "/not-found-404"]
+        "key",
+        # A static page (the privacy page, #505) reads no data, so it has no degraded
+        # state: it renders its cards with the API down, which the D070(b) guard's
+        # refused run requires.
+        [k for k in CARD_COUNTS if k not in ("/not-found-404", "/privacy")],
     )
     def test_the_degraded_page_has_no_card(
         self, key: str, monkeypatch: pytest.MonkeyPatch

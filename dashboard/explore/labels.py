@@ -310,6 +310,162 @@ NAV_API_DOCS_TITLE = (
     "How to read this dataset from your own software. Opens the API's documentation."
 )
 
+#: The site footer's one link, to the privacy page (#505; ba spec, approved at #505's
+#: plan gate, 2026-11-29). The footer is the page's one ``contentinfo`` landmark and is
+#: not named. Not a ``LABELS`` key.
+SITE_FOOTER_PRIVACY_LINK = "Privacy"
+
+#: The privacy page (#505; ba spec, approved at #505's plan gate, 2026-11-29, apart
+#: from :data:`PRIVACY_CONTACT` and :data:`PRIVACY_CONTACT_LINK`, added after it). None
+#: is a ``LABELS`` key. The page says "this site", never "the dashboard", and never
+#: "pageview" or "Hobby". A ``{name}`` in a sentence is a link from
+#: :data:`PRIVACY_LINKS`, or ``{code}``, :data:`PRIVACY_OPT_OUT_CODE` set as code, or
+#: ``{email}``, the contact link. Its facts and their sources: ``docs/traffic.md`` §1,
+#: §6.1, §6.3, §6.4 and §10 (#504), the decision draft on #506, D087, and Umami's
+#: pricing page and metric definitions (read 2026-11-29).
+PRIVACY_HEADING = "Privacy"
+PRIVACY_DESCRIPTION = (
+    "What this site records when you visit, why it shows no cookie banner, and how to "
+    "opt out."
+)
+PRIVACY_LEDE = (
+    "This site has no advertising and no accounts, so nothing here needs to know who "
+    "you are. This page says what is recorded when you visit, who keeps it, and for "
+    "how long."
+)
+
+PRIVACY_MEASURED_HEADING = "What is measured, and why there is no cookie banner"
+PRIVACY_MEASURED = (
+    "This site is set up to measure its traffic with {umami}, a privacy-focused "
+    "analytics service, hosted on Umami Cloud. It uses the same Umami Cloud account "
+    "and site as the blog at {blog}. Umami is cookieless: it sets no cookie and no "
+    "identifier that follows you from site to site, and for that reason this site "
+    "shows no cookie banner."
+)
+PRIVACY_HOSTS = (
+    "Umami's script loads from cloud.umami.is and sends its data to gateway.umami.is, "
+    "only from pages at this site's own address, "
+    "explore.us-presidential-election-center.org."
+)
+#: Until #506 ships the tracker, this sentence stands in for every present-tense Umami
+#: statement on the page. #506 deletes it and inverts its test
+#: (``test_dashboard_privacy.py``; the note on #506).
+PRIVACY_NOT_YET_ON = (
+    "Umami is not turned on yet. Until it is, this site sends nothing to Umami, and "
+    "none of what this page says Umami records is collected."
+)
+PRIVACY_THEME_STORED = (
+    "Apart from Umami, this site keeps one thing in your browser, and only if you "
+    "choose it: your theme choice, Dark or Light, so it applies on every page."
+)
+
+PRIVACY_PAGEVIEW_HEADING = "What Umami records for each page you view"
+PRIVACY_PAGEVIEW_INTRO = "For each page you view, Umami records:"
+PRIVACY_PAGEVIEW_ITEMS = (
+    "the page you viewed, and the page you came from (the referrer), including any "
+    "campaign tags on the link",
+    "your country, worked out from your IP address",
+    "your device type, browser and operating system",
+)
+PRIVACY_SESSIONS = (
+    "Umami groups the pages you view in one visit using a hash: a one-way code made "
+    "from your IP address, your browser's user agent (the description of your browser "
+    "and device that it sends with each request) and the site's ID in Umami. Your IP "
+    "address itself is not stored. This site and the blog share that ID, so a visit "
+    "to both can be grouped as one."
+)
+PRIVACY_PAGE_CHANGES = (
+    "Each page you move to on this site is recorded the same way, including a move "
+    "with your browser's Back and Forward buttons. Changing a filter on a page is not "
+    "recorded as a new page. The address you arrived at is kept whole, including any "
+    "filters or campaign tags in it."
+)
+PRIVACY_EVENTS_INTRO = (
+    "Besides the pages you view, Umami records four actions, and no others:"
+)
+PRIVACY_EVENT_ITEMS = (
+    "downloading a table as a CSV file, with which table it was",
+    "choosing a theme (Dark, Auto or Light), with the one you chose",
+    "following the API docs link at the top of every page",
+    "changing a filter, with which filter it was, never what you set it to",
+)
+PRIVACY_RETENTION = (
+    "Umami Cloud's free plan keeps six months of history, after which the data ages "
+    "out."
+)
+
+PRIVACY_OPT_OUT_HEADING = "How to opt out"
+PRIVACY_OPT_OUT_BLOCK = (
+    "If you would rather not be counted, an ad blocker or privacy extension that "
+    "blocks cloud.umami.is will do it, and nothing on this site breaks when Umami's "
+    "script fails to load."
+)
+PRIVACY_OPT_OUT_STORAGE = (
+    "Or, on this site, open your browser's developer console and run {code}. Umami "
+    "then sends nothing from that browser. The setting belongs to this site in that "
+    "one browser: setting it on the blog does not cover this site, a private window "
+    "never keeps it, and clearing this site's data removes it."
+)
+#: Umami's own opt-out key (``docs/traffic.md`` §10.4), set as code. No underscore.
+PRIVACY_OPT_OUT_CODE = "localStorage.setItem('umami.disabled', 1)"
+
+PRIVACY_SEARCH_HEADING = "Search engines"
+PRIVACY_SEARCH = (
+    "Which searches bring people to this site, and how often, comes from Google "
+    "Search Console and Bing Webmaster Tools. They report on pages already in their "
+    "own public index. This site sends them nothing about its visitors. All they have "
+    "from it is proof that the owner controls the site's domain, held in the domain's "
+    "settings rather than on these pages, and the list of pages it publishes for "
+    "search engines (its sitemap)."
+)
+
+PRIVACY_HOSTING_HEADING = "Hosting"
+PRIVACY_HOSTING_GOOGLE = (
+    "This site is served by {app_engine}, part of Google Cloud. Like any web host, it "
+    "logs each request it receives, including the address requested, your IP address "
+    "and your browser's user agent. That log is kept for 365 days in the site owner's "
+    "own Google Cloud account. Google also processes request data in serving the "
+    "site, as {google_policy} describes."
+)
+PRIVACY_HOSTING_CLOUDFLARE = (
+    "Your visits to this site do not pass through Cloudflare. This site's server reads "
+    "its election data from a public API, the one the API docs link describes, which "
+    "Cloudflare serves; those requests come from the server, not from your browser. "
+    "Following the API docs link takes you to that API, where Cloudflare handles your "
+    "requests, as {cloudflare_policy} describes."
+)
+PRIVACY_HOSTING_PLOTLY = (
+    "Pages with a chart load plotly.js, the software that draws the charts, from "
+    "plotly's own server, cdn.plot.ly, so your browser requests it from there."
+)
+
+PRIVACY_CONTACT_HEADING = "Contact"
+PRIVACY_CONTACT = (
+    "Questions about any of this, or a request to have something removed, can be sent "
+    "to the site owner by {email}."
+)
+PRIVACY_CONTACT_LINK = "email"
+#: The blog's contact address (the Pages repo's ``_data/socials.yml``, ``email:``; the
+#: owner, 2026-11-13): a second copy, which changes only with the blog's. A value, not
+#: wording; it is the contact link's ``mailto:`` target and is not shown.
+PRIVACY_CONTACT_EMAIL = "frederick.douglas.pearce@gmail.com"
+
+#: Link targets, not wording.
+PRIVACY_UMAMI_URL = "https://umami.is/"
+PRIVACY_BLOG_URL = "https://frederick-douglas-pearce.github.io/blog/"
+PRIVACY_APP_ENGINE_URL = "https://cloud.google.com/appengine"
+PRIVACY_GOOGLE_POLICY_URL = "https://policies.google.com/privacy"
+PRIVACY_CLOUDFLARE_POLICY_URL = "https://www.cloudflare.com/privacypolicy/"
+
+#: Each ``{name}`` link in the sentences above: its text (ba spec) and its target.
+PRIVACY_LINKS: dict[str, tuple[str, str]] = {
+    "umami": ("Umami", PRIVACY_UMAMI_URL),
+    "blog": ("frederick-douglas-pearce.github.io", PRIVACY_BLOG_URL),
+    "app_engine": ("Google App Engine", PRIVACY_APP_ENGINE_URL),
+    "google_policy": ("Google's privacy policy", PRIVACY_GOOGLE_POLICY_URL),
+    "cloudflare_policy": ("Cloudflare's privacy policy", PRIVACY_CLOUDFLARE_POLICY_URL),
+}
+
 #: The election pages' shared wording (#465): each election has an overview and two
 #: subpages (``explore.election_view``), and these strings are the same on all three,
 #: so they live here rather than in one page module. None is a ``LABELS`` key.

@@ -36,6 +36,7 @@ STATIC_PATHS = [
     "/elections/majority",
     "/elections/over-time",
     "/states",
+    "/privacy",  # #505: a page with no API read, listed as any other
 ]
 #: Every templated page, by hand, with its variable's values below.
 ELECTION_TEMPLATES = ["/election/{}", "/election/{}/states", "/election/{}/per-capita"]
@@ -106,7 +107,7 @@ def locs(body: bytes) -> list[str]:
 
 def test_the_oracle_is_not_empty() -> None:
     assert len(YEARS) == 51 and len(STATES) == 51 and len(SLUGS) == 96
-    assert len(EXPECTED_PATHS) == 5 + 3 * 51 + 3 * 51 + 96
+    assert len(EXPECTED_PATHS) == 6 + 3 * 51 + 3 * 51 + 96
 
 
 class TestSitemap:

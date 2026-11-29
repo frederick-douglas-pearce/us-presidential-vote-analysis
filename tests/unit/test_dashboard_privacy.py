@@ -1,0 +1,212 @@
+"""The privacy page and the site footer (#505).
+
+The page reads no data (``app.is_static_page``); the D070(b) guard's static branch and
+source lint (``test_dashboard_guards.py``) hold it to that, and the sitemap's exact list
+(``test_dashboard_crawl.py``) to being listed. These tests pin what it says and where it
+is linked from.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import dash
+import pytest
+
+from explore import api, components, labels
+from explore import app as appmod
+from explore.config import SITE_TITLE
+from tests.unit.test_dashboard_app import get, offline_client, route, url
+from tests.unit.test_dashboard_nav import nodes, text
+
+PRIVACY = dash.page_registry["pages.privacy"]
+
+
+class _DownClient:
+    """Every view fails, as when the API is down."""
+
+    def view(self) -> Any:
+        raise api.ApiUnavailable("GET: HTTP 503")
+
+
+@pytest.fixture(autouse=True)
+def _offline_process_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(api, "CLIENT", offline_client())
+
+
+def page() -> Any:
+    return PRIVACY["layout"]()
+
+
+def of_type(tree: Any, name: str) -> list[Any]:
+    return [n for n in nodes(tree) if type(n).__name__ == name]
+
+
+class TestRegistry:
+    def test_it_is_the_one_static_page_at_its_path(self) -> None:
+        assert PRIVACY["path"] == components.PRIVACY_PATH == "/privacy"
+        assert appmod.is_static_page(PRIVACY)
+        assert appmod.static_page_problems(PRIVACY) == []
+        assert (PRIVACY["prefetch"], PRIVACY["on_miss"], PRIVACY["nav"]) == ((), (), None)
+
+    def test_its_title_and_description(self) -> None:
+        assert PRIVACY["title"] == f"{labels.PRIVACY_HEADING} — {SITE_TITLE}"
+        assert PRIVACY["description"] == labels.PRIVACY_DESCRIPTION
+
+    @pytest.mark.parametrize(
+        ("change", "problem"),
+        [
+            ({"success": None}, "declares no success marker"),
+            ({"validate": object()}, "declares a validate"),
+            ({"query": lambda s: []}, "declares a query parser"),
+        ],
+    )
+    def test_a_static_page_out_of_contract_is_named(
+        self, change: dict[str, Any], problem: str
+    ) -> None:
+        assert appmod.static_page_problems({**PRIVACY, **change}) == [problem]
+
+    def test_a_page_that_reads_data_is_not_static(self) -> None:
+        assert not appmod.is_static_page({**PRIVACY, "prefetch": (api.META_PATH,)})
+        assert not appmod.is_static_page({**PRIVACY, "on_miss": ("/v1/x",)})
+        assert not appmod.is_static_page(appmod.NOT_FOUND_PAGE)
+
+
+class TestIndex:
+    @pytest.mark.parametrize("path", ["/privacy", "/privacy?x=1"])
+    def test_it_answers_200_with_its_canonical_link(self, path: str) -> None:
+        status, head, body = get(path)
+        assert (status, head.canonical, head.noindex) == (200, url("/privacy"), False)
+        assert f"<title>{labels.PRIVACY_HEADING} — " in body
+
+
+class TestContent:
+    def test_the_sections_follow_the_content_model_in_order(self) -> None:
+        tree = page()
+        assert [h.children for h in of_type(tree, "H1")] == [labels.PRIVACY_HEADING]
+        assert [h.children for h in of_type(tree, "H2")] == [
+            labels.PRIVACY_MEASURED_HEADING,
+            labels.PRIVACY_PAGEVIEW_HEADING,
+            labels.PRIVACY_OPT_OUT_HEADING,
+            labels.PRIVACY_SEARCH_HEADING,
+            labels.PRIVACY_HOSTING_HEADING,
+            labels.PRIVACY_CONTACT_HEADING,
+        ]
+
+    def test_every_sentence_is_its_label_with_its_links_filled(self) -> None:
+        shown = [text(p) for p in of_type(page(), "P")]
+        links = {k: t for k, (t, _) in labels.PRIVACY_LINKS.items()}
+        filled = {
+            **links,
+            "code": labels.PRIVACY_OPT_OUT_CODE,
+            "email": labels.PRIVACY_CONTACT_LINK,
+        }
+        assert shown == [
+            labels.PRIVACY_LEDE,
+            *(
+                s.format(**filled)
+                for s in (
+                    labels.PRIVACY_MEASURED,
+                    labels.PRIVACY_HOSTS,
+                    labels.PRIVACY_NOT_YET_ON,
+                    labels.PRIVACY_THEME_STORED,
+                    labels.PRIVACY_PAGEVIEW_INTRO,
+                    labels.PRIVACY_SESSIONS,
+                    labels.PRIVACY_PAGE_CHANGES,
+                    labels.PRIVACY_EVENTS_INTRO,
+                    labels.PRIVACY_RETENTION,
+                    labels.PRIVACY_OPT_OUT_BLOCK,
+                    labels.PRIVACY_OPT_OUT_STORAGE,
+                    labels.PRIVACY_SEARCH,
+                    labels.PRIVACY_HOSTING_GOOGLE,
+                    labels.PRIVACY_HOSTING_CLOUDFLARE,
+                    labels.PRIVACY_HOSTING_PLOTLY,
+                    labels.PRIVACY_CONTACT,
+                )
+            ),
+        ]
+        items = [li.children for li in of_type(page(), "Li")]
+        assert items == [*labels.PRIVACY_PAGEVIEW_ITEMS, *labels.PRIVACY_EVENT_ITEMS]
+
+    def test_each_link_goes_where_its_label_says(self) -> None:
+        anchors = {a.children: a.href for a in of_type(page(), "A")}
+        assert anchors == {
+            **dict(labels.PRIVACY_LINKS.values()),
+            labels.PRIVACY_CONTACT_LINK: f"mailto:{labels.PRIVACY_CONTACT_EMAIL}",
+        }
+
+    def test_the_contact_is_the_blogs_address_and_not_shown(self) -> None:
+        # The blog's privacy page links "email" to this address (the owner, #505).
+        assert labels.PRIVACY_CONTACT_EMAIL == "frederick.douglas.pearce@gmail.com"
+        assert labels.PRIVACY_CONTACT_EMAIL not in text(page())
+
+    def test_it_names_the_provider_its_hosts_and_its_retention(self) -> None:
+        shown = text(page())
+        for fact in ("Umami Cloud", "cloud.umami.is", "gateway.umami.is", "six months"):
+            assert fact in shown, fact
+
+    def test_the_opt_out_code_is_code(self) -> None:
+        assert [c.children for c in of_type(page(), "Code")] == [
+            labels.PRIVACY_OPT_OUT_CODE
+        ]
+
+    def test_it_says_umami_is_not_on_yet(self) -> None:
+        """Until #506 ships the tracker. #506 deletes the sentence and inverts this
+        test (its AC: the privacy page matches what shipped)."""
+        assert labels.PRIVACY_NOT_YET_ON in text(page())
+
+    def test_it_renders_the_same_with_the_api_down(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        before = str(page().to_plotly_json())
+        monkeypatch.setattr(api, "CLIENT", _DownClient())
+        assert str(page().to_plotly_json()) == before
+        assert components.UNAVAILABLE_MESSAGE not in before
+
+    def test_a_sentence_naming_no_link_fails(self) -> None:
+        layout_globals = PRIVACY["layout"].__globals__
+        with pytest.raises(KeyError):
+            layout_globals["sentence"]("A {nothing} here.")
+
+
+class TestSiteFooter:
+    def test_the_layout_holds_one_footer_after_main_with_the_privacy_link(self) -> None:
+        children = appmod.app.layout.children
+        kinds = [type(c).__name__ for c in children]
+        assert kinds == ["Header", "Main", "Footer", "Store"]
+        footer = children[2]
+        assert (footer.id, footer.className) == (components.SITE_FOOTER_ID, "site-footer")
+        (link,) = of_type(footer, "Link")
+        assert (link.children, link.href) == (labels.SITE_FOOTER_PRIVACY_LINK, "/privacy")
+        # Outside the page container: every page state shows it, the not-found and
+        # degraded states included; a second footer anywhere is not another one.
+        assert [f for f in nodes(appmod.app.layout) if type(f).__name__ == "Footer"] == [
+            footer
+        ]
+        assert not hasattr(footer, "aria-label")
+
+    def test_the_page_itself_holds_no_privacy_link(self) -> None:
+        """The footer's is the one; the page's links all leave the site."""
+        response = route("/privacy")
+        assert response.status_code == 200
+        assert "'href': '/privacy'" not in str(response.get_json())
+        assert "'href': '/privacy'" in str({"href": "/privacy"})  # the form it reads
+
+
+class TestIndexTemplate:
+    """Dash's scripts wrapper is a ``div``, so the site footer is the one footer (#505)."""
+
+    def test_the_served_index_has_one_footer_element_and_it_is_not_dashs(self) -> None:
+        _, _, body = get("/")
+        # The layout renders in the browser; the index itself carries no footer.
+        assert "<footer" not in body
+        assert '<script id="_dash-config"' in body
+
+    def test_dashs_default_template_still_wraps_its_scripts_in_a_footer(self) -> None:
+        """The premise (Dash 4.5.0): a template without the wrapper fails the import."""
+        template = dash.dash._default_index
+        assert template.count("<footer>") == 1
+        rewritten = appmod.index_without_a_footer(template)
+        assert "<footer>" not in rewritten and rewritten.count("<div>") >= 1
+        with pytest.raises(RuntimeError):
+            appmod.index_without_a_footer(rewritten)

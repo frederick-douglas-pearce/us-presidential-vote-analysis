@@ -67,9 +67,11 @@ def page_global(module: str, name: str) -> Any:
 class TestStructure:
     def test_one_site_nav_inside_the_header_before_main(self) -> None:
         layout = appmod.app.layout
-        head, main, _store = layout.children
+        head, main, footer, _store = layout.children
         assert type(head).__name__ == "Header" and head.className == "site-header"
         assert type(main).__name__ == "Main" and main.children is dash.page_container
+        # The site footer (#505) follows the main landmark; it is not navigation.
+        assert type(footer).__name__ == "Footer" and footer.id == components.SITE_FOOTER_ID
         navs = [n for n in nodes(layout) if type(n).__name__ == "Nav"]
         assert navs == [site_nav()]
         nav = site_nav()
@@ -247,6 +249,7 @@ class TestCurrentPage:
             "pages.state_results": "states",
             "pages.state_per_capita": "states",
             "pages.candidate": None,
+            "pages.privacy": None,
             "pages.not_found_404": None,
         }
 

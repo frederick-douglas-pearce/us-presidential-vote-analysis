@@ -20,6 +20,9 @@ from __future__ import annotations
 MARKS: dict[str, tuple[str, str] | None] = {
     "/": ("home", "page"),
     "//": ("home", "page"),
+    # The privacy page (#505): its link is the site footer's, so it marks nothing.
+    "/privacy": None,
+    "/privacy/": None,
     "/elections": ("elections", "page"),
     "/elections/": ("elections", "page"),
     "/elections/x": None,

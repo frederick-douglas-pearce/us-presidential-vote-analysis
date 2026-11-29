@@ -166,6 +166,40 @@ def is_not_found_page(page: Mapping[str, Any]) -> bool:
     return str(page.get("module", "")).split(".")[-1] == NOT_FOUND_MODULE
 
 
+def is_static_page(page: Mapping[str, Any]) -> bool:
+    """Whether ``page`` reads no API data (#505): any page but the custom-404 page that
+    declares no prefetch and no fill on a miss (the privacy page).
+
+    Derived from the declarations, never a key of its own, so it cannot disagree with
+    them: a data page that forgot its declarations lands here and fails the D070(b)
+    guard's static branch, since it degrades with the API refused, and an undeclared
+    read already fails ``TestRegistryCoverage``. :func:`static_page_problems` holds such
+    a page to its contract at import; the guard's source lint
+    (``test_a_static_page_imports_no_api_and_registers_no_callback``) holds its module
+    to no API import and no callback.
+    """
+    return (
+        not is_not_found_page(page)
+        and tuple(page.get("prefetch", ())) == ()
+        and tuple(page.get("on_miss", ())) == ()
+    )
+
+
+def static_page_problems(page: Mapping[str, Any]) -> list[str]:
+    """What a static page (:func:`is_static_page`) gets wrong (#505): it must declare a
+    ``success`` marker, which the guard requires in both its runs, and neither a
+    ``validate`` (it has no source to judge) nor a ``query`` parser (it reads no
+    filters)."""
+    problems = []
+    if not page.get("success"):
+        problems.append("declares no success marker")
+    if page.get("validate") is not None:
+        problems.append("declares a validate")
+    if page.get("query") is not None:
+        problems.append("declares a query parser")
+    return problems
+
+
 class Check(enum.Enum):
     """A page's verdict on path variables, from the snapshot already in memory."""
 
@@ -858,6 +892,28 @@ def defer_dash_table_bundle(dist: list[dict[str, Any]]) -> None:
 # dash_table builds _js_dist at import, which mypy cannot see (Dash ignores it too).
 defer_dash_table_bundle(dash.dash_table._js_dist)  # type: ignore[attr-defined]
 
+
+#: The element Dash's index template wraps its config and scripts in, and what this
+#: app wraps them in instead (#505).
+DASH_SCRIPTS_WRAPPER = ("<footer>", "</footer>")
+SCRIPTS_WRAPPER = ("<div>", "</div>")
+
+
+def index_without_a_footer(template: str) -> str:
+    """Dash's index template with its scripts wrapper a ``div`` (#505).
+
+    Dash 4.5.0's default template holds ``{%config%}``, ``{%scripts%}`` and
+    ``{%renderer%}`` in a ``<footer>`` in ``<body>``, which browsers expose as an
+    empty ``contentinfo`` landmark beside the site footer (``components.site_footer``),
+    the page's one footer of its own. A ``div`` is no landmark; the scripts in it run as
+    before. Anything but exactly one such wrapper fails the import.
+    """
+    (start, end), (new_start, new_end) = DASH_SCRIPTS_WRAPPER, SCRIPTS_WRAPPER
+    if template.count(start) != 1 or template.count(end) != 1:
+        raise RuntimeError("Dash's index template no longer has one <footer> (#505)")
+    return template.replace(start, new_start).replace(end, new_end)
+
+
 app = ExploreDash(
     __name__,
     use_pages=True,
@@ -870,6 +926,7 @@ app = ExploreDash(
     title=SITE_TITLE,
     update_title=None,  # type: ignore[arg-type]  # Dash documents None: no "Updating…"
 )
+app.index_string = index_without_a_footer(app.index_string)
 server = app.server
 # The site navigation's marker matches a pathname as Dash's router does only with the
 # app at the root, where ``strip_relative_path`` strips nothing but slashes (#448's
@@ -890,6 +947,9 @@ app.layout = html.Div(
             className="site-header",
         ),
         html.Main(dash.page_container, className="explore"),
+        # The site footer (#505): the privacy link on every page, the not-found and
+        # degraded states included, since it sits outside the page container.
+        components.site_footer(),
         dcc.Store(id=components.THEME_STORE_ID, storage_type="memory"),
     ]
 )
@@ -915,6 +975,12 @@ PATH_MOVES: dict[str, PathMove] = {
 NAV_TABLE: tuple[NavEntry, ...] = tuple(
     nav_entry(page) for page in dash.page_registry.values()
 )
+
+# A page that reads no data keeps to its contract (#505), checked once every page is
+# registered, so a bad one fails the import.
+for _page in dash.page_registry.values():
+    if is_static_page(_page) and (_problems := static_page_problems(_page)):
+        raise RuntimeError(f"{_page.get('module')}: a static page {_problems} (#505)")
 
 #: The site navigation's callback (#448), run in the browser on the Pages router's own
 #: Location, so it follows the pathname the router routes on, in the same dispatch: on

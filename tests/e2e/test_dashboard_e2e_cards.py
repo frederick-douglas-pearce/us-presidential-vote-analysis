@@ -56,6 +56,8 @@ CARD_PAGES: dict[str, tuple[str, int]] = {
     "/state/GA/elections": (STATE_RESULTS_SUCCESS, 1),
     "/state/GA/per-capita": (STATE_PER_CAPITA_SUCCESS, 1),
     "/candidate/andrew-jackson": (CANDIDATE_SUCCESS, 1),
+    # One card per section, each opened by its H2 (#505).
+    "/privacy": ("#privacy-page", 6),
 }
 WIDTHS = [*WIDE_WIDTHS, NARROW_DESKTOP, *PHONE_WIDTHS]
 
@@ -86,8 +88,11 @@ GEOMETRY = """() => {
         && el.checkVisibility({visibilityProperty: true, contentVisibilityAuto: true});
     // What is painted before and after a card in document order, anywhere in the
     // page's main content (not only the card's siblings: home's and the States list's
-    // card is its body's first child, under a lede outside that body; #567's review).
-    const painted = [...document.querySelectorAll("main *")].filter(shown);
+    // card is its body's first child, under a lede outside that body; #567's review),
+    // and in the site footer after it, which is what follows the last card on a page
+    // with no provenance footer (the privacy page, #505).
+    const painted = [...document.querySelectorAll("main *, .site-footer *")]
+        .filter(shown);
     const before = card => painted.filter(el => !el.contains(card)
         && !card.contains(el)
         && (el.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING));

@@ -1721,6 +1721,23 @@ articles and announcements). Every rule binds all three unless the rule states a
   links change the page, not the rows; the filters they carry are the reader's own.
 - **Status:** settled
 
+### Pageview (traffic measurement)
+- **Plain:** One page a reader opened on this site, as Umami records it. Changing a filter on a
+  page is not a new pageview.
+- **Precise:** One Umami pageview event: the landing page, and each later change of path,
+  including Back and Forward. Under #506's `data-before-send` hook (`docs/traffic.md` §10.3), a
+  URL change that keeps the path (a filter change) sends none. The landing keeps its query,
+  including `utm_*` tags. The four custom events (#506's decision draft, (c)) are not pageviews.
+  This is not the server log's *landing* (`docs/traffic.md` §6.1), which counts document loads
+  only.
+- **Shown as:** not as a word. It is described by `labels.PRIVACY_PAGEVIEW_HEADING`,
+  `labels.PRIVACY_PAGEVIEW_INTRO`, `labels.PRIVACY_PAGEVIEW_ITEMS` and
+  `labels.PRIVACY_PAGE_CHANGES` on the privacy page.
+- **Source:** `docs/traffic.md` §10.3 (owner decision, #504, 2026-11-28); #506's decision draft,
+  (c).
+- **Not:** A landing in the App Engine request log. A visit or session.
+- **Status:** settled
+
 ### Party
 - **Plain:** The party a candidate ran for in that election: the party that nominated them for
   President. A candidate nominated by two parties at once shows both, joined by "and". A candidate
@@ -1935,6 +1952,27 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Not:** Voting-age population; votes cast.
 - **Status:** settled
 
+### Privacy page
+- **Plain:** The page that says what this site records when you visit, who keeps it and for how
+  long, why it shows no cookie banner, and how to opt out of traffic measurement.
+- **Precise:** The registered page at `/privacy`, which reads no API data (a static page,
+  `app.is_static_page`). It has six sections in this order: what is measured and why there is no
+  cookie banner; what Umami records for each page you view; how to opt out; search engines;
+  hosting; contact. It is reached from the *Site footer* on every page. Until #506 ships the
+  tracker, `labels.PRIVACY_NOT_YET_ON` says that Umami is not on; #506 removes it. Each statement
+  about the tracker must match what has shipped (#506's AC).
+- **Shown as:** `labels.PRIVACY_HEADING` (the `H1`, and the start of the registry `title`);
+  `labels.PRIVACY_DESCRIPTION`; `labels.PRIVACY_LEDE`; the six `labels.PRIVACY_*_HEADING`
+  constants and their body constants (`labels.PRIVACY_*`, with the link texts in
+  `labels.PRIVACY_LINKS` and the contact link `labels.PRIVACY_CONTACT_LINK`). The page is built by
+  `pages/privacy.py`.
+- **Source:** #505; `docs/traffic.md` §1, §6.1, §6.3, §6.4, §10; #506's decision draft; D087;
+  `docs/deploy-dashboard.md` §8. The retention figure is Umami's pricing page (read 2026-11-29).
+  Reader wording: ba spec, approved at #505's plan gate, 2026-11-29.
+- **Not:** The blog's privacy page at frederick-douglas-pearce.github.io/privacy/. The provenance
+  footer ("Where the data comes from").
+- **Status:** settled
+
 ### Recipients (who received electoral votes, per election)
 - **Plain:** In the list of elections, the candidates who received electoral votes in each
   election, one line each, with their electoral votes cast and counted.
@@ -1995,6 +2033,21 @@ articles and announcements). Every rule binds all three unless the rule states a
   `NationalSummaryRow.pv_coverage`, `ElectionSummary.pv_coverage`; D024 §8; D038.
 - **Not:** How much of the popular vote this dataset holds (*Popular vote in this dataset*, *Years
   covered*).
+- **Status:** settled
+
+### Site footer (the privacy link at the foot of every page)
+- **Plain:** The line at the foot of every page that links to the privacy page.
+- **Precise:** An `html.Footer` in `app.layout`, after `Main`, so it shows in every page state:
+  success, every not-found state, the custom 404 page and the degraded state. It is the page's one
+  `contentinfo` landmark and is not named: the provenance footer sits inside `Main`, which maps it
+  to no landmark, and the index's own scripts wrapper is a `div` (`app.index_without_a_footer`,
+  where Dash's default template uses a `<footer>`). It reads no data, is no page's success marker
+  and carries no current-page mark.
+- **Shown as:** `labels.SITE_FOOTER_PRIVACY_LINK`, built by `components.site_footer`, placed in
+  `app.layout` (`dashboard/explore/app.py`).
+- **Source:** #505 (AC: a link on every page, including the not-found and degraded states).
+- **Not:** The provenance footer (`components.provenance_footer`), which shows only on success,
+  inside `Main`. The *Site navigation*.
 - **Status:** settled
 
 ### Site name (this site)

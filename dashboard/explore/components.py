@@ -431,6 +431,30 @@ NAV_LINK_IDS: dict[str, str] = {key: link_id for key, (link_id, _) in NAV_LINKS.
 NAV_API_DOCS_ID = "nav-api-docs"
 
 
+#: The site footer's id and the privacy page's path (#505), which :func:`site_footer`
+#: links to and ``pages/privacy.py`` registers.
+SITE_FOOTER_ID = "site-footer"
+PRIVACY_PATH = "/privacy"
+
+
+def site_footer() -> html.Footer:
+    """The site footer (#505): one link to the privacy page, on every page.
+
+    app.py places it in the shared layout after ``Main``, outside it and outside any
+    sectioning element, so it is the page's one ``contentinfo`` landmark (the provenance
+    footer, inside ``Main``, maps to none) and it shows in every page state: success,
+    every not-found state, the custom 404 page and the degraded state. Pages navigation
+    swaps only the page container, so it renders once per document. It reads no data,
+    is no page's success marker and carries no current-page mark: it is not the site
+    navigation (D086's four-entry cap does not reach it).
+    """
+    return html.Footer(
+        dcc.Link(labels.SITE_FOOTER_PRIVACY_LINK, href=PRIVACY_PATH),
+        id=SITE_FOOTER_ID,
+        className="site-footer",
+    )
+
+
 def site_nav(docs_href: str) -> html.Nav:
     """The site navigation (#448): the site name, linked home, then Elections, States
     and API docs, as the ``nav`` landmark's direct children.
