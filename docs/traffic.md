@@ -457,10 +457,15 @@ Every pageview carries the page's `hostname`. The dashboard's is
 No `data-tag` is needed.
 
 **The query is the console's Hostname filter.** Reports filter by Hostname, "the domain
-where the page was accessed" (docs.umami.is/docs/filters): set it to
-`explore.us-presidential-election-center.org`. **The API is not available on Hobby**: the
-pricing page lists API access for Pro and above, not Hobby (read 2026-11-28). After a move
-to Pro, the stats endpoints take the same filter as a `hostname` query parameter
+where the page was accessed" (docs.umami.is/docs/filters). In the console (owner-checked
+2026-11-29): open the website, then **Filter → Fields → Other → Hostname**, operator
+**Is**, and pick `explore.us-presidential-election-center.org` from the list. The list
+appears to offer only hosts that have sent data (the dashboard's host, which has sent
+nothing yet, is not in it), so expect it once #506's tag has sent its first pageview. The
+filter stays applied when switching between reports, for example from Overview to Events.
+**The API is not available on Hobby**: the pricing page lists API access for Pro and
+above, not Hobby (read 2026-11-28). After a move to Pro, the stats endpoints take the same
+filter as a `hostname` query parameter
 (docs.umami.is/docs/api-reference/get-website-stats).
 
 ### 10.3 Page changes and filter changes
