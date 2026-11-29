@@ -78,6 +78,7 @@ TEMPLATES: dict[str, tuple[str, tuple[str, str] | None]] = {
     # A state's results by election (#619).
     "/state/GA/elections": ("#state-results-page", ("states", "true")),
     "/candidate/andrew-jackson": ("#candidate", None),
+    "/privacy": ("#privacy-page", None),  # its link is the site footer's (#505)
     "/no-such-page": (PAGE_NOT_FOUND, None),
 }
 

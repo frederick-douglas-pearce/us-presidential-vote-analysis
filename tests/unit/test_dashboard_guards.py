@@ -464,10 +464,25 @@ def rendered_ids(text):
     p for p in dash.page_registry.values() if appmod.is_not_found_page(p)
 ]
 assert NOT_FOUND_PAGE is appmod.NOT_FOUND_PAGE
-PAGES = sorted(
-    (p for p in dash.page_registry.values() if p is not NOT_FOUND_PAGE), key=concrete
+# A page that reads no API data (the privacy page, #505) has no degraded state either,
+# so it is not held to the data pages' contract: each run renders it below and requires
+# its marker, the refused run included. Which pages count is app.py's one predicate,
+# derived from their declarations (no prefetch, no fill on a miss).
+STATIC_PAGES = sorted(
+    (p for p in dash.page_registry.values() if appmod.is_static_page(p)), key=concrete
 )
-for page in PAGES:
+# Pinned, so the static branch is shown to run, and a page that stops reading data is
+# a deliberate edit here (#505).
+assert [p["module"] for p in STATIC_PAGES] == ["pages.privacy"], STATIC_PAGES
+PAGES = sorted(
+    (
+        p
+        for p in dash.page_registry.values()
+        if p is not NOT_FOUND_PAGE and not appmod.is_static_page(p)
+    ),
+    key=concrete,
+)
+for page in PAGES + STATIC_PAGES:
     assert page.get("success"), f"{{page['module']}} declares no success marker"
 """
 
@@ -536,6 +551,12 @@ for page in PAGES:
 text = route(client, "/no-such-view")
 assert "page-not-found" in rendered_ids(text)
 assert "isn't responding" not in text
+# A static page renders whole with every connection refused (#505): its marker, and
+# never the degraded state.
+for page in STATIC_PAGES:
+    text = route(client, concrete(page))
+    assert page["success"] in rendered_ids(text), (page["path"], page["success"])
+    assert "isn't responding" not in text, page["path"]
 """
         + _ALL_MODULES_LOADED
         + _RESULT
@@ -648,6 +669,16 @@ assert unrendered_charts(
 
 for miss in {CANDIDATE_MISSES!r} + {ELECTION_MISSES!r} + {ELECTIONS_MISSES!r} + {STATE_MISSES!r} + {STATES_MISSES!r}:
     assert miss in api.CLIENT.snapshot.responses, ("the miss was not stored", miss)
+
+# A static page (#505) renders its marker and never the degraded state with the API
+# answering too, and its render requests nothing: it reads no data (REQUESTED records
+# every request, answered from a fixture or not).
+for page in STATIC_PAGES:
+    requested_before = list(REQUESTED)
+    text = route(client, concrete(page))
+    assert page["success"] in rendered_ids(text), (page["path"], page["success"])
+    assert "isn't responding" not in text, page["path"]
+    assert REQUESTED == requested_before, (page["path"], REQUESTED[len(requested_before):])
 
 # A year the index does not serve: refused from the cached index, so nothing is
 # requested at all (a request for a path with no fixture would answer 404 and never
@@ -2032,3 +2063,160 @@ def test_a_symlink_out_of_the_package_is_a_violation(
     link = _link_out(tmp_path, package)
     monkeypatch.setattr(sys.modules[__name__], "PACKAGE", package)
     assert _open_violation(str(link)) is True
+
+
+#: What a static page's module (``app.is_static_page``, #505) may not name: a way to
+#: the API client, or a callback. The static branch of the runs above proves only that
+#: its layout renders offline; this is what keeps a callback, or a read inside a layout
+#: ``try``, from reaching the API from such a page (the architect, at #505's plan gate).
+_STATIC_PAGE_BANNED_NAMES = frozenset(
+    {"CLIENT", "callback", "clientside_callback", "__import__", "import_module"}
+)
+
+
+def static_page_source_problems(source: str) -> list[str]:
+    """Each reach for ``explore.api`` or a callback in ``source``, by line."""
+    problems = []
+    for node in ast.walk(ast.parse(source)):
+        line = getattr(node, "lineno", 0)
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "explore.api" or alias.name.startswith("explore.api."):
+                    problems.append(f"{line}: import {alias.name}")
+        elif isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            names = {alias.name for alias in node.names}
+            # A banned name imported under any alias (``callback as cb``).
+            for name in sorted(names & _STATIC_PAGE_BANNED_NAMES):
+                problems.append(f"{line}: from {module} import {name}")
+            if module in ("explore.api", "api") or module.startswith("explore.api."):
+                problems.append(f"{line}: from {module} import")
+            elif module in ("explore", "") and "api" in names:
+                problems.append(f"{line}: from {'.' * node.level}{module} import api")
+        elif isinstance(node, ast.Attribute):
+            if node.attr in _STATIC_PAGE_BANNED_NAMES:
+                problems.append(f"{line}: .{node.attr}")
+            elif node.attr == "api":
+                problems.append(f"{line}: .api")
+        elif isinstance(node, ast.Name) and node.id in _STATIC_PAGE_BANNED_NAMES:
+            problems.append(f"{line}: {node.id}")
+    return problems
+
+
+STATIC_LINT_CASES = [
+    ("from explore import api\n", True),
+    ("from explore import components, api as a\n", True),
+    ("import explore.api\n", True),
+    ("import explore.api as a\n", True),
+    ("from explore.api import CLIENT\n", True),
+    ("from . import api\n", True),
+    ("from .. import api\n", True),
+    ("import explore\nexplore.api.CLIENT.view()\n", True),
+    ("@dash.callback(1, 2)\ndef f(x):\n    return x\n", True),
+    ("from dash import callback\n@callback(1, 2)\ndef f(x):\n    return x\n", True),
+    ("app.clientside_callback('x', 1, 2)\n", True),
+    ("importlib.import_module('explore.api')\n", True),
+    ("from dash import callback as cb\n", True),
+    ("from dash import clientside_callback as c\n", True),
+    ("from importlib import import_module as im\n", True),
+    ("__import__('explore.api')\n", True),
+    ("from explore import components, labels\n", False),
+    ("from explore.config import SITE_TITLE\n", False),
+    ("html.P(labels.PRIVACY_LEDE)\n", False),
+]
+
+
+@pytest.mark.parametrize(("source", "caught"), STATIC_LINT_CASES)
+def test_the_static_page_lint_catches_the_listed_ways(source: str, caught: bool) -> None:
+    assert bool(static_page_source_problems(source)) is caught
+
+
+def test_a_static_page_imports_no_api_and_registers_no_callback() -> None:
+    """#505: every static page's module, read as source, names no way to the API and
+    no callback; the runs above check only that its layout renders offline."""
+    import dash
+
+    import explore.app as appmod
+
+    statics = [p for p in dash.page_registry.values() if appmod.is_static_page(p)]
+    assert [p["module"] for p in statics] == ["pages.privacy"]
+    for page in statics:
+        path = PACKAGE / (page["module"].replace(".", "/") + ".py")
+        assert static_page_source_problems(path.read_text(encoding="utf-8")) == [], path
+
+
+#: The privacy page's layout replaced, before the runs drive it (#505): ``{body}`` is
+#: the new layout's body, which may read ``api`` and ``_static_html``.
+_STATIC_PATCH = """
+from dash import html as _static_html
+
+
+def _static_layout(**_query):
+{body}
+
+
+dash.page_registry["pages.privacy"]["layout"] = _static_layout
+"""
+
+
+def test_a_static_page_without_its_marker_offline_fails_the_refused_run() -> None:
+    """Non-vacuity for the refused run's static branch (#505): a privacy page that
+    renders no marker with the API refused fails it."""
+    patch = _STATIC_PATCH.format(body="    return _static_html.P('nothing')")
+    completed = _run(_refused_program(patch))
+    assert completed.returncode != 0
+    assert "AssertionError: ('/privacy', 'privacy-page')" in completed.stderr
+
+
+def test_a_static_page_that_reads_the_api_fails_the_success_run() -> None:
+    """Non-vacuity for the success run's static branch (#505): a privacy page that
+    still renders its marker but makes a request fails on the request."""
+    patch = _STATIC_PATCH.format(
+        body=(
+            "    try:\n"
+            "        api.fetch(api.META_PATH)\n"
+            "    except Exception:\n"
+            "        pass\n"
+            "    return _static_html.Div('x', id='privacy-page')"
+        )
+    )
+    completed = _run(_success_program(patch))
+    assert completed.returncode != 0
+    assert "AssertionError: ('/privacy', ['/v1/meta'])" in completed.stderr
+
+
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        ({"success": None}, "declares no success marker"),
+        ({"validate": object()}, "declares a validate"),
+        ({"query": str}, "declares a query parser"),
+    ],
+)
+def test_the_static_page_check_refuses_a_page_out_of_contract(
+    change: dict[str, Any], problem: str
+) -> None:
+    """#505: what app.py runs at import over the registry raises for a static page
+    that breaks its contract, and passes the shipped registry."""
+    import dash
+
+    import explore.app as appmod
+
+    appmod.check_static_pages(dash.page_registry)
+    broken = {"x": {**dash.page_registry["pages.privacy"], **change, "module": "x"}}
+    with pytest.raises(RuntimeError, match=rf"x: a static page \['{problem}'\] \(#505\)"):
+        appmod.check_static_pages(broken)
+
+
+def test_app_checks_the_static_pages_at_import() -> None:
+    """#505: app.py calls the check on the page registry at module level, so a static
+    page out of contract fails the import, not only this file's call."""
+    tree = ast.parse((PACKAGE / "app.py").read_text(encoding="utf-8"))
+    calls = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
+    ]
+    assert [ast.unparse(c) for c in calls if ast.unparse(c.func) == "check_static_pages"] == [
+        "check_static_pages(dash.page_registry)"
+    ]

@@ -1010,8 +1010,13 @@ class TestSharedPieces:
 
     @pytest.mark.parametrize(
         "module",
-        # The custom-404 page reads no data, so it has no provenance to show (#325).
-        sorted(m for m, p in dash.page_registry.items() if not appmod.is_not_found_page(p)),
+        # The custom-404 page reads no data, so it has no provenance to show (#325),
+        # and neither does a static page (the privacy page, #505).
+        sorted(
+            m
+            for m, p in dash.page_registry.items()
+            if not appmod.is_not_found_page(p) and not appmod.is_static_page(p)
+        ),
     )
     def test_every_page_renders_the_shared_footer(
         self, monkeypatch: pytest.MonkeyPatch, module: str

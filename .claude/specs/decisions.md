@@ -8017,3 +8017,70 @@ order and crawler no-request check in `tests/unit/test_dashboard_guards.py`; `RO
 - **D123(c)'s signature:** `states_history`'s second parameter is renamed `roster_codes` (it was `roster_states`), since `state_view.roster_states` is now the roster's enumerator; behavior is unchanged.
 - **Deferred:** building the sitemap once per snapshot rather than per request (#664), and merging the three `rows_of`-style accessors with `state_view.served_years` reusing `election_view.index_years` (#665).
 - **Guards.** `tests/unit/test_dashboard_crawl.py` gains `test_a_cold_cache_answers_503_with_no_fetch_or_wait`, `test_a_malformed_source_answers_503_never_a_partial_list`, `test_an_index_the_router_serves_from_lists_every_page`, `test_any_path_that_does_not_resolve_to_itself_answers_503`, `test_a_template_with_no_reader_is_a_server_error_not_a_503`, `test_the_values_are_read_from_the_sources_alone` and `TestRefreshFromTheFreshIndex`.
+
+## D127: The privacy page is a static page linked from a site footer on every page; the D070(b) guard gains a static branch and a source lint
+
+**Date:** 2026-11-29
+**Builds on:** D070(b), D086, D111, D126 · **Amends:** the D070(b) guard's contract (the
+refused run no longer requires every non-404 page to degrade) ·
+**Decided by:** the owner at #505's plan gate (2026-11-29), on the architect's review
+
+**Context.** #505 adds a privacy page, live before #506's tracker, and a link to it on every
+page, including the not-found and degraded states, which render without data. The provenance
+footer is built from a response and shows only on success, and the site navigation holds at
+most four entries (D086), so neither can carry the link. The D070(b) guard required every page
+but the custom 404 page to render its success marker only from data and its degraded sentence
+with the API refused; a page that reads no data has no degraded state.
+
+**Decision.**
+- **(a) The site footer.** `components.site_footer()`, an `html.Footer` holding one `dcc.Link`
+  to `/privacy`, sits in `app.layout` after `html.Main(dash.page_container)`: outside the page
+  container, so every page state shows it and Pages navigation never re-mounts it; outside
+  `main` and any sectioning element, so it is the page's one `contentinfo` landmark (the
+  provenance footer, inside `main`, maps to none). It is not navigation: D086's cap does not
+  reach it and it carries no current-page mark. Dash's default index template wraps its
+  scripts in a `<footer>`, an empty second `contentinfo` landmark, so the app's
+  `index_string` uses a `div` there (`app.index_without_a_footer`; the import fails unless
+  Dash's template has exactly one such wrapper). It shares the page column's width rule.
+- **(b) A static page is derived, not declared.** `app.is_static_page(p)`: not the custom 404
+  page, `prefetch == ()` and `on_miss == ()`. At import, such a page must declare a `success`
+  marker and no `validate` or `query` (`app.static_page_problems`, run over the registry by
+  `app.check_static_pages`; `test_the_static_page_check_refuses_a_page_out_of_contract` and
+  `test_app_checks_the_static_pages_at_import`). A data page that forgot its
+  declarations lands in this branch and fails it, since it degrades with the API refused; an
+  undeclared read already fails `TestRegistryCoverage`.
+- **(c) The guard's third branch.** The guard's `PAGES` excludes static pages and its
+  `STATIC_PAGES` holds them. The **refused run** renders each and requires its marker and no
+  degraded sentence; the **success run** requires the same and that its render requests nothing
+  (`REQUESTED` unchanged). `STATIC_PAGES` is pinned to `["pages.privacy"]`, so the branch is
+  shown to run and a page that stops reading data is a deliberate edit.
+  `test_a_static_page_without_its_marker_offline_fails_the_refused_run` and
+  `test_a_static_page_that_reads_the_api_fails_the_success_run` show each branch can fail.
+- **(d) The source lint is the guard on what a static page may do.** The runs render layouts
+  only, so a callback, or a read inside a layout `try` that still renders the marker, would pass
+  them. `test_a_static_page_imports_no_api_and_registers_no_callback` reads each static page's
+  module and fails any import of `explore.api` (absolute, `from explore import api`, relative),
+  an `.api` attribute, `CLIENT`, `callback`, `clientside_callback`, `__import__` or
+  `import_module`, by name or imported under any alias (`from dash import callback as cb`);
+  `test_the_static_page_lint_catches_the_listed_ways` pins the shapes.
+- **(e)** `coverage_problems` and `TestNotFoundTitle` are unchanged: a static page declares and
+  renders its marker and has no `validate`. The e2e card test's painted set widens from
+  `main *` to `main *, .site-footer, .site-footer *`, since on the privacy page the site footer,
+  not a provenance footer, is what follows the last card, and `/privacy` joins the layout checks
+  at every width (its text wraps anywhere, `#privacy-page p, #privacy-page li`, since it names
+  hosts and a line of code with no break opportunity). `/privacy` is in the D126 sitemap by
+  construction (`crawl.sitemap_paths` lists every registered page).
+- **(f) Before #506.** The page describes Umami as the measurement the site "is set up to" use,
+  and one sentence, `labels.PRIVACY_NOT_YET_ON`, says it is not turned on yet;
+  `test_it_says_umami_is_not_on_yet` pins it. #506 deletes the constant and inverts that test
+  (the note on #506).
+
+**Rationale.** A footer in the shared layout is the one place every page state renders. Deriving
+"static" from the declarations leaves no second statement of the same fact to disagree with
+them, and the source lint closes the gap the runs cannot see. The pinned removable sentence keeps
+the page from stating collection that is not happening, and makes #506's edit impossible to
+forget.
+
+**Residual.** The lint reads source, so a reach built at runtime (`getattr` on a string, `exec`,
+`eval`) is not seen, as with the repo's other source lints. The contact address is a second copy
+of the blog's (`labels.PRIVACY_CONTACT_EMAIL`), which changes only with it.

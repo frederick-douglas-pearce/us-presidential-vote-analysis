@@ -248,13 +248,26 @@ body {
   color: var(--text);
   background: var(--page);
 }
-/* The page's column and the site header share one width rule, so the header's ends line
-   up with the page's content at every width (#448). */
-.explore, .site-header {
+/* The page's column, the site header and the site footer share one width rule, so the
+   header's and the footer's ends line up with the page's content at every width (#448,
+   #505). */
+.explore, .site-header, .site-footer {
   max-width: 72rem;
   margin: 0 auto;
 }
 .explore { padding: 1.25rem 1rem 3rem; }
+/* The site footer (#505), after the page's main landmark on every page: the privacy
+   link. The page column's bottom padding is the gap above it (at least 24 px from a last
+   card); its own rule above that gap marks it off from the page. */
+.site-footer {
+  padding: 0.75rem 1rem 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+/* The privacy page (#505) names hosts and a line of code with no break opportunity, so
+   its text wraps anywhere rather than scrolling the page sideways at 360 px. */
+#privacy-page p, #privacy-page li {
+  overflow-wrap: anywhere;
+}
 /* The site header (#359, #448), above every page: the site navigation, then the theme
    toggle. One row at a phone's width (the e2e suite checks 390 px); it wraps rather than
    scrolling sideways when the text is larger or the screen narrower (WCAG 1.4.10). */
@@ -594,7 +607,7 @@ fieldset.filter legend { padding: 0; }
   max-width: var(--measure);
 }
 @media (min-width: 64rem) {
-  .explore, .site-header { padding-left: 2rem; padding-right: 2rem; }
+  .explore, .site-header, .site-footer { padding-left: 2rem; padding-right: 2rem; }
   /* The gap leaves room for each column's bullets, which sit outside its text. */
   .states { columns: 3; column-gap: 2rem; }
   /* Padding, not margin: a margin at the top of a column is dropped, so the columns would not line up. */

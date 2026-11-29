@@ -1698,7 +1698,7 @@ def toggle_group() -> Any:
 class TestThemeControl:
     def test_the_layout_holds_the_toggle_above_main_and_the_store(self) -> None:
         layout = appmod.app.layout
-        header, main, store = layout.children
+        header, main, _footer, store = layout.children
         assert type(header).__name__ == "Header"
         assert type(main).__name__ == "Main" and main.className == "explore"
         assert main.children is dash.page_container

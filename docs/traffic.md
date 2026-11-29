@@ -420,7 +420,8 @@ answers every request the tracker sends locally. The probe fetches the script fr
 
 **The tracker's hosts.** It loads from `cloud.umami.is` and posts to
 `https://gateway.umami.is/api/send` (its default when the tag sets no `data-host-url`). A
-CSP, a test harness's routes and a privacy page all need both hosts.
+CSP, a test harness's routes and a privacy page all need both hosts. The dashboard's privacy
+page (`/privacy`, #505) names both, and says the tracker is not on yet until #506 adds it.
 
 ### 10.1 Volume and the free plan
 
@@ -435,7 +436,9 @@ property stored as one more** (umami.is/pricing, FAQ "How is usage measured?", r
 | Dashboard, ceiling (#503: about 950 pageviews in a window of mostly the owner's own sessions, same event rate) | about 2,850 |
 | **Combined** | about 860 (planning) to about 3,100 (ceiling), against 100,000 |
 
-Headroom is about 97% at the ceiling. These figures count no `filter-change` events, which
+Headroom is about 97% at the ceiling. **Retention:** the Hobby plan keeps "6 month data
+retention" (umami.is/pricing, read 2026-11-13 by #504 and again 2026-11-29 by #505); the
+dashboard's privacy page states it. These figures count no `filter-change` events, which
 the owner has put in #506's event set (§10.3). Their rate is #506's estimate to make, and
 it does not threaten the allowance: at ten filter changes per pageview at the ceiling they
 would add about 19,000.

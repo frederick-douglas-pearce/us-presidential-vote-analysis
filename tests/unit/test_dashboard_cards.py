@@ -21,6 +21,7 @@ import pytest
 from dash import html
 
 from explore import api, charts, components
+from explore import app as appmod
 from tests.dashboard_cards import CARD, every_card, is_card
 from tests.unit.test_dashboard_export import all_pages, page_key, page_of
 
@@ -40,6 +41,8 @@ CARD_COUNTS = {
     "/state/<usps>/elections": 1,  # T4 with its filters (#619)
     "/state/<usps>/per-capita": 1,
     "/candidate/<slug>": 1,
+    # One per section, each opened by its H2 (#505, D111(a)).
+    "/privacy": 6,
     "/not-found-404": 0,
 }
 
@@ -242,9 +245,31 @@ class _DownClient:
         raise api.ApiUnavailable("GET: HTTP 503")
 
 
+#: The pages that read no data (#505), from the registry by app.py's one predicate.
+STATIC_KEYS = {
+    page_key(p) for p in dash.page_registry.values() if appmod.is_static_page(p)
+}
+
+
 class TestNoSectionNoCard:
+    @pytest.mark.parametrize("key", sorted(STATIC_KEYS))
+    def test_a_static_page_renders_its_cards_with_the_api_down(
+        self, key: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(api, "CLIENT", _DownClient())
+        tree = page_of(key)["layout"]()
+        assert components.UNAVAILABLE_MESSAGE not in str(tree.to_plotly_json())
+        assert len(every_card(tree)) == CARD_COUNTS[key]
+
+    def test_the_privacy_page_is_the_static_page(self) -> None:
+        assert {"/privacy"} == STATIC_KEYS
+
     @pytest.mark.parametrize(
-        "key", [k for k in CARD_COUNTS if k != "/not-found-404"]
+        "key",
+        # A static page (app.is_static_page, the privacy page, #505) reads no data, so
+        # it has no degraded state: it renders its cards with the API down
+        # (test_a_static_page_renders_its_cards_with_the_api_down, below).
+        [k for k in CARD_COUNTS if k != "/not-found-404" and k not in STATIC_KEYS],
     )
     def test_the_degraded_page_has_no_card(
         self, key: str, monkeypatch: pytest.MonkeyPatch
