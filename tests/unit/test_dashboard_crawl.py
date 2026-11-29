@@ -281,6 +281,14 @@ class TestCrawlModule:
         }
         assert crawl.sitemap_paths([{"path": "/privacy"}], responses) == ["/privacy"]
 
+    def test_a_duplicate_path_is_kept_so_it_can_be_seen(self) -> None:
+        # Two pages naming one path must reach the caller twice, never be merged
+        # quietly: the exact-list test then fails on the duplicate.
+        pages = [{"path": "/x"}, {"path": "/x"}, {"path_template": "/candidate/<slug>"}]
+        paths = crawl.sitemap_paths([*pages, pages[2]], sources())
+        assert paths.count("/x") == 2
+        assert paths.count("/candidate/andrew-jackson") == 2
+
     def test_the_xml_escapes_what_it_writes(self) -> None:
         body = crawl.sitemap_xml(["https://h/a&b<c"])
         assert "<loc>https://h/a&amp;b&lt;c</loc>" in body
