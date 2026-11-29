@@ -91,8 +91,9 @@ GEOMETRY = """() => {
     // card is its body's first child, under a lede outside that body; #567's review),
     // and in the site footer after it, which is what follows the last card on a page
     // with no provenance footer (the privacy page, #505).
-    const painted = [...document.querySelectorAll("main *, .site-footer *")]
-        .filter(shown);
+    const painted = [
+        ...document.querySelectorAll("main *, .site-footer, .site-footer *"),
+    ].filter(shown);
     const before = card => painted.filter(el => !el.contains(card)
         && !card.contains(el)
         && (el.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING));
@@ -149,7 +150,8 @@ def test_space_separates_every_card(page: Page, path: str, width: int) -> None:
         # Running text keeps the measure inside a card (D102(f)).
         assert card["wide"] == 0, card
         # Every card has something painted above it (at least the page's heading)
-        # and below it (at least the provenance footer), so no check is skipped.
+        # and below it (the provenance footer, or the site footer on a page without one,
+        # #505), so no check is skipped.
         assert card["gapBefore"] is not None and card["gapAfter"] is not None, card
         # The space around a card, and inside its rules.
         assert card["gapBefore"] >= GAP_OUTSIDE_PX, card
@@ -163,7 +165,8 @@ def test_space_separates_every_card(page: Page, path: str, width: int) -> None:
 
 @pytest.mark.parametrize("width", WIDTHS)
 @pytest.mark.parametrize(
-    ("path", "tables"), [("/", ()), ("/states", ("#states-history",))]
+    ("path", "tables"),
+    [("/", ()), ("/states", ("#states-history",)), ("/privacy", ())],
 )
 def test_every_width_keeps_order_measure_and_tables(
     page: Page, path: str, tables: tuple[str, ...], width: int

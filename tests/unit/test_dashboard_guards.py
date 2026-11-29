@@ -2086,6 +2086,9 @@ def static_page_source_problems(source: str) -> list[str]:
         elif isinstance(node, ast.ImportFrom):
             module = node.module or ""
             names = {alias.name for alias in node.names}
+            # A banned name imported under any alias (``callback as cb``).
+            for name in sorted(names & _STATIC_PAGE_BANNED_NAMES):
+                problems.append(f"{line}: from {module} import {name}")
             if module in ("explore.api", "api") or module.startswith("explore.api."):
                 problems.append(f"{line}: from {module} import")
             elif module in ("explore", "") and "api" in names:
@@ -2113,6 +2116,9 @@ STATIC_LINT_CASES = [
     ("from dash import callback\n@callback(1, 2)\ndef f(x):\n    return x\n", True),
     ("app.clientside_callback('x', 1, 2)\n", True),
     ("importlib.import_module('explore.api')\n", True),
+    ("from dash import callback as cb\n", True),
+    ("from dash import clientside_callback as c\n", True),
+    ("from importlib import import_module as im\n", True),
     ("__import__('explore.api')\n", True),
     ("from explore import components, labels\n", False),
     ("from explore.config import SITE_TITLE\n", False),
@@ -2177,3 +2183,40 @@ def test_a_static_page_that_reads_the_api_fails_the_success_run() -> None:
     completed = _run(_success_program(patch))
     assert completed.returncode != 0
     assert "AssertionError: ('/privacy', ['/v1/meta'])" in completed.stderr
+
+
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        ({"success": None}, "declares no success marker"),
+        ({"validate": object()}, "declares a validate"),
+        ({"query": str}, "declares a query parser"),
+    ],
+)
+def test_the_static_page_check_refuses_a_page_out_of_contract(
+    change: dict[str, Any], problem: str
+) -> None:
+    """#505: what app.py runs at import over the registry raises for a static page
+    that breaks its contract, and passes the shipped registry."""
+    import dash
+
+    import explore.app as appmod
+
+    appmod.check_static_pages(dash.page_registry)
+    broken = {"x": {**dash.page_registry["pages.privacy"], **change, "module": "x"}}
+    with pytest.raises(RuntimeError, match=rf"x: a static page \['{problem}'\] \(#505\)"):
+        appmod.check_static_pages(broken)
+
+
+def test_app_checks_the_static_pages_at_import() -> None:
+    """#505: app.py calls the check on the page registry at module level, so a static
+    page out of contract fails the import, not only this file's call."""
+    tree = ast.parse((PACKAGE / "app.py").read_text(encoding="utf-8"))
+    calls = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
+    ]
+    assert [ast.unparse(c) for c in calls if ast.unparse(c.func) == "check_static_pages"] == [
+        "check_static_pages(dash.page_registry)"
+    ]

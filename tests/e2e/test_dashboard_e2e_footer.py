@@ -56,18 +56,24 @@ def test_every_page_state_shows_the_privacy_link_last_in_tab_order(
     expect(link).to_be_visible()
     expect(link).to_have_text(labels.SITE_FOOTER_PRIVACY_LINK)
     expect(link).to_have_attribute("href", "/privacy")
-    # The last focusable element in document order, with no positive tab index on the
-    # page (the layout checks hold that), is the last one Tab reaches.
-    last = page.evaluate(
+    # With no positive tab index anywhere in the document (checked here, over the
+    # header, the footer and every page state), Tab follows document order, so the
+    # last focusable element in document order is the last one Tab reaches.
+    order = page.evaluate(
         """footerId => {
             const all = [...document.querySelectorAll(
                 "a[href], button, input, select, textarea, [tabindex]")]
                 .filter(el => el.tabIndex >= 0 && el.getClientRects().length);
-            return all[all.length - 1].closest("#" + footerId) !== null;
+            return {
+                positive: [...document.querySelectorAll("*")]
+                    .filter(el => el.tabIndex > 0).map(el => el.outerHTML.slice(0, 80)),
+                last: all[all.length - 1].closest("#" + footerId) !== null,
+            };
         }""",
         components.SITE_FOOTER_ID,
     )
-    assert last, "the footer's link is not the last focusable element"
+    assert order["positive"] == [], order["positive"]
+    assert order["last"], "the footer's link is not the last focusable element"
 
 
 def test_the_link_opens_the_privacy_page_without_a_document_load(page: Page) -> None:

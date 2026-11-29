@@ -8044,7 +8044,9 @@ with the API refused; a page that reads no data has no degraded state.
   Dash's template has exactly one such wrapper). It shares the page column's width rule.
 - **(b) A static page is derived, not declared.** `app.is_static_page(p)`: not the custom 404
   page, `prefetch == ()` and `on_miss == ()`. At import, such a page must declare a `success`
-  marker and no `validate` or `query` (`app.static_page_problems`). A data page that forgot its
+  marker and no `validate` or `query` (`app.static_page_problems`, run over the registry by
+  `app.check_static_pages`; `test_the_static_page_check_refuses_a_page_out_of_contract` and
+  `test_app_checks_the_static_pages_at_import`). A data page that forgot its
   declarations lands in this branch and fails it, since it degrades with the API refused; an
   undeclared read already fails `TestRegistryCoverage`.
 - **(c) The guard's third branch.** The guard's `PAGES` excludes static pages and its
@@ -8059,11 +8061,14 @@ with the API refused; a page that reads no data has no degraded state.
   them. `test_a_static_page_imports_no_api_and_registers_no_callback` reads each static page's
   module and fails any import of `explore.api` (absolute, `from explore import api`, relative),
   an `.api` attribute, `CLIENT`, `callback`, `clientside_callback`, `__import__` or
-  `import_module`; `test_the_static_page_lint_catches_the_listed_ways` pins the shapes.
+  `import_module`, by name or imported under any alias (`from dash import callback as cb`);
+  `test_the_static_page_lint_catches_the_listed_ways` pins the shapes.
 - **(e)** `coverage_problems` and `TestNotFoundTitle` are unchanged: a static page declares and
   renders its marker and has no `validate`. The e2e card test's painted set widens from
-  `main *` to `main *, .site-footer *`, since on the privacy page the site footer, not a
-  provenance footer, is what follows the last card. `/privacy` is in the D126 sitemap by
+  `main *` to `main *, .site-footer, .site-footer *`, since on the privacy page the site footer,
+  not a provenance footer, is what follows the last card, and `/privacy` joins the layout checks
+  at every width (its text wraps anywhere, `#privacy-page p, li`, since it names hosts and a
+  line of code with no break opportunity). `/privacy` is in the D126 sitemap by
   construction (`crawl.sitemap_paths` lists every registered page).
 - **(f) Before #506.** The page describes Umami as the measurement the site "is set up to" use,
   and one sentence, `labels.PRIVACY_NOT_YET_ON`, says it is not turned on yet;

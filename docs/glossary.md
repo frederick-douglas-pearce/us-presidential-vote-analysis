@@ -1729,12 +1729,16 @@ articles and announcements). Every rule binds all three unless the rule states a
   URL change that keeps the path (a filter change) sends none. The landing keeps its query,
   including `utm_*` tags. The four custom events (#506's decision draft, (c)) are not pageviews.
   This is not the server log's *landing* (`docs/traffic.md` §6.1), which counts document loads
-  only.
+  only. Each pageview carries the fields Umami's metric definitions list: URL path and query,
+  page title, referrer, hostname, browser, OS, device type, screen size, language, country,
+  region (ISO 3166-2 subdivision) and city, plus the UTM fields parsed from the query. Country,
+  region and city are derived from the IP address ("approximate location", Umami's FAQ).
 - **Shown as:** not as a word. It is described by `labels.PRIVACY_PAGEVIEW_HEADING`,
   `labels.PRIVACY_PAGEVIEW_INTRO`, `labels.PRIVACY_PAGEVIEW_ITEMS` and
   `labels.PRIVACY_PAGE_CHANGES` on the privacy page.
 - **Source:** `docs/traffic.md` §10.3 (owner decision, #504, 2026-11-28); #506's decision draft,
-  (c).
+  (c); Umami's metric definitions (docs.umami.is/docs/metric-definitions) and FAQ (read
+  2026-11-29).
 - **Not:** A landing in the App Engine request log. A visit or session.
 - **Status:** settled
 
@@ -1967,8 +1971,16 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.PRIVACY_LINKS` and the contact link `labels.PRIVACY_CONTACT_LINK`). The page is built by
   `pages/privacy.py`.
 - **Source:** #505; `docs/traffic.md` §1, §6.1, §6.3, §6.4, §10; #506's decision draft; D087;
-  `docs/deploy-dashboard.md` §8. The retention figure is Umami's pricing page (read 2026-11-29).
-  Reader wording: ba spec, approved at #505's plan gate, 2026-11-29.
+  D126; `docs/deploy-dashboard.md` §8 (steps 1 and 6–7). The retention figure is Umami's pricing
+  page, and what a page view carries is Umami's metric definitions and FAQ (read 2026-11-29). The
+  hosting sentences rest on the Google Cloud Privacy Notice and the Cloud Data Processing
+  Addendum. Reader wording: ba spec, approved at #505's plan gate, 2026-11-29. Added after the
+  gate: `labels.PRIVACY_CONTACT` and `labels.PRIVACY_CONTACT_LINK`, and code review round 1's
+  re-spec of `labels.PRIVACY_MEASURED`, `labels.PRIVACY_THEME_STORED`,
+  `labels.PRIVACY_PAGEVIEW_ITEMS`, `labels.PRIVACY_SEARCH`, `labels.PRIVACY_HOSTING_GOOGLE`,
+  `labels.PRIVACY_HOSTING_CLOUDFLARE`, `labels.PRIVACY_HOSTING_PLOTLY` and the
+  `labels.PRIVACY_LINKS` entry `google_terms` (2026-11-29). The pull request lists all of these
+  under "Wording not yet approved".
 - **Not:** The blog's privacy page at frederick-douglas-pearce.github.io/privacy/. The provenance
   footer ("Where the data comes from").
 - **Status:** settled
@@ -2064,7 +2076,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `dashboard/explore/api.py`); the site navigation's link to `/` (`labels.SITE_NAME_SHORT`,
   always shown, and `labels.SITE_NAME_REST`, shown from 45rem up and visually hidden below);
   "this site" in `NOT_FOUND_SENTENCE` in `pages/not_found_404.py`; the home page's heading
-  (`labels.HOME_HEADING`, in `layout` in `pages/home.py`).
+  (`labels.HOME_HEADING`, in `layout` in `pages/home.py`). "This site" throughout the privacy
+  page (`labels.PRIVACY_*`).
 - **Source:** `config.SITE_TITLE`; `config.CANONICAL_HOST`; D071(c); the short form and the
   link's accessible name: #448; reader wording: owner decision at #448's plan gate, 2026-11-06
   ("Explore" for now; the owner may switch the short form to "Home" once it is seen on the
@@ -2097,7 +2110,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.SITE_NAME_SHORT` and `labels.SITE_NAME_REST`; `labels.NAV_ELECTIONS`,
   `labels.NAV_STATES`, `labels.NAV_API_DOCS`; the API docs link's tooltip,
   `labels.NAV_API_DOCS_TITLE`; then, in the header, the theme toggle (*Theme choice*). Built by
-  `components.site_nav`, placed in `app.layout` (`dashboard/explore/app.py`).
+  `components.site_nav`, placed in `app.layout` (`dashboard/explore/app.py`). On the privacy
+  page, "the API docs link" in `labels.PRIVACY_EVENT_ITEMS` and `labels.PRIVACY_HOSTING_CLOUDFLARE`.
 - **Source:** #448 (owner decisions fixed in the issue and the owner's comment, 2026-11-06);
   D086; reader wording: owner decision at #448's plan gate, 2026-11-06.
 - **Not:** The earlier and later links on the election pages and their landmarks
@@ -2360,7 +2374,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   `components.theme_control`: three icon buttons in the order Dark, Auto, Light. Each button's name, `labels.THEME_CHOICES`, is hidden text inside it, read
   by assistive technology. Each button's tooltip is `labels.THEME_TITLES`. The group's name,
   `labels.THEME_CONTROL`, is read by assistive technology and not shown on the page. The stored
-  values `light` and `dark` are never shown.
+  values `light` and `dark` are never shown. On the privacy page, `labels.PRIVACY_THEME_STORED`
+  (that only Dark or Light is saved, and Auto saves nothing) and the theme item of
+  `labels.PRIVACY_EVENT_ITEMS`.
 - **Source:** #359 (the three choices, the device's setting as the default, remembered per
   browser, nothing in the URL); reader wording: owner decision, 2026-11-05, #359; the order
   Dark, Auto, Light and the name Auto (formerly System): owner decision, 2026-11-05, #447; the

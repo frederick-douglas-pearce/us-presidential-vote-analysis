@@ -3,9 +3,11 @@ how to opt out, linked from the site footer on every page.
 
 It reads no API data: it declares no prefetch and no fill on a miss, so app.py counts it
 a static page (``app.is_static_page``), which must render its success marker with every
-connection refused and with the API answering (the D070(b) guard's static branch), and
-whose module imports nothing from ``explore.api`` and registers no callback (the guard's
-source lint). All its text is ``labels.PRIVACY_*`` (ba spec, #505).
+connection refused and with the API answering (the D070(b) guard's static branch,
+``STATIC_PAGES`` in ``test_dashboard_guards.py``), and whose module imports
+nothing from ``explore.api`` and registers no callback (the guard's source lint,
+``test_a_static_page_imports_no_api_and_registers_no_callback``). All its text is
+``labels.PRIVACY_*`` (ba spec, #505).
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from dash import html
 from dash.development.base_component import Component
 
 from explore import components, labels
-from explore.config import SITE_TITLE
+from explore.config import CANONICAL_HOST, SITE_TITLE
 
 #: The element only this page renders: its body, under the lede.
 PAGE_ID = "privacy-page"
@@ -42,13 +44,20 @@ dash.register_page(
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 
-def _filled(name: str) -> Component:
-    if name == "code":
-        return html.Code(labels.PRIVACY_OPT_OUT_CODE)
-    if name == "email":
-        return html.A(
-            labels.PRIVACY_CONTACT_LINK, href=f"mailto:{labels.PRIVACY_CONTACT_EMAIL}"
-        )
+#: What each ``{name}`` that is not a link from ``labels.PRIVACY_LINKS`` stands for.
+_FILLS: dict[str, Any] = {
+    "code": lambda: html.Code(labels.PRIVACY_OPT_OUT_CODE),
+    "email": lambda: html.A(
+        labels.PRIVACY_CONTACT_LINK, href=f"mailto:{labels.PRIVACY_CONTACT_EMAIL}"
+    ),
+    # The canonical host, from config, so the page names the address the app serves.
+    "host": lambda: CANONICAL_HOST,
+}
+
+
+def _filled(name: str) -> Any:
+    if name in _FILLS:
+        return _FILLS[name]()
     text, href = labels.PRIVACY_LINKS[name]
     return html.A(text, href=href)
 

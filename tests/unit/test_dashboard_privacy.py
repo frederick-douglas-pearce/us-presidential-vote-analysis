@@ -15,7 +15,7 @@ import pytest
 
 from explore import api, components, labels
 from explore import app as appmod
-from explore.config import SITE_TITLE
+from explore.config import CANONICAL_HOST, SITE_TITLE
 from tests.unit.test_dashboard_app import get, offline_client, route, url
 from tests.unit.test_dashboard_nav import nodes, text
 
@@ -100,6 +100,7 @@ class TestContent:
             **links,
             "code": labels.PRIVACY_OPT_OUT_CODE,
             "email": labels.PRIVACY_CONTACT_LINK,
+            "host": CANONICAL_HOST,
         }
         assert shown == [
             labels.PRIVACY_LEDE,
@@ -144,6 +145,12 @@ class TestContent:
         shown = text(page())
         for fact in ("Umami Cloud", "cloud.umami.is", "gateway.umami.is", "six months"):
             assert fact in shown, fact
+
+    def test_the_only_address_umami_sends_from_is_the_canonical_host(self) -> None:
+        """The host comes from config, never a second literal in labels (#505)."""
+        assert "{host}" in labels.PRIVACY_HOSTS
+        assert CANONICAL_HOST not in labels.PRIVACY_HOSTS
+        assert f"own address, {CANONICAL_HOST}." in text(page())
 
     def test_the_opt_out_code_is_code(self) -> None:
         assert [c.children for c in of_type(page(), "Code")] == [
@@ -196,7 +203,7 @@ class TestSiteFooter:
 class TestIndexTemplate:
     """Dash's scripts wrapper is a ``div``, so the site footer is the one footer (#505)."""
 
-    def test_the_served_index_has_one_footer_element_and_it_is_not_dashs(self) -> None:
+    def test_the_served_index_has_no_footer_element(self) -> None:
         _, _, body = get("/")
         # The layout renders in the browser; the index itself carries no footer.
         assert "<footer" not in body

@@ -436,7 +436,9 @@ property stored as one more** (umami.is/pricing, FAQ "How is usage measured?", r
 | Dashboard, ceiling (#503: about 950 pageviews in a window of mostly the owner's own sessions, same event rate) | about 2,850 |
 | **Combined** | about 860 (planning) to about 3,100 (ceiling), against 100,000 |
 
-Headroom is about 97% at the ceiling. These figures count no `filter-change` events, which
+Headroom is about 97% at the ceiling. **Retention:** the Hobby plan keeps "6 month data
+retention" (umami.is/pricing, read 2026-11-13 by #504 and again 2026-11-29 by #505); the
+dashboard's privacy page states it. These figures count no `filter-change` events, which
 the owner has put in #506's event set (§10.3). Their rate is #506's estimate to make, and
 it does not threaten the allowance: at ten filter changes per pageview at the ceiling they
 would add about 19,000.

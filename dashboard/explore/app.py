@@ -976,11 +976,20 @@ NAV_TABLE: tuple[NavEntry, ...] = tuple(
     nav_entry(page) for page in dash.page_registry.values()
 )
 
+
+
+def check_static_pages(registry: Mapping[str, Mapping[str, Any]]) -> None:
+    """Raise ``RuntimeError`` for the first static page in ``registry`` out of its
+    contract (:func:`static_page_problems`, #505)."""
+    for page in registry.values():
+        if is_static_page(page) and (problems := static_page_problems(page)):
+            raise RuntimeError(f"{page.get('module')}: a static page {problems} (#505)")
+
+
 # A page that reads no data keeps to its contract (#505), checked once every page is
-# registered, so a bad one fails the import.
-for _page in dash.page_registry.values():
-    if is_static_page(_page) and (_problems := static_page_problems(_page)):
-        raise RuntimeError(f"{_page.get('module')}: a static page {_problems} (#505)")
+# registered, so a bad one fails the import
+# (``test_app_checks_the_static_pages_at_import``).
+check_static_pages(dash.page_registry)
 
 #: The site navigation's callback (#448), run in the browser on the Pages router's own
 #: Location, so it follows the pathname the router routes on, in the same dispatch: on
