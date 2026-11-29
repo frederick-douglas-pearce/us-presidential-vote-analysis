@@ -1736,8 +1736,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `twclid`), each stored as its own field. The metric definitions also list Web Vitals (LCP, INP,
   CLS, FCP, TTFB), stored alongside each event; the tracker as served
   (cloud.umami.is/script.js, read 2026-11-29) sends them only when the tag sets
-  `data-performance="true"`, off by default, and this site's tag does not set it (#506), so its
-  pageviews carry none. Country,
+  `data-performance="true"`, off by default. This site has no tag yet; the tag #506 plans does not
+  set that attribute (#506 pins its absence), so the pageviews it will send carry none. Country,
   region and city are derived from the IP address ("approximate location", Umami's FAQ).
 - **Shown as:** not as a word. It is described by `labels.PRIVACY_PAGEVIEW_HEADING`,
   `labels.PRIVACY_PAGEVIEW_INTRO`, `labels.PRIVACY_PAGEVIEW_ITEMS` and
