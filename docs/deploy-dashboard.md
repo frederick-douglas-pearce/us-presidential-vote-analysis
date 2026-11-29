@@ -287,8 +287,14 @@ Once, by the owner, after the first deploy that serves them:
    with the DNS record Bing gives, in the Cloudflare zone. Confirm the sitemap is listed
    under **Sitemaps**.
 7. **Record both here:** the date of each submission and the first status each reports.
-   - Google Search Console: _not yet submitted_.
-   - Bing Webmaster Tools: _not yet added_.
+   - Google Search Console: submitted 2026-11-28, after the deploy of `79ccbf3` that first
+     served it (a submission before that deploy reported "Couldn't fetch"; the routes
+     answered 404 until it). Status **Success**, last read 2026-11-28, 407 discovered
+     pages, matching the live sitemap's 407 URLs.
+   - Bing Webmaster Tools: site imported from Search Console on 2026-11-28; the sitemap is
+     listed under **Sitemaps** (last submit 2026-11-29 as Bing shows it), status
+     **Processing**, URLs discovered not yet reported. Bing says its reports can take up
+     to 48 hours.
 
 ## 9. Deploying
 
