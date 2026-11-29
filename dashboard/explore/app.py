@@ -108,7 +108,7 @@ from dash import MATCH, Input, Output, State, clientside_callback, dcc, html
 from dash._pages import _parse_query_string, _path_to_page
 from dash.dash import _ID_CONTENT, _ID_LOCATION, _ID_STORE
 
-from explore import api, charts, components, labels
+from explore import api, charts, components, crawl, labels
 from explore import query as query_syntax  # `query` is resolve's parameter
 from explore.config import API_BASE, CANONICAL_HOST, SITE_TITLE
 
@@ -153,7 +153,8 @@ class Resolution:
         return self.canonical is not None
 
 
-_VARIABLE_RE = re.compile("<(.*?)>")
+#: The router's path-variable syntax, shared with the sitemap (#508).
+_VARIABLE_RE = crawl.PATH_VARIABLE_RE
 
 #: The module name, last segment, of Dash's custom-404 page: its router renders that
 #: page for a path no page matches (``pages/not_found_404.py``).
@@ -1192,3 +1193,94 @@ def _warmup() -> tuple[str, int]:
         log.exception("warmup refresh failed; the refresher will retry")
     api.CLIENT.ensure_refresher()
     return "", 200
+
+
+ROBOTS_PATH = "/robots.txt"
+SITEMAP_PATH = "/sitemap.xml"
+
+#: How long a crawler or a shared cache may keep either response: an hour, so a new
+#: snapshot's pages reach the sitemap within one.
+CRAWL_CACHE_CONTROL = "public, max-age=3600"
+
+#: How long a crawler should wait before asking again for a sitemap the cache cannot
+#: build yet: a cold instance's first refresh takes seconds.
+SITEMAP_RETRY_AFTER_S = 60
+
+
+def sitemap_urls(snapshot: api.Snapshot) -> list[str]:
+    """Every sitemap URL, each a path :func:`resolve` serves as its own canonical URL.
+
+    The paths come from :func:`explore.crawl.sitemap_paths` over the registry without
+    the custom-404 page, their values from the enumerators the pages' judges are
+    defined on, so every one should resolve: to a page, with its variables checked and
+    accepted rather than left unchecked, and with a canonical URL that is the URL
+    itself (D073). One that does not is a defect, never a page to leave out quietly, so
+    it raises :class:`explore.crawl.NotReady` (a 503), logged once at error level with
+    the first such path and the count (D126(d), amended).
+    """
+    pages = [p for p in dash.page_registry.values() if not is_not_found_page(p)]
+    urls: list[str] = []
+    refused: list[str] = []
+    for path in crawl.sitemap_paths(pages, snapshot.responses):
+        url = canonical_url(path)
+        resolution = resolve(path, "", snapshot)
+        if (
+            resolution.found
+            and resolution.path_vars is not None
+            and resolution.canonical == url
+        ):
+            urls.append(url)
+        else:
+            refused.append(path)
+    if refused:
+        log.error(
+            "sitemap: %d paths do not resolve to themselves (first %r); answering 503",
+            len(refused),
+            refused[0],
+        )
+        raise crawl.NotReady(f"{len(refused)} paths do not resolve to themselves")
+    return urls
+
+
+@server.route(ROBOTS_PATH)
+def _robots() -> flask.Response:
+    """``robots.txt``: everything allowed, and the sitemap (#508)."""
+    response = flask.make_response(crawl.robots_txt(canonical_url(SITEMAP_PATH)))
+    response.headers["Content-Type"] = "text/plain; charset=utf-8"
+    response.headers["Cache-Control"] = CRAWL_CACHE_CONTROL
+    return response
+
+
+@server.route(SITEMAP_PATH)
+def _sitemap() -> flask.Response:
+    """``sitemap.xml`` from the snapshot in memory, never a fetch or a wait (#508).
+
+    With no snapshot, one missing a source the sitemap reads, a malformed source
+    (``KeyError`` or ``TypeError`` from ``api.coverage_vars`` or its enumerator) or a
+    path that does not resolve to itself, a 503 with an empty body that nothing may
+    store, so a crawler retries rather than reading a partial list as the whole site.
+    Any other exception, such as the ``ValueError`` for a template naming a variable
+    with no reader, is a programming error and reaches Flask as a 500.
+    """
+    snapshot = api.CLIENT.snapshot
+    try:
+        if snapshot is None:
+            raise crawl.NotReady("no snapshot")
+        body = crawl.sitemap_xml(sitemap_urls(snapshot))
+    except crawl.NotReady as exc:
+        log.warning("sitemap not ready: %s", exc)
+        return _sitemap_unavailable()
+    except (KeyError, TypeError):
+        log.exception("sitemap: a source the sitemap reads is malformed")
+        return _sitemap_unavailable()
+    response = flask.make_response(body)
+    response.headers["Content-Type"] = "application/xml; charset=utf-8"
+    response.headers["Cache-Control"] = CRAWL_CACHE_CONTROL
+    return response
+
+
+def _sitemap_unavailable() -> flask.Response:
+    response = flask.make_response("", 503)
+    response.headers["Retry-After"] = str(SITEMAP_RETRY_AFTER_S)
+    response.headers["Cache-Control"] = "no-store"
+    return response

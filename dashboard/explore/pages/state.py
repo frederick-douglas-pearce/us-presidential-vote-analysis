@@ -16,11 +16,10 @@ C10's, :func:`popular_totals`, is this page's alone. The state is the path
 API writes a USPS code. It is validated against the state roster before it is
 formatted into an API path: the latest election's rows (``/v1/elections/{year_max}``,
 :data:`explore.api.ROSTER_PATH`), since every state and DC takes part in it
-(:func:`explore.state_view.on_roster`). That source is declared in ``on_miss`` and
-built from the index's coverage, never from the path, so a code the dataset does not
-serve never fills a path built from it: the most it costs is a fill of the shared
-roster, once per render until one succeeds, and it 404s at the index once the roster
-is cached (#279, D074).
+(:func:`explore.state_view.on_roster`). That source is prefetched since #508 (D126)
+and built from the index's coverage, never from the path, so a code the dataset does
+not serve never fills a path built from it, costs no fill, and 404s at the index
+(#279, D074).
 
 The page's one filter is the year range (``year_from`` / ``year_to``, #620, D119), read
 by its one ``query=`` parser and judged against the state's own span, from its first
@@ -202,8 +201,9 @@ dash.register_page(
         "One US state's electors appointed in every presidential election in this "
         "dataset, and its total popular vote where the dataset has it."
     ),
-    prefetch=(api.ELECTIONS_PATH,),
-    on_miss=(api.ROSTER_PATH, "/v1/states/{usps}"),
+    # The roster is prefetched for the sitemap (#508, D126).
+    prefetch=(api.ELECTIONS_PATH, api.ROSTER_PATH),
+    on_miss=("/v1/states/{usps}",),
     success=PAGE_ID,
     validate=VALIDATE,
     not_found=NOT_FOUND,

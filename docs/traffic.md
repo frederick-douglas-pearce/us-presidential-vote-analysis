@@ -224,11 +224,12 @@ dashboard and the API appear in one property, separated by page URL.
   position, by query, page, country, device and date; about 16 months of history, with a
   delay of a few days.
 - **Indexing → Pages:** which URLs Google has indexed and why the others are not.
-- **Indexing → Sitemaps:** empty until the sitemap story (#508) submits one; after it, the
-  sitemap's status and how many of its URLs were discovered.
+- **Indexing → Sitemaps:** the dashboard serves `/sitemap.xml` since #508; once the owner
+  submits it (`docs/deploy-dashboard.md` §8, steps 5–7), the sitemap's status and how many
+  of its URLs were discovered.
 
-**Before #508**, Google finds dashboard pages only by following links, so few are indexed.
-**After it**, the Pages report should show the sitemap's URLs being discovered, and
+**Before #508**, Google found dashboard pages only by following links, so few were indexed.
+**After the sitemap is submitted**, the Pages report should show its URLs being discovered, and
 Performance gains impressions for pages beyond `/`. **Query:** console views, read by the
 owner (search.google.com/search-console → the property → the report).
 

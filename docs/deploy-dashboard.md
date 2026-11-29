@@ -261,6 +261,35 @@ version, and a browser caches a 301, so it must never point at a host that is no
    `sslSettings.certificateId` is set and `https://explore.…/` answers with a valid
    certificate.
 
+### Search engines: robots.txt and the sitemap (#508)
+
+The app serves two crawler files from routes of its own, never static files (D126):
+
+- **`/robots.txt`** allows every path and names the sitemap. It disallows nothing, Dash's
+  `/_dash-*` paths and `/assets/` included: a page's server HTML holds only its title and
+  Open Graph tags, so a crawler that renders the page must fetch Dash's layout,
+  dependencies, component suites and update callback to see any content.
+- **`/sitemap.xml`** lists every page as its canonical URL: the static pages, each
+  election's three pages, each state's three and each candidate's. It is built from the
+  snapshot in memory (the index, the state roster and the candidate index, all prefetched),
+  never from a request to the API. Until the instance's first refresh, or while a source
+  is missing or malformed, it answers 503 with `Retry-After: 60` and an empty body, which
+  a crawler retries.
+
+Once, by the owner, after the first deploy that serves them:
+
+5. **Submit the sitemap to Google.** In Search Console, open the apex **Domain** property
+   (step 1; it covers `explore.`) → **Indexing → Sitemaps**, and submit
+   `https://explore.us-presidential-election-center.org/sitemap.xml`. Its status and
+   discovered-URL count then appear there (`docs/traffic.md` §6).
+6. **Add the site to Bing.** In Bing Webmaster Tools, **Import** the site from Search
+   Console (it brings the verified property and its sitemap), or add it by hand and verify
+   with the DNS record Bing gives, in the Cloudflare zone. Confirm the sitemap is listed
+   under **Sitemaps**.
+7. **Record both here:** the date of each submission and the first status each reports.
+   - Google Search Console: _not yet submitted_.
+   - Bing Webmaster Tools: _not yet added_.
+
 ## 9. Deploying
 
 Run **Deploy dashboard (App Engine)** (`.github/workflows/deploy-dashboard.yml`) from the
@@ -405,6 +434,8 @@ The daily [API canary](../.github/workflows/api-canary.yml) probes the dashboard
   snapshot version the API's `/health` reports. It retries past two refresh intervals
   (5 min each) before failing, so an API deploy during the run is not a false alarm;
 - with `EXPLORE_APP_HOSTNAME` set, the `appspot.com` host 301s to `explore.`;
+- `https://explore.…/robots.txt` is 200 and names the sitemap (#508), so a regression to
+  Dash's catch-all, which answers it 404 with `noindex`, shows;
 - a `HEAD` of the bundled plotly.js script path is 404 (**No local plotly.js**, below;
   #440). A 200 means the running version serves the 4.8 MB file again. No deploy runs this
   check automatically (#526 will add it to the deploy workflow), and a rollback deploys an

@@ -5,7 +5,7 @@ The roster comes from the latest election's rows, ``/v1/elections/{year_max}``
 (:data:`explore.api.ROSTER_PATH`), since every state and DC takes part in it; there is
 no second copy of it (D006). ``year_max`` is read from the prefetched ``/v1/elections``
 and checked to be the latest year it serves (:func:`explore.api.coverage_vars`), never
-from the request. The roster is filled on a miss and shared with every
+from the request. The roster is prefetched (#508, D126) and shared with every
 ``/state/<usps>`` page and its ``/elections`` and ``/per-capita`` pages, which validate
 the code against it.
 
@@ -185,8 +185,9 @@ dash.register_page(
     path="/states",
     title=f"States — {SITE_TITLE}",
     description=DESCRIPTION,
-    prefetch=(api.ELECTIONS_PATH,),
-    on_miss=(api.ROSTER_PATH, api.ELECTION_STATES_PATH),
+    # The roster is prefetched for the sitemap (#508, D126).
+    prefetch=(api.ELECTIONS_PATH, api.ROSTER_PATH),
+    on_miss=(api.ELECTION_STATES_PATH,),
     success=PAGE_ID,
     query=parse_metric,
     # The site navigation link this page marks (#448):

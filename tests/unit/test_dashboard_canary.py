@@ -74,15 +74,23 @@ def _plotly_call(run: str) -> str:
     return "\n".join(lines[: end + 1])
 
 
-def _dashboard_routes(plotly: str, origin: str) -> list[Route]:
+_ROBOTS_URL = f"https://{_HOST}/robots.txt"
+_ROBOTS_LABEL = "dashboard /robots.txt (#508)"
+_ROBOTS_BODY = f"User-agent: *\nAllow: /\n\nSitemap: https://{_HOST}/sitemap.xml\n"
+
+
+def _dashboard_routes(
+    plotly: str, origin: str, robots: str = "200", robots_body: str = _ROBOTS_BODY
+) -> list[Route]:
     """The dashboard's page shell with its canonical link, the routing callback with a
-    snapshot version, the plotly.js path and the raw origin."""
+    snapshot version, the plotly.js path, ``robots.txt`` (#508) and the raw origin."""
     return [
         Route(
             f"https://{_HOST}/",
             "200",
             f'<link rel="canonical" href="https://{_HOST}/">',
         ),
+        Route(_ROBOTS_URL, robots, robots_body),
         Route(
             f"https://{_HOST}/_dash-update-component",
             "200",
@@ -112,11 +120,18 @@ def _run_blocks(
 
 
 def _run(
-    tmp_path: Path, block: str, *, plotly: str = "404", origin: str = "403"
+    tmp_path: Path,
+    block: str,
+    *,
+    plotly: str = "404",
+    origin: str = "403",
+    robots: str = "200",
+    robots_body: str = _ROBOTS_BODY,
 ) -> tuple[CompletedProcess[str], list[list[str]]]:
     run = _step_run()
     checks = if_block(run, _DASHBOARD_START if block == "dashboard" else _ORIGIN_START)
-    return _run_blocks(tmp_path, checks, _dashboard_routes(plotly, origin))
+    routes = _dashboard_routes(plotly, origin, robots, robots_body)
+    return _run_blocks(tmp_path, checks, routes)
 
 
 def _calls_to(calls: list[list[str]], url: str) -> list[list[str]]:
@@ -174,6 +189,34 @@ def test_anything_but_404_fails_the_run_after_the_rest_report(
     # The content check comes after the plotly.js check in the step.
     assert "✓ dashboard content carries the live snapshot" in result.stdout
     assert len(_calls_to(calls, _PLOTLY_URL)) == 3
+
+
+def test_a_robots_file_naming_the_sitemap_passes(tmp_path: Path) -> None:
+    result, calls = _run(tmp_path, "dashboard")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"✓ {_ROBOTS_LABEL}: 200" in result.stdout
+    assert len(_calls_to(calls, _ROBOTS_URL)) == 1
+
+
+@pytest.mark.parametrize(
+    ("robots", "body", "error"),
+    [
+        ("404", _ROBOTS_BODY, f"{_ROBOTS_LABEL}: got 404, want 200"),
+        (
+            "200",
+            "User-agent: *\nAllow: /\n",
+            f"dashboard /robots.txt names no https://{_HOST}/sitemap.xml",
+        ),
+    ],
+)
+def test_a_missing_robots_file_or_sitemap_line_fails_the_run(
+    tmp_path: Path, robots: str, body: str, error: str
+) -> None:
+    result, _ = _run(tmp_path, "dashboard", robots=robots, robots_body=body)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert f"::error::{error}" in result.stdout
+    # The checks after it still run.
+    assert "✓ dashboard content carries the live snapshot" in result.stdout
 
 
 def test_the_check_is_a_head_request_for_the_exact_path(tmp_path: Path) -> None:

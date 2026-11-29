@@ -2916,7 +2916,8 @@ def validate_problems(page: dict[str, Any]) -> list[str]:
 
 
 def template_problems(page: dict[str, Any]) -> list[str]:
-    """What is wrong with a page's ``on_miss`` templates and ``validate`` source names.
+    """What is wrong with a page's ``prefetch`` and ``on_miss`` templates and its
+    ``validate`` source name (a templated ``prefetch`` since #508, D126).
 
     Each placeholder is a path variable or one of ``api.COVERAGE_VARS`` (resolved from
     the index, never from a request); a page naming a coverage variable prefetches the
@@ -2929,7 +2930,13 @@ def template_problems(page: dict[str, Any]) -> list[str]:
         for n in sorted(path_vars & coverage)
     ]
     validate = page.get("validate")
-    templates = [*page.get("on_miss", ()), *([validate[0]] if validate else [])]
+    templates = dict.fromkeys(
+        [
+            *page.get("prefetch", ()),
+            *page.get("on_miss", ()),
+            *([validate[0]] if validate else []),
+        ]
+    )
     named: set[str] = set()
     for template in templates:
         names = api.placeholders(template)
@@ -2938,6 +2945,13 @@ def template_problems(page: dict[str, Any]) -> list[str]:
             f"{template} names {n}, neither a path nor a coverage variable"
             for n in sorted(names - path_vars - coverage)
         ]
+    # A prefetched template is filled by the refresher, before any request, so it may
+    # name coverage variables only, never a path variable (#508, D126).
+    problems += [
+        f"prefetched {template} names path variable {n}"
+        for template in page.get("prefetch", ())
+        for n in sorted(api.placeholders(template) & path_vars)
+    ]
     if named & coverage and api.ELECTIONS_PATH not in page.get("prefetch", ()):
         problems.append("a page naming a coverage variable does not prefetch the index")
     return problems
@@ -3011,8 +3025,10 @@ class TestRegistryContracts:
         for page in dash.page_registry.values():
             assert template_problems(page) == [], page["module"]
             naming += any(
-                api.placeholders(t) & coverage for t in page.get("on_miss", ())
+                api.placeholders(t) & coverage
+                for t in [*page.get("prefetch", ()), *page.get("on_miss", ())]
             )
+        # The state pages and the picker prefetch the roster since #508 (D126).
         assert naming >= 2, "the state page and the picker name {year_max}"
 
     @pytest.mark.parametrize(
@@ -3030,6 +3046,16 @@ class TestRegistryContracts:
             (
                 {"prefetch": (), "on_miss": (api.ROSTER_PATH,)},
                 "a page naming a coverage variable does not prefetch the index",
+            ),
+            # #508 (D126): a coverage template may be prefetched only beside the index
+            # it is resolved from.
+            (
+                {"prefetch": (api.ROSTER_PATH,)},
+                "a page naming a coverage variable does not prefetch the index",
+            ),
+            (
+                {"prefetch": (api.ELECTIONS_PATH, "/v1/elections/{year}")},
+                "prefetched /v1/elections/{year} names path variable year",
             ),
             # An unknown name in the validate source alone, which on_miss does not list.
             (
@@ -3930,11 +3956,13 @@ class TestCache:
 
     def test_the_process_client_prefetches_what_pages_register(self) -> None:
         assert PROCESS_CLIENT._prefetch_paths is api.registered_prefetch_paths
-        # D072's MVP prefetch extent, exactly: /v1/meta and the elections index (#306).
-        # Both elections pages register the index (#307); the refresher fills a path
-        # once however many pages register it.
+        # D072's MVP extent, /v1/meta and the elections index (#306), plus the state
+        # roster and the candidate index the sitemap reads (#508, D126). Many pages
+        # register the index (#307); the refresher fills a path once however many do.
         paths = api.registered_prefetch_paths()
-        assert sorted(set(paths)) == sorted([api.META_PATH, api.ELECTIONS_PATH])
+        assert sorted(set(paths)) == sorted(
+            [api.META_PATH, api.ELECTIONS_PATH, api.ROSTER_PATH, api.CANDIDATES_PATH]
+        )
 
     def test_every_fill_passes_the_bucket_with_the_right_wait(self) -> None:
         bucket = RecordingBucket()
@@ -4028,8 +4056,10 @@ def coverage_problems(
     monkeypatch.setattr(api, "CLIENT", client)
     values = concrete_values(page)
     rendered = page["layout"](**values)
-    declared = set(page.get("prefetch", ())) | {
-        template.format(**template_values(page)) for template in page.get("on_miss", ())
+    # A prefetched template (the roster, #508, D126) is resolved as an on_miss one is.
+    declared = {
+        template.format(**template_values(page))
+        for template in [*page.get("prefetch", ()), *page.get("on_miss", ())]
     }
     problems = [f"undeclared read {path}" for path in client.reads if path not in declared]
     if client.views > 1:  # each view pins its own snapshot: one render, one view

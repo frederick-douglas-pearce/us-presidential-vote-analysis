@@ -157,9 +157,9 @@ def test_the_page_is_registered_as_planned() -> None:
     # Ahead of the history page's greedy <usps> (#619, as #559 ordered the per-capita
     # page); test_dashboard_app.TestStatePages checks the routing.
     assert PAGE["order"] == 1
-    assert PAGE["prefetch"] == (api.ELECTIONS_PATH,)
+    assert PAGE["prefetch"] == (api.ELECTIONS_PATH, api.ROSTER_PATH)
     # The history page's one response: a visit after it makes no request.
-    assert PAGE["on_miss"] == (api.ROSTER_PATH, "/v1/states/{usps}")
+    assert PAGE["on_miss"] == ("/v1/states/{usps}",)
     assert PAGE["on_miss"] == HISTORY["on_miss"]
     assert PAGE["success"] == PAGE_ID
     # The registered judge is the one the layout calls, and the history page's, so a

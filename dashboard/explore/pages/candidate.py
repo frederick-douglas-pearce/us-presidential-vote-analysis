@@ -4,9 +4,10 @@ which they received at least one electoral vote.
 T5 comes from one response, ``/v1/candidates/{slug}``, filled on a miss. The candidate
 is the path (``/candidate/<slug>``, an item singular), as the API writes a slug. It is
 validated against the candidate index, :data:`explore.api.CANDIDATES_PATH` (#330),
-before it is formatted into an API path: a literal source declared in ``on_miss``
-(D074(ii)), so a slug the index does not list never fills a path built from it, costs
-at most a fill of the shared index, and 404s at the index once the index is cached.
+before it is formatted into an API path: a literal source (D074(ii)), prefetched since
+#508 (D126) so the sitemap can list every candidate, so a slug the index does not list
+never fills a path built from it and 404s at the index. The judge and the slug reading
+live in :mod:`explore.candidate_view`, which the sitemap shares.
 The match is exact: a slug in another letter case is not found, as ``/state/ga`` is
 (#279), so only a slug the index itself lists is ever a fill or a cache key (D073).
 
@@ -28,7 +29,16 @@ from typing import Any, NamedTuple
 import dash
 from dash import Input, Output, State, callback, dcc, html, no_update
 
-from explore import api, components, export, labels, metrics, over_time, query
+from explore import (
+    api,
+    candidate_view,
+    components,
+    export,
+    labels,
+    metrics,
+    over_time,
+    query,
+)
 from explore.config import CANONICAL_HOST, SITE_TITLE
 
 #: The wrapper every successful render carries, whatever the filters leave in T5.
@@ -129,43 +139,7 @@ def parse_filters(params: Any) -> list[tuple[str, str]]:
     return sorted(kept.items())
 
 
-def _rows_of(body: Any) -> list[Any]:
-    data = body.get("data") if isinstance(body, dict) else None
-    return data if isinstance(data, list) else []
-
-
-def listed(body: Any) -> set[str]:
-    """The slugs the candidate index lists, read all or nothing.
-
-    One item that is not an object whose ``candidate_slug`` is a slug
-    (:func:`explore.query.is_slug`) makes the index name no slug, as
-    :func:`explore.state_view.roster` refuses a roster with one bad row: a listed value
-    is formatted into an API path, so it is checked as a path variable is.
-    """
-    items = _rows_of(body)
-    if not items or not all(
-        isinstance(item, dict)
-        and isinstance(slug := item.get("candidate_slug"), str)
-        and query.is_slug(slug)
-        for item in items
-    ):
-        return set()
-    return {item["candidate_slug"] for item in items}
-
-
-def on_index(path_vars: dict[str, Any], body: Any) -> bool:
-    """Whether ``path_vars["slug"]`` is a slug the candidate index lists.
-
-    Pure and total: a slug (:func:`explore.query.is_slug`) that is exactly one of the
-    index's own, never a literal. No letter case is folded.
-    """
-    slug = path_vars.get("slug")
-    if not isinstance(slug, str) or not query.is_slug(slug):
-        return False
-    return slug in listed(body)
-
-
-VALIDATE: api.Validate = (api.CANDIDATES_PATH, on_index)
+VALIDATE: api.Validate = (api.CANDIDATES_PATH, candidate_view.on_index)
 
 
 def title(**_vars: Any) -> str:
@@ -184,8 +158,9 @@ dash.register_page(
         "One US presidential candidate's electoral votes, state by state, in every "
         "election in this dataset where they received any."
     ),
-    prefetch=(api.ELECTIONS_PATH,),
-    on_miss=(api.CANDIDATES_PATH, "/v1/candidates/{slug}"),
+    # The index is prefetched for the sitemap (#508, D126).
+    prefetch=(api.ELECTIONS_PATH, api.CANDIDATES_PATH),
+    on_miss=("/v1/candidates/{slug}",),
     success=PAGE_ID,
     validate=VALIDATE,
     not_found=NOT_FOUND,
@@ -344,7 +319,7 @@ def on_filter_change(year: Any, state: Any, current: Any) -> Any:
 def _served_years(index: Any) -> set[int]:
     years = {
         year
-        for row in _rows_of(index)
+        for row in candidate_view.rows_of(index)
         if isinstance(row, dict) and (year := query.checked_year(row.get("year")))
     }
     if not years:
@@ -361,7 +336,7 @@ def _rows(body: Any, slug: str, served: set[int]) -> list[dict[str, Any]]:
     :func:`explore.query.checked_year`) and a USPS code, which the state filter offers.
     """
     path = f"/v1/candidates/{slug}"
-    rows = _rows_of(body)
+    rows = candidate_view.rows_of(body)
     if not rows:
         raise TypeError(f"{path} carries no list of rows")
     for row in rows:

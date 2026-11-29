@@ -7943,3 +7943,77 @@ The architect's review preferred a tile grid on cost and phone reach. The owner 
   - `test_the_decoder_call_site_rule_finds_what_it_should` (`test_dashboard_guards.py`).
 
   The refusal tests also match each message whole and assert that it was not re-wrapped.
+
+---
+
+## D126: The dashboard serves `/robots.txt` and a generated `/sitemap.xml`, and prefetches the state roster and the candidate index for it
+
+**Date:** 2026-11-28
+**Builds on:** D071(g), D073, D074 · **Amends:** D072 (the prefetch extent) ·
+**Decided by:** the owner at #508's plan gate (2026-11-28), on the architect's review
+
+**Context.** #508 asks the dashboard to tell search engines every real page. A page's server
+HTML holds only its title and Open Graph tags (D071(a)); its links render after the routing
+callback, so a crawler finds pages only by rendering them. The sitemap must be derived from
+data the app already holds, never from literals and never fetched at request time (D071(g)).
+Its three sources are the elections index, the state roster (`/v1/elections/{year_max}`) and
+the candidate index (`/v1/candidates`). Under D072 only the index was prefetched: the roster
+and the candidate index were filled on a visitor's miss, so on a quiet instance the sitemap
+could lack every state and candidate page indefinitely.
+
+**Decision.**
+- **(a) Both crawler files are Flask routes, not static files.** `/robots.txt` is
+  `text/plain; charset=utf-8`, `/sitemap.xml` `application/xml; charset=utf-8`, both
+  `Cache-Control: public, max-age=3600`. The deploy-root allow-list is unchanged.
+- **(b) The prefetch extent gains the roster and the candidate index (amends D072).** The
+  three state pages and `/states` declare `ROSTER_PATH` in `prefetch=`, and the candidate
+  history `CANDIDATES_PATH`; both leave `on_miss`. `Client.refresh` fills literal paths first,
+  then resolves each template over `COVERAGE_VARS` from the **fresh** same-version index
+  (`source_path(path, fresh.responses.__getitem__)`), on the refresher thread before the
+  atomic swap. No request waits on the API, so D071(g)/D073 hold. A prefetched template may
+  name coverage variables only, and only beside a prefetched index (`TestRegistryContracts`).
+  This also closes D074's window in which an unserved `/state/ZZ` kept a canonical link
+  until a render filled the roster.
+- **(c) The failure surface widens, accepted.** A failing roster or candidate-index fetch, or
+  a malformed `coverage.year_max`, now fails the whole refresh, as a failing index already
+  did. A warm instance keeps its old snapshot; a cold one has none, so every page degrades
+  rather than only the state and candidate pages. Fill cost: four per refresh, against
+  `FILL_BURST` 10. #343's design treated warming the roster as a side effect of its backfill;
+  that is done here, and #343 still owns anything filled after the swap.
+- **(d) The URL set: the registry and the snapshot only.** `explore/crawl.py` lists every
+  registered page but the custom 404: a static page as its path (so #505's and #519's pages
+  join with no change), a templated one once per value of its variables, substituted by name
+  (`year` from `elections_view.served_years`, `usps` from `state_view.roster`, `slug` from
+  `candidate_view.listed`, the readings each page's judge uses). A template naming any other
+  variable raises. `app.py` keeps a path only if `resolve` finds it with checked variables
+  and a canonical URL equal to itself, and logs any other at error level. No `lastmod`.
+- **(e) Not ready is 503, never a partial list.** No snapshot, or one missing a source, or a
+  malformed one: 503, empty body, `Retry-After: 60`, `Cache-Control: no-store`, so no cache
+  holds a cold instance's answer. A malformed candidate index names no slug (all or nothing),
+  so the sitemap lists no candidate page, as the router then 404s them.
+- **(f) `robots.txt` disallows nothing.** Not `/_dash-*`, not `/assets/`: a crawler must fetch
+  Dash's layout, dependencies, component suites and update callback to render any page, and
+  none of them is an HTML page a result could show.
+- **(g) The canary checks `/robots.txt` is 200 and names the sitemap.** Submitting the
+  sitemap to Google and Bing is the owner's, recorded in `docs/deploy-dashboard.md` §8.
+
+**Rationale.** Prefetching makes the sitemap complete on every warm instance without a
+request-time fetch, and #515 (E16's audit tool) reads it as "every page", so completeness is a
+requirement rather than a nicety. Resolving through `resolve` ties every listed URL to D073's
+own rule. A 503 is what crawlers retry; a partial list could be read as the whole site.
+
+**Guards.** `tests/unit/test_dashboard_crawl.py` (`TestSitemap`, `TestCrawlModule`,
+`TestRobots`, `TestRefresh`); `TestCache.test_the_process_client_prefetches_what_pages_register`
+and `TestRegistryContracts` in `tests/unit/test_dashboard_app.py`; the success run's prefetch
+order and crawler no-request check in `tests/unit/test_dashboard_guards.py`; `ROUTES` in
+`tests/unit/test_dashboard_export.py`; the canary's robots tests in
+`tests/unit/test_dashboard_canary.py`.
+
+**Related:** D071, D072, D073, D074, #343, #505, #508, #515, #519.
+
+**Amendment (2026-11-28, PR #663 code review; owner's ruling on the architect's scope ruling).** Changes from (d) and (e) as first written:
+- **(d)** The values come from **the enumerator each page's judge is defined on**, one per path variable: `election_view.index_years` (the election pages' `served_year`), `state_view.roster_states` (`on_roster`, with its `coverage.year_max` check) and `candidate_view.index_slugs` (`on_index`, all or nothing). `crawl.READERS` maps each variable to its source and enumerator, and `crawl.SOURCES` is derived from it. The sitemap and the router therefore agree by construction. `app.sitemap_urls` still resolves every path, and **any path that is not found, not checked, or not its own canonical URL is a defect: one error log and a 503**, never a path left out. As first written, a refused path was logged and dropped, which could serve a partial list cached for an hour (the review reproduced it with a roster whose rows named another year than its coverage), and the years were read through `elections_view.served_years`, which needs `year_min` and refuses an out-of-span row, so an index the router served from could make the sitemap 503.
+- **(e)** **Every malformed source is a 503**, the candidate index included: the carve-out that listed no candidate page and answered 200 is removed. The route catches only `KeyError` and `TypeError`, the data faults `api.coverage_vars` (for the elections index) and the enumerators raise; a `ValueError` (a template naming a variable with no reader) is a programming error and reaches Flask as a 500.
+- **D123(c)'s signature:** `states_history`'s second parameter is renamed `roster_codes` (it was `roster_states`), since `state_view.roster_states` is now the roster's enumerator; behavior is unchanged.
+- **Deferred:** building the sitemap once per snapshot rather than per request (#664), and merging the three `rows_of`-style accessors with `state_view.served_years` reusing `election_view.index_years` (#665).
+- **Guards.** `tests/unit/test_dashboard_crawl.py` gains `test_a_cold_cache_answers_503_with_no_fetch_or_wait`, `test_a_malformed_source_answers_503_never_a_partial_list`, `test_an_index_the_router_serves_from_lists_every_page`, `test_any_path_that_does_not_resolve_to_itself_answers_503`, `test_a_template_with_no_reader_is_a_server_error_not_a_503`, `test_the_values_are_read_from_the_sources_alone` and `TestRefreshFromTheFreshIndex`.

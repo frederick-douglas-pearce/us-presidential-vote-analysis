@@ -156,12 +156,13 @@ ELECTIONS_PATH = "/v1/elections"
 COVERAGE_VARS = ("year_max",)
 
 #: The latest election, whose rows name every state and DC: the state roster (#279).
-#: Filled on a miss; whether to warm it is #310's question (D072).
+#: Prefetched by the state pages since #508 (D126, amending D072), resolved from the
+#: fresh index inside :meth:`Client.refresh`, so the sitemap can list every state.
 ROSTER_PATH = "/v1/elections/{year_max}"
 
 #: The candidate index (#330): every candidate slug ``/v1/candidates/{slug}`` serves,
-#: the candidate history's ``validate`` source (#331). A literal, filled on a miss
-#: (D074(ii)); whether to warm it is #310's question beside the roster (D072).
+#: the candidate history's ``validate`` source (#331). A literal (D074(ii)), prefetched
+#: by the candidate page since #508 (D126, amending D072) beside the roster.
 CANDIDATES_PATH = "/v1/candidates"
 
 #: Every election's national results and three-method comparison in one response (N1,
@@ -608,6 +609,18 @@ class View:
         )
 
 
+def _prefetch_order(paths: Iterable[str]) -> list[str]:
+    """Prefetch paths without duplicates, literals before templates (D126).
+
+    A template over :data:`COVERAGE_VARS` is resolved from :data:`ELECTIONS_PATH`, so
+    that literal must be filled first; registry order would not guarantee it.
+    """
+    unique = list(dict.fromkeys(paths))
+    return [p for p in unique if not placeholders(p)] + [
+        p for p in unique if placeholders(p)
+    ]
+
+
 class Client:
     """The in-process cache over the public API. One instance per process."""
 
@@ -689,7 +702,13 @@ class Client:
                 self._last_check = started
                 return current
             fresh = Snapshot(version=version, responses={META_PATH: meta.body})
-            for path in dict.fromkeys(self._prefetch_paths()):
+            for path in _prefetch_order(self._prefetch_paths()):
+                # A template over COVERAGE_VARS (the roster, D126) is resolved from the
+                # fresh index this loop has already filled, never from the snapshot
+                # serving now: literals come first (:func:`_prefetch_order`).
+                # ``TypeError`` from :func:`coverage_vars` fails the refresh, so the
+                # old snapshot keeps serving.
+                path = source_path(path, fresh.responses.__getitem__)
                 if path in fresh.responses:
                     continue
                 response = self._fill(path, max_wait, FETCH_TIMEOUT_S)

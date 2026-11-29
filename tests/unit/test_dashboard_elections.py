@@ -823,6 +823,7 @@ class TestLabels:
 # --- the shared pieces: footer, degraded state, purity -------------------------------
 
 SHARED_MODULES = (
+    "candidate_view.py",  # the candidate page's shared pieces (#508)
     "charts.py",
     "components.py",
     "election_view.py",  # the election pages' shared pieces (#465)
@@ -990,7 +991,8 @@ class TestSharedPieces:
     def test_every_module_is_a_shared_one_or_named_as_not(self) -> None:
         """A new module under ``explore/`` must be listed in :data:`SHARED_MODULES` or
         here, so none escapes the two checks above by being left out (#562, I-3)."""
-        not_shared = {"__init__.py", "api.py", "app.py", "config.py"}
+        # crawl reads api's path constants (#508), so it is not a shared module.
+        not_shared = {"__init__.py", "api.py", "app.py", "config.py", "crawl.py"}
         found = {p.name for p in PACKAGE.glob("*.py")}
         assert found == set(SHARED_MODULES) | not_shared
 

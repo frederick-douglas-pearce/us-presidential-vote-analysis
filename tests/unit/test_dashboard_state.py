@@ -168,9 +168,10 @@ def pc_render(
 
 def test_the_page_is_registered_as_planned() -> None:
     assert PAGE["path_template"] == "/state/<usps>"
-    assert PAGE["prefetch"] == (api.ELECTIONS_PATH,)
+    # The roster is prefetched since #508 (D126, amending D072), for the sitemap.
+    assert PAGE["prefetch"] == (api.ELECTIONS_PATH, api.ROSTER_PATH)
     # The history page no longer fills T7's path (#559).
-    assert PAGE["on_miss"] == (api.ROSTER_PATH, "/v1/states/{usps}")
+    assert PAGE["on_miss"] == ("/v1/states/{usps}",)
     assert PAGE["success"] == PAGE_ID
     # The registered judge is the one the layout calls, so the index's 404 and the
     # page's not-found state decide alike.
@@ -291,8 +292,8 @@ def test_the_per_capita_page_is_registered_as_planned() -> None:
     # Ahead of the history page's greedy <usps> (#559, as D092 ordered the election
     # subpages); test_every_page_s_path_routes_to_that_page checks the routing.
     assert PC_PAGE["order"] == 0
-    assert PC_PAGE["prefetch"] == (api.ELECTIONS_PATH,)
-    assert PC_PAGE["on_miss"] == (api.ROSTER_PATH, "/v1/states/{usps}/per-capita")
+    assert PC_PAGE["prefetch"] == (api.ELECTIONS_PATH, api.ROSTER_PATH)
+    assert PC_PAGE["on_miss"] == ("/v1/states/{usps}/per-capita",)
     assert PC_PAGE["success"] == PC_PAGE_ID
     # The same judge as the history page, so both decide a code alike.
     assert PC_PAGE["validate"] is PC_MOD["VALIDATE"]
@@ -324,9 +325,10 @@ def test_the_per_capita_parser_keeps_only_the_year_range(
 
 def test_the_picker_is_registered_as_planned() -> None:
     assert PICKER["path"] == "/states"
-    assert PICKER["prefetch"] == (api.ELECTIONS_PATH,)
-    # N2 since #641 (D123, amending D107), filled on a miss: D072's prefetch unchanged.
-    assert PICKER["on_miss"] == (api.ROSTER_PATH, api.ELECTION_STATES_PATH)
+    # The roster is prefetched since #508 (D126, amending D072), for the sitemap.
+    assert PICKER["prefetch"] == (api.ELECTIONS_PATH, api.ROSTER_PATH)
+    # N2 since #641 (D123, amending D107), filled on a miss.
+    assert PICKER["on_miss"] == (api.ELECTION_STATES_PATH,)
     assert PICKER["success"] == PICKER_MOD["PAGE_ID"]
 
 

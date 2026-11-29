@@ -45,8 +45,9 @@ render carries that id (and ``/`` its snapshot version too); the refused run ass
 none does, so a marker the degraded state also renders is caught. Templated pages are
 rendered at a concrete value from :data:`GUARD_PATH_VALUES` in both runs, in order of
 their concrete paths. The candidate history, ``/candidate/andrew-jackson`` (#331), sorts
-first, so its render makes the success run's first fills on a miss,
-:data:`CANDIDATE_MISSES` (the candidate index, then the candidate's rows). The
+first, so its render makes the success run's first fill on a miss,
+:data:`CANDIDATE_MISSES` (the candidate's rows; the index it validates the slug
+against is prefetched since #508, D126, as the state roster is). The
 election pages (#307, #465) make the next ones, :data:`ELECTION_MISSES`, rendered at
 1824: the overview, ``/election/<year>``, reads :data:`MISS_PATH` on a miss, the
 per-capita page its table (#280) and the states page nothing more, each render's own
@@ -169,10 +170,10 @@ MISS_PATH = "/v1/elections/1824"
 #: the page read a path in :data:`FIXTURE_FILES`.
 GUARD_PATH_VALUES = {"year": "1824", "usps": "GA", "slug": "andrew-jackson"}
 
-#: The candidate history's fills on a miss (#331), the success run's first: its
-#: ``/candidate/…`` path sorts before every other templated page's. The index it
-#: validates the slug against, then the candidate's rows.
-CANDIDATE_MISSES = ["/v1/candidates", "/v1/candidates/andrew-jackson"]
+#: The candidate history's fill on a miss (#331), the success run's first: its
+#: ``/candidate/…`` path sorts before every other templated page's. The candidate's
+#: rows; the index it validates the slug against is prefetched since #508 (D126).
+CANDIDATE_MISSES = ["/v1/candidates/andrew-jackson"]
 
 #: The election pages' fills on a miss (#465), by page, each the page's one fill or
 #: none: the overview the year's rows (:data:`MISS_PATH`), the per-capita page its own
@@ -207,23 +208,23 @@ ELECTIONS_PAGE_MISSES = {
 N2_PATH = "/v1/elections/states"
 
 #: The fills on a miss after :data:`ELECTIONS_MISSES`, in the order the success run
-#: renders the pages that make them: the state history's roster,
-#: ``/v1/elections/{year_max}`` resolved from the recorded index (shared with
-#: ``/states``), then its own rows, then the per-capita page's table (#280, #559).
-STATE_MISSES = ["/v1/elections/2024", "/v1/states/GA", "/v1/states/GA/per-capita"]
+#: renders the pages that make them: the state history's own rows, then the per-capita
+#: page's table (#280, #559). The roster, ``/v1/elections/{year_max}``, is prefetched
+#: since #508 (D126), resolved from the fresh index during warmup.
+STATE_MISSES = ["/v1/states/GA", "/v1/states/GA/per-capita"]
 #: The same fills by page (#559), each render's own slice of ``SERVED`` as
-#: :data:`ELECTION_PAGE_MISSES` is: the history page the roster and its rows and never
-#: T7's path, which the flat order above cannot show, since ``/state/GA`` sorts before
+#: :data:`ELECTION_PAGE_MISSES` is: the history page its rows and never T7's path,
+#: which the flat order above cannot show, since ``/state/GA`` sorts before
 #: ``/state/GA/per-capita`` either way; the results page (#619), which sorts between
 #: them, nothing, since it reads the history's rows, already filled; the per-capita
-#: page T7's rows alone, the roster already filled.
+#: page T7's rows alone.
 STATE_PAGE_MISSES = {
-    "/state/<usps>": ["/v1/elections/2024", "/v1/states/GA"],
+    "/state/<usps>": ["/v1/states/GA"],
     "/state/<usps>/elections": [],
     "/state/<usps>/per-capita": ["/v1/states/GA/per-capita"],
 }
 #: The fill on a miss after :data:`STATE_MISSES`: ``/states`` sorts after every
-#: ``/state/GA…`` page, so the roster is filled and N2 is its one fill (#641, D123).
+#: ``/state/GA…`` page; the roster is prefetched, so N2 is its one fill (#641, D123).
 STATES_MISSES = [N2_PATH]
 #: The same by page: the slice that pins N2 to ``/states``' render, since an earlier
 #: page reading it would leave this slice empty.
@@ -672,8 +673,8 @@ for section, marker, not_found in (
     assert "isn't responding" not in text
     assert REQUESTED == requested_before, (REQUESTED, requested_before)
 
-# A code the roster does not name (#279): refused from the roster the /state/GA render
-# above filled, so nothing is requested, and never /v1/states/ZZ. Each state page
+# A code the roster does not name (#279): refused from the prefetched roster (#508,
+# D126), so nothing is requested, and never /v1/states/ZZ. Each state page
 # renders its own not-found state (#559), so a page that captured the other's path
 # (the history page's greedy <usps>) fails here.
 for section, marker, not_found in (
@@ -692,8 +693,8 @@ for section, marker, not_found in (
     assert "isn't responding" not in text
     assert REQUESTED == requested_before, (REQUESTED, requested_before)
 
-# A slug the candidate index does not list (#331): refused from the index the
-# /candidate/andrew-jackson render above filled, so nothing is requested, and never
+# A slug the candidate index does not list (#331): refused from the prefetched index
+# (#508, D126), so nothing is requested, and never
 # /v1/candidates/no-such-candidate.
 text = route(client, "/candidate/no-such-candidate")
 (candidate_page,) = [
@@ -713,8 +714,22 @@ assert REQUESTED == requested_before, (REQUESTED, requested_before)
 (states_page,) = [p for p in PAGES if p.get("path") == "/states"]
 assert states_page["success"] == "states", states_page["success"]
 
-expected = [api.META_PATH]
-expected += [path for path in registered if path != api.META_PATH]
+# The robots file and the sitemap (#508) answer from the snapshot in memory: neither
+# requests anything, through the real transport.
+robots = client.get("/robots.txt")
+assert robots.status_code == 200, robots.status_code
+assert REQUESTED == requested_before, (REQUESTED, requested_before)
+sitemap = client.get("/sitemap.xml")
+assert sitemap.status_code == 200, sitemap.status_code
+assert b"/state/GA</loc>" in sitemap.data and b"/candidate/andrew-jackson</loc>" in sitemap.data
+assert REQUESTED == requested_before, (REQUESTED, requested_before)
+
+# Prefetch: literals in registry order, then templates (the roster, #508, D126) resolved
+# from the recorded index, which the literals have already filled.
+literal = [p for p in registered if "{{" not in p and p != api.META_PATH]
+templated = [p.format(**values) for p in registered if "{{" in p]
+assert "/v1/elections/2024" in templated and api.CANDIDATES_PATH in literal, registered
+expected = [api.META_PATH, *literal, *templated]
 expected += [*{CANDIDATE_MISSES!r}, *{ELECTION_MISSES!r}, *{ELECTIONS_MISSES!r}, *{STATE_MISSES!r}, *{STATES_MISSES!r}]
 assert SERVED == expected, (SERVED, expected)
 # #494: every request the dashboard made asked for gzip, so every fill above was
