@@ -53,9 +53,9 @@ every scenario but ``blocked-script``, where it must not have. So a zero from
 injected tracker and the page's own would both count, and the page's would send under
 the real website id. Before any browser starts, it fetches the landing page's HTML once
 and stops if that carries a ``data-website-id``. Inside the browser it also counts tags
-before injecting its own, and stops on any it finds; whatever such a tag sent before
+before injecting its own, and stops on any it finds; any send such a tag made before
 that check was routed like any other request, so it was answered locally, never sent
-on. #506 extends this script for that case, knowing its tag.
+on (its script download still went out, as any visitor's does). #506 extends this script for that case, knowing its tag.
 
 Prints one JSON document. Playwright is in the ``dev`` dependency group, so after
 ``uv run playwright install chromium``:

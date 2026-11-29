@@ -535,8 +535,10 @@ the `opt-out` scenario the tracker loaded (`window.umami` defined) and sent noth
 `blocked-script` it never loaded. Headless loads would add up to about 400 pageviews a
 month if not kept out (#503), so **the opt-out is required in each tool**, not optional. If
 Umami ever renames the key, the tools would start counting with no error. So the decision
-draft on #506 asks #506 to extend the probe to the tagged page and to re-run its `opt-out`
-scenario as the recorded check its AC asks for.
+draft on #506 asks two things of #506. First, extend the probe to the tagged page and
+re-run its `opt-out` scenario, which shows the key still works. Second, show that each tool
+sets the key, by a test or a recorded run of the tool against the tagged page that sends
+nothing. The probe's scenario cannot show the second, since it sets the key itself.
 
 **The probe keeps itself out differently**: it answers every send locally and refuses to
 run on a page that already ships a tag (§10.5). Its `opt-out` scenario sets the key only to
@@ -560,6 +562,6 @@ count, and the page's would send under the real website id. It checks twice:
 - in the browser, before injecting its own tag.
 
 Until the second check runs, a tag the page added would have its requests routed like any
-other, so none of them leaves the machine. That holds even if the tag posts to the
-dashboard's own host: only Dash's own `/_dash-` callbacks go through. #506 extends the
-probe for the tagged page.
+other, so none of its sends leaves the machine (its script download still does, as any
+visitor's does). That holds even if the tag posts to the dashboard's own host: only
+Dash's own `/_dash-` callbacks go through. #506 extends the probe for the tagged page.
