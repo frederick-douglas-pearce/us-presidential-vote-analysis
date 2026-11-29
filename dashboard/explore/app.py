@@ -1256,7 +1256,8 @@ def _sitemap() -> flask.Response:
     """``sitemap.xml`` from the snapshot in memory, never a fetch or a wait (#508).
 
     With no snapshot, one missing a source the sitemap reads, a malformed source
-    (``KeyError`` or ``TypeError`` from its enumerator) or a path that does not resolve
+    (``KeyError`` or ``TypeError`` from ``api.coverage_vars`` or its enumerator) or a
+    path that does not resolve
     to itself, a 503 with an empty body that nothing may store, so a crawler retries
     rather than reading a partial list as the whole site. Any other exception, such as
     the ``ValueError`` for a template naming a variable with no reader, is a

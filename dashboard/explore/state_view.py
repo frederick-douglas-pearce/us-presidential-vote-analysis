@@ -540,10 +540,10 @@ def history_values(figures: HistoryFigures | None) -> dict[str, int | None]:
 
 
 def states_history(
-    body: Any, roster_states: list[str], served: set[int], source: str
+    body: Any, roster_codes: list[str], served: set[int], source: str
 ) -> dict[str, HistoryFigures | None]:
     """Every roster state's history figures from N2's ``body`` (``source``, the API
-    path; #641, D123), keyed by USPS code in ``roster_states``' order: ``None`` for a
+    path; #641, D123), keyed by USPS code in ``roster_codes``' order: ``None`` for a
     state whose rows are refused, the third cell state beside *No figure* and
     *Unrecognized value* (D120's residual (2)). The ``/states`` table reads it, and
     C11's map (#623) does too, leaving a refused state out as it does those two (D123,
@@ -567,7 +567,7 @@ def states_history(
     found = rows_of(body)
     if not found:
         raise TypeError(f"{source} carries no list of rows")
-    groups: dict[str, list[dict[str, Any]]] = {usps: [] for usps in roster_states}
+    groups: dict[str, list[dict[str, Any]]] = {usps: [] for usps in roster_codes}
     for row in found:
         if not isinstance(row, dict):
             raise TypeError(f"{source} carries a row that is not an object")

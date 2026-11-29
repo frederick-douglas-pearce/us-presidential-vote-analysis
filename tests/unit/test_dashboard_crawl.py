@@ -185,7 +185,8 @@ class TestSitemap:
             # no candidate pages (the owner's ruling, D126(e) amended).
             (api.CANDIDATES_PATH, lambda b: b["data"].append({"candidate_slug": "No"})),
             (api.CANDIDATES_PATH, lambda b: b.update(data=[])),
-            # An index with no coverage at all, and one serving no readable year.
+            # An index with no coverage at all, and one serving no readable year: both
+            # fault in api.coverage_vars, before any enumerator runs.
             (api.ELECTIONS_PATH, lambda b: b.pop("meta")),
             (api.ELECTIONS_PATH, lambda b: b.update(data=[{"year": "x"}])),
         ],
@@ -202,14 +203,25 @@ class TestSitemap:
         serve(monkeypatch, bodies)
         assert_unavailable(appmod.server.test_client().get("/sitemap.xml"))
 
-    def test_an_index_without_year_min_still_lists_every_page(
-        self, monkeypatch: pytest.MonkeyPatch
+    @pytest.mark.parametrize(
+        "change",
+        [
+            lambda b: b["meta"]["provenance"]["coverage"].pop("year_min"),
+            # A row whose year is refused: the judge skips it, so the sitemap must too.
+            lambda b: b["data"].append({"year": "x"}),
+        ],
+    )
+    def test_an_index_the_router_serves_from_lists_every_page(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        change: Callable[[dict[str, Any]], Any],
     ) -> None:
-        # CR2: the election judge reads the index's rows, not its span, so an index the
-        # router still serves from must not make the sitemap 503.
+        # CR2: the election judge reads the index's rows, not its span, and skips a row
+        # whose year it refuses, so an index the router still serves from must not make
+        # the sitemap 503.
         bodies = sources()
         index = copy.deepcopy(bodies[api.ELECTIONS_PATH])
-        del index["meta"]["provenance"]["coverage"]["year_min"]
+        change(index)
         bodies[api.ELECTIONS_PATH] = index
         serve(monkeypatch, bodies)
         response = appmod.server.test_client().get("/sitemap.xml")

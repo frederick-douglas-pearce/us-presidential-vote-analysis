@@ -15,8 +15,9 @@ makes the sitemap answer 503 rather than leave the path out (D126(d), amended).
 The sources (:data:`SOURCES`) are prefetched (D126, amending D072), so a warm snapshot
 holds every one, and the sitemap never fetches and never waits on the API (D071(g)).
 A snapshot missing one raises :class:`NotReady`, and a malformed one ``KeyError`` or
-``TypeError`` from its enumerator; the route answers 503 to all three rather than a
-partial list, which a crawler could read as the whole site.
+``TypeError``, from :func:`~explore.api.coverage_vars` for the elections index (which
+resolves the roster's path from it) or from its enumerator; the route answers 503 to
+all three rather than a partial list, which a crawler could read as the whole site.
 
 ``robots.txt`` allows everything. It does not disallow Dash's ``/_dash-*`` paths, nor
 ``/assets/``: a page's server HTML holds only its title and Open Graph tags, so a
