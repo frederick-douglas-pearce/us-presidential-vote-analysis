@@ -245,7 +245,7 @@ Each filter recognizes our traffic by a field in the log, never by an IP address
 | `canary` | user agent `curl/…`, inside a run of `api-canary.yml` (daily, scheduled 13:17 UTC, though GitHub often starts it late, so match the run's own start and end, §8.4) | dashboard and API |
 | `deploy-smoke` | user agent `curl/…`, inside a run of `deploy.yml` or `deploy-dashboard.yml` (§8.4) | dashboard and API |
 | `unattributed-curl` | user agent `curl/…` outside any workflow run: mostly the owner's and the loop's own checks, but a third-party caller using curl lands here too, so do not exclude it as ours without looking | dashboard and API |
-| `cold-start-script` | user agent containing `HeadlessChrome`: `scripts/measure_dashboard_cold_start.py` drives headless Chromium with Playwright's default user agent. Headless crawlers share it, so this filter over-excludes | dashboard |
+| `cold-start-script` | user agent containing `HeadlessChrome`: `scripts/measure_dashboard_cold_start.py` and `scripts/probe_umami_tracking.py` (§10) drive headless Chromium with Playwright's default user agent. Headless crawlers share it, so this filter over-excludes | dashboard |
 | `owner-browsing` | **not recognizable** in the logs without an IP address. Exclude it in analytics instead: Umami's own opt-out in each browser the owner uses (§10.4) | dashboard |
 | `warmup` | path `/_ah/warmup`: App Engine starting an instance, not a request from outside | dashboard |
 
@@ -411,104 +411,139 @@ and the report built on it, is the API usage report story (#511).
 
 The dashboard will share the blog's Umami Cloud website (owner decision, 2026-11-13, on
 #504). #506 adds the tag; this section records how the tracker behaves on the dashboard and
-how to read the dashboard's numbers. Evidence comes from the tracker as served on
-2026-11-28 (`https://cloud.umami.is/script.js`, `last-modified: Wed, 25 Nov 2026 16:08:24
-GMT`) and from `scripts/probe_umami_tracking.py`, which loads that tracker into the live
-dashboard and answers every send locally, so nothing reaches Umami.
+how to read the dashboard's numbers. The evidence comes from two sources. The first is the
+tracker as served on 2026-11-28, US Pacific (`https://cloud.umami.is/script.js`,
+`last-modified: Wed, 25 Nov 2026 16:08:24 GMT`). The second is
+`scripts/probe_umami_tracking.py`, which loads that tracker into the live dashboard and
+answers every request the tracker sends locally. The probe fetches the script from
+`cloud.umami.is` as any visitor's browser does, but no send reaches Umami.
+
+**The tracker's hosts.** It loads from `cloud.umami.is` and posts to
+`https://gateway.umami.is/api/send` (its default when the tag sets no `data-host-url`). A
+CSP, a test harness's routes and a privacy page all need both hosts.
 
 ### 10.1 Volume and the free plan
+
+Umami counts **each pageview as one event, each custom event as one, and each event
+property stored as one more** (umami.is/pricing, FAQ "How is usage measured?", read
+2026-11-28). So an MVP event that carries one property costs two.
 
 | | Events a month |
 |---|---|
 | Blog, last 30 days to 2026-11-28 (owner read) | 257 pageviews, 0 custom events |
-| Dashboard, planning figure (#503, posted on #506) | up to about 400 |
-| Dashboard, ceiling (#503, a window of mostly the owner's own sessions) | about 1,900 |
-| **Combined** | about 660 (planning) to about 2,200 (ceiling), against 100,000 |
+| Dashboard, planning figure (#503: up to about 200 pageviews, one MVP event with one property per pageview) | up to about 600 |
+| Dashboard, ceiling (#503: about 950 pageviews in a window of mostly the owner's own sessions, same event rate) | about 2,850 |
+| **Combined** | about 860 (planning) to about 3,100 (ceiling), against 100,000 |
 
-Headroom is about 98% at the ceiling. The dashboard figures are pageviews plus one MVP
-event per pageview. They include no filter changes, which §10.3 keeps from counting.
+Headroom is about 97% at the ceiling. These figures count no `filter-change` events, which
+the owner has put in #506's event set (§10.3). Their rate is #506's estimate to make, and
+it does not threaten the allowance: at ten filter changes per pageview at the ceiling they
+would add about 19,000.
 
-**Over the limit, the pricing page disagrees with itself** (umami.is/pricing, read
-2026-11-28). The table's Hobby column says "Additional events: No". The FAQ says events over
-a plan's allowance "are billed at a per-event rate" and that collection "will not be
-interrupted", and it does not exclude Hobby. Whether Hobby stops collecting or bills is
-therefore **unresolved**. At about 2% of the allowance it does not arise; ask Umami before
-the combined count passes about 50,000 a month.
+**Over the limit, the pricing page does not say what Hobby does** (read 2026-11-28). The
+plan table's "Additional events" row shows a dash for Hobby, where Pro lists "$0.00003 per
+event". The Hobby card reads "Up to 100K events per month". The FAQ says that over a plan's
+allowance "additional events are billed at a per-event rate" and "Your data collection will
+not be interrupted", and does not exclude Hobby. So it is **unresolved** whether Hobby stops
+collecting or bills. At about 3% of the allowance the question does not arise; ask Umami
+before the combined count passes about 50,000 a month.
 
 ### 10.2 The dashboard alone in a report
 
 Every pageview carries the page's `hostname`. The dashboard's is
 `explore.us-presidential-election-center.org`; the blog's is
 `frederick-douglas-pearce.github.io`. Each site's tag lists only its own host in
-`data-domains`, so neither collects the other's pages and the blog's tag needs no change.
+`data-domains`, so neither collects the other's pages, and the blog's tag needs no change.
 No `data-tag` is needed.
 
-- **In the console:** the website → any report → Filter → **Hostname** equals
-  `explore.us-presidential-election-center.org` (docs.umami.is/docs/filters).
-- **By the API:** the stats endpoints take `hostname` as a query parameter
-  (docs.umami.is/docs/api-reference/get-website-event-stats). With an API key from the
-  Umami Cloud settings (base URL `https://api.umami.is/v1`, `Authorization: Bearer`):
-
-  ```sh
-  # Last 30 days, dashboard only. UMAMI_API_KEY and UMAMI_WEBSITE_ID from the
-  # environment; startAt/endAt are milliseconds.
-  end=$(( $(date +%s) * 1000 )); start=$(( end - 30*24*3600*1000 ))
-  curl -sS -H "Authorization: Bearer $UMAMI_API_KEY" \
-    "https://api.umami.is/v1/websites/$UMAMI_WEBSITE_ID/stats?startAt=$start&endAt=$end&hostname=explore.us-presidential-election-center.org"
-  ```
-
-  Whether the Hobby plan includes API access is not stated in the docs; if it does not,
-  the console filter is the query.
+**The query is the console's Hostname filter.** Reports filter by Hostname, "the domain
+where the page was accessed" (docs.umami.is/docs/filters): set it to
+`explore.us-presidential-election-center.org`. **The API is not available on Hobby**: the
+pricing page lists API access for Pro and above, not Hobby (read 2026-11-28). After a move
+to Pro, the stats endpoints take the same filter as a `hostname` query parameter
+(docs.umami.is/docs/api-reference/get-website-stats).
 
 ### 10.3 Page changes and filter changes
 
-The dashboard is a single-page app: after the first load, a header link (`dcc.Link`) and a
+The dashboard is a single-page app. After the first load, a header link (`dcc.Link`) and a
 filter change (a page-local `dcc.Location` writing `search`) both change the URL with
-`history.pushState` (Dash 4.5.0), and no page is fetched. The tracker wraps
-`history.pushState` and `replaceState`, and sends a pageview 300 ms after any change that
-leaves a different URL, with the previous URL as the referrer.
+`history.pushState` (Dash 4.5.0), and no page is fetched. The browser's Back and Forward
+buttons change it without one. The tracker sees all three:
 
-The probe's visit: land on `/elections` with `utm_*` tags, header link to `/states` and back,
-tick and untick the popular-vote filter.
+- it wraps `history.pushState` and `replaceState`;
+- it listens for `popstate` (Back and Forward), comparing URLs without their `#` part;
+- on a change that leaves a different URL, it sends a pageview 300 ms later, with the
+  previous URL as the referrer.
+
+The probe's visit: land on `/elections` with `utm_*` tags; header link to `/states` and back;
+tick and untick the popular-vote filter; then Back three times (to `/elections?pv=1`, to
+`/elections`, to `/states`). That visit has three page changes and four filter-only
+changes.
 
 | Tag | Pageviews sent | Landing's query |
 |---|---|---|
-| `data-domains` only (as the blog ships it) | 5: the landing, both page changes, **both filter changes** | kept |
-| plus `data-exclude-search="true"` | 3 | **dropped**, `utm_*` tags included |
-| plus a `data-before-send` hook that drops a pageview whose path equals the previous pageview's | 3 | kept |
+| `data-domains` only (as the blog ships it) | 8: the landing, the three page changes, **and all four filter-only changes** | kept |
+| plus `data-exclude-search="true"` | 4 | **dropped**, `utm_*` tags included |
+| plus a `data-before-send` hook that drops a pageview whose path equals the previous pageview's | 4: the landing and the three page changes | kept |
 
 **Owner decision (#504, 2026-11-28): the `before-send` hook.** A filter change is not a
-page change, so it sends nothing, and the landing keeps its query, so a tagged link (#507)
-and a shared filtered view are still attributed. `data-exclude-search` is ruled out because
-it strips the landing's query too. The hook is a few lines of inline script (the probe's
-`__umamiPathChangeOnly` is the reference); #506 ships it. Should a CSP arrive, it needs a
-hash like the dashboard's other inline script (`dashboard/explore/app.py`).
+page change, so it sends no pageview, and the landing keeps its query, so a tagged link
+(#507) and a shared filtered view are still attributed. `data-exclude-search` is ruled out
+because it strips the landing's query too. The probe's `__umamiPathChangeOnly` is the
+reference hook; #506 ships it.
+
+**With the hook, filter use leaves no record unless an event carries it. So `filter-change`
+is in #506's event set (owner, 2026-11-29): the filter's key, never its value.** That
+answers #506's condition, which includes the event only if filter changes "are not already
+pageviews": under the hook, they are not. #506's plan sets the event's property, when it
+fires, and its volume. A visit that lands and only filters has one pageview, and two
+consequences follow, per Umami's metric definitions (docs.umami.is/docs/metric-definitions,
+read 2026-11-29):
+
+- **Visit time:** none. Total time "is only calculated for visitors that visit more than
+  one page", so such a visit adds no time with or without `filter-change`.
+- **Bounce:** "a visit has only 1 event". With a `filter-change` event the visit has two
+  events, so it should not be a bounce, but this is **unverified**. Whether a custom event
+  counts toward a bounce has changed upstream: umami-software/umami PR #3614, a threshold
+  on custom events, was closed with parts ported to v3 in #4408. Which rule Umami Cloud
+  runs is #506's to check in a recorded session.
+
+**Under a future CSP**, the tag needs `script-src https://cloud.umami.is` and
+`connect-src https://gateway.umami.is`. The hook is an inline script, so its hash must be
+computed from its own text, as for `THEME_HEAD_SCRIPT` in `dashboard/explore/app.py`:
+`app.csp_hashes()` covers only Dash's own inline scripts.
 
 ### 10.4 Keeping our own traffic out
 
-The tracker sends nothing when any of these holds (from its source): the page's host is
-not in `data-domains`; `localStorage` holds `umami.disabled`; or `data-do-not-track` is set
-and the browser asks not to be tracked.
+The tracker sends nothing when any of these holds (from its source):
+
+- the page's host is not in `data-domains`;
+- `localStorage` holds `umami.disabled`;
+- `data-do-not-track="true"` is set and the browser asks not to be tracked.
 
 | Who | How | Why that one |
 |---|---|---|
-| The owner's browsing | `localStorage.setItem('umami.disabled', 1)` in the console, once per browser, on the dashboard's host (docs.umami.is/docs/exclude-my-own-visits) | the blog's method; storage is per host, so the blog's setting does not cover the dashboard |
-| Tools that drive a browser over the live site: the #515 audit, `scripts/measure_dashboard_cold_start.py` | **block the tracker's script request** (in Playwright, a route on `cloud.umami.is` that aborts) | works on a fresh browser context with empty storage, whatever the page's tag says; `data-domains` cannot help because these tools run on the live host |
+| The owner's browsing | `localStorage.setItem('umami.disabled', 1)` in the console on the dashboard's host (docs.umami.is/docs/exclude-my-own-visits), once in each browser profile, and again after clearing that host's site data | the blog's method. Storage is per origin, so the blog's setting does not cover the dashboard, and **a private window is never covered**: review in a normal window |
+| Tools that drive a browser over the live site: the #515 audit, `scripts/measure_dashboard_cold_start.py`, and this probe's own runs | **set `umami.disabled` in an init script before the first navigation**, as #515 sets its theme key (`explore-theme`) | it works on a fresh context with empty storage, and it leaves the run unintercepted. The tracker script still downloads, as it does for a visitor, so the cold-start tool measures what a visitor gets. `data-domains` cannot help, because these tools run on the live host |
+| A tool that does not time the page and cannot set storage | block the tracker's script request (a Playwright route on `cloud.umami.is` that aborts) | the fallback only. A route intercepts every request in the run, and the page then makes one request fewer than a visitor's, so it is **not** for the cold-start tool |
 | A local or preview build | `data-domains` (the live host only) | as the blog does for its local audit |
 
-The probe shows both methods send nothing (`opt-out` and `blocked-script` scenarios: zero
-sends). Headless loads that do not block the script would add up to about 400 pageviews a
-month (#503), so the block is required in each tool, not optional.
+The probe shows both methods send nothing, and it checks that the zero is the method's. In
+the `opt-out` scenario the tracker loaded (`window.umami` defined) and sent nothing. In
+`blocked-script` it never loaded. Headless loads would add up to about 400 pageviews a
+month if not kept out (#503), so **the opt-out is required in each tool**, not optional. If
+Umami ever renames the key, the tools would start counting with no error, so #506's
+recorded check re-runs the probe's `opt-out` scenario.
 
 ### 10.5 Re-running the probe
 
 ```sh
-uv run playwright install chromium   # once
-uv run python scripts/probe_umami_tracking.py                  # all scenarios
-uv run python scripts/probe_umami_tracking.py --tag-present    # after #506's tag ships
+uv run playwright install chromium                                   # once
+uv run python scripts/probe_umami_tracking.py                        # all scenarios
+uv run python scripts/probe_umami_tracking.py --scenario opt-out     # one
 ```
 
-With `--tag-present` the probe injects nothing and observes the page's own tag (scenarios
-`default`, `opt-out`, `blocked-script`); every send
-is still answered locally. After #506 it should show three pageviews for the visit above,
-with the landing's `utm_*` tags kept.
+It prints JSON, labeling each send with the step it arrived in, and exits nonzero if a
+precondition fails or a request it did not expect appears. **It refuses to run once the
+page ships its own tag** (#506). The injected tracker and the page's own would both count,
+and the page's would send under the real website id. #506 extends the probe for that case.
