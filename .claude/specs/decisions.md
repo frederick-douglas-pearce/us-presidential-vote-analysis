@@ -8259,10 +8259,11 @@ puts the knee between 2.5 and 5 loads/s; 2.5 is not the knee.
   non-zero axe pass count, for a dropdown run that dropdown's own menu open when axe runs, and
   for the toggle run keyboard focus on the toggle. A **representative** path must also render its
   expected state, data or (for the tool's not-found paths) not found, or the run is an error. A
-  sampled sitemap path has no expected state. A failed sitemap fetch, and a sitemap path that
-  matches no template, are errors too. Violations, skipped runs and degraded sampled paths do not
-  fail a run.
-- (b) **Amends D129(e).** The default interval, 1 s, is well below the 2.5 loads/s that §12
+  sampled sitemap path has no expected state. These are errors too: a page that fails to load or
+  to be audited; a page's interaction runs failing as a whole; a failed sitemap fetch; a sitemap
+  `<loc>` off the canonical host; and a sitemap path that matches no template. Violations, skipped
+  runs and degraded sampled paths do not fail a run.
+- (b) **Amends D129(e).** The default interval, 1 s (1 load/s), is well below the 2.5 loads/s that §12
   measured healthy. The floor, 0.5 s (2 loads/s), is below it. Neither is stated relative to
   "the knee".
 
