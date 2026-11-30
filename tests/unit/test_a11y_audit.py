@@ -15,9 +15,11 @@ import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from urllib.parse import urlsplit
 
 import dash
 import pytest
+import yaml
 from dash._pages import _path_to_page
 
 from explore import app as appmod
@@ -93,17 +95,25 @@ class TestCopies:
         ids = [module_of(m).NOT_FOUND_ID for m in with_state]
         assert all(i.endswith(suffix.group(1)) for i in ids), ids
 
-    def test_each_templates_success_marker_is_its_pages_id(self) -> None:
-        by_template = {template_of(p): m for m, p in real_pages().items()}
+    def test_each_templates_success_marker_is_the_one_its_page_registers(
+        self,
+    ) -> None:
+        """The registry's ``success`` id, which the dashboard itself waits on; the
+        custom 404 page registers none, so its own not-found id stands in."""
+        by_template = {template_of(p): p for p in real_pages().values()}
         for template, spec in tool.TEMPLATES.items():
-            module = module_of(by_template[template])
+            page = by_template[template]
             if template == tool.NOT_FOUND_404_PATH:
-                expected = module.NOT_FOUND_ID
-            elif template == "/":
-                expected = module.COVERAGE_ID
+                assert page.get("success") is None
+                expected = module_of(page["module"]).NOT_FOUND_ID
             else:
-                expected = module.PAGE_ID
+                expected = page["success"]
             assert f"#{expected}" == spec.success, template
+
+    def test_the_theme_attribute_is_the_one_the_head_script_sets(self) -> None:
+        assert (
+            f'setAttribute("{tool.THEME_ATTRIBUTE}", saved)' in appmod.THEME_HEAD_SCRIPT
+        )
 
     def test_the_recorded_values_are_the_fixtures(self) -> None:
         years = {
@@ -148,13 +158,49 @@ class TestCoverage:
         else:
             assert template_of(page) == template
 
-    def test_every_validated_template_audits_its_not_found_state(self) -> None:
+    def test_every_validated_template_audits_one_not_found_state(self) -> None:
         for template, spec in tool.TEMPLATES.items():
-            if "<" in template:
-                assert any(
-                    p.split("/")[2] in {"1825", "ZZ", "no-such-candidate"}
-                    for p in spec.paths
-                ), template
+            not_found = [p for p in spec.paths if p in tool.NOT_FOUND_PATHS]
+            if template == tool.NOT_FOUND_404_PATH:
+                assert spec.paths == (tool.UNKNOWN_PATH,)
+                assert not_found == [tool.UNKNOWN_PATH]
+            else:
+                # Every template audits at least one page rendered from data, so no
+                # template is covered by its not-found state alone.
+                assert len(spec.paths) > len(not_found), template
+                assert len(not_found) == ("<" in template), template
+
+    def test_the_not_found_paths_are_all_representative(self) -> None:
+        assert tool.NOT_FOUND_PATHS <= tool.REPRESENTATIVE_PATHS
+
+    def test_the_plan_is_every_representative_path_then_the_sample(self) -> None:
+        sample = [("/election/<year>", "/election/1828")]
+        planned = tool.plan_paths(sample)
+        table = [(t, p) for t, spec in tool.TEMPLATES.items() for p in spec.paths]
+        assert planned == table + sample
+        assert {t for t, _ in tool.plan_paths([])} == set(tool.TEMPLATES)
+
+    @pytest.mark.parametrize(
+        ("path", "expected"),
+        [
+            ("/election/2016", "data"),
+            ("/privacy", "data"),
+            ("/election/1825", "not-found"),
+            ("/no-such-page", "not-found"),
+            ("/election/1828", None),
+        ],
+    )
+    def test_each_path_has_its_expected_state(
+        self, path: str, expected: str | None
+    ) -> None:
+        assert tool.expected_state(path) == expected
+
+    def test_the_e2e_workflow_runs_when_the_script_changes(self) -> None:
+        workflow = yaml.safe_load((REPO / ".github/workflows/e2e.yml").read_text())
+        # PyYAML reads the bare key ``on`` as True.
+        triggers = workflow[True]
+        for event in ("pull_request", "push"):
+            assert "scripts/a11y_audit.py" in triggers[event]["paths"], event
 
 
 # --- the logic ------------------------------------------------------------------------
@@ -288,9 +334,12 @@ class TestPacing:
         pacer.wait()
         now[0] += 0.25
         pacer.wait()
+        # Measured from the start the sleep ended on, not the call before it.
+        now[0] += 0.5
+        pacer.wait()
         now[0] += 2.0
         pacer.wait()
-        assert slept == [pytest.approx(0.75)]
+        assert slept == [pytest.approx(0.75), pytest.approx(0.5)]
 
     def test_an_interval_below_the_floor_is_refused(self) -> None:
         with pytest.raises(ValueError, match="at least 0.5"):
@@ -316,6 +365,14 @@ class TestCli:
     def test_auto_is_not_a_theme_it_audits(self) -> None:
         with pytest.raises(SystemExit):
             tool.parse_args(["--themes", "auto"])
+
+    @pytest.mark.parametrize(
+        "argv",
+        [["--themes", ""], ["--widths", ""], ["--widths", "390,0"], ["--widths", "x"]],
+    )
+    def test_an_empty_or_impossible_list_is_refused(self, argv: list[str]) -> None:
+        with pytest.raises(SystemExit):
+            tool.parse_args(argv)
 
     def test_the_theme_script_sets_the_key(self) -> None:
         assert tool.theme_init_script("dark") == (
@@ -375,7 +432,7 @@ class TestLoad:
         tool.load(page, "http://h", "/states", "/states", run)
         assert page.visited == ["http://h/states"]
         assert (run.rendered, run.applied_theme, run.opted_out, run.error) == (
-            "rendered",
+            "data",
             "dark",
             True,
             None,
@@ -494,6 +551,17 @@ class TestSummary:
         ]
         assert "| color-contrast | serious | 6 | 3 |" in tool.summarize(record(runs))
 
+    def test_a_rules_impact_is_the_worst_seen(self) -> None:
+        serious = {**violation("r", ["wcag2a"]), "impact": "serious"}
+        critical = {**violation("r", ["wcag2a"]), "impact": "critical"}
+        minor = {**violation("r", ["wcag2a"]), "impact": "minor"}
+        runs = [
+            run_dict(conformance=tool.partition([serious])[0]),
+            run_dict(conformance=tool.partition([critical])[0], theme="light"),
+            run_dict(conformance=tool.partition([minor])[0], width=1280),
+        ]
+        assert "| r | critical | 3 | 3 |" in tool.summarize(record(runs))
+
     def test_errors_skips_and_degraded_renders_are_counted(self) -> None:
         runs = [
             run_dict(),
@@ -520,3 +588,423 @@ class TestExitStatus:
 
     def test_a_sitemap_error_exits_one(self) -> None:
         assert tool.exit_status(record([run_dict()], ["sitemap: x"])) == 1
+
+
+# --- the interaction runs, against a fake page ----------------------------------------
+
+
+class FakeKeyboard:
+    def __init__(self, log: list[str], fail: bool = False) -> None:
+        self.log = log
+        self.fail = fail
+
+    def press(self, key: str) -> None:
+        self.log.append(f"press:{key}")
+        if self.fail:
+            raise RuntimeError("Target page closed")
+
+
+class FakeDropdown:
+    def __init__(self, page: InteractionPage, ident: str, visible: bool) -> None:
+        self.page = page
+        self.ident = ident
+        self.visible = visible
+
+    def evaluate(self, script: str) -> Any:
+        if script == tool.MENU_OPEN:
+            return self.page.menu_open
+        return self.ident
+
+    def is_visible(self) -> bool:
+        return self.visible
+
+    def click(self) -> None:
+        self.page.log.append(f"click:{self.ident}")
+
+    def element_handle(self) -> FakeDropdown:
+        return self
+
+
+class FakeDropdowns:
+    def __init__(self, items: list[FakeDropdown]) -> None:
+        self.items = items
+
+    def count(self) -> int:
+        return len(self.items)
+
+    def nth(self, index: int) -> FakeDropdown:
+        return self.items[index]
+
+
+class FakeFocusTarget:
+    def __init__(self, log: list[str]) -> None:
+        self.log = log
+
+    def focus(self) -> None:
+        self.log.append("focus")
+
+
+class InteractionPage:
+    def __init__(
+        self,
+        dropdowns: list[tuple[str, bool]],
+        *,
+        menu_open: bool = True,
+        focus: list[list[Any]] | None = None,
+        escape_fails: bool = False,
+    ) -> None:
+        self.log: list[str] = []
+        self.menu_open = menu_open
+        # One focus state per read, the last repeating.
+        self.focus = focus if focus is not None else [["theme-light", True]]
+        self.focus_reads = 0
+        self.dropdowns = [FakeDropdown(self, i, v) for i, v in dropdowns]
+        self.keyboard = FakeKeyboard(self.log, fail=escape_fails)
+
+    def locator(self, selector: str) -> Any:
+        if selector == ".dash-dropdown":
+            return FakeDropdowns(self.dropdowns)
+        assert selector == tool.THEME_FOCUS_TARGET
+        return FakeFocusTarget(self.log)
+
+    def wait_for_function(self, script: str, **_: Any) -> None:
+        self.log.append(
+            "wait:menu-open"
+            if script == tool.MENU_OPEN
+            else "wait:no-menu"
+            if script == tool.NO_MENU
+            else "wait:focus"
+        )
+
+    def get_attribute(self, selector: str, name: str) -> str:
+        return "dark"
+
+    def evaluate(self, script: str) -> Any:
+        if script == tool.FOCUS_STATE:
+            state = self.focus[min(self.focus_reads, len(self.focus) - 1)]
+            self.focus_reads += 1
+            return state
+        assert tool.UMAMI_OPT_OUT_KEY in script
+        return "1"
+
+    def wait_for_timeout(self, ms: float) -> None:
+        self.log.append("settle")
+
+
+def page_run() -> Any:
+    return tool.Run(
+        path="/states", template="/states", theme="dark", width=390, rendered="data"
+    )
+
+
+def clean_axe() -> FakeAxe:
+    return FakeAxe({"passes": [{}], "violations": [], "incomplete": []})
+
+
+class TestInteractionRuns:
+    def test_an_open_menu_and_a_focused_toggle_are_audited(self) -> None:
+        axe = clean_axe()
+        page = InteractionPage([("states-metric", True)])
+        runs = tool.interaction_runs(axe, page, page_run())
+        assert [(r.state, r.error) for r in runs] == [
+            ("dropdown:states-metric", None),
+            ("theme-toggle-focus", None),
+        ]
+        assert len(axe.options) == 2
+        # Read back from the page, not inherited from the page's run.
+        assert all(r.opted_out is True and r.applied_theme == "dark" for r in runs)
+        # The toggle is focused only once the menu has unmounted, which hands focus
+        # back to its dropdown.
+        assert page.log == [
+            "click:states-metric",
+            "wait:menu-open",
+            "press:Escape",
+            "wait:no-menu",
+            "press:Shift",
+            "focus",
+            "settle",
+        ]
+
+    def test_a_menu_that_is_not_open_is_an_error_and_is_not_audited(self) -> None:
+        axe = clean_axe()
+        page = InteractionPage([("states-metric", True)], menu_open=False)
+        runs = tool.interaction_runs(axe, page, page_run())
+        assert runs[0].error == "the dropdown's menu was not open"
+        assert runs[0].passes is None
+        # Only the toggle was audited.
+        assert len(axe.options) == 1
+
+    def test_focus_taken_back_is_retried_and_then_audited(self) -> None:
+        """A just-closed dropdown can take focus back once; the tool focuses again."""
+        axe = clean_axe()
+        page = InteractionPage(
+            [], focus=[["states-metric", True], ["theme-light", True]]
+        )
+        runs = tool.interaction_runs(axe, page, page_run())
+        assert [(r.state, r.error) for r in runs] == [("theme-toggle-focus", None)]
+        assert page.log.count("focus") == 2
+        assert len(axe.options) == 1
+
+    @pytest.mark.parametrize("focus", [["theme-dark", True], ["theme-light", False]])
+    def test_a_toggle_without_keyboard_focus_is_an_error(
+        self, focus: list[Any]
+    ) -> None:
+        axe = clean_axe()
+        page = InteractionPage([], focus=[focus])
+        runs = tool.interaction_runs(axe, page, page_run())
+        # Every attempt is made before the run is called an error.
+        assert page.log.count("focus") == tool.FOCUS_ATTEMPTS
+        assert [(r.state, r.error) for r in runs] == [
+            (
+                "theme-toggle-focus",
+                "the theme toggle did not have keyboard focus"
+                f" (focus on {focus[0]!r}, focus-visible {focus[1]})",
+            )
+        ]
+        assert axe.options == []
+
+    def test_a_hidden_dropdown_is_skipped_not_audited(self) -> None:
+        axe = clean_axe()
+        page = InteractionPage([("in-details", False)])
+        runs = tool.interaction_runs(axe, page, page_run())
+        assert (runs[0].state, runs[0].skipped, runs[0].error) == (
+            "dropdown:in-details",
+            "not visible",
+            None,
+        )
+        assert "click:in-details" not in page.log
+
+    def test_a_failing_escape_is_recorded_on_its_run(self) -> None:
+        page = InteractionPage([("states-metric", True)], escape_fails=True)
+        runs = tool.interaction_runs(clean_axe(), page, page_run())
+        assert runs[0].error == "Target page closed"
+
+
+# --- audit() end to end, against a fake browser ---------------------------------------
+
+
+class Events:
+    def __init__(self) -> None:
+        self.log: list[str] = []
+
+
+class FakePacer:
+    def __init__(self, events: Events) -> None:
+        self.events = events
+
+    def wait(self) -> None:
+        self.events.log.append("wait")
+
+
+class FakeResponse:
+    def __init__(self, text: str) -> None:
+        self.ok = True
+        self.status = 200
+        self._text = text
+
+    def text(self) -> str:
+        return self._text
+
+
+class FakeRequest:
+    def __init__(self, events: Events, sitemap: str) -> None:
+        self.events = events
+        self.sitemap = sitemap
+
+    def get(self, url: str) -> FakeResponse:
+        self.events.log.append(f"get:{url}")
+        return FakeResponse(self.sitemap)
+
+
+class AuditPage:
+    """A page whose render for each path is given by ``renders`` (one state per load,
+    the last repeating); a path it does not name renders its expected state."""
+
+    def __init__(
+        self,
+        events: Events,
+        theme: str,
+        renders: dict[str, list[str]],
+        *,
+        broken_interactions: bool = False,
+    ) -> None:
+        self.events = events
+        self.theme = theme
+        self.renders = renders
+        self.loads: dict[str, int] = {}
+        self.state = "data"
+        self.broken_interactions = broken_interactions
+        self.keyboard = FakeKeyboard([])
+
+    def goto(self, url: str, **_: Any) -> None:
+        self.events.log.append(f"goto:{url}")
+        path = urlsplit(url).path
+        n = self.loads.get(path, 0)
+        self.loads[path] = n + 1
+        states = self.renders.get(path) or [tool.expected_state(path) or "data"]
+        self.state = states[min(n, len(states) - 1)]
+
+    def locator(self, selector: str) -> Any:
+        if selector == ".dash-dropdown" and self.broken_interactions:
+            raise RuntimeError("Target page crashed")
+        present = {
+            tool.UNAVAILABLE: self.state == "degraded",
+            tool.NOT_FOUND: self.state == "not-found",
+            ".dash-dropdown": False,
+        }.get(selector, True)
+        return FakeLocator(1 if present else 0)
+
+    def wait_for_load_state(self, *_: Any, **__: Any) -> None:
+        pass
+
+    def get_attribute(self, selector: str, name: str) -> str:
+        return self.theme
+
+    def evaluate(self, script: str, *args: Any) -> Any:
+        if script == tool.FOCUS_STATE:
+            return ["theme-light", True]
+        if tool.UMAMI_OPT_OUT_KEY in script:
+            return "1"
+        if script.startswith("axe.run("):
+            self.events.log.append("axe")
+            return {"passes": [{}], "violations": [], "incomplete": []}
+        return None  # the axe script itself, injected
+
+    def wait_for_function(self, *_: Any, **__: Any) -> None:
+        pass
+
+
+class FakeContext:
+    def __init__(self, browser: FakeBrowser) -> None:
+        self.browser = browser
+        self.scripts: list[str] = []
+        self.request = FakeRequest(browser.events, browser.sitemap)
+
+    def add_init_script(self, script: str) -> None:
+        self.scripts.append(script)
+
+    def new_page(self) -> AuditPage:
+        theme = "light" if tool.theme_init_script("light") in self.scripts else "dark"
+        return AuditPage(
+            self.browser.events,
+            theme,
+            self.browser.renders,
+            broken_interactions=self.browser.broken_interactions,
+        )
+
+    def close(self) -> None:
+        pass
+
+
+class FakeBrowser:
+    def __init__(
+        self,
+        sitemap: str = "",
+        renders: dict[str, list[str]] | None = None,
+        broken_interactions: bool = False,
+    ) -> None:
+        self.events = Events()
+        self.sitemap = sitemap
+        self.renders = renders or {}
+        self.broken_interactions = broken_interactions
+
+    def new_context(self, **_: Any) -> FakeContext:
+        return FakeContext(self)
+
+
+def run_audit(browser: FakeBrowser, **kwargs: Any) -> dict[str, Any]:
+    options: dict[str, Any] = {
+        "themes": ["dark"],
+        "widths": [390],
+        "interactions": False,
+        "pacer": FakePacer(browser.events),
+        "log": lambda _: None,
+    }
+    result: dict[str, Any] = tool.audit(browser, "http://h", **{**options, **kwargs})
+    return result
+
+
+class TestAudit:
+    def test_every_load_and_the_sitemap_fetch_wait_for_the_pacer(self) -> None:
+        browser = FakeBrowser(sitemap=SITEMAP)
+        run_audit(browser, themes=["dark", "light"], sample=2)
+        log = browser.events.log
+        fetches = [i for i, e in enumerate(log) if e.startswith(("goto:", "get:"))]
+        assert len(fetches) > 2 * len(tool.REPRESENTATIVE_PATHS)
+        assert all(log[i - 1] == "wait" for i in fetches)
+        assert log.count("wait") == len(fetches)
+
+    def test_the_sitemap_feeds_the_sample_and_its_errors(self) -> None:
+        browser = FakeBrowser(sitemap=SITEMAP)
+        result = run_audit(browser, sample=2)
+        assert browser.events.log[1] == "get:http://h/sitemap.xml"
+        assert "goto:http://h/state/OH" in browser.events.log
+        assert (
+            "unclassified: the site has a page the tool does not cover: /new-page"
+            in result["errors"]
+        )
+        assert any("off the canonical host" in e for e in result["errors"])
+        assert tool.exit_status(result) == 1
+
+    def test_every_representative_path_is_audited_with_no_error(self) -> None:
+        result = run_audit(FakeBrowser(), sample=0)
+        runs = result["runs"]
+        assert {r["path"] for r in runs} == tool.REPRESENTATIVE_PATHS
+        assert [r["error"] for r in runs] == [None] * len(runs)
+        assert tool.exit_status(result) == 0
+
+    def test_a_degraded_first_load_is_retried_and_only_the_retry_audited(self) -> None:
+        browser = FakeBrowser(renders={"/states": ["degraded", "data"]})
+        result = run_audit(browser, paths=[("/states", "/states")])
+        (run,) = result["runs"]
+        assert (run["rendered"], run["error"], run["passes"]) == ("data", None, 1)
+        assert browser.events.log == [
+            "wait",
+            "goto:http://h/states",
+            "wait",
+            "goto:http://h/states",
+            "axe",
+        ]
+
+    @pytest.mark.parametrize(
+        ("template", "path", "renders", "error"),
+        [
+            ("/states", "/states", ["degraded"], "expected data, rendered degraded"),
+            (
+                "/election/<year>",
+                "/election/2016",
+                ["not-found"],
+                "expected data, rendered not-found",
+            ),
+            (
+                "/election/<year>",
+                "/election/1825",
+                ["data"],
+                "expected not-found, rendered data",
+            ),
+            ("/election/<year>", "/election/1828", ["degraded"], None),
+        ],
+    )
+    def test_a_representative_path_must_render_its_expected_state(
+        self, template: str, path: str, renders: list[str], error: str | None
+    ) -> None:
+        browser = FakeBrowser(renders={path: renders})
+        result = run_audit(browser, paths=[(template, path)])
+        assert [r["error"] for r in result["runs"]] == [error]
+        assert tool.exit_status(result) == (error is not None)
+
+    def test_an_interaction_failure_is_one_error_run_not_a_lost_audit(self) -> None:
+        browser = FakeBrowser(broken_interactions=True)
+        result = run_audit(
+            browser,
+            interactions=True,
+            paths=[("/states", "/states"), ("/elections", "/elections")],
+        )
+        states = [(r["path"], r["state"], r["error"]) for r in result["runs"]]
+        assert states == [
+            ("/states", "page", None),
+            ("/states", "interactions", "Target page crashed"),
+            ("/elections", "page", None),
+            ("/elections", "interactions", "Target page crashed"),
+        ]
+        assert tool.exit_status(result) == 1

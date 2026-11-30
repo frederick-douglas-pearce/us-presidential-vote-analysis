@@ -229,26 +229,33 @@ again; CI uploads them in the same job.
 follows the blog's `bin/a11y-audit.js` (frederick-douglas-pearce.github.io): axe-core through
 Playwright, with axe from `axe-playwright-python`'s wheel (the `dev` group), so no run fetches it
 and no MPL-2.0 file is committed. `uv run python scripts/a11y_audit.py` audits the deployed site;
-`--base http://127.0.0.1:8050 --sample 0` audits a local `tests.e2e.serve` server (most of its
-sitemap's years and states have no recorded responses and render degraded, hence no sample). It
-audits every page template at the recorded-fixture years and states, `andrew-jackson`, each
-template's not-found state and the 404 page, plus `--sample` sitemap URLs per template; in Light
-and Dark (set through `explore-theme` in an init script) at 390 px and 1280 px; with each visible
-dropdown opened and the theme toggle focused by keyboard as extra runs. axe runs the
+`--base http://127.0.0.1:8050 --sample 0` audits a local `tests.e2e.serve` server (no sample
+there: most of its sitemap's years and states have no recorded responses and render degraded,
+and its sitemap lists serve.py's e2e-only pages, which no template matches). It audits every page
+template at the recorded-fixture years and states, `andrew-jackson`, each template's not-found
+state and the 404 page, plus `--sample` sitemap URLs per template; in Light and Dark (set through
+`explore-theme` in an init script) at 390 px and 1280 px; with each visible dropdown opened and the
+theme toggle focused by keyboard as extra runs. axe runs the
 `wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa` tags for conformance, with `best-practice` reported
 in its own list and never counted as conformance. It writes `a11y-audit.json` and
 `a11y-audit.md` (gitignored). Every context opts out of analytics (`configure_context`, as the
 cold-start tool does, D128(e)), so its loads are not counted as pageviews and send no custom
-events; they still reach App Engine's request log. Each run reads the opt-out, the applied
-theme and the rendered state (data, degraded or not found) back from the page, and a run
-without the opt-out, in the wrong theme or with no axe passes is an error (exit 1; violations
-alone exit 0). Loads are sequential, at least `--interval` apart start to start (default 1 s,
-never under 0.5 s), below runbook §12's 2.5 loads/s knee. axe has no rule for a visible focus
+events; they still reach App Engine's request log. Every run attests its own preconditions by
+reading them back from the page: the opt-out, the applied theme, the rendered state (data,
+degraded or not found), for a dropdown run that dropdown's own menu open, and for the toggle run
+keyboard focus on the toggle. It exits 1 on any error: a run that could not load or audit, a
+precondition that did not hold, a representative path that did not render its expected state
+(data, or not found for the not-found paths), or a sitemap error, an unclassified path included.
+Violations, skipped runs and degraded sampled paths do not fail it. Loads are sequential, at
+least `--interval` apart start to start: the default, 1 s, is well below the 2.5 loads/s runbook
+§12 measured healthy, and the floor, 0.5 s, is below it. axe has no rule for a visible focus
 indicator, so a clean `theme-toggle-focus` run is no evidence of one (#517 checks it by hand).
-`tests/unit/test_a11y_audit.py` checks each copied fact against its source and fails when a page
-is registered that the tool's `TEMPLATES` does not cover, so **a new page adds its row there**;
-`tests/e2e/test_a11y_audit_e2e.py` runs it under the suite's routing (its own contexts are
-not the guard's, so the test routes them).
+`tests/unit/test_a11y_audit.py` checks the tool's copied facts against their sources (the
+opt-out copy is `TestCopies`' in `test_dashboard_analytics.py`) and fails when a page is
+registered that the tool's `TEMPLATES` does not cover, so **a new page adds its row there**, and
+its representative path needs recorded responses to render from data locally.
+`tests/e2e/test_a11y_audit_e2e.py` runs it under the suite's routing (its own contexts are not
+the guard's, so the test routes them), and `e2e.yml` runs on a change to the script.
 
 ## Deployment
 

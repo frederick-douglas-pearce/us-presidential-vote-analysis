@@ -14,15 +14,17 @@ arrives vendored in ``axe-playwright-python``'s wheel, so no run fetches it)::
     uv run python scripts/a11y_audit.py --base http://127.0.0.1:8050 --sample 0
 
 The second form audits a local server started as
-``(cd dashboard && PYTHONPATH=.:.. uv run python -m tests.e2e.serve 8050)``. Most of
-the local sitemap's years and states have no recorded responses there and render
-degraded, hence ``--sample 0``.
+``(cd dashboard && PYTHONPATH=.:.. uv run python -m tests.e2e.serve 8050)``. Use
+``--sample 0`` there, for two reasons. Most of the local sitemap's years and states have
+no recorded responses and render degraded. And that server registers two e2e-only
+pages (``/e2e-chart``, ``/e2e-two-charts``) which its sitemap lists and no template
+matches, so any sample exits 1 as unclassified.
 
 It imports nothing from ``dashboard/`` or ``tests/``. It audits the deployed site, and
 that site's truth is its own HTML and ``/sitemap.xml``, not this working tree. Every
-fact it shares with the dashboard is a local copy that
-``tests/unit/test_a11y_audit.py`` and ``TestCopies`` in
-``tests/unit/test_dashboard_analytics.py`` check against its source.
+fact it shares with the dashboard is a local copy checked against its source: the
+opt-out by ``TestCopies`` in ``tests/unit/test_dashboard_analytics.py``, the rest by
+``tests/unit/test_a11y_audit.py``.
 
 Every browser context comes from :func:`configure_context`, which opts the context out
 of the dashboard's analytics before any page script runs (#506, D128(e)). Its loads
@@ -30,10 +32,18 @@ are then not counted as pageviews and send no custom events. They still reach th
 App Engine request log (``docs/traffic.md`` §6.1). Each run reads the opt-out back
 from the page and records it as ``opted_out``, and a run without it is an error.
 
-Loads are sequential, at least ``--interval`` seconds apart start to start (default
-1.0, never below 0.5), well below the 2.5 loads/s knee in ``docs/deploy-dashboard.md``
-§12. Exit status 0 means every run audited; 1 means at least one run errored.
-Violations alone do not fail it: it records a baseline (#516).
+Loads are sequential, at least ``--interval`` seconds apart start to start. The
+default, 1.0 s, is 1 load/s, well below the 2.5 loads/s that
+``docs/deploy-dashboard.md`` §12 measured healthy (its knee lies between 2.5 and 5);
+the floor, 0.5 s, is 2 loads/s, below it.
+
+Exit status 1 means at least one error: a run that could not load or audit its page, a
+run whose preconditions did not hold (the opt-out, the theme, an open dropdown, the
+focused toggle), a representative path that did not render its expected state (data,
+or not found for the not-found paths), or a sitemap error, an unclassified path
+included. Otherwise it exits 0, whatever the violations: it records a baseline (#516).
+Runs skipped as not visible, and sampled paths that rendered degraded twice, are
+recorded and counted in the summary but do not fail it.
 """
 
 from __future__ import annotations
@@ -83,6 +93,9 @@ THEMES = ("light", "dark")
 WIDTHS = (390, 1280)
 HEIGHT = 900
 
+#: The attribute the theme's head script sets on ``<html>`` (``app.THEME_HEAD_SCRIPT``).
+THEME_ATTRIBUTE = "data-theme"
+
 #: The theme toggle's Light button (``components.THEME_BUTTON_IDS["light"]``).
 THEME_FOCUS_TARGET = "#theme-light"
 
@@ -114,8 +127,12 @@ UNKNOWN_PATH = "/no-such-page"
 NOT_FOUND_404_PATH = "/not-found-404"
 
 MIN_INTERVAL = 0.5
+#: axe's impact levels, least to most severe.
+IMPACTS = ("minor", "moderate", "serious", "critical")
 LOAD_TIMEOUT_MS = 45_000
 MENU_TIMEOUT_MS = 5_000
+FOCUS_ATTEMPTS = 3
+FOCUS_SETTLE_MS = 250
 
 PATH_VARIABLE_RE = re.compile("<(.*?)>")
 LOC_RE = re.compile(r"<loc>\s*([^<]+?)\s*</loc>")
@@ -137,8 +154,9 @@ def _states(section: str) -> tuple[str, ...]:
     return tuple(f"/state/{usps}{section}" for usps in RECORDED_STATES)
 
 
-#: Every registered page template (``path_template`` or ``path``), with its success
-#: id (each page's ``PAGE_ID``) and representative paths, not-found states included.
+#: Every registered page template (``path_template`` or ``path``), with the page's
+#: registered ``success`` id (the custom 404 page, which registers none: its
+#: ``NOT_FOUND_ID``) and its representative paths, not-found states included.
 #: ``test_the_tool_covers_every_registered_page`` fails until a new page is added here.
 TEMPLATES: dict[str, Template] = {
     "/": Template("#coverage", ("/",)),
@@ -168,6 +186,30 @@ TEMPLATES: dict[str, Template] = {
     "/privacy": Template("#privacy-page", ("/privacy",)),
     NOT_FOUND_404_PATH: Template("#page-not-found", (UNKNOWN_PATH,)),
 }
+
+#: The representative paths that must render a not-found state; every other
+#: representative path must render from data. A sampled sitemap path has no expected
+#: state.
+NOT_FOUND_PATHS = frozenset(
+    {
+        "/election/1825",
+        "/election/1825/states",
+        "/election/1825/per-capita",
+        "/state/ZZ",
+        "/state/ZZ/elections",
+        "/state/ZZ/per-capita",
+        "/candidate/no-such-candidate",
+        UNKNOWN_PATH,
+    }
+)
+REPRESENTATIVE_PATHS = frozenset(p for spec in TEMPLATES.values() for p in spec.paths)
+
+
+def expected_state(path: str) -> str | None:
+    """What a path must render: ``not-found``, ``data``, or None for a sampled one."""
+    if path in NOT_FOUND_PATHS:
+        return "not-found"
+    return "data" if path in REPRESENTATIVE_PATHS else None
 
 
 @dataclass
@@ -340,6 +382,23 @@ def audit_state(axe: Axe, page: Page, run: Run) -> None:
         run.error = "axe reported no passes: the page did not render"
 
 
+def read_back(page: Page, run: Run) -> None:
+    """Reads the theme applied and the opt-out back from the page into ``run``, and
+    makes either one missing an error. Every run, interaction runs included, reads
+    them from the page rather than inheriting them."""
+    run.applied_theme = page.get_attribute("html", THEME_ATTRIBUTE)
+    run.opted_out = (
+        page.evaluate(
+            f"() => window.localStorage.getItem({json.dumps(UMAMI_OPT_OUT_KEY)})"
+        )
+        == "1"
+    )
+    if not run.opted_out:
+        run.error = "the analytics opt-out was not set"
+    elif run.applied_theme != run.theme:
+        run.error = f"theme {run.theme} requested, {run.applied_theme} applied"
+
+
 def load(page: Page, base: str, path: str, template: str, run: Run) -> None:
     """Loads ``path`` and waits until it rendered: from data, degraded or not found.
     Records the rendered state, the applied theme and the opt-out."""
@@ -354,18 +413,27 @@ def load(page: Page, base: str, path: str, template: str, run: Run) -> None:
     elif page.locator(NOT_FOUND).count():
         run.rendered = "not-found"
     else:
-        run.rendered = "rendered"
-    run.applied_theme = page.get_attribute("html", "data-theme")
-    run.opted_out = (
-        page.evaluate(
-            f"() => window.localStorage.getItem({json.dumps(UMAMI_OPT_OUT_KEY)})"
-        )
-        == "1"
-    )
-    if not run.opted_out:
-        run.error = "the analytics opt-out was not set"
-    elif run.applied_theme != run.theme:
-        run.error = f"theme {run.theme} requested, {run.applied_theme} applied"
+        run.rendered = "data"
+    read_back(page, run)
+
+
+#: True while a dropdown's own menu is open: the dropdown says so, and the element it
+#: controls is shown. Another listbox on the page (Dash renders RadioItems and
+#: Checklist as one) never satisfies it.
+MENU_OPEN = (
+    "e => { const id = e.getAttribute('aria-controls') || '';"
+    " const menu = document.getElementById(id);"
+    " return e.getAttribute('aria-expanded') === 'true' && !!menu"
+    " && menu.checkVisibility(); }"
+)
+#: True once no dropdown's menu is mounted. Closing a menu hands focus back to its
+#: dropdown when the menu unmounts, so the toggle is focused only after this.
+NO_MENU = "() => !document.querySelector('.dash-dropdown-content')"
+#: The focused element's id, and whether it shows keyboard focus.
+FOCUS_STATE = (
+    "() => [document.activeElement ? document.activeElement.id : null,"
+    " !!document.activeElement && document.activeElement.matches(':focus-visible')]"
+)
 
 
 def _first_line(error: BaseException) -> str:
@@ -374,52 +442,74 @@ def _first_line(error: BaseException) -> str:
 
 def interaction_runs(axe: Axe, page: Page, page_run: Run) -> list[Run]:
     """The extra runs for one loaded page: each visible dropdown opened, then the theme
-    toggle focused by keyboard. Nothing here reloads the page."""
+    toggle focused by keyboard. Nothing here reloads the page. Each run reads the
+    theme and the opt-out back, and attests its own state just before axe runs: a
+    dropdown whose menu is not open, or a toggle without keyboard focus, is an error."""
     runs: list[Run] = []
 
     def extra(state: str) -> Run:
-        return Run(
+        run = Run(
             path=page_run.path,
             template=page_run.template,
             theme=page_run.theme,
             width=page_run.width,
             state=state,
-            applied_theme=page_run.applied_theme,
             rendered=page_run.rendered,
-            opted_out=page_run.opted_out,
         )
-
-    dropdowns = page.locator(".dash-dropdown")
-    for index in range(dropdowns.count()):
-        # Located afresh each time: a chart mount or a callback re-renders the layout.
-        dropdown = page.locator(".dash-dropdown").nth(index)
-        ident = dropdown.evaluate("e => (e.closest('[id]') || {}).id || ''") or str(
-            index
-        )
-        run = extra(f"dropdown:{ident}")
         runs.append(run)
-        if not dropdown.is_visible():
-            run.skipped = "not visible"
-            continue
+        return run
+
+    for index in range(page.locator(".dash-dropdown").count()):
+        run = extra(f"dropdown:{index}")
         try:
+            # Located afresh each time: a chart mount or a callback re-renders the
+            # layout.
+            dropdown = page.locator(".dash-dropdown").nth(index)
+            ident = dropdown.evaluate("e => (e.closest('[id]') || {}).id || ''")
+            run.state = f"dropdown:{ident or index}"
+            if not dropdown.is_visible():
+                run.skipped = "not visible"
+                continue
             dropdown.click()
-            # The menu may render outside the dropdown, so it is found page-wide.
-            page.locator("[role=listbox]").first.wait_for(
-                state="visible", timeout=MENU_TIMEOUT_MS
+            page.wait_for_function(
+                MENU_OPEN, arg=dropdown.element_handle(), timeout=MENU_TIMEOUT_MS
             )
-            audit_state(axe, page, run)
+            read_back(page, run)
+            if run.error is None:
+                if not dropdown.evaluate(MENU_OPEN):
+                    run.error = "the dropdown's menu was not open"
+                else:
+                    audit_state(axe, page, run)
         except Exception as error:
             run.error = _first_line(error)
         finally:
-            page.keyboard.press("Escape")
+            try:
+                page.keyboard.press("Escape")
+                page.wait_for_function(NO_MENU, timeout=MENU_TIMEOUT_MS)
+            except Exception as error:
+                run.error = run.error or _first_line(error)
     run = extra("theme-toggle-focus")
-    runs.append(run)
     try:
-        # A key press first, so Chromium treats the focus as keyboard focus and the
-        # :focus-visible styles apply.
-        page.keyboard.press("Shift")
-        page.locator(THEME_FOCUS_TARGET).focus()
-        audit_state(axe, page, run)
+        target = THEME_FOCUS_TARGET.lstrip("#")
+        for _ in range(FOCUS_ATTEMPTS):
+            # A key press first, so Chromium treats the focus as keyboard focus and
+            # the :focus-visible styles apply. A just-closed dropdown can take focus
+            # back after this, so it settles and is checked, and retried if it moved.
+            page.keyboard.press("Shift")
+            page.locator(THEME_FOCUS_TARGET).focus()
+            page.wait_for_timeout(FOCUS_SETTLE_MS)
+            if page.evaluate(FOCUS_STATE) == [target, True]:
+                break
+        read_back(page, run)
+        if run.error is None:
+            focused = page.evaluate(FOCUS_STATE)
+            if focused != [target, True]:
+                run.error = (
+                    "the theme toggle did not have keyboard focus"
+                    f" (focus on {focused[0]!r}, focus-visible {focused[1]})"
+                )
+            else:
+                audit_state(axe, page, run)
     except Exception as error:
         run.error = _first_line(error)
     return runs
@@ -445,13 +535,15 @@ def audit(
     interactions: bool = True,
     paths: Sequence[tuple[str, str]] | None = None,
     on_context: Callable[[BrowserContext], None] | None = None,
+    pacer: Pacer | None = None,
     log: Callable[[str], None] = print,
 ) -> dict[str, Any]:
     """Audits ``base`` in ``browser`` and returns the JSON record. ``paths`` replaces
-    the planned (template, path) list; ``on_context`` is applied to every context."""
+    the planned (template, path) list; ``on_context`` is applied to every context;
+    ``pacer`` replaces the one built from ``interval``."""
     base = base.rstrip("/")
     started = datetime.now(UTC).isoformat(timespec="seconds")
-    pacer = Pacer(interval)
+    pacer = pacer or Pacer(interval)
     axe = Axe()
     errors: list[str] = []
     contexts = [
@@ -478,21 +570,38 @@ def audit(
         # Each path in every context back to back, so only its first load can miss
         # the dashboard's API cache.
         for template, path in planned:
+            expected = expected_state(path)
             for theme, width, page in pages:
                 for attempt in (1, 2):
                     run = Run(path=path, template=template, theme=theme, width=width)
                     try:
                         pacer.wait()
                         load(page, base, path, template, run)
-                        if run.error is None:
+                        # A degraded first load is retried, so it is not audited.
+                        retry = run.rendered == "degraded" and attempt == 1
+                        if run.error is None and not retry:
                             audit_state(axe, page, run)
                     except Exception as error:
                         run.error = _first_line(error)
                     if run.rendered != "degraded" or attempt == 2:
                         break
+                if run.error is None and expected and run.rendered != expected:
+                    run.error = f"expected {expected}, rendered {run.rendered}"
                 runs.append(run)
                 if interactions and run.error is None:
-                    runs += interaction_runs(axe, page, run)
+                    try:
+                        runs += interaction_runs(axe, page, run)
+                    except Exception as error:
+                        runs.append(
+                            Run(
+                                path=path,
+                                template=template,
+                                theme=theme,
+                                width=width,
+                                state="interactions",
+                                error=_first_line(error),
+                            )
+                        )
                 log(_progress(run))
     finally:
         for _, _, ctx in contexts:
@@ -547,6 +656,8 @@ def summarize(record: dict[str, Any]) -> str:
                 rule = rules.setdefault(
                     v["id"], {"impact": v["impact"], "nodes": 0, "where": set()}
                 )
+                # The worst impact seen in any run, never the first.
+                rule["impact"] = max(rule["impact"], v["impact"], key=_severity)
                 rule["nodes"] += len(v["nodes"])
                 rule["where"].add(where)
         lines += [f"## {title}", ""]
@@ -580,8 +691,13 @@ def summarize(record: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _severity(impact: str | None) -> int:
+    return IMPACTS.index(impact) if impact in IMPACTS else -1
+
+
 def exit_status(record: dict[str, Any]) -> int:
-    """0 when every run audited; 1 when any run, or the sitemap, errored."""
+    """1 when any run or the sitemap recorded an error (the module docstring lists
+    them); else 0. Skipped runs and violations do not count."""
     return 1 if record["errors"] or any(r["error"] for r in record["runs"]) else 0
 
 
@@ -612,8 +728,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.interval < MIN_INTERVAL:
         parser.error(f"--interval must be at least {MIN_INTERVAL}")
-    if not set(args.themes) <= set(THEMES):
-        parser.error(f"--themes takes {', '.join(THEMES)}")
+    if not args.themes or not set(args.themes) <= set(THEMES):
+        parser.error(f"--themes takes one or more of {', '.join(THEMES)}")
+    if not args.widths or min(args.widths) <= 0:
+        parser.error("--widths takes one or more positive widths")
     return args
 
 

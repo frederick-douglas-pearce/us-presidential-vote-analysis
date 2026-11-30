@@ -73,7 +73,9 @@ def test_the_audit_runs_opted_out_and_offline(
 
         context.route(_off_host, answer)
 
-    # A page with four dropdowns, and a not-found state, which has none.
+    # A page with four dropdowns; the candidate page, whose year pills are a listbox
+    # visible before its dropdown opens (so only the dropdown's own menu can attest
+    # that it opened); and a not-found state, which has no dropdown.
     record = tool.audit(
         browser,
         dashboard_server,
@@ -82,6 +84,7 @@ def test_the_audit_runs_opted_out_and_offline(
         interval=0.5,
         paths=[
             ("/election/<year>/states", "/election/2016/states"),
+            ("/candidate/<slug>", "/candidate/andrew-jackson"),
             ("/election/<year>", "/election/1825"),
         ],
         on_context=route,
@@ -91,20 +94,26 @@ def test_the_audit_runs_opted_out_and_offline(
     assert len(contexts) == 1
     assert off_host == []
     # The tag loaded the tracker in each audited document: its silence is the opt-out's.
-    assert len(tracker_fetches) == 2
+    assert len(tracker_fetches) == 3
     runs = record["runs"]
+    # No error means each run's own attestations held: the opt-out and the theme read
+    # back from the page, each dropdown's own menu open and the toggle keyboard-focused
+    # when axe ran, and each path in its expected state.
     assert [r["error"] for r in runs] == [None] * len(runs)
     assert all(r["opted_out"] is True for r in runs)
     assert all(r["applied_theme"] == "dark" for r in runs)
     assert record["axe_version"] == "4.14.0"
     states = [(r["path"], r["state"], r["rendered"]) for r in runs]
     assert states == [
-        ("/election/2016/states", "page", "rendered"),
-        ("/election/2016/states", "dropdown:election-state", "rendered"),
-        ("/election/2016/states", "dropdown:election-candidate", "rendered"),
-        ("/election/2016/states", "dropdown:election-pv-status", "rendered"),
-        ("/election/2016/states", "dropdown:election-count-status", "rendered"),
-        ("/election/2016/states", "theme-toggle-focus", "rendered"),
+        ("/election/2016/states", "page", "data"),
+        ("/election/2016/states", "dropdown:election-state", "data"),
+        ("/election/2016/states", "dropdown:election-candidate", "data"),
+        ("/election/2016/states", "dropdown:election-pv-status", "data"),
+        ("/election/2016/states", "dropdown:election-count-status", "data"),
+        ("/election/2016/states", "theme-toggle-focus", "data"),
+        ("/candidate/andrew-jackson", "page", "data"),
+        ("/candidate/andrew-jackson", "dropdown:candidate-state", "data"),
+        ("/candidate/andrew-jackson", "theme-toggle-focus", "data"),
         ("/election/1825", "page", "not-found"),
         ("/election/1825", "theme-toggle-focus", "not-found"),
     ]
