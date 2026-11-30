@@ -25,7 +25,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from explore import app as appmod  # noqa: F401  (registers the pages)
-from explore import components
+from explore import components, labels
 from tests.e2e.dashboard_pages import (
     ELECTIONS_SUCCESS,
     LOWER_THUMB,
@@ -116,6 +116,37 @@ def test_a_page_change_sends_no_filter_change(page: Page) -> None:
     page.locator(f"#{components.NAV_LINK_IDS['states']}").click()
     page.locator(STATES_PAGE).wait_for()
     assert settled_calls(page) == []
+
+
+def test_a_nav_link_that_clears_the_filters_sends_filter_change(page: Page) -> None:
+    """D128 (owner, PR #671 round 1, DQ1): a same-path write that changes an
+    allow-listed key is a filter change whatever made it, so the Elections link
+    clicked on a filtered /elections, which clears the filter, sends one."""
+    landed(page, "/elections?pv=1")
+    page.locator(f"#{components.NAV_LINK_IDS['elections']}").click()
+    expect(page).to_have_url(re.compile(r"/elections$"))
+    assert settled_calls(page) == [["filter-change", {"filter": "pv"}]]
+
+
+def test_the_states_map_figure_sends_metric(page: Page) -> None:
+    page.goto("/states")
+    page.locator(STATES_PAGE).wait_for()
+    page.locator("#states-metric").click()
+    page.get_by_role(
+        "option", name=labels.STATES_HISTORY_HEADERS["state_first_election"]
+    ).click()
+    expect(page).to_have_url(re.compile(r"\?metric=state_first_election$"))
+    assert settled_calls(page) == [["filter-change", {"filter": "metric"}]]
+
+
+def test_an_election_states_filter_sends_its_key(page: Page) -> None:
+    page.goto("/election/2016/states")
+    page.locator("#election-states-page").wait_for()
+    page.locator("#election-state").click()
+    page.keyboard.type("Georgia")
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile(r"\?state=GA$"))
+    assert settled_calls(page) == [["filter-change", {"filter": "state"}]]
 
 
 def test_campaign_tags_and_click_codes_are_never_reported(page: Page) -> None:
@@ -235,9 +266,12 @@ def test_the_hook_never_mutates_its_payload(page: Page) -> None:
 @pytest.mark.expected_console_error(RESOURCE_ERROR)
 def test_with_umamis_script_blocked_every_control_still_works(page: Page) -> None:
     """The privacy page's "nothing on this site breaks when Umami's script fails to
-    load" (#505's review): the page renders, each instrumented control does its own
-    job, client-side navigation works, and nothing throws (the guard fails on a page
-    error). The one console error is the blocked script's."""
+    load" (#505's review), for the controls the analytics script instruments and the
+    URL writes it wraps: the page renders; the popular-vote filter and the year slider
+    write the URL and apply; the CSV link stays its ``data:`` download; the Dark and
+    Auto buttons apply their choice; the API docs link's click is not cancelled; a
+    client-side navigation works; and nothing throws (the guard fails on a page error).
+    The one console error is the blocked script's."""
     page.goto("/elections")
     assert_rendered(page, ELECTIONS_SUCCESS)
     assert page.evaluate("typeof window.umami") == "undefined"
@@ -250,6 +284,9 @@ def test_with_umamis_script_blocked_every_control_still_works(page: Page) -> Non
     page.locator(f"#{components.THEME_BUTTON_IDS['dark']}").click()
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
     page.locator(f"#{components.THEME_BUTTON_IDS['auto']}").click()
+    expect(page.locator("html")).not_to_have_attribute("data-theme", re.compile(".+"))
+    page.locator(LOWER_THUMB).press("ArrowRight")
+    expect(page).to_have_url(re.compile(r"year_from="))
     hold_the_docs_link(page)
     page.locator(DOCS).click()
     assert page.evaluate("window.__docsDefaultPrevented") is False

@@ -369,7 +369,8 @@ PRIVACY_PAGEVIEW_ITEMS = (
     "any campaign tags in that address, and any click codes that advertising and "
     "social media services add to links, both of which Umami also records on their "
     "own",
-    "the address of the page you came from (the referrer)",
+    "the address of the page you came from (the referrer), including, when that page "
+    "was on this site, any filters in it",
     "the name of the site the page is on, which tells this site's pages from the "
     "blog's",
     "your browser, operating system and device type",
@@ -408,8 +409,9 @@ PRIVACY_EVENT_ITEMS = (
     "downloading a table as a CSV file, with which table it was",
     "choosing a theme (Dark, Auto or Light), with the one you chose",
     "following the API docs link at the top of every page",
-    "changing a filter, or the figure the map on the States page shows, with which one "
-    "it was; that record does not say what you set it to",
+    "changing filters, or the figure the map on the States page shows, with which ones "
+    "changed but not what they were set to; following a link at the top of the page to "
+    "the page you are already on clears its filters and counts as a change",
 )
 PRIVACY_RETENTION = (
     "Umami Cloud's free plan keeps six months of history, after which the data ages "

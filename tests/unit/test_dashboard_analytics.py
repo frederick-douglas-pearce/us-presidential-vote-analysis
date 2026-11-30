@@ -2,7 +2,7 @@
 head script, and the facts that must agree with them elsewhere.
 
 The browser behavior (each event firing, the hook's event branch, a blocked script) is
-pinned by ``tests/e2e/test_dashboard_analytics_e2e.py``; the real tracker by the
+pinned by ``tests/e2e/test_dashboard_e2e_analytics.py``; the real tracker by the
 probe's tagged mode (``scripts/probe_umami_tracking.py --tagged``). These tests pin
 what the server sends and what the script's text can and cannot do.
 """
@@ -151,12 +151,20 @@ class TestTag:
 # --- the script's text -----------------------------------------------------------------
 
 
-SENDS = re.compile(r'send\("([a-z-]+)"(?:, \{(\w+):)?')
+#: Each ``send`` call: its event name and, when it has one, its whole data object.
+SENDS = re.compile(r'send\("([a-z-]+)"(?:, \{([^}]*)\})?\)')
 
 
 class TestScript:
     def test_it_sends_exactly_the_four_events_each_with_its_one_property(self) -> None:
-        sends = SENDS.findall(appmod.ANALYTICS_HEAD_SCRIPT)
+        calls = SENDS.findall(appmod.ANALYTICS_HEAD_SCRIPT)
+        # Each data object holds exactly one property: a second (a filter's value, say)
+        # would be a second key.
+        sends = []
+        for name, body in calls:
+            keys = re.findall(r"(\w+):", body)
+            assert len(keys) <= 1, (name, body)
+            sends.append((name, keys[0] if keys else ""))
         assert sorted(sends) == sorted(
             [
                 ("csv-download", "table"),
@@ -239,6 +247,50 @@ class TestEventProperties:
             states.METRIC: "metric",
         }
 
+    def test_every_filtered_page_is_covered(self) -> None:
+        """Every registered page with a ``query=`` parser is in this list, and every key
+        each parser keeps from a query holding a value for every key the dashboard's
+        filters use is in ``FILTER_EVENT_KEYS``: a new filtered page fails here until it
+        is checked, and a parser renaming a key fails the subset."""
+        import dash
+
+        filtered = sorted(k for k, v in dash.page_registry.items() if v.get("query"))
+        assert filtered == [
+            "pages.candidate",
+            "pages.election_per_capita",
+            "pages.election_states",
+            "pages.elections",
+            "pages.elections_majority",
+            "pages.elections_over_time",
+            "pages.state",
+            "pages.state_per_capita",
+            "pages.state_results",
+            "pages.states",
+        ]
+        states = sys.modules["pages.states"]
+        metric = next(k for k in labels.STATES_HISTORY_HEADERS if k != states.DEFAULT_METRIC)
+        witness = {
+            query.YEAR_FROM: "1900",
+            query.YEAR_TO: "1960",
+            elections_view.PV: "1",
+            election_view.STATE: "GA",
+            election_view.CANDIDATE: "andrew-jackson",
+            election_view.PV_STATUS: next(iter(labels.PV_STATUS)),
+            election_view.COUNT_STATUS: next(iter(labels.COUNT_STATUS)),
+            states.METRIC: metric,
+        }
+        # The candidate page keeps a year only as one year, from == to.
+        one_year = {**witness, query.YEAR_TO: witness[query.YEAR_FROM]}
+        kept: dict[str, set[str]] = {}
+        for key in filtered:
+            parser = dash.page_registry[key]["query"]
+            kept[key] = {k for k, _ in parser(dict(witness))} | {
+                k for k, _ in parser(dict(one_year))
+            }
+            assert kept[key], key  # the witness reaches every parser
+            assert kept[key] <= set(appmod.FILTER_EVENT_KEYS), (key, kept[key])
+        assert set().union(*kept.values()) == set(appmod.FILTER_EVENT_KEYS)
+
     def test_every_elections_control_key_is_reported(self) -> None:
         owned = {k for keys in elections_view.CONTROL_KEYS.values() for k in keys}
         assert owned <= set(appmod.FILTER_EVENT_KEYS)
@@ -297,7 +349,11 @@ class TestCopies:
     def test_the_cold_start_tool_opts_out(self) -> None:
         tool = load_script("measure_dashboard_cold_start")
         assert tool.UMAMI_OPT_OUT_KEY == config.UMAMI_OPT_OUT_KEY
-        assert f'"{config.UMAMI_OPT_OUT_KEY}"' in tool.OPT_OUT_INIT_SCRIPT
+        # Exactly this: localStorage, never sessionStorage, and a truthy value.
+        assert tool.OPT_OUT_INIT_SCRIPT == (
+            "try { window.localStorage.setItem(\"umami.disabled\", '1'); }"
+            " catch (error) {}"
+        )
 
         class Context:
             def __init__(self) -> None:
@@ -314,35 +370,97 @@ class TestCopies:
         source = (REPO / "scripts" / "measure_dashboard_cold_start.py").read_text()
         assert source.count("new_context(") == 1
         assert "configure_context(browser.new_context(" in source
+        # A page or persistent context made any other way would skip the opt-out.
+        assert "browser.new_page(" not in source
+        assert "launch_persistent_context" not in source
 
 
-def test_probe_tagged_failures_reads_a_clean_visit_as_clean() -> None:
-    """Non-vacuity for the probe's tagged checks: a visit sending exactly
-    ``EXPECTED_TAGGED`` passes, and a query left on an event fails."""
-    probe = load_script("probe_umami_tracking")
-    base = f"https://{CANONICAL}"
+class TestProbeTaggedChecks:
+    """Non-vacuity for the probe's tagged checks (``tagged_failures``): a visit sending
+    exactly ``EXPECTED_TAGGED`` passes, and each kind of defect fails with exactly its
+    own message."""
 
-    def send(step: str, name: str | None, url: str, **data: Any) -> dict[str, Any]:
-        payload: dict[str, Any] = {"url": url, "referrer": ""}
+    TICK = "tick the popular-vote filter"
+    CSV = "download the states table"
+
+    @staticmethod
+    def send(
+        step: str, name: str | None, url: str, referrer: str = ""
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {"url": url, "referrer": referrer}
         if name:
-            payload.update(name=name, data=data or None)
+            payload["name"] = name
         return {"step": step, "body": {"type": "event", "payload": payload}}
 
-    sends = []
-    for step, (pageviews, events) in probe.EXPECTED_TAGGED.items():
-        sends += [send(step, None, f"{base}/elections?utm_source=x")] * pageviews
-        for name, count in events.items():
-            sends += [send(step, name, "/elections")] * count
-    assert probe.tagged_failures("tagged", sends) == []
-    # The same visit, with one event's address keeping its query: the only defect.
-    leaky = [
-        send(s["step"], "csv-download", "/states?pv=1")
-        if s["body"]["payload"].get("name") == "csv-download"
-        else s
-        for s in sends
-    ]
-    assert probe.tagged_failures("tagged", leaky) == [
-        "download the states table: event url keeps its query"
-    ]
-    assert probe.tagged_failures("opt-out", sends)
-    assert probe.tagged_failures("opt-out", []) == []
+    def visit(self) -> list[dict[str, Any]]:
+        base = f"https://{CANONICAL}"
+        sends = []
+        for step, (pageviews, events) in self.probe.EXPECTED_TAGGED.items():
+            sends += [self.send(step, None, f"{base}/elections?utm_source=x")] * pageviews
+            for name, count in events.items():
+                sends += [self.send(step, name, f"{base}/elections", "/states")] * count
+        return sends
+
+    def with_csv(self, url: str, referrer: str = "/states") -> list[dict[str, Any]]:
+        return [
+            self.send(self.CSV, "csv-download", url, referrer)
+            if s["body"]["payload"].get("name") == "csv-download"
+            else s
+            for s in self.visit()
+        ]
+
+    @pytest.fixture(autouse=True)
+    def _probe(self) -> None:
+        self.probe = load_script("probe_umami_tracking")
+
+    def test_a_clean_visit_passes(self) -> None:
+        assert self.probe.tagged_failures("tagged", self.visit()) == []
+
+    def test_a_missing_event_fails_its_step(self) -> None:
+        sends = self.visit()
+        first = next(
+            i for i, s in enumerate(sends)
+            if s["step"] == self.TICK and s["body"]["payload"].get("name")
+        )
+        del sends[first]
+        assert self.probe.tagged_failures("tagged", sends) == [
+            f"{self.TICK}: 0 pageview(s) and {{}}, expected 0 and {{'filter-change': 1}}"
+        ]
+
+    def test_an_extra_pageview_fails_its_step(self) -> None:
+        sends = [*self.visit(), self.send(self.TICK, None, "/elections?pv=1")]
+        assert self.probe.tagged_failures("tagged", sends) == [
+            f"{self.TICK}: 1 pageview(s) and {{'filter-change': 1}}, expected 0 and "
+            "{'filter-change': 1}"
+        ]
+
+    @pytest.mark.parametrize("url", ["/states?pv=1", "/states#x"])
+    def test_an_event_url_with_a_query_or_hash_fails(self, url: str) -> None:
+        assert self.probe.tagged_failures("tagged", self.with_csv(url)) == [
+            f"{self.CSV}: event url keeps its query or hash"
+        ]
+
+    @pytest.mark.parametrize(
+        "referrer", ["/states?pv=1", f"https://{CANONICAL}/states?pv=1", "/states#x"]
+    )
+    def test_a_same_site_referrer_with_a_query_or_hash_fails(
+        self, referrer: str
+    ) -> None:
+        sends = self.with_csv("/states", referrer)
+        assert self.probe.tagged_failures("tagged", sends) == [
+            f"{self.CSV}: same-site event referrer keeps its query or hash"
+        ]
+
+    def test_another_sites_referrer_is_kept_whole(self) -> None:
+        sends = self.with_csv("/states", "https://example.org/?q=1")
+        assert self.probe.tagged_failures("tagged", sends) == []
+
+    @pytest.mark.parametrize("scenario", ["opt-out", "blocked-script", "other-host"])
+    def test_a_scenario_that_must_send_nothing_fails_on_any_send(
+        self, scenario: str
+    ) -> None:
+        assert self.probe.tagged_failures(scenario, []) == []
+        assert self.probe.tagged_failures(scenario, self.visit())
+
+    def test_no_send_at_all_fails(self) -> None:
+        assert self.probe.tagged_failures("tagged", [])

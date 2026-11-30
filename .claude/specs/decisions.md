@@ -8112,9 +8112,12 @@ Umami's tracker.
   unaffected). Umami sets no cookie; the tracker's only use of browser storage is reading the
   opt-out key (its code as served, read 2026-11-29).
 - **(c) The tag** (`app.ANALYTICS_TAG`), on every index response, once, with exactly these
-  attributes, which a unit test pins: `src`, `defer`, `data-website-id`, `data-before-send`
-  (`__exploreBeforeSend`), and `data-domains` = `config.CANONICAL_HOST`. So **any host but the
-  canonical one sends nothing**: local runs, the e2e server, App Engine version hosts. No
+  attributes, which `test_its_attributes_are_exactly_these` pins: `src`, `defer`,
+  `data-website-id`, `data-before-send` (`__exploreBeforeSend`), and `data-domains` =
+  `config.CANONICAL_HOST`. So **any host but the canonical one sends nothing**: local runs, the
+  e2e server, App Engine version hosts. The probe's `other-host` scenario observes it with the
+  real tracker on a local host (§10.5); after deploy, #506's last criterion checks the console's
+  Hostname list (owner, PR #671 round 1, DQ3). No
   `data-performance` (no Web Vitals), no `data-exclude-search` (the landing keeps its campaign
   tags), no `data-tag`, no salt or distinct-id attributes, and no element on the site carries a
   `data-umami-*` attribute.
@@ -8123,8 +8126,10 @@ Umami's tracker.
   - the before-send hook. Its pageview branch is #504's reference hook: a pageview whose path
     equals the previous pageview's is dropped, so a filter change, and a Back or Forward to a
     same-path view, is no pageview. Its custom-event branch returns a copy whose `url`, and whose
-    `referrer` when it is this site, keep their path and lose their query and hash, so **no
-    custom event records a filter's value** (option A, owner, on the architect's ruling).
+    `referrer` when it is this site, keep their origin and path and lose their query and hash
+    (another site's referrer is kept whole), so **no custom event records a filter's value**
+    (option A, owner, on the architect's ruling; another site's referrer reconfirmed, PR #671
+    round 1).
   - **Events, a closed set of four** (`app.ANALYTICS_EVENTS`):
 
     | Event | Property | Sent when |
@@ -8132,21 +8137,25 @@ Umami's tracker.
     | `csv-download` | `table`: the link id without `export.LINK_ID_SUFFIX` | a click on a CSV download link |
     | `theme-choice` | `theme`: `dark`, `auto` or `light` | a click on a theme button, the pressed one included |
     | `api-docs-link` | none | a click on the navigation's API docs link (a middle click is not counted) |
-    | `filter-change` | `filter`: the changed controls' values from `app.FILTER_EVENT_KEYS`, sorted, comma-joined | a `pushState`/`replaceState` that keeps the path and changes an allow-listed query key |
+    | `filter-change` | `filter`: the names in `app.FILTER_EVENT_KEYS` of the keys that changed, sorted, comma-joined | a `pushState`/`replaceState` that keeps the path and changes an allow-listed query key |
 
-    `filter-change` is "a reader's change to a page's query through one of its controls". Its
-    keys are a closed table: `year_from`/`year_to` (sent as one value, `years`), `pv`, `state`,
+    `filter-change` is **a same-path URL write that changes an allow-listed key; its property
+    names the keys whose values changed** (owner, PR #671 round 1, DQ1, replacing "a reader's
+    change through one of its controls"). Whatever made the write counts: a control, or a
+    navigation link to the page already shown, which clears its filters. One write sends one
+    event. Its keys are a closed table: `year_from`/`year_to` (sent as one value, `years`), `pv`, `state`,
     `candidate`, `pv_status`, `electoral_count_status`, and `metric` (C11's figure); a change to
     no allowed key (a landing's `utm_*` tags, click codes) sends nothing. It comes from the
     script's own `history` wrapper, not the hook, so Back and Forward (`popstate`) send none.
     Events are sent only on committed actions: clicks, and a slider's URL write, which happens on
-    release (no slider sets `updatemode`, pinned).
+    release (no slider sets `updatemode`: `test_no_slider_updates_while_dragging`).
   - one capture-phase click listener that never cancels a click, so a `data:` download link and
     the same-tab API docs link behave as without the script; Umami's own `data-umami-event`
     anchor handling was avoided because it can cancel and re-navigate a link (inferred from the
     tracker's code, not observed).
   - every send through one guard: with the tracker blocked (`window.umami` undefined) the page
-    behaves exactly as without it (the blocked-script e2e test).
+    behaves exactly as without it
+    (`test_with_umamis_script_blocked_every_control_still_works`).
 - **(e) Our own traffic.** The owner's browsers set `localStorage` `umami.disabled`
   (`config.UMAMI_OPT_OUT_KEY`) on the dashboard's host. Every tool that drives a browser over
   the live site sets it in an init script before its first navigation:
@@ -8154,19 +8163,21 @@ Umami's tracker.
   **binding on #515's audit tool**, which does not exist yet (a comment on #515 states it). The
   probe answers every send locally. Blocking the script is a fallback only for a tool that does
   not time the page. Copies of the key and hosts in `labels` and `scripts/` are cross-checked by
-  `tests/unit/test_dashboard_analytics.py`.
+  `TestCopies` (`tests/unit/test_dashboard_analytics.py`).
 - **(f) Verification.** `scripts/probe_umami_tracking.py --tagged` runs the real tracker on the
   tagged page (against a local server with `--local-origin`) and fails unless each step sends the
-  expected pageviews and events, every event's address has no query, and opt-out and a blocked
-  script send nothing (`docs/traffic.md` §10.5).
+  expected pageviews and events, every event's address and same-site referrer has no query or
+  hash, and opt-out, a blocked script and another host send nothing (`docs/traffic.md` §10.5).
 
-**Rationale.** Combined volume is about 1% to 3% of the allowance (§10.1), so one website
-suffices. The hook keeps a filter change from being a page change while the landing keeps its
+**Rationale.** Combined volume is about 2% of the allowance at the planning figure and about
+22% at the ceiling, `filter-change` included (§10.1: no filter rate is measured yet; the
+ceiling takes ten filter changes per pageview), so one website suffices. The hook keeps a filter change from being a page change while the landing keeps its
 query, so tagged links stay attributed. Stripping the query from events keeps AC5's "filter key,
 never its value" true of the whole record: a sequence of `filter-change` events carrying full
 addresses would record each value a reader set, in order. The page's addresses and referrers
 still carry filters (the landing, a Back to a filtered view, a pageview's referrer), which the
-privacy page discloses.
+privacy page discloses (`labels.PRIVACY_PAGEVIEW_ITEMS`, the referrer item re-specced at PR
+#671 round 1, DQ2).
 
 **Residual.**
 - **No subresource integrity:** the tag carries no `integrity` attribute. The script's address

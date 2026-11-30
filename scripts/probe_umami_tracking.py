@@ -8,7 +8,8 @@ what that tag sends (below).
 **It fails closed.** Every request the page makes is routed. Plain reads (``GET``/
 ``HEAD``: the dashboard's pages and assets, the plotly.js CDN, the tracker script
 itself) and the dashboard's own Dash callbacks (``POST`` to a ``/_dash-`` path) go
-through. Every other request is answered locally, recorded, and never reaches the
+through (with ``--local-origin``, the dashboard's to the local origin). Every other
+request is answered locally, recorded, and never reaches the
 network: any other ``POST``, the dashboard's host included, and any read of a
 ``*.umami.is`` URL that is not the tracker script. One that is not a ``POST`` to the
 tracker's collection host (``gateway.umami.is``), on the dashboard's host or a
@@ -56,11 +57,13 @@ every scenario but ``blocked-script``, where it must not have. So a zero from
 injects neither. Its scenarios are ``tagged``, ``opt-out`` and ``blocked-script``. The
 visit adds four steps after the Back steps: the Dark and then the Auto theme button, the
 ``/states`` table's CSV download link, and the API docs link. It fails the run unless
-every scenario but ``opt-out`` and ``blocked-script`` sends the landing pageview (a
-``data-domains`` mismatch would otherwise read as "no filter pageviews"), each step
-sends the pageviews and events :data:`EXPECTED_TAGGED` lists, every custom event's
-``url`` has no query, and so has every same-site event ``referrer``; ``opt-out`` and
-``blocked-script`` must send nothing. Whether the API docs link's event survives the
+``tagged`` sends the landing pageview (a ``data-domains`` mismatch would otherwise read
+as "no filter pageviews"), each step sends the pageviews and events
+:data:`EXPECTED_TAGGED` lists, every custom event's ``url`` has no query or hash, and so
+has every same-site event ``referrer``; ``opt-out``, ``blocked-script`` and
+``other-host`` must send nothing. ``other-host`` (only with ``--local-origin``) loads
+the local origin itself, so the tag's ``data-domains`` does not match: the tracker
+loads and must send nothing (D128(c)). Whether the API docs link's event survives the
 navigation it starts is recorded, not required. Every send is still answered locally.
 With ``--local-origin http://127.0.0.1:PORT`` (a local server, e.g.
 ``tests/e2e/serve.py``, which answers from recorded fixtures), the browser still loads
@@ -116,7 +119,11 @@ SCENARIOS = (
     "blocked-script",
 )
 #: Tagged mode's scenarios: the page's own tag, then the two ways it must send nothing.
-TAGGED_SCENARIOS = ("tagged", "opt-out", "blocked-script")
+TAGGED_SCENARIOS = ("tagged", "opt-out", "blocked-script", "other-host")
+#: The scenario that loads the local origin itself, not the canonical address: the
+#: tag's ``data-domains`` then does not match, so the tracker must load and send nothing
+#: (D128(c)). It needs ``--local-origin``.
+OTHER_HOST = "other-host"
 #: The three click steps tagged mode adds after the Back steps, as (label, selector),
 #: before its last step, :data:`DOCS_STEP`.
 TAGGED_STEPS = (
@@ -230,11 +237,15 @@ def tagged_failures(scenario: str, sends: list[dict[str, Any]]) -> list[str]:
         payload = send["body"].get("payload") or {}
         if not payload.get("name"):
             continue
-        if "?" in (payload.get("url") or ""):
-            failures.append(f"{send['step']}: event url keeps its query")
+        url = payload.get("url") or ""
+        if "?" in url or "#" in url:
+            failures.append(f"{send['step']}: event url keeps its query or hash")
         referrer = payload.get("referrer") or ""
-        if "?" in referrer and urlsplit(referrer).hostname in (origin, None, ""):
-            failures.append(f"{send['step']}: same-site event referrer keeps its query")
+        same_site = urlsplit(referrer).hostname in (origin, None, "")
+        if same_site and ("?" in referrer or "#" in referrer):
+            failures.append(
+                f"{send['step']}: same-site event referrer keeps its query or hash"
+            )
     return failures
 
 
@@ -261,8 +272,13 @@ def run_scenario(
         # Fail closed: the one handler for every request the page makes.
         request = route.request
         url, method = request.url, request.method
-        if fetch_from and _host(url) == origin_host:
-            # The canonical address, served by the local origin (tagged mode).
+        own_read = method in READ_METHODS or (
+            method == "POST" and urlsplit(url).path.startswith(DASH_POST_PREFIX)
+        )
+        if fetch_from and _host(url) == origin_host and own_read:
+            # The canonical address, served by the local origin (tagged mode): its
+            # reads and Dash's callbacks only; any other request to the host falls
+            # through and is answered locally as unexpected.
             route.fulfill(response=route.fetch(url=fetch_from + url[len(base) :]))
             return
         if url == script_url:
@@ -434,7 +450,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base", default=DEFAULT_BASE, help="dashboard origin")
     parser.add_argument("--script-url", default=DEFAULT_SCRIPT)
     parser.add_argument(
-        "--scenario", choices=SCENARIOS + TAGGED_SCENARIOS[:1], action="append"
+        "--scenario",
+        choices=SCENARIOS + ("tagged", OTHER_HOST),
+        action="append",
     )
     parser.add_argument(
         "--tagged", action="store_true", help="run the page's own tag (#506)"
@@ -449,6 +467,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--local-origin needs --tagged")
     fetch_from = args.local_origin.rstrip("/") if args.local_origin else None
     allowed = TAGGED_SCENARIOS if args.tagged else SCENARIOS
+    if args.tagged and not args.local_origin:
+        allowed = tuple(x for x in allowed if x != OTHER_HOST)
     scenarios = args.scenario or list(allowed)
     if not set(scenarios) <= set(allowed):
         parser.error(f"scenarios for this mode: {', '.join(allowed)}")
@@ -471,13 +491,14 @@ def main(argv: list[str] | None = None) -> int:
                 # opt-out never leaks into the next.
                 context = browser.new_context()
                 try:
+                    other_host = scenario == OTHER_HOST
                     result = run_scenario(
                         context.new_page(),
-                        base,
+                        fetch_from if other_host and fetch_from else base,
                         args.script_url,
                         scenario,
                         tagged=args.tagged,
-                        fetch_from=fetch_from,
+                        fetch_from=None if other_host else fetch_from,
                     )
                 except ProbeError as exc:
                     result = {"scenario": scenario, "failures": [str(exc)]}

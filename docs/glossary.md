@@ -572,29 +572,37 @@ articles and announcements). Every rule binds all three unless the rule states a
 ### Custom event (Umami: `csv-download`, `theme-choice`, `api-docs-link`, `filter-change`)
 - **Plain:** One of four actions on this site that Umami records besides the pages a reader
   views: downloading a table as a CSV file, making a theme choice, following the API docs link,
-  and changing a filter or the figure the States map shows. Each records which table, theme or
-  filter it was. The owner reads them in the Umami console; readers never see these names.
+  and changing the filters in a page's address or the figure the States map shows. A download
+  names its table, a theme choice its theme, and a filter change the filters that changed, never
+  what they were set to; following the API docs link records the action alone. A link at the top
+  of the page that leads to the page already shown clears its filters, and that counts as a
+  filter change. The owner reads them in the Umami console; readers never see these names.
 - **Precise:** A closed set of four, sent by `ANALYTICS_HEAD_SCRIPT` (`dashboard/explore/app.py`)
   through `window.umami.track`, only when the tracker loaded (a blocked script sends nothing),
   only from `config.CANONICAL_HOST`, and never from a browser holding `umami.disabled`:
-  | Name | Property | Values | Sent when |
+  | Name | Property | Property values | Sent when |
   |---|---|---|---|
   | `csv-download` | `table` | the download link's id without `-csv` (a stem of `DOWNLOAD_IDS`) | a click on an `a[download]` whose id ends `-csv` |
   | `theme-choice` | `theme` | `dark`, `auto`, `light` | a click on a `components.THEME_BUTTON_IDS` button, the pressed one included |
-  | `api-docs-link` | none | | a click on `components.NAV_API_DOCS_ID` (a middle click is not counted) |
-  | `filter-change` | `filter` | `years` (for `year_from`/`year_to`), `pv`, `state`, `candidate`, `pv_status`, `electoral_count_status`, `metric` (C11's figure) | a `pushState`/`replaceState` that keeps the path and changes an allow-listed query key; Back and Forward send none; a slider sends once, on release |
-  A property value is never a filter's value. Each event also carries Umami's standard fields
-  (title, hostname, screen, language, and the page's address and referrer, which the tag's hook
-  cuts to their path: a same-site referrer, and every event's own address, lose their query and
-  hash, so no event records a filter's value) and joins the session's hash (*Pageview*). Umami's usage count charges each event
-  and each property as one event each (`docs/traffic.md` §10.1).
+  | `api-docs-link` | none: the event carries no property | | a click on `components.NAV_API_DOCS_ID` (a middle click is not counted) |
+  | `filter-change` | `filter` | the names of the allow-listed controls whose query changed, from `app.FILTER_EVENT_KEYS`, sorted and comma-joined (`pv,years`): `years` (one name for `year_from`/`year_to`), `pv`, `state`, `candidate`, `pv_status`, `electoral_count_status`, `metric` (C11's figure) | a same-path URL write (`pushState`/`replaceState`) that changes an allow-listed key, whatever made it: a control, or a `components.NAV_LINKS` link to the page already shown, which clears its filters. One write sends one event. Back and Forward send none; a slider sends once, on release; a write that changes no allow-listed key (`utm_*` tags, click codes) sends none |
+  A property names a table, a theme or filters; it never holds a filter's setting. Each event
+  also carries Umami's standard fields (title, hostname, screen, language, and its address and
+  referrer) and joins the session's hash (*Pageview*). The tracker sends an event's address as an
+  absolute URL, and the tag's hook keeps its origin and path and drops its query and hash
+  (`https://explore.us-presidential-election-center.org/elections`, never `…/elections?pv=1`). A
+  referrer on this site is cut the same way; another site's referrer is kept whole. So no event
+  records a filter's setting. Umami's usage count charges each event and each property as one
+  event each (`docs/traffic.md` §10.1).
 - **Shown as:** not on the dashboard. The names and property values are internal identifiers.
   The owner sees them in the Umami Cloud console's Events report, filtered to Hostname =
   `explore.us-presidential-election-center.org` (`docs/traffic.md` §10.2). Readers see them
   described by `labels.PRIVACY_EVENTS_INTRO` and `labels.PRIVACY_EVENT_ITEMS`.
 - **Source:** #506 (AC5, AC6); D128; #504's decision draft and the owner's filter-change decision
-  (2026-11-29, `docs/traffic.md` §10.3); the `years` value, the `metric` key and stripping each event's address of its query: owner
-  at #506's plan gate, 2026-11-29.
+  (2026-11-29, `docs/traffic.md` §10.3); the `years` value, the `metric` key and stripping each
+  event's address of its query: owner at #506's plan gate, 2026-11-29; `filter-change` as a
+  same-path URL write naming the keys that changed, a nav link that clears filters included, and
+  another site's referrer kept whole: owner, PR #671 code review round 1 (DQ1), 2026-11-29.
 - **Not:** A *Pageview*. An "event" in Umami's usage count. A `LABELS` key. Umami's
   `data-umami-event` attribute (no element on this site carries one). Web Vitals (not sent).
 - **Status:** settled
@@ -1753,13 +1761,16 @@ articles and announcements). Every rule binds all three unless the rule states a
 
 ### Pageview (traffic measurement)
 - **Plain:** One page a reader opened on this site, as Umami records it. Changing a filter on a
-  page is not a new pageview.
+  page is not a new pageview. When the reader came from another page on this site, the
+  page-they-came-from address it records includes that page's filters.
 - **Precise:** One Umami pageview event: the landing page, and each later change of path,
   including Back and Forward. The tag's `data-before-send` hook (`window.__exploreBeforeSend` in
   `ANALYTICS_HEAD_SCRIPT`, `dashboard/explore/app.py`; #504's reference hook, `docs/traffic.md`
   §10.3) drops a pageview whose path equals the previous pageview's, so a URL change that keeps
   the path (a filter change) sends none. The landing keeps its query, including `utm_*` tags, and
-  after a client-side navigation a pageview's referrer is the previous URL, query included. The
+  after a client-side navigation a pageview's referrer is the previous URL, query included, so it
+  carries the filters set on the previous page; the hook's pageview branch leaves it whole (unlike
+  a *Custom event*'s), and `labels.PRIVACY_PAGEVIEW_ITEMS` discloses it. The
   four *Custom events* are not pageviews. This is not the server log's *landing*
   (`docs/traffic.md` §6.1), which counts document loads only. Each pageview carries the fields
   Umami's metric definitions list: URL path and query, page title, referrer, hostname, browser,
@@ -1768,8 +1779,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   (`gclid`, `fbclid`, `msclkid`, `ttclid`, `li_fat_id`, `twclid`), each stored as its own field.
   The metric definitions also list Web Vitals (LCP, INP, CLS, FCP, TTFB), stored alongside each
   event; the tracker sends them only when the tag sets `data-performance="true"`, off by default.
-  The dashboard's tag (`ANALYTICS_TAG`, D128) does not set it, and a unit test pins its absence,
-  so its pageviews carry none. The tag sends only from `config.CANONICAL_HOST` (`data-domains`),
+  The dashboard's tag (`ANALYTICS_TAG`, D128) does not set it, and
+  `test_its_attributes_are_exactly_these` (`tests/unit/test_dashboard_analytics.py`) pins its
+  absence, so its pageviews carry none. The tag sends only from `config.CANONICAL_HOST` (`data-domains`),
   and nothing from a browser whose `localStorage` holds `umami.disabled`. Country, region and city
   are derived from the IP address ("approximate location", Umami's FAQ), which Umami does not
   store with the record. Pageviews are grouped by a session hash of IP address, user agent,
@@ -1780,7 +1792,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   IDs are shown as "click codes" in `labels.PRIVACY_PAGEVIEW_ITEMS`.
 - **Source:** `docs/traffic.md` §10.3 (owner decision, #504, 2026-11-28); D128 (#506); Umami's
   metric definitions (docs.umami.is/docs/metric-definitions), FAQ and privacy policy
-  (umami.is/privacy), and the Umami tracker, cloud.umami.is/script.js (read 2026-11-29).
+  (umami.is/privacy), and the Umami tracker, cloud.umami.is/script.js (read 2026-11-29); the
+  referrer's filters disclosed on the privacy page: owner, PR #671 code review round 1 (DQ2),
+  2026-11-29.
 - **Not:** A landing in the App Engine request log. A visit or session. A *Custom event*. An
   "event" in Umami's usage count, which counts pageviews, custom events and event properties
   (`docs/traffic.md` §10.1).
@@ -2423,7 +2437,7 @@ articles and announcements). Every rule binds all three unless the rule states a
   the page, not the data: it is never in the URL, `og:url`, a CSV download or any API request.
   Each press of a theme button, the one already pressed included, sends Umami one `theme-choice`
   event whose one property is `dark`, `auto` or `light` (D128); the event also carries the page's
-  address, cut to its path, as every custom event does.
+  address without its query or hash, as every custom event does.
 - **Shown as:** the theme toggle, after the site navigation (*Site navigation*) in the site
   header on every page, placed in `app.layout` (`dashboard/explore/app.py`) and built by
   `components.theme_control`: three icon buttons in the order Dark, Auto, Light. Each button's name, `labels.THEME_CHOICES`, is hidden text inside it, read

@@ -437,19 +437,25 @@ property stored as one more** (umami.is/pricing, FAQ "How is usage measured?", r
 | Dashboard, ceiling (#503: about 950 pageviews in a window of mostly the owner's own sessions, same event rate) | about 2,850 |
 | **Combined** | about 860 (planning) to about 3,100 (ceiling), against 100,000 |
 
-Headroom is about 97% at the ceiling. **Retention:** the Hobby plan keeps "6 month data
+Headroom is about 97% at the ceiling before `filter-change` (below: about 78% with it). **Retention:** the Hobby plan keeps "6 month data
 retention" (umami.is/pricing, read 2026-11-13 by #504 and again 2026-11-29 by #505); the
-dashboard's privacy page states it. These figures count no `filter-change` events, which
-the owner has put in #506's event set (§10.3). Their rate is #506's estimate to make, and
-it does not threaten the allowance: at ten filter changes per pageview at the ceiling they
-would add about 19,000.
+dashboard's privacy page states it.
+
+**`filter-change` (#506's estimate).** The table above counts no `filter-change` events, which
+the owner put in #506's event set (§10.3). No filter rate is measured yet: the first month's
+Events report gives one. Each `filter-change` carries one property, so it costs two. At a
+planning rate of two filter changes per pageview (about 400 a month, 800 events), the
+dashboard comes to about 1,400 and the combined total to about 1,660, about 2% of the
+allowance. At the ceiling, taking ten per pageview (about 9,500, 19,000 events), the
+dashboard comes to about 21,850 and the combined total to about 22,100, about 22%. Either way
+one website suffices (D128).
 
 **Over the limit, the pricing page does not say what Hobby does** (read 2026-11-28). The
 plan table's "Additional events" row shows a dash for Hobby, where Pro lists "$0.00003 per
 event". The Hobby card reads "Up to 100K events per month". The FAQ says that over a plan's
 allowance "additional events are billed at a per-event rate" and "Your data collection will
 not be interrupted", and does not exclude Hobby. So it is **unresolved** whether Hobby stops
-collecting or bills. At about 3% of the allowance the question does not arise; ask Umami
+collecting or bills. At about 2% to 22% of the allowance (above) the question does not arise; ask Umami
 before the combined count passes about 50,000 a month.
 
 ### 10.2 The dashboard alone in a report
@@ -502,18 +508,19 @@ page change, so it sends no pageview, and the landing keeps its query, so a tagg
 because it strips the landing's query too. The probe's `__umamiPathChangeOnly` is the
 reference hook; #506 ships it as the pageview branch of `__exploreBeforeSend`
 (`app.ANALYTICS_HEAD_SCRIPT`), whose custom-event branch also cuts each event's address, and
-a same-site referrer, to its path (D128(d)).
+a same-site referrer, to origin and path with no query or hash (D128(d)).
 
 **With the hook, filter use leaves no record unless an event carries it. So `filter-change`
-is in #506's event set (owner, 2026-11-29): the filter's key, never its value.** As shipped
+is in #506's event set (owner, 2026-11-29): the names of the filters that changed, never their settings.** As shipped
 (D128), it comes from the analytics script's own `history.pushState`/`replaceState` wrapper,
 not the hook: a write that keeps the path and changes an allow-listed key sends one
 `filter-change`, so Back and Forward send none. That
 answers #506's condition, which includes the event only if filter changes "are not already
-pageviews": under the hook, they are not. #506's plan sets the event's property, when it
-fires, and its volume (§10.1). A visit that lands and only filters has one pageview. How Umami
-reports it is **unverified on both counts**, for #506 to check in a recorded session. The
-metric definitions (docs.umami.is/docs/metric-definitions, read 2026-11-29) say:
+pageviews": under the hook, they are not. D128 sets the event's property and when it fires,
+and §10.1 its volume. A visit that lands and only filters has one pageview. How Umami reports
+it is **not visible in what the tracker sends**: the probe's recorded payloads (§10.5) cannot
+show a bounce or a visit time, which Umami computes. It is Umami's report to read after deploy
+(D128's residual). The metric definitions (docs.umami.is/docs/metric-definitions, read 2026-11-29) say:
 
 - **Visit time:** "Total time is only calculated for visitors that visit more than one
   page", but also "The difference between the first and last event timestamps per visit is
@@ -549,14 +556,14 @@ The probe shows both methods send nothing, and it checks that the zero is the me
 the `opt-out` scenario the tracker loaded (`window.umami` defined) and sent nothing. In
 `blocked-script` it never loaded. Headless loads would add up to about 400 pageviews a
 month if not kept out (#503), so **the opt-out is required in each tool**, not optional. If
-Umami ever renames the key, the tools would start counting with no error. So the decision
-draft on #506 asks two things of #506. First, extend the probe to the tagged page and
-re-run its `opt-out` scenario, which shows the key still works. Second, show that each tool
-sets the key, by a test or a recorded run of the tool against the tagged page that sends
-nothing. The probe's scenario cannot show the second, since it sets the key itself.
+Umami ever renames the key, the tools would start counting with no error. The decision draft
+on #506 asked two things of #506, both now answered. The probe's tagged mode re-runs its
+`opt-out` scenario on the tagged page, which shows the key still works (§10.5). And
+`test_the_cold_start_tool_opts_out` (`tests/unit/test_dashboard_analytics.py`) shows the
+cold-start tool sets the key, exactly; #515's tool inherits the requirement (D128(e)).
 
-**The probe keeps itself out differently**: it answers every send locally and refuses to
-run on a page that already ships a tag (§10.5). Its `opt-out` scenario sets the key only to
+**The probe keeps itself out differently**: it answers every send locally, and untagged it
+refuses to run on a page that already ships a tag (§10.5). Its `opt-out` scenario sets the key only to
 test the key.
 
 ### 10.5 Re-running the probe
@@ -577,20 +584,22 @@ own tag and hook, injects nothing, and still answers every send locally. With
 uv run python scripts/probe_umami_tracking.py --tagged --local-origin http://127.0.0.1:8051
 ```
 
-**Recorded run, 2026-11-29** (#506's branch, the tracker as served that day, exit 0):
+**Recorded run, 2026-11-29** (#506's branch after code review round 1, the tracker as served
+that day, exit 0):
 
 | Scenario | Pageviews | Custom events | Notes |
 |---|---|---|---|
-| `tagged` | 4: the landing (query kept), `/states`, back to `/elections`, Back to `/states` | `filter-change` {`filter`: `pv`} on the tick and on the untick; `theme-choice` `dark`, then `auto`; `csv-download` {`table`: `states-history`}; `api-docs-link` | nothing for the two filter-only Back steps; every event's `url` was the bare path, and every event's referrer a path with no query; the `api-docs-link` send arrived although the link navigates in the same tab |
+| `tagged` | 4: the landing (query kept), `/states`, back to `/elections`, Back to `/states` | `filter-change` {`filter`: `pv`} on the tick and on the untick; `theme-choice` `dark`, then `auto`; `csv-download` {`table`: `states-history`}; `api-docs-link` | nothing for the two filter-only Back steps; every event's `url` was this site's origin and path, with no query or hash, and every event's referrer (all same-site, sent by the tracker as a path) a path with neither; the `api-docs-link` send arrived although the link navigates in the same tab |
 | `opt-out` | 0 | 0 | tracker loaded |
 | `blocked-script` | 0 | 0 | tracker never loaded |
+| `other-host` | 0 | 0 | tracker loaded on the local origin itself (`127.0.0.1`), where the tag's `data-domains` does not match |
 
 The API docs page's own requests after that link (Cloudflare's beacons on the API host) are
 answered locally too and listed under `answered_off_site`, without failing the run.
 
 It prints JSON, labeling each send with the step it arrived in, and exits nonzero if a
-precondition fails or a request it did not expect appears. **It refuses to run once the
-page ships its own tag** (#506), because the injected tracker and the page's own would both
+precondition fails or a request it did not expect appears. **Untagged, it refuses to run once
+the page ships its own tag** (#506), because the injected tracker and the page's own would both
 count, and the page's would send under the real website id. It checks twice:
 
 - before any browser starts, one plain fetch of the landing HTML; it stops if the HTML

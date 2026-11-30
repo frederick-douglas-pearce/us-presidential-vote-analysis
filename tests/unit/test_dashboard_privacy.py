@@ -189,8 +189,17 @@ class TestContent:
         """Every custom event's address loses its query in the tag's hook (#506,
         option A), and the page says so."""
         assert "not the filters in its address" in labels.PRIVACY_EVENTS_INTRO
-        assert labels.PRIVACY_EVENT_ITEMS[3].endswith(
-            "that record does not say what you set it to"
+        assert "with which ones changed but not what they were set to" in (
+            labels.PRIVACY_EVENT_ITEMS[3]
+        )
+
+    def test_it_says_a_pageviews_referrer_carries_the_previous_pages_filters(
+        self,
+    ) -> None:
+        """The hook's pageview branch leaves the referrer whole, so after a move within
+        the site it carries the previous page's filters (PR #671 round 1, DQ2)."""
+        assert labels.PRIVACY_PAGEVIEW_ITEMS[2].endswith(
+            "including, when that page was on this site, any filters in it"
         )
 
     def test_it_renders_the_same_with_the_api_down(

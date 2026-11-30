@@ -617,15 +617,17 @@ THEME_HEAD_SCRIPT = (
 )
 
 #: The States page's map-figure key (``pages/states.py``'s ``METRIC``). A literal here,
-#: because the page modules register with Dash and are imported after this module; a
-#: unit test pins it against the page's constant.
+#: because the page modules register with Dash and are imported after this module;
+#: ``test_filter_keys_are_the_parsers_keys`` pins it against the page's constant.
 _STATES_METRIC_KEY = "metric"
 
 #: The query keys a ``filter-change`` event reports (#506, D128), each mapped to the
 #: value it is sent as: a closed table, so a key no control owns (a landing's ``utm_*``
 #: tags or click codes) is never reported. The year range's two keys are one control
-#: and send one value, ``years``. A unit test pins the table against the page parsers'
-#: constants.
+#: and send one value, ``years``. ``test_filter_keys_are_the_parsers_keys`` pins the
+#: table against the parsers' key constants, and
+#: ``test_every_filtered_page_is_covered`` fails a page with a ``query=`` parser that
+#: the table has not been checked against (both in the analytics unit tests).
 FILTER_EVENT_KEYS: dict[str, str] = {
     query_syntax.YEAR_FROM: "years",
     query_syntax.YEAR_TO: "years",
@@ -659,12 +661,15 @@ ANALYTICS_BEFORE_SEND = "__exploreBeforeSend"
 #:   unchanged (``scripts/probe_umami_tracking.py``, ``docs/traffic.md`` §10.3): it
 #:   drops a pageview whose path equals the previous pageview's, so a filter change is
 #:   no new pageview. Its custom-event branch returns a copy whose ``url``, and whose
-#:   ``referrer`` when that is this site, keep their path but lose their query and hash:
+#:   ``referrer`` when that is this site, keep their origin and path but lose their
+#:   query and hash (another site's referrer is kept whole):
 #:   no custom event records a filter's value. It never mutates the payload.
 #: - A wrapper of ``history.pushState`` and ``replaceState``, through which Dash writes
-#:   a filter's URL: a write that keeps the path and changes a :data:`FILTER_EVENT_KEYS`
-#:   key sends one ``filter-change`` with the changed controls' values, sorted and
-#:   comma-joined. Back and Forward are ``popstate`` and send nothing.
+#:   a filter's URL: any write that keeps the path and changes a
+#:   :data:`FILTER_EVENT_KEYS` key, whatever made it (a control, or a navigation link to
+#:   the page already shown, which clears its filters; D128), sends one
+#:   ``filter-change`` naming the changed controls (their names in the table), sorted
+#:   and comma-joined. Back and Forward are ``popstate`` and send nothing.
 #: - One capture-phase ``click`` listener on the document, which never cancels the
 #:   click: a CSV download link sends ``csv-download`` with its table's id, a theme
 #:   button ``theme-choice`` with its choice, and the navigation's API docs link
@@ -746,10 +751,11 @@ ANALYTICS_HEAD_SCRIPT = (
     " })();</script>"
 )
 
-#: The Umami tracker tag (#506, D128): exactly these attributes, which a unit test
-#: pins. ``data-domains`` is the canonical host, so any other host (local, the e2e
-#: server, an App Engine version host) sends nothing; no ``data-performance`` (no Web
-#: Vitals), no ``data-host-url`` (the collect host stays
+#: The Umami tracker tag (#506, D128): exactly these attributes, which
+#: ``test_its_attributes_are_exactly_these`` pins. ``data-domains`` is the canonical
+#: host, so any other host (local, the e2e server, an App Engine version host) sends
+#: nothing (the probe's ``other-host`` scenario observes it); no ``data-performance``
+#: (no Web Vitals), no ``data-host-url`` (the collect host stays
 #: ``config.UMAMI_COLLECT_HOST``), no ``data-exclude-search`` (the landing keeps its
 #: campaign tags). ``defer`` matches the blog's tag; the inline script above runs
 #: first, during parsing.

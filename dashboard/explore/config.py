@@ -3,8 +3,8 @@
 D070(b) and #277's acceptance criteria make the public API the dashboard's **only** data
 input, through one base URL. Any override (an environment variable, an ``app.yaml``
 setting, a dev flag) would be a second input, and a base URL supplied by configuration
-is exactly what a source-text guard cannot see. So both values are constants, and the
-tests pin them against independent literals rather than against this module.
+is exactly what a source-text guard cannot see. So every value here is a constant, and
+the tests pin them against independent literals rather than against this module.
 
 The Umami constants (#506, D128) are the one source for the analytics tag's facts: the
 tag, the privacy page's host names and the scripts' cross-check tests all read them.
@@ -44,5 +44,6 @@ UMAMI_WEBSITE_ID = "62937af2-8c10-446c-b7d9-9429a0dd1bbe"
 
 #: The ``localStorage`` key that stops the tracker sending from a browser (#504's
 #: opt-out). ``labels.PRIVACY_OPT_OUT_CODE`` and the two browser scripts under
-#: ``scripts/`` carry their own copies, which a test cross-checks against this one.
+#: ``scripts/`` carry their own copies, which the analytics unit tests' ``TestCopies``
+#: cross-checks against this one.
 UMAMI_OPT_OUT_KEY = "umami.disabled"

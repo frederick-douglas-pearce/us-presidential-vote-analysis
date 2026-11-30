@@ -262,12 +262,16 @@ needs `img-src data:` for the icons' mask URLs.
 `config.UMAMI_SCRIPT_URL`, with exactly `src`, `defer`, `data-website-id`
 (`config.UMAMI_WEBSITE_ID`, the blog's website), `data-domains` (`config.CANONICAL_HOST`, so
 no other host sends) and `data-before-send` (`test_dashboard_analytics.py` pins them). The
-script defines the hook (#504's pageview rule, plus every custom event's address cut to its
-path), a `history.pushState`/`replaceState` wrapper that sends `filter-change` for a key in
-`app.FILTER_EVENT_KEYS`, and one capture-phase click listener for `csv-download`,
+script defines the hook (#504's pageview rule, plus every custom event's address, and a
+same-site referrer, cut to origin and path with no query or hash; another site's referrer is
+kept whole), a `history.pushState`/`replaceState` wrapper that sends one `filter-change` per
+same-path URL write that changes a key in `app.FILTER_EVENT_KEYS`, naming the changed keys
+sorted and comma-joined (a nav link that clears the page's filters counts), and one
+capture-phase click listener for `csv-download`,
 `theme-choice` and `api-docs-link`; every send is guarded, so a blocked script changes
-nothing. A new filter key goes in `FILTER_EVENT_KEYS`, whose test pins it against the
-parsers; a new event is a D128 amendment and a privacy-page change. **Where the numbers are
+nothing. A new filter key goes in `FILTER_EVENT_KEYS`: `test_filter_keys_are_the_parsers_keys`
+pins the table against the key constants, and `test_every_filtered_page_is_covered` fails a
+page with a `query=` parser until it is added to that test's list; a new event is a D128 amendment and a privacy-page change. **Where the numbers are
 read:** the Umami Cloud console, the website shared with the blog, Hostname filter
 `explore.us-presidential-election-center.org` (`docs/traffic.md` §10.2, §10.6). The e2e guard
 serves the tracker address from `tests/e2e/umami_stub.js` and holds each document to one
