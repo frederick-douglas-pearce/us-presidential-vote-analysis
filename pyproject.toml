@@ -62,6 +62,11 @@ dev = [
     # gains them. Run `uv run playwright install chromium` once for the browser.
     "playwright>=1.64.1",
     "pytest-playwright>=0.10.0",
+    # The on-demand accessibility audit (scripts/a11y_audit.py, #515). Its wheel vendors
+    # axe-core (MPL-2.0) as axe.min.js, read from disk, so no axe file is committed here
+    # and no run fetches one. Pinned exactly: the axe-core version is part of what a
+    # baseline (#516) records.
+    "axe-playwright-python==0.1.9",
 ]
 
 # The API container's serve-time closure (D033). `usvote/api/` imports ONLY
@@ -149,6 +154,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
 # `scripts/build_usa_topojson.py` joined in #637, alone (the rest of `scripts/` is not
 # checked): it decides the bytes of the one geometry file the dashboard's deploy root
 # admits, and its tests load it by path, so mypy would otherwise check only the calls.
+# `scripts/a11y_audit.py` joined in #515 for the same reason: its tests load it by path,
+# and it writes the accessibility baseline (#516).
 files = [
     "src",
     "tests",
@@ -156,6 +163,7 @@ files = [
     "deploy",
     "dashboard",
     "scripts/build_usa_topojson.py",
+    "scripts/a11y_audit.py",
 ]
 # Pragmatic strictness (issue #19): require annotations and surface the common
 # unsoundness (implicit Optional, unreachable code, silently-Any returns, stale
@@ -187,6 +195,11 @@ ignore_missing_imports = true
 # installed by Cloud Functions at deploy time and are deliberately not in uv.lock (#283).
 [[tool.mypy.overrides]]
 module = ["functions_framework", "cloudevents", "cloudevents.*", "google", "google.*"]
+ignore_missing_imports = true
+
+# axe-playwright-python (scripts/a11y_audit.py, #515) ships no py.typed marker.
+[[tool.mypy.overrides]]
+module = ["axe_playwright_python", "axe_playwright_python.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

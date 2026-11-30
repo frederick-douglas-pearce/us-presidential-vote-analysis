@@ -43,7 +43,8 @@ UMAMI_SCRIPT_URL = f"https://{UMAMI_SCRIPT_HOST}/script.js"
 UMAMI_WEBSITE_ID = "62937af2-8c10-446c-b7d9-9429a0dd1bbe"
 
 #: The ``localStorage`` key that stops the tracker sending from a browser (#504's
-#: opt-out). ``labels.PRIVACY_OPT_OUT_CODE`` and the two browser scripts under
-#: ``scripts/`` carry their own copies, which the analytics unit tests' ``TestCopies``
-#: cross-checks against this one.
+#: opt-out). ``labels.PRIVACY_OPT_OUT_CODE`` and the three browser scripts under
+#: ``scripts/`` (the probe, the cold-start tool and the accessibility audit, #515) carry
+#: their own copies, which the analytics unit tests' ``TestCopies`` cross-checks against
+#: this one.
 UMAMI_OPT_OUT_KEY = "umami.disabled"

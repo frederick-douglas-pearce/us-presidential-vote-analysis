@@ -8197,3 +8197,75 @@ privacy page discloses (`labels.PRIVACY_PAGEVIEW_ITEMS`, the referrer item re-sp
   month.
 - **A land-and-filter visit:** whether it counts as a bounce and gets a visit time is still
   Umami's to report (§10.3).
+
+## D129: The accessibility audit runs axe-core from `axe-playwright-python`'s wheel, in a self-contained on-demand script that covers every registered page
+
+**Date:** 2026-11-29
+**Builds on:** D082, D126, D128(e) ·
+**Decided by:** the owner at #515's plan gate (2026-11-29), on the plan's research and the
+architect's review
+
+**Context.** #515 needs axe-core in the Python Playwright setup with no fetch at run time. Two
+ways were compared (the research is recorded on #515): the `axe-playwright-python` package
+(0.1.9, MIT, maintained, its wheel vendoring axe-core 4.14.0 as `axe.min.js` and reading it from
+disk), and injecting a pinned axe-core ourselves (4.14.1, MPL-2.0). Both support the `wcag22aa`
+tag (axe-core 4.5.0 on).
+
+**Decision.**
+- (a) **axe comes from `axe-playwright-python==0.1.9`, pinned in the `dev` group.** No axe file
+  is committed. A vendored copy would be an MPL-2.0 file in this repo, distributed by being
+  public: it would keep its notice, need a pointer to its source (minified is Executable Form,
+  MPL §3.2(a)) and an exception in `LICENSE`'s MIT scope. The package keeps that file in
+  someone else's distribution, and `uv.lock` pins its hash. `Axe.from_file` keeps the other way
+  open, should an axe newer than the package's be needed.
+- (b) **The tool is `scripts/a11y_audit.py`, outside `dashboard/`**, so the deploy root's
+  allow-list is untouched. It imports nothing from `dashboard/` or `tests/`: it audits the
+  deployed site, whose truth is its own HTML and sitemap. Each fact it shares with the dashboard
+  is a copy that `tests/unit/test_a11y_audit.py` (and `TestCopies` for the opt-out) checks.
+- (c) **Its page table must cover every registered page.** `test_the_tool_covers_every_registered_page`
+  fails a page added without the tool auditing it, and one retired while it is still listed.
+  Each listed path must route to its page by Dash's router. On a live site, a sitemap path that
+  matches none of the tool's templates is a run error. The owner asked for this so that a new
+  page carries an accessibility audit with it.
+- (d) **Every run attests its own preconditions**: the analytics opt-out read back from the page
+  (D128(e)), the theme applied, the rendered state (data, degraded or not found), and a non-zero
+  axe pass count. The e2e test asserts the opt-out's presence in every document; Umami's stand-in
+  never sends, so "no send" would prove nothing.
+- (e) **On demand, not in CI** (#520 may add a CI gate later). Loads are sequential, at least
+  0.5 s apart start to start (default 1.0 s), below the 2.5 loads/s knee
+  (`docs/deploy-dashboard.md` §12).
+
+**Residual.**
+- axe has no rule for a visible focus indicator (WCAG 2.4.7, 2.4.11): the `theme-toggle-focus`
+  run audits the page with focus on the toggle, but a clean run does not show a focus ring is
+  visible. That check is #517's.
+- The audit's loads still reach App Engine's request log (`docs/traffic.md` §6.1); the opt-out
+  keeps them out of the pageview and custom-event counts only.
+
+## D130: The accessibility audit's run errors and its pacing claim (amends D129(d) and D129(e))
+
+**Date:** 2026-11-30
+**Amends:** D129(d), D129(e) ·
+**Decided by:** the owner at PR #673's code-review stops (2026-11-30), on the architect's scope
+ruling
+
+**Context.** PR #673's review found that D129's tool recorded less than D129(d) promised, and that
+D129(e) misread the runbook. `docs/deploy-dashboard.md` §12 measured 2.5 loads/s as healthy and
+puts the knee between 2.5 and 5 loads/s; 2.5 is not the knee.
+
+**Decision.**
+- (a) **Amends D129(d).** Every run attests its own state by reading it back from the page, and a
+  failed attestation is a run error (exit 1): the analytics opt-out, the applied theme, a
+  non-zero axe pass count, for a dropdown run that dropdown's own menu open when axe runs, and
+  for the toggle run keyboard focus on the toggle. A **representative** path must also render its
+  expected state, data or (for the tool's not-found paths) not found, or the run is an error. A
+  sampled sitemap path has no expected state. These are errors too: a page that fails to load or
+  to be audited; a page's interaction runs failing as a whole; a failed sitemap fetch; a sitemap
+  `<loc>` off the canonical host; and a sitemap path that matches no template. Violations, skipped
+  runs and degraded sampled paths do not fail a run.
+- (b) **Amends D129(e).** The default interval, 1 s (1 load/s), is well below the 2.5 loads/s that §12
+  measured healthy. The floor, 0.5 s (2 loads/s), is below it. Neither is stated relative to
+  "the knee".
+
+**Residual.** Injecting axe once per document rather than once per run was deferred (client-side
+cost only), to be revisited after #516's production run. The shared script loader is #674.

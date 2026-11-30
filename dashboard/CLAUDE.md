@@ -225,6 +225,38 @@ the caps, the cache conditions and key, and the permissions. pytest-playwright d
 session, the default unit run included, so copy a local trace out before running pytest
 again; CI uploads them in the same job.
 
+**The accessibility audit (#515, D129) is on demand, not in CI.** `scripts/a11y_audit.py`
+follows the blog's `bin/a11y-audit.js` (frederick-douglas-pearce.github.io): axe-core through
+Playwright, with axe from `axe-playwright-python`'s wheel (the `dev` group), so no run fetches it
+and no MPL-2.0 file is committed. `uv run python scripts/a11y_audit.py` audits the deployed site;
+`--base http://127.0.0.1:8050 --sample 0` audits a local `tests.e2e.serve` server (no sample
+there: most of its sitemap's years and states have no recorded responses and render degraded,
+and its sitemap lists serve.py's e2e-only pages, which no template matches). It audits every page
+template at the recorded-fixture years and states, `andrew-jackson`, each template's not-found
+state and the 404 page, plus `--sample` sitemap URLs per template; in Light and Dark (set through
+`explore-theme` in an init script) at 390 px and 1280 px; with each visible dropdown opened and the
+theme toggle focused by keyboard as extra runs. axe runs the
+`wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa` tags for conformance, with `best-practice` reported
+in its own list and never counted as conformance. It writes `a11y-audit.json` and
+`a11y-audit.md` (gitignored). Every context opts out of analytics (`configure_context`, as the
+cold-start tool does, D128(e)), so its loads are not counted as pageviews and send no custom
+events; they still reach App Engine's request log. Every run attests its own preconditions by
+reading them back from the page: the opt-out, the applied theme, the rendered state (data,
+degraded or not found), for a dropdown run that dropdown's own menu open, and for the toggle run
+keyboard focus on the toggle. It exits 1 on any error: a run that could not load or audit, a
+precondition that did not hold, a representative path that did not render its expected state
+(data, or not found for the not-found paths), or a sitemap error, an unclassified path included.
+Violations, skipped runs and degraded sampled paths do not fail it. Loads are sequential, at
+least `--interval` apart start to start: the default, 1 s, is well below the 2.5 loads/s runbook
+§12 measured healthy, and the floor, 0.5 s, is below it. axe has no rule for a visible focus
+indicator, so a clean `theme-toggle-focus` run is no evidence of one (#517 checks it by hand).
+`tests/unit/test_a11y_audit.py` checks the tool's copied facts against their sources (the
+opt-out copy is `TestCopies`' in `test_dashboard_analytics.py`) and fails when a page is
+registered that the tool's `TEMPLATES` does not cover, so **a new page adds its row there**, and
+its representative path needs recorded responses to render from data locally.
+`tests/e2e/test_a11y_audit_e2e.py` runs it under the suite's routing (its own contexts are not
+the guard's, so the test routes them), and `e2e.yml` runs on a change to the script.
+
 ## Deployment
 
 **The dashboard deploys separately (E9-S2, #277 / D071).** [`.github/workflows/deploy-dashboard.yml`](../.github/workflows/deploy-dashboard.yml) is `workflow_dispatch`-only, waits on the same `production` environment gate as the API deploy, and authenticates by keyless WIF into `uspv-explore` through a pool in that project, so nothing about the API's deploy identity can reach it. It exports `dashboard/requirements.txt` from `uv.lock` (the `dashboard` group only, `--no-emit-project`, so the deployed runtime has no `usvote` to import), deploys a new version **without promoting it**, probes it on its own version host, checks its routing there (`scripts/check_dashboard_routing.sh`, #526: the cache is filled, the path is decoded once by the app, and no local plotly.js is served), moves traffic, probes `explore.`, and only then deletes every other version — `min_instances`/`max_instances` are per-version settings, so a leftover version keeps its own pinned instance running. A failure before that cleanup moves traffic back to the previous version automatically. Runbook: [`docs/deploy-dashboard.md`](../docs/deploy-dashboard.md) (the project, budget and runtime service account, WIF, the domain, rollback, monitoring, and the cold-start and load measurements). The domain is a **DNS-only CNAME** with App Engine's managed certificate — unlike the API, it is not proxied through Cloudflare (D071(c)): the zone holds only the Search Console TXT record that verifies the apex and a grey-cloud CNAME from `explore.` to `ghs.googlehosted.com`, and the zone's "Always use HTTPS" setting the API sits under is left untouched (runbook §8). So there is no Worker, edge cache, rate limit or origin secret in front of the dashboard, and the **residual exposure** is egress: abuse could run it up before the budget's alerts, which lag by hours, fire the kill-switch — one of D071's flip conditions (runbook §11). Cloudflare *is* on the dashboard's data path, since every read goes to `api.` through the API's Worker and edge cache; `explore/api.py` depends on that in two places: `fetch` asks the edge for gzip and decodes the body itself (#494, D125), and `etag_version` strips the `W/` prefix Cloudflare adds to the strong `ETag` when it compresses. The budget kill-switch in `deploy/killswitch/` gained an App Engine target in #283 (`KILLSWITCH_TARGET=app_engine` sets the app `USER_DISABLED`; never `max_instances: 0`, which App Engine reads as no cap), and the daily `api-canary.yml` probes `explore.` beside the API.

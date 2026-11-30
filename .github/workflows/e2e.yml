@@ -33,6 +33,8 @@ on:
       - "tests/fixtures/dashboard/**"
       - "tests/dashboard_fixtures.py"
       - "tests/conftest.py"
+      # The accessibility audit's browser test (#515) runs the script itself.
+      - "scripts/a11y_audit.py"
       - "pyproject.toml"
       - "uv.lock"
       - ".python-version"
@@ -45,6 +47,8 @@ on:
       - "tests/fixtures/dashboard/**"
       - "tests/dashboard_fixtures.py"
       - "tests/conftest.py"
+      # The accessibility audit's browser test (#515) runs the script itself.
+      - "scripts/a11y_audit.py"
       - "pyproject.toml"
       - "uv.lock"
       - ".python-version"
