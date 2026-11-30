@@ -5,8 +5,8 @@ runbook says how long each record is kept, how to export it, and how to keep the
 keeping it in check (§1–§5, #502). It then says what each source counts and cannot see
 (§6), how to recognize the project's own traffic (§7), the queries that read a window (§8),
 and whether API callers can be identified at all (§9) (§6–§9, #503). §10 is the
-dashboard's analytics: how Umami will count it once #506 adds the tag, and how to read it
-(#504).
+dashboard's analytics: how Umami counts it since #506 added the tag (D128), and how to
+read it (#504, #506).
 
 **Never commit an export.** Request logs carry client IP addresses. Exports live on the
 owner's machine (or a private bucket), never in this public repo, and nothing per-visitor
@@ -409,9 +409,9 @@ and the report built on it, is the API usage report story (#511).
 
 ## 10. Dashboard analytics: Umami (#504)
 
-The dashboard will share the blog's Umami Cloud website (owner decision, 2026-11-13, on
-#504). #506 adds the tag; this section records how the tracker behaves on the dashboard and
-how to read the dashboard's numbers. The evidence comes from two sources. The first is the
+The dashboard shares the blog's Umami Cloud website (owner decision, 2026-11-13, on #504).
+#506 added the tag (D128); this section records how the tracker behaves on the dashboard and
+how to read the dashboard's numbers (§10.6). The evidence comes from two sources. The first is the
 tracker as served on 2026-11-28, US Pacific (`https://cloud.umami.is/script.js`,
 `last-modified: Wed, 25 Nov 2026 16:08:24 GMT`). The second is
 `scripts/probe_umami_tracking.py`, which loads that tracker into the live dashboard and
@@ -420,8 +420,9 @@ answers every request the tracker sends locally. The probe fetches the script fr
 
 **The tracker's hosts.** It loads from `cloud.umami.is` and posts to
 `https://gateway.umami.is/api/send` (its default when the tag sets no `data-host-url`). A
-CSP, a test harness's routes and a privacy page all need both hosts. The dashboard's privacy
-page (`/privacy`, #505) names both, and says the tracker is not on yet until #506 adds it.
+CSP, a test harness's routes and a privacy page all need both hosts. Both come from
+`dashboard/explore/config.py` (`UMAMI_SCRIPT_HOST`, `UMAMI_COLLECT_HOST`): the tag is built
+from them and the privacy page (`/privacy`, #505) names them.
 
 ### 10.1 Volume and the free plan
 
@@ -464,7 +465,8 @@ where the page was accessed" (docs.umami.is/docs/filters). In the console (owner
 2026-11-29): open the website, then **Filter → Fields → Other → Hostname**, operator
 **Is**, and pick `explore.us-presidential-election-center.org` from the list. The list
 appears to offer only hosts that have sent data (the dashboard's host, which has sent
-nothing yet, is not in it), so expect it once #506's tag has sent its first pageview. The
+nothing yet, is not in it), so expect it once the tag has sent its first pageview (#506's
+post-deploy check). The
 filter stays applied when switching between reports, for example from Overview to Events.
 **The API is not available on Hobby**: the pricing page lists API access for Pro and
 above, not Hobby (read 2026-11-28). After a move to Pro, the stats endpoints take the same
@@ -498,13 +500,18 @@ changes.
 page change, so it sends no pageview, and the landing keeps its query, so a tagged link
 (#507) and a shared filtered view are still attributed. `data-exclude-search` is ruled out
 because it strips the landing's query too. The probe's `__umamiPathChangeOnly` is the
-reference hook; #506 ships it.
+reference hook; #506 ships it as the pageview branch of `__exploreBeforeSend`
+(`app.ANALYTICS_HEAD_SCRIPT`), whose custom-event branch also cuts each event's address, and
+a same-site referrer, to its path (D128(d)).
 
 **With the hook, filter use leaves no record unless an event carries it. So `filter-change`
-is in #506's event set (owner, 2026-11-29): the filter's key, never its value.** That
+is in #506's event set (owner, 2026-11-29): the filter's key, never its value.** As shipped
+(D128), it comes from the analytics script's own `history.pushState`/`replaceState` wrapper,
+not the hook: a write that keeps the path and changes an allow-listed key sends one
+`filter-change`, so Back and Forward send none. That
 answers #506's condition, which includes the event only if filter changes "are not already
 pageviews": under the hook, they are not. #506's plan sets the event's property, when it
-fires, and its volume. A visit that lands and only filters has one pageview. How Umami
+fires, and its volume (§10.1). A visit that lands and only filters has one pageview. How Umami
 reports it is **unverified on both counts**, for #506 to check in a recorded session. The
 metric definitions (docs.umami.is/docs/metric-definitions, read 2026-11-29) say:
 
@@ -560,6 +567,27 @@ uv run python scripts/probe_umami_tracking.py                        # all scena
 uv run python scripts/probe_umami_tracking.py --scenario opt-out     # one
 ```
 
+**Since #506 the live page ships its tag, so run tagged mode** (`--tagged`): it runs the page's
+own tag and hook, injects nothing, and still answers every send locally. With
+`--local-origin` it serves the canonical address from a local server, so the tag's
+`data-domains` matches without touching the live site:
+
+```sh
+(cd dashboard && PYTHONPATH=.:.. uv run python -m tests.e2e.serve 8051) &
+uv run python scripts/probe_umami_tracking.py --tagged --local-origin http://127.0.0.1:8051
+```
+
+**Recorded run, 2026-11-29** (#506's branch, the tracker as served that day, exit 0):
+
+| Scenario | Pageviews | Custom events | Notes |
+|---|---|---|---|
+| `tagged` | 4: the landing (query kept), `/states`, back to `/elections`, Back to `/states` | `filter-change` {`filter`: `pv`} on the tick and on the untick; `theme-choice` `dark`, then `auto`; `csv-download` {`table`: `states-history`}; `api-docs-link` | nothing for the two filter-only Back steps; every event's `url` was the bare path, and every event's referrer a path with no query; the `api-docs-link` send arrived although the link navigates in the same tab |
+| `opt-out` | 0 | 0 | tracker loaded |
+| `blocked-script` | 0 | 0 | tracker never loaded |
+
+The API docs page's own requests after that link (Cloudflare's beacons on the API host) are
+answered locally too and listed under `answered_off_site`, without failing the run.
+
 It prints JSON, labeling each send with the step it arrived in, and exits nonzero if a
 precondition fails or a request it did not expect appears. **It refuses to run once the
 page ships its own tag** (#506), because the injected tracker and the page's own would both
@@ -572,4 +600,20 @@ count, and the page's would send under the real website id. It checks twice:
 Until the second check runs, a tag the page added would have its requests routed like any
 other, so none of its sends leaves the machine (its script download still does, as any
 visitor's does). That holds even if the tag posts to the dashboard's own host: only
-Dash's own `/_dash-` callbacks go through. #506 extends the probe for the tagged page.
+Dash's own `/_dash-` callbacks go through. Tagged mode (above) is the probe for the tagged
+page.
+
+### 10.6 Where the numbers are read
+
+In the Umami Cloud console, on the website the blog and the dashboard share: apply the
+Hostname filter for `explore.us-presidential-election-center.org` (§10.2), then:
+
+- the **Overview** for pageviews and the pages they were on (the landing and each change of
+  path);
+- the **Events** report for the four custom events (`csv-download`, `theme-choice`,
+  `api-docs-link`, `filter-change`; glossary *Custom event*) and their properties: which table,
+  theme or filter;
+- the Hostname list itself as the first check after a deploy: only the canonical host should
+  appear for the dashboard, never an `appspot.com` host or `localhost` (#506's last criterion).
+
+Hobby has no API (§10.2), so the numbers are read in the console only.

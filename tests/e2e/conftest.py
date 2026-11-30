@@ -9,6 +9,10 @@ installed file and counted: a test of a chart names exactly how many fetches it 
 with :data:`PLOTLYJS_FETCHES`, and every other test is held to a bound derived from the
 chart registry (#433, D091): at most one fetch per document, and only from a path a
 live registered chart's page template matches, whatever state the page rendered there.
+The other is Umami's tracker script (#506), fulfilled from an in-repo stand-in
+(``umami_stub.js``) and counted: every document fetches it exactly once, and a test of
+a blocked tracker aborts it with :data:`UMAMI_SCRIPT`. Nothing may reach Umami's
+collection host: a request there is off the loopback host like any other.
 
 pytest imports this module on every run, the default one included, so nothing here
 starts a process or touches the network at import.
@@ -64,6 +68,14 @@ PLOTLYJS_FETCHES = "plotlyjs_fetches"
 #: is Dash's and webpack's own detail.
 ABORTED_CHUNK = "aborted_chunk"
 
+#: The marker a test aborts Umami's tracker script with (#506): ``abort=True`` refuses
+#: every request for it, as an ad blocker would, rather than fulfilling it from
+#: :data:`UMAMI_STUB`. Either way the guard holds each document to one request.
+UMAMI_SCRIPT = "umami_script"
+
+#: The stand-in the guard serves for the tracker script.
+UMAMI_STUB = Path(__file__).resolve().parent / "umami_stub.js"
+
 #: The most requests, and the most ``ChunkLoadError`` lines, a failed chunk may make
 #: (#456, D089). Dash 4.4.1 logged about 25 lines a second without end (D088); 4.5.0
 #: makes one request and logs two. A different small number after a Dash upgrade
@@ -87,6 +99,11 @@ def pytest_configure(config: pytest.Config) -> None:
         f"{ABORTED_CHUNK}(stem): abort the app's requests for one of dcc's lazily "
         "loaded chunks, and hold its ChunkLoadError lines to CHUNK_ERROR_BOUND",
     )
+    config.addinivalue_line(
+        "markers",
+        f"{UMAMI_SCRIPT}(abort=False): abort the requests for Umami's tracker script "
+        "instead of fulfilling them from the stand-in",
+    )
 
 
 def plotlyjs_url() -> str:
@@ -95,6 +112,30 @@ def plotlyjs_url() -> str:
 
     url: str = appmod.app._plotlyjs_url
     return url
+
+
+def umami_script_url() -> str:
+    """The tracker script the tag loads, from the dashboard's config."""
+    from explore.config import UMAMI_SCRIPT_URL
+
+    return UMAMI_SCRIPT_URL
+
+
+def umami_fetch_problems(fetches: Iterable[int], documents: int) -> list[str]:
+    """The tracker-script bound (#506): each document, given by how many documents had
+    loaded before it (its fetch precedes its own ``DOMContentLoaded``), fetches it
+    exactly once. A document that fetched it twice, or a document that never fetched
+    it (a page served without the tag), fails."""
+    counts = Counter(fetches)
+    problems = [
+        f"the tracker script fetched {n} times by document {d}"
+        for d, n in sorted(counts.items())
+        if n > 1
+    ]
+    missing = sorted(set(range(documents)) - set(counts))
+    if missing:
+        problems.append(f"documents {missing} never fetched the tracker script")
+    return problems
 
 
 def plotlyjs_file() -> Path:
@@ -334,11 +375,25 @@ def _browser_guard(
     abort = bool(marker and marker.kwargs.get("abort", False))
     fetches: list[tuple[int, str]] = []
     documents = [0]
+    tracker = umami_script_url()
+    umami_marker = request.node.get_closest_marker(UMAMI_SCRIPT)
+    abort_tracker = bool(umami_marker and umami_marker.kwargs.get("abort", False))
+    tracker_fetches: list[int] = []
 
     def on_document(_: Page) -> None:
         documents[0] += 1
 
     def refuse(route: Route) -> None:
+        if route.request.url == tracker:
+            # Counted for the test's own page, whose documents the guard counts; a
+            # second page the test opens is served the same way.
+            if route.request.frame == page.main_frame:
+                tracker_fetches.append(documents[0])
+            if abort_tracker:
+                route.abort()
+            else:
+                route.fulfill(path=UMAMI_STUB, content_type="application/javascript")
+            return
         if route.request.url == cdn:
             frame = route.request.frame
             fetches.append((documents[0], urlsplit(frame.url).path))
@@ -376,4 +431,5 @@ def _browser_guard(
     problems += guard_problems(off_host, len(fetches), expected_fetches, rest, named)
     if expected_fetches is None:
         problems += derived_fetch_problems(fetches, chart_templates())
+    problems += umami_fetch_problems(tracker_fetches, documents[0])
     assert problems == [], problems

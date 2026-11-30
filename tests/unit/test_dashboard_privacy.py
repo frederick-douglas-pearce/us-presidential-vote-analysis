@@ -15,7 +15,12 @@ import pytest
 
 from explore import api, components, labels
 from explore import app as appmod
-from explore.config import CANONICAL_HOST, SITE_TITLE
+from explore.config import (
+    CANONICAL_HOST,
+    SITE_TITLE,
+    UMAMI_COLLECT_HOST,
+    UMAMI_SCRIPT_HOST,
+)
 from tests.unit.test_dashboard_app import get, offline_client, route, url
 from tests.unit.test_dashboard_nav import nodes, text
 
@@ -101,6 +106,8 @@ class TestContent:
             "code": labels.PRIVACY_OPT_OUT_CODE,
             "email": labels.PRIVACY_CONTACT_LINK,
             "host": CANONICAL_HOST,
+            "script_host": UMAMI_SCRIPT_HOST,
+            "collect_host": UMAMI_COLLECT_HOST,
         }
         assert shown == [
             labels.PRIVACY_LEDE,
@@ -109,10 +116,10 @@ class TestContent:
                 for s in (
                     labels.PRIVACY_MEASURED,
                     labels.PRIVACY_HOSTS,
-                    labels.PRIVACY_NOT_YET_ON,
                     labels.PRIVACY_THEME_STORED,
                     labels.PRIVACY_PAGEVIEW_INTRO,
                     labels.PRIVACY_SESSIONS,
+                    labels.PRIVACY_IP_LOGS,
                     labels.PRIVACY_PAGE_CHANGES,
                     labels.PRIVACY_EVENTS_INTRO,
                     labels.PRIVACY_RETENTION,
@@ -157,10 +164,34 @@ class TestContent:
             labels.PRIVACY_OPT_OUT_CODE
         ]
 
-    def test_it_says_umami_is_not_on_yet(self) -> None:
-        """Until #506 ships the tracker. #506 deletes the sentence and inverts this
-        test (its AC: the privacy page matches what shipped)."""
-        assert labels.PRIVACY_NOT_YET_ON in text(page())
+    def test_it_no_longer_says_umami_is_not_on_yet(self) -> None:
+        """#506 ships the tracker, so #505's stand-in sentence is gone (its AC: the
+        privacy page matches what shipped)."""
+        assert not hasattr(labels, "PRIVACY_NOT_YET_ON")
+        shown = text(page())
+        assert "not turned on" not in shown
+        assert "This site measures its traffic with" in shown
+
+    def test_umamis_hosts_come_from_config(self) -> None:
+        """The page names the hosts the tag is built from, never second literals in
+        labels (#505's review; #506)."""
+        for sentence in (labels.PRIVACY_HOSTS, labels.PRIVACY_OPT_OUT_BLOCK):
+            assert "{script_host}" in sentence
+            assert UMAMI_SCRIPT_HOST not in sentence
+        assert "{collect_host}" in labels.PRIVACY_HOSTS
+        assert UMAMI_COLLECT_HOST not in labels.PRIVACY_HOSTS
+        shown = text(page())
+        assert f"loads from {UMAMI_SCRIPT_HOST} and sends its data to" in shown
+        assert f"to {UMAMI_COLLECT_HOST}, only from" in shown
+        assert f"that blocks {UMAMI_SCRIPT_HOST} will do it" in shown
+
+    def test_no_action_record_says_what_a_filter_was_set_to(self) -> None:
+        """Every custom event's address loses its query in the tag's hook (#506,
+        option A), and the page says so."""
+        assert "not the filters in its address" in labels.PRIVACY_EVENTS_INTRO
+        assert labels.PRIVACY_EVENT_ITEMS[3].endswith(
+            "that record does not say what you set it to"
+        )
 
     def test_it_renders_the_same_with_the_api_down(
         self, monkeypatch: pytest.MonkeyPatch
