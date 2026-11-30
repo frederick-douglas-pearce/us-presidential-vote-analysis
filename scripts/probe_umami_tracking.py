@@ -218,6 +218,16 @@ def _is_umami(url: str) -> bool:
     return host == "umami.is" or host.endswith(".umami.is")
 
 
+def forwarded_to_local(url: str, method: str, origin_host: str) -> bool:
+    """Whether tagged mode with ``--local-origin`` fetches this request from the local
+    origin: a read, or one of Dash's own callbacks, on the base host. Anything else on
+    that host falls through and is answered locally as unexpected (fail closed)."""
+    own_read = method in READ_METHODS or (
+        method == "POST" and urlsplit(url).path.startswith(DASH_POST_PREFIX)
+    )
+    return _host(url) == origin_host and own_read
+
+
 def tagged_failures(scenario: str, sends: list[dict[str, Any]]) -> list[str]:
     """Tagged mode's checks on one scenario's sends (see the module docstring)."""
     if scenario != "tagged":
@@ -276,10 +286,7 @@ def run_scenario(
         # Fail closed: the one handler for every request the page makes.
         request = route.request
         url, method = request.url, request.method
-        own_read = method in READ_METHODS or (
-            method == "POST" and urlsplit(url).path.startswith(DASH_POST_PREFIX)
-        )
-        if fetch_from and _host(url) == origin_host and own_read:
+        if fetch_from and forwarded_to_local(url, method, origin_host):
             # The canonical address, served by the local origin (tagged mode): its
             # reads and Dash's callbacks only; any other request to the host falls
             # through and is answered locally as unexpected.

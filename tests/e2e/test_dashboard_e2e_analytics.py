@@ -111,6 +111,17 @@ def test_back_and_forward_send_no_filter_change(page: Page) -> None:
     assert settled_calls(page) == [["filter-change", {"filter": "pv"}]]
 
 
+def test_leaving_a_filtered_page_for_another_page_sends_no_filter_change(
+    page: Page,
+) -> None:
+    """A write that changes the path is a page change, not a filter change, even when
+    it drops the old page's filters: the States link from a filtered /elections."""
+    landed(page, "/elections?pv=1")
+    page.locator(f"#{components.NAV_LINK_IDS['states']}").click()
+    page.locator(STATES_PAGE).wait_for()
+    assert settled_calls(page) == []
+
+
 def test_a_page_change_sends_no_filter_change(page: Page) -> None:
     landed(page)
     page.locator(f"#{components.NAV_LINK_IDS['states']}").click()

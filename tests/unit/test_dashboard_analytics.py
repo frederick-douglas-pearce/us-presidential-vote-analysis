@@ -468,3 +468,19 @@ class TestProbeTaggedChecks:
 
     def test_no_send_at_all_fails(self) -> None:
         assert self.probe.tagged_failures("tagged", [])
+
+    def test_only_reads_and_dash_callbacks_go_to_the_local_origin(self) -> None:
+        """Fail closed: any other request to the base host is answered locally as
+        unexpected, never forwarded (a send the tag aimed at the dashboard's own host
+        must show up, not vanish into the local server)."""
+        host = CANONICAL
+        base = f"https://{host}"
+        forwarded = self.probe.forwarded_to_local
+        assert forwarded(f"{base}/elections", "GET", host)
+        assert forwarded(f"{base}/assets/style.css", "HEAD", host)
+        assert forwarded(f"{base}/_dash-update-component", "POST", host)
+        assert not forwarded(f"{base}/api/send", "POST", host)
+        assert not forwarded(f"{base}/elections", "POST", host)
+        assert not forwarded(f"{base}/elections", "PUT", host)
+        assert not forwarded("https://gateway.umami.is/api/send", "POST", host)
+        assert not forwarded("https://cloud.umami.is/script.js", "GET", host)
