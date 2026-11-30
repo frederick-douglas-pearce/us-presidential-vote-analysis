@@ -20,7 +20,12 @@ from dash import html
 from dash.development.base_component import Component
 
 from explore import components, labels
-from explore.config import CANONICAL_HOST, SITE_TITLE
+from explore.config import (
+    CANONICAL_HOST,
+    SITE_TITLE,
+    UMAMI_COLLECT_HOST,
+    UMAMI_SCRIPT_HOST,
+)
 
 #: The element only this page renders: its body, under the lede.
 PAGE_ID = "privacy-page"
@@ -52,6 +57,9 @@ _FILLS: dict[str, Any] = {
     ),
     # The canonical host, from config, so the page names the address the app serves.
     "host": lambda: CANONICAL_HOST,
+    # Umami's two hosts, from config, the one source the tag is built from (#506).
+    "script_host": lambda: UMAMI_SCRIPT_HOST,
+    "collect_host": lambda: UMAMI_COLLECT_HOST,
 }
 
 
@@ -65,7 +73,8 @@ def _filled(name: str) -> Any:
 def sentence(template: str) -> html.P:
     """One paragraph from a ``labels.PRIVACY_*`` sentence, each ``{name}`` filled from
     :data:`_FILLS` (``code``, set as code; ``email``, the contact link; ``host``, the
-    canonical host as text) or built as its link from ``labels.PRIVACY_LINKS``. A name
+    canonical host as text; ``script_host`` and ``collect_host``, Umami's hosts as
+    text) or built as its link from ``labels.PRIVACY_LINKS``. A name
     with no meaning raises ``KeyError``, a bug that fails the page's tests
     (``test_a_sentence_naming_no_link_fails``)."""
     parts: list[Any] = []
@@ -95,7 +104,6 @@ def layout(**_query: Any) -> html.Div:
                         labels.PRIVACY_MEASURED_HEADING,
                         sentence(labels.PRIVACY_MEASURED),
                         sentence(labels.PRIVACY_HOSTS),
-                        sentence(labels.PRIVACY_NOT_YET_ON),
                         sentence(labels.PRIVACY_THEME_STORED),
                     ),
                     _section(
@@ -103,6 +111,7 @@ def layout(**_query: Any) -> html.Div:
                         sentence(labels.PRIVACY_PAGEVIEW_INTRO),
                         html.Ul([html.Li(i) for i in labels.PRIVACY_PAGEVIEW_ITEMS]),
                         sentence(labels.PRIVACY_SESSIONS),
+                        sentence(labels.PRIVACY_IP_LOGS),
                         sentence(labels.PRIVACY_PAGE_CHANGES),
                         sentence(labels.PRIVACY_EVENTS_INTRO),
                         html.Ul([html.Li(i) for i in labels.PRIVACY_EVENT_ITEMS]),

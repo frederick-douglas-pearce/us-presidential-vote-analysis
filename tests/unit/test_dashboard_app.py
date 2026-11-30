@@ -2181,15 +2181,17 @@ class TestPlotlyjsNotServed:
 
     def test_the_index_loads_no_plotlyjs_and_names_only_the_cdn_address(self) -> None:
         """The index shell every page shares loads no plotly.js: no script tag names
-        it or an off-site host, so it stays off the first data cell's path. The client
-        config carries exactly the CDN address with ``serve_locally: false`` (#432),
-        which dcc reads only when a graph mounts."""
+        it or an off-site host but the Umami tracker (#506, D128), once, so it stays
+        off the first data cell's path. The client config carries exactly the CDN
+        address with ``serve_locally: false`` (#432), which dcc reads only when a graph
+        mounts."""
         _, _, body = get("/")
         srcs = re.findall(r"<script[^>]*\ssrc=\"([^\"]+)\"", body)
         assert srcs
+        off_site = [src for src in srcs if not src.startswith("/") or src.startswith("//")]
+        assert off_site == ["https://cloud.umami.is/script.js"]
         for src in srcs:
             assert "plotly" not in src.lower(), src
-            assert src.startswith("/") and not src.startswith("//"), src
         config = re.search(
             r'<script id="_dash-config" type="application/json">(.*?)</script>',
             body,

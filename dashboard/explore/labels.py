@@ -323,13 +323,16 @@ SITE_FOOTER_PRIVACY_LINK = "Privacy"
 #: it). None is a ``LABELS`` key. The page says "this site", never "the dashboard", and
 #: never "pageview" or "Hobby". A ``{name}`` in a sentence is a link from
 #: :data:`PRIVACY_LINKS`, or ``{code}``, :data:`PRIVACY_OPT_OUT_CODE` set as code,
-#: ``{email}``, the contact link, or ``{host}``, ``config.CANONICAL_HOST`` (filled by
-#: ``pages/privacy.py``, since this module imports no ``config``). Its facts and their
+#: ``{email}``, the contact link, ``{host}``, ``config.CANONICAL_HOST``, or
+#: ``{script_host}`` / ``{collect_host}``, ``config.UMAMI_SCRIPT_HOST`` /
+#: ``config.UMAMI_COLLECT_HOST`` (filled by ``pages/privacy.py``, since this module
+#: imports no ``config``). Its facts and their
 #: sources: ``docs/traffic.md`` §1, §6.1, §6.3, §6.4 and §10 (#504); the decision
 #: draft on #506 and #506's acceptance criteria (the events' properties); D087; D126;
-#: ``docs/deploy-dashboard.md`` §8 (steps 1 and 6–7); Umami's pricing page, FAQ and
-#: metric definitions; and the Google Cloud Privacy Notice and Cloud Data Processing
-#: Addendum (all read 2026-11-29).
+#: ``docs/deploy-dashboard.md`` §8 (steps 1 and 6–7); Umami's pricing page, FAQ,
+#: metric definitions and privacy policy, and the Umami tracker as served
+#: (``cloud.umami.is/script.js``); D128 (#506, the tag as shipped); and the Google Cloud
+#: Privacy Notice and Cloud Data Processing Addendum (all read 2026-11-29).
 PRIVACY_HEADING = "Privacy"
 PRIVACY_DESCRIPTION = (
     "What this site records when you visit, why it shows no cookie banner, and how to "
@@ -343,22 +346,14 @@ PRIVACY_LEDE = (
 
 PRIVACY_MEASURED_HEADING = "What is measured, and why there is no cookie banner"
 PRIVACY_MEASURED = (
-    "This site is set up to measure its traffic with {umami}, a privacy-focused "
+    "This site measures its traffic with {umami}, a privacy-focused "
     "analytics service, hosted on Umami Cloud. It uses the same Umami Cloud account "
     "and site as the blog at {blog}. Umami sets no cookie and stores nothing in your "
     "browser, and for that reason this site shows no cookie banner."
 )
 PRIVACY_HOSTS = (
-    "Umami's script loads from cloud.umami.is and sends its data to gateway.umami.is, "
+    "Umami's script loads from {script_host} and sends its data to {collect_host}, "
     "only from pages at this site's own address, {host}."
-)
-#: Until #506 ships the tracker, this sentence stands in for every present-tense Umami
-#: statement on the page. #506 deletes it and inverts its test
-#: (``test_it_says_umami_is_not_on_yet`` in ``test_dashboard_privacy.py``; the note on
-#: #506).
-PRIVACY_NOT_YET_ON = (
-    "Umami is not turned on yet. Until it is, this site sends nothing to Umami, and "
-    "none of what this page says Umami records is collected."
 )
 PRIVACY_THEME_STORED = (
     "This site sets no cookies. It keeps at most two things in your browser, each only "
@@ -374,7 +369,8 @@ PRIVACY_PAGEVIEW_ITEMS = (
     "any campaign tags in that address, and any click codes that advertising and "
     "social media services add to links, both of which Umami also records on their "
     "own",
-    "the address of the page you came from (the referrer)",
+    "the address of the page you came from (the referrer), including, when that page "
+    "was on this site, any filters in it",
     "the name of the site the page is on, which tells this site's pages from the "
     "blog's",
     "your browser, operating system and device type",
@@ -383,11 +379,21 @@ PRIVACY_PAGEVIEW_ITEMS = (
     "(such as a state or province) and city",
 )
 PRIVACY_SESSIONS = (
-    "Umami groups the pages you view in one visit using a hash: a one-way code made "
-    "from your IP address, your browser's user agent (the description of your browser "
-    "and device that it sends with each request) and the site's ID in Umami. Your IP "
-    "address itself is not stored. This site and the blog share that ID, so a visit "
-    "to both can be grouped as one."
+    "Umami tells one browser's page views apart from another's by a hash: a one-way "
+    "code made from your IP address, your browser's user agent (the description of "
+    "your browser and device that it sends with each request), the site's ID in Umami, "
+    "and a value that Umami, by default, changes each month. Until that value changes, "
+    "what you do on this site, on this visit or a later one, shares one code. After it "
+    "changes, your browser gets a new code, which Umami does not link to the old one. "
+    "This site and the blog share that ID, so your visits to both can share one code "
+    "too."
+)
+PRIVACY_IP_LOGS = (
+    "Your IP address is used to make that code and to work out your approximate "
+    "location, and Umami does not store it with what it records. Umami's documentation "
+    "says the address may also be recorded in operational or security logs kept by "
+    "Umami or the companies that host its service, separate from what it records for "
+    "this site."
 )
 PRIVACY_PAGE_CHANGES = (
     "Each page you move to on this site is recorded the same way, including a move "
@@ -396,13 +402,16 @@ PRIVACY_PAGE_CHANGES = (
     "filters or campaign tags in it."
 )
 PRIVACY_EVENTS_INTRO = (
-    "Besides the pages you view, Umami records four actions, and no others:"
+    "Besides the pages you view, Umami records four actions, and no others, each with "
+    "the page it happened on but not the filters in its address:"
 )
 PRIVACY_EVENT_ITEMS = (
     "downloading a table as a CSV file, with which table it was",
     "choosing a theme (Dark, Auto or Light), with the one you chose",
     "following the API docs link at the top of every page",
-    "changing a filter, with which filter it was, never what you set it to",
+    "changing filters, or the figure the map on the States page shows, with which ones "
+    "changed but not what they were set to; following a link at the top of the page to "
+    "the page you are already on clears its filters and counts as a change",
 )
 PRIVACY_RETENTION = (
     "Umami Cloud's free plan keeps six months of history, after which the data ages "
@@ -412,7 +421,7 @@ PRIVACY_RETENTION = (
 PRIVACY_OPT_OUT_HEADING = "How to opt out"
 PRIVACY_OPT_OUT_BLOCK = (
     "If you would rather not be counted, an ad blocker or privacy extension that "
-    "blocks cloud.umami.is will do it, and nothing on this site breaks when Umami's "
+    "blocks {script_host} will do it, and nothing on this site breaks when Umami's "
     "script fails to load."
 )
 PRIVACY_OPT_OUT_STORAGE = (

@@ -23,6 +23,7 @@ from tests.e2e.conftest import (
     guard_problems,
     is_chart_path,
     is_chunk,
+    umami_fetch_problems,
 )
 from tests.e2e.dashboard_pages import (
     CHUNK_BARRIER,
@@ -274,3 +275,25 @@ def test_a_line_delivered_only_with_the_barrier_fails() -> None:
 def test_a_failure_that_logs_nothing_fails() -> None:
     with pytest.raises(AssertionError, match="logged no ChunkLoadError"):
         run_stops([])
+
+
+# --- the tracker script's bound (#506) --------------------------------------------------
+
+
+def test_one_tracker_fetch_per_document_passes() -> None:
+    assert umami_fetch_problems([0, 1], 2) == []
+
+
+def test_a_document_fetching_the_tracker_twice_fails() -> None:
+    assert umami_fetch_problems([0, 0], 1) == [
+        "the tracker script fetched 2 times by document 0"
+    ]
+
+
+def test_a_document_that_never_fetched_the_tracker_fails() -> None:
+    assert umami_fetch_problems([0], 2) == [
+        "documents [1] never fetched the tracker script"
+    ]
+    assert umami_fetch_problems([], 1) == [
+        "documents [0] never fetched the tracker script"
+    ]

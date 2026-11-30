@@ -320,9 +320,15 @@ def href(text: str) -> str:
     return DATA_URL_PREFIX + quote(text, safe="", errors="replace")
 
 
+#: The suffix every download link's id ends in, after its table's id. The analytics
+#: script (``app.ANALYTICS_HEAD_SCRIPT``, #506) reads a ``csv-download`` event's table
+#: from it.
+LINK_ID_SUFFIX = "-csv"
+
+
 def link_id(table_id: str) -> str:
     """The id of a table's download link."""
-    return f"{table_id}-csv"
+    return f"{table_id}{LINK_ID_SUFFIX}"
 
 
 def link(table_id: str, download: Download, text: str) -> html.P:

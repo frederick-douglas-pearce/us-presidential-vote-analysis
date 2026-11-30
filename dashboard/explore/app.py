@@ -108,9 +108,24 @@ from dash import MATCH, Input, Output, State, clientside_callback, dcc, html
 from dash._pages import _parse_query_string, _path_to_page
 from dash.dash import _ID_CONTENT, _ID_LOCATION, _ID_STORE
 
-from explore import api, charts, components, crawl, labels
+from explore import (
+    api,
+    charts,
+    components,
+    crawl,
+    election_view,
+    elections_view,
+    export,
+    labels,
+)
 from explore import query as query_syntax  # `query` is resolve's parameter
-from explore.config import API_BASE, CANONICAL_HOST, SITE_TITLE
+from explore.config import (
+    API_BASE,
+    CANONICAL_HOST,
+    SITE_TITLE,
+    UMAMI_SCRIPT_URL,
+    UMAMI_WEBSITE_ID,
+)
 
 log = logging.getLogger(__name__)
 
@@ -601,6 +616,162 @@ THEME_HEAD_SCRIPT = (
     " })();</script>"
 )
 
+#: The States page's map-figure key (``pages/states.py``'s ``METRIC``). A literal here,
+#: because the page modules register with Dash and are imported after this module;
+#: ``test_filter_keys_are_the_parsers_keys`` pins it against the page's constant.
+_STATES_METRIC_KEY = "metric"
+
+#: The query keys a ``filter-change`` event reports (#506, D128), each mapped to the
+#: value it is sent as: a closed table, so a key no control owns (a landing's ``utm_*``
+#: tags or click codes) is never reported. The year range's two keys are one control
+#: and send one value, ``years``. ``test_filter_keys_are_the_parsers_keys`` pins the
+#: table against the parsers' key constants, and
+#: ``test_every_filtered_page_is_covered`` fails a page with a ``query=`` parser that
+#: the table has not been checked against (both in the analytics unit tests).
+FILTER_EVENT_KEYS: dict[str, str] = {
+    query_syntax.YEAR_FROM: "years",
+    query_syntax.YEAR_TO: "years",
+    elections_view.PV: elections_view.PV,
+    **{key: key for key in election_view.STATES_KEYS},
+    _STATES_METRIC_KEY: _STATES_METRIC_KEY,
+}
+
+#: The analytics events, a closed set of four (#506, D128). Event names are internal
+#: identifiers the owner reads in the Umami console, never reader-facing text.
+ANALYTICS_EVENTS: tuple[str, ...] = (
+    "csv-download",
+    "theme-choice",
+    "api-docs-link",
+    "filter-change",
+)
+
+#: Each theme button's id, mapped to the choice a ``theme-choice`` event sends.
+_THEME_EVENT_VALUES = {
+    button: value for value, button in components.THEME_BUTTON_IDS.items()
+}
+
+#: The global the tag's ``data-before-send`` names.
+ANALYTICS_BEFORE_SEND = "__exploreBeforeSend"
+
+#: The analytics head script (#506, D128), inline and ahead of the tracker tag, so
+#: everything it defines exists before the deferred tracker runs. Three parts:
+#:
+#: - ``window.__exploreBeforeSend``, the tag's ``data-before-send`` hook. Its pageview
+#:   branch (the tracker's ``event`` type with no ``name``) is #504's reference hook
+#:   unchanged (``scripts/probe_umami_tracking.py``, ``docs/traffic.md`` §10.3): it
+#:   drops a pageview whose path equals the previous pageview's, so a filter change is
+#:   no new pageview. Its custom-event branch returns a copy whose ``url``, and whose
+#:   ``referrer`` when that is this site, keep their origin and path but lose their
+#:   query and hash (another site's referrer is kept whole):
+#:   no custom event records a filter's value. It never mutates the payload.
+#: - A wrapper of ``history.pushState`` and ``replaceState``, through which Dash writes
+#:   a filter's URL: any write that keeps the path and changes a
+#:   :data:`FILTER_EVENT_KEYS` key, whatever made it (a control, or a navigation link to
+#:   the page already shown, which clears its filters; D128), sends one
+#:   ``filter-change`` naming the changed controls (their names in the table), sorted
+#:   and comma-joined. Back and Forward are ``popstate`` and send nothing.
+#: - One capture-phase ``click`` listener on the document, which never cancels the
+#:   click: a CSV download link sends ``csv-download`` with its table's id, a theme
+#:   button ``theme-choice`` with its choice, and the navigation's API docs link
+#:   ``api-docs-link``. A click target can be a control's child (a theme button's
+#:   icon), so each match uses ``closest``.
+#:
+#: Every send goes through one guard, so a blocked or failed tracker
+#: (``window.umami`` undefined) changes nothing on the page. A constant built from
+#: constants: it carries no request text. No CSP exists today; if one arrives, its hash
+#: must be computed from this constant, as for :data:`THEME_HEAD_SCRIPT`.
+ANALYTICS_HEAD_SCRIPT = (
+    "<script>(function () {"
+    f" var filterKeys = {json.dumps(FILTER_EVENT_KEYS)};"
+    f" var themes = {json.dumps(_THEME_EVENT_VALUES)};"
+    f" var docsLink = {json.dumps(components.NAV_API_DOCS_ID)};"
+    f" var csvSuffix = {json.dumps(export.LINK_ID_SUFFIX)};"
+    " function send(name, data) {"
+    " var tracker = window.umami;"
+    ' if (!tracker || typeof tracker.track !== "function") { return; }'
+    " try { if (data) { tracker.track(name, data); } else { tracker.track(name); } }"
+    " catch (error) {} }"
+    " function bare(address, sameSiteOnly) {"
+    ' if (typeof address !== "string" || address === "") { return address; }'
+    " try { var parsed = new URL(address, window.location.href); }"
+    " catch (error) { return address; }"
+    " if (sameSiteOnly && parsed.hostname !== window.location.hostname) {"
+    " return address; }"
+    ' var absolute = address.indexOf("://") >= 0;'
+    " return (absolute ? parsed.origin : \"\") + parsed.pathname; }"
+    " var last = null;"
+    f" window.{ANALYTICS_BEFORE_SEND} = function (type, payload) {{"
+    ' if (type !== "event" || !payload) { return payload; }'
+    " if (payload.name) {"
+    " var copy = {};"
+    " for (var field in payload) {"
+    " if (Object.prototype.hasOwnProperty.call(payload, field)) {"
+    " copy[field] = payload[field]; } }"
+    " copy.url = bare(payload.url, false);"
+    " copy.referrer = bare(payload.referrer, true);"
+    " return copy; }"
+    " var path = new URL(payload.url, window.location.href).pathname;"
+    " if (path === last) { return null; }"
+    " last = path;"
+    " return payload; };"
+    " function changedFilters(before, after) {"
+    " var from = new URL(before, window.location.href);"
+    " var to = new URL(after, window.location.href);"
+    " if (from.pathname !== to.pathname) { return null; }"
+    " var sent = {};"
+    " for (var key in filterKeys) {"
+    " if (Object.prototype.hasOwnProperty.call(filterKeys, key)"
+    ' && from.searchParams.getAll(key).join("&")'
+    ' !== to.searchParams.getAll(key).join("&")) { sent[filterKeys[key]] = true; } }'
+    " var names = Object.keys(sent).sort();"
+    ' return names.length ? names.join(",") : null; }'
+    ' ["pushState", "replaceState"].forEach(function (method) {'
+    " var original = window.history[method];"
+    ' if (typeof original !== "function") { return; }'
+    " window.history[method] = function () {"
+    " var before = window.location.href;"
+    " var result = original.apply(this, arguments);"
+    " var filters = null;"
+    " try { filters = changedFilters(before, window.location.href); }"
+    " catch (error) {}"
+    ' if (filters) { send("filter-change", {filter: filters}); }'
+    " return result; }; });"
+    ' document.addEventListener("click", function (event) {'
+    " var target = event.target;"
+    ' if (!target || typeof target.closest !== "function") { return; }'
+    ' var link = target.closest("a[download][id]");'
+    " if (link && link.id.length > csvSuffix.length"
+    " && link.id.slice(-csvSuffix.length) === csvSuffix) {"
+    ' send("csv-download", {table: link.id.slice(0, -csvSuffix.length)}); return; }'
+    ' var button = target.closest("button[id]");'
+    " if (button && Object.prototype.hasOwnProperty.call(themes, button.id)) {"
+    ' send("theme-choice", {theme: themes[button.id]}); return; }'
+    ' var docs = target.closest("a[id]");'
+    ' if (docs && docs.id === docsLink) { send("api-docs-link"); } }, true);'
+    " })();</script>"
+)
+
+#: The Umami tracker tag (#506, D128): exactly these attributes, which
+#: ``test_its_attributes_are_exactly_these`` pins. ``data-domains`` is the canonical
+#: host, so any other host (local, the e2e server, an App Engine version host) sends
+#: nothing (the probe's ``other-host`` scenario observes it); no ``data-performance``
+#: (no Web Vitals), no ``data-host-url`` (the collect host stays
+#: ``config.UMAMI_COLLECT_HOST``), no ``data-exclude-search`` (the landing keeps its
+#: campaign tags). ``defer`` matches the blog's tag; the inline script above runs
+#: first, during parsing.
+ANALYTICS_TAG = (
+    _tag(
+        "script",
+        {
+            "src": UMAMI_SCRIPT_URL,
+            "data-website-id": UMAMI_WEBSITE_ID,
+            "data-domains": CANONICAL_HOST,
+            "data-before-send": ANALYTICS_BEFORE_SEND,
+        },
+    )[:-1]
+    + " defer></script>"
+)
+
 #: The theme buttons' ids, in the toggle's order: the theme callback's inputs and
 #: ``aria-pressed`` outputs (#447).
 THEME_BUTTONS: tuple[str, ...] = tuple(components.THEME_BUTTON_IDS.values())
@@ -841,7 +1012,17 @@ class ExploreDash(dash.Dash):
         # Dash's own metas lead, so <meta charset> sits inside the first 1024 bytes the
         # encoding prescan reads; the theme script follows them, ahead of Dash's
         # stylesheets (#359); then the card tags and ours.
-        metas = "\n      ".join([f"{metas}", THEME_HEAD_SCRIPT, *cards, *own])
+        # The analytics script and the tracker tag follow the theme script (#506).
+        metas = "\n      ".join(
+            [
+                f"{metas}",
+                THEME_HEAD_SCRIPT,
+                ANALYTICS_HEAD_SCRIPT,
+                ANALYTICS_TAG,
+                *cards,
+                *own,
+            ]
+        )
         return super().interpolate_index(
             metas=metas,
             # Escaped here: Dash interpolates the title into the HTML unescaped.

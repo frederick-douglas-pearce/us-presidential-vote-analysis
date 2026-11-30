@@ -20,6 +20,11 @@ Each run is ONE browser navigation, and every number comes from it:
   not drawn within the wait (#433). plotly.js comes from its CDN after first data
   (D087/D088), so this is not a D071(g) measure and never affects ``meets_target``.
 
+Every run sets Umami's opt-out (``localStorage`` ``umami.disabled``) in an init
+script before its first navigation (#504's method, D128), so a measurement is never
+counted as a visit. The tracker script still downloads, as a reader's browser does, so
+the timed run is unchanged.
+
 The browser must be the first request the server sees. A request sent first (a
 ``curl`` for the TTFB, say) would absorb the instance's start-up and start the cache
 fill, and the browser would then measure the second visitor. A link-preview scraper
@@ -43,6 +48,7 @@ import argparse
 import json
 import sys
 import time
+from typing import Any
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import sync_playwright
@@ -53,6 +59,24 @@ LATENCY_MS = 100
 VIEWPORT = {"width": 390, "height": 844}
 FIRST_DATA_SELECTOR = "#provenance li"
 DEGRADED_SELECTOR = "#unavailable"
+#: Umami's opt-out key (#504, D128). This script imports nothing from the dashboard
+#: (it runs under ``uvx`` with no project environment), so the key is its own copy,
+#: which ``tests/unit/test_dashboard_analytics.py`` cross-checks against
+#: ``config.UMAMI_OPT_OUT_KEY``.
+UMAMI_OPT_OUT_KEY = "umami.disabled"
+#: Runs in every document before any page script: the tracker then sends nothing.
+OPT_OUT_INIT_SCRIPT = (
+    f"try {{ window.localStorage.setItem({json.dumps(UMAMI_OPT_OUT_KEY)}, '1'); }}"
+    " catch (error) {}"
+)
+
+
+def configure_context(context: Any) -> Any:
+    """Make ``context`` an opted-out one: :data:`OPT_OUT_INIT_SCRIPT` runs before
+    every navigation it makes. Every context this script measures with comes from here
+    (``test_every_context_goes_through_configure_context``)."""
+    context.add_init_script(OPT_OUT_INIT_SCRIPT)
+    return context
 
 
 def measure(
@@ -63,7 +87,7 @@ def measure(
     with sync_playwright() as p:
         browser = p.chromium.launch()
         try:
-            context = browser.new_context(viewport=VIEWPORT)
+            context = configure_context(browser.new_context(viewport=VIEWPORT))
             page = context.new_page()
             cdp = context.new_cdp_session(page)
             cdp.send("Network.enable")

@@ -8084,3 +8084,116 @@ forget.
 **Residual.** The lint reads source, so a reach built at runtime (`getattr` on a string, `exec`,
 `eval`) is not seen, as with the repo's other source lints. The contact address is a second copy
 of the blog's (`labels.PRIVACY_CONTACT_EMAIL`), which changes only with it.
+
+## D128: Dashboard analytics: Umami Cloud, shared with the blog's website, with a closed set of four events whose addresses carry no query
+
+**Date:** 2026-11-29
+**Builds on:** D070(b), D071, D087, D126, D127 · **Amends:** D127(f) (the "not yet on"
+sentence is gone) ·
+**Decided by:** the owner at #506's plan gate (2026-11-29), on #504's decision draft (on #506)
+and the architect's review and follow-up ruling
+
+**Context.** #503 put the dashboard at up to about 200 pageviews a month (ceiling about 950)
+and the blog at about 257. Umami Cloud's Hobby plan allows one website and 100K events a month;
+each pageview, each custom event and each stored event property counts as one event
+(`docs/traffic.md` §10.1). #504 checked the tracker against the dashboard's single-page
+routing: it wraps `history.pushState`, which Dash uses both for page changes and for filter
+writes, so without a hook every filter change would be a pageview (§10.3).
+
+**Decision.** The dashboard's one browser-side third-party script besides plotly.js (D087) is
+Umami's tracker.
+- **(a) Provider and website.** Umami Cloud, Hobby plan, on the blog's account (owner,
+  2026-11-13). The dashboard's tag uses the blog's website id (`config.UMAMI_WEBSITE_ID`, read
+  from the blog's published tag); reports read the dashboard alone with the console's Hostname
+  filter (§10.2). Fallback if it stops fitting: Cloudflare Web Analytics.
+- **(b) Hosts.** The script loads from `config.UMAMI_SCRIPT_HOST` (`cloud.umami.is`); the
+  tracker sends to `config.UMAMI_COLLECT_HOST` (`gateway.umami.is`), its default with no
+  `data-host-url`. A reader's browser makes both requests; the server makes neither (D070(b) is
+  unaffected). Umami sets no cookie; the tracker's only use of browser storage is reading the
+  opt-out key (its code as served, read 2026-11-29).
+- **(c) The tag** (`app.ANALYTICS_TAG`), on every index response, once, with exactly these
+  attributes, which `test_its_attributes_are_exactly_these` pins: `src`, `defer`,
+  `data-website-id`, `data-before-send` (`__exploreBeforeSend`), and `data-domains` =
+  `config.CANONICAL_HOST`. So **any host but the canonical one sends nothing**: local runs, the
+  e2e server, App Engine version hosts. The probe's `other-host` scenario observes it with the
+  real tracker on a local host (§10.5); after deploy, #506's last criterion checks the console's
+  Hostname list (owner, PR #671 round 1, DQ3). No
+  `data-performance` (no Web Vitals), no `data-exclude-search` (the landing keeps its campaign
+  tags), no `data-tag`, no salt or distinct-id attributes, and no element on the site carries a
+  `data-umami-*` attribute.
+- **(d) The analytics head script** (`app.ANALYTICS_HEAD_SCRIPT`), inline, after the theme
+  script and before the tag, built from constants:
+  - the before-send hook. Its pageview branch is #504's reference hook: a pageview whose path
+    equals the previous pageview's is dropped, so a filter change, and a Back or Forward to a
+    same-path view, is no pageview. Its custom-event branch returns a copy whose `url`, and whose
+    `referrer` when it is this site, keep their origin and path and lose their query and hash
+    (another site's referrer is kept whole), so **no custom event records a filter's value**
+    (option A, owner, on the architect's ruling; another site's referrer reconfirmed, PR #671
+    round 1).
+  - **Events, a closed set of four** (`app.ANALYTICS_EVENTS`):
+
+    | Event | Property | Sent when |
+    |---|---|---|
+    | `csv-download` | `table`: the link id without `export.LINK_ID_SUFFIX` | a click on a CSV download link |
+    | `theme-choice` | `theme`: `dark`, `auto` or `light` | a click on a theme button, the pressed one included |
+    | `api-docs-link` | none | a click on the navigation's API docs link (a middle click is not counted) |
+    | `filter-change` | `filter`: the names in `app.FILTER_EVENT_KEYS` of the keys that changed, sorted, comma-joined | a `pushState`/`replaceState` that keeps the path and changes an allow-listed query key |
+
+    `filter-change` is **a same-path URL write that changes an allow-listed key; its property
+    names the keys whose values changed** (owner, PR #671 round 1, DQ1, replacing "a reader's
+    change through one of its controls"). Whatever made the write counts: a control, or a
+    navigation link to the page already shown, which clears its filters. One write sends one
+    event. Its keys are a closed table: `year_from`/`year_to` (sent as one value, `years`), `pv`, `state`,
+    `candidate`, `pv_status`, `electoral_count_status`, and `metric` (C11's figure); a change to
+    no allowed key (a landing's `utm_*` tags, click codes) sends nothing. It comes from the
+    script's own `history` wrapper, not the hook, so Back and Forward (`popstate`) send none.
+    Events are sent only on committed actions: clicks, and a slider's URL write, which happens on
+    release (no slider sets `updatemode`: `test_no_slider_updates_while_dragging`).
+  - one capture-phase click listener that never cancels a click, so a `data:` download link and
+    the same-tab API docs link behave as without the script; Umami's own `data-umami-event`
+    anchor handling was avoided because it can cancel and re-navigate a link (inferred from the
+    tracker's code, not observed).
+  - every send through one guard: with the tracker blocked (`window.umami` undefined) the page
+    behaves exactly as without it
+    (`test_with_umamis_script_blocked_every_control_still_works`).
+- **(e) Our own traffic.** The owner's browsers set `localStorage` `umami.disabled`
+  (`config.UMAMI_OPT_OUT_KEY`) on the dashboard's host. Every tool that drives a browser over
+  the live site sets it in an init script before its first navigation:
+  `scripts/measure_dashboard_cold_start.py` does (`configure_context`, unit-tested), and this is
+  **binding on #515's audit tool**, which does not exist yet (a comment on #515 states it). The
+  probe answers every send locally. Blocking the script is a fallback only for a tool that does
+  not time the page. Copies of the key and hosts in `labels` and `scripts/` are cross-checked by
+  `TestCopies` (`tests/unit/test_dashboard_analytics.py`).
+- **(f) Verification.** `scripts/probe_umami_tracking.py --tagged` runs the real tracker on the
+  tagged page (against a local server with `--local-origin`) and fails unless each step sends the
+  expected pageviews and events, every event's address and same-site referrer has no query or
+  hash, and opt-out, a blocked script and another host send nothing (`docs/traffic.md` §10.5).
+
+**Rationale.** Combined volume is about 2% of the allowance at the planning figure and about
+22% at the ceiling, `filter-change` included (§10.1: no filter rate is measured yet; the
+ceiling takes ten filter changes per pageview), so one website suffices. The hook keeps a filter change from being a page change while the landing keeps its
+query, so tagged links stay attributed. Stripping the query from events keeps AC5's "filter key,
+never its value" true of the whole record: a sequence of `filter-change` events carrying full
+addresses would record each value a reader set, in order. The page's addresses and referrers
+still carry filters (the landing, a Back to a filtered view, a pageview's referrer), which the
+privacy page discloses (`labels.PRIVACY_PAGEVIEW_ITEMS`, the referrer item re-specced at PR
+#671 round 1, DQ2).
+
+**Residual.**
+- **No subresource integrity:** the tag carries no `integrity` attribute. The script's address
+  is unversioned, so a pinned hash would break whenever Umami updates it; plotly.js has the same
+  residual for its own reasons (D087, #455).
+- **The reader's browser request** to two third-party hosts on every page.
+- **Unversioned tracker:** a rename of the payload's `url` or `referrer`, or a change in when the
+  before-send hook runs, would make the event strip a silent no-op; the protection is re-running
+  the probe when the tracker changes.
+- **`defer`:** a script host that stalls rather than refusing holds back `DOMContentLoaded`;
+  `async` would not. Kept to match the blog's tag; the cold-start tool waits for `commit` only.
+- **A future CSP** must allow `script-src https://cloud.umami.is` and
+  `connect-src https://gateway.umami.is`, beside `https://cdn.plot.ly` (D087), and the hashes of
+  `THEME_HEAD_SCRIPT`, `ANALYTICS_HEAD_SCRIPT` and Dash's own inline scripts (`app.csp_hashes()`
+  covers only Dash's).
+- **Overage** on Hobby is unresolved (§10.1); ask Umami before the combined count nears 50K a
+  month.
+- **A land-and-filter visit:** whether it counts as a bounce and gets a visit time is still
+  Umami's to report (§10.3).
