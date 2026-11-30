@@ -6,24 +6,23 @@ The first automated accessibility audit of the public dashboard
 map for the owner's manual checks (#517) and for the remediation issues (#518), which file
 one issue per root-cause group below. Target: WCAG 2.2 AA (#501).
 
-Every table and bullet list in §2–§7 was printed from the tool's JSON, committed beside
-this file as [`a11y-baseline.json.gz`](a11y-baseline.json.gz) (byte-for-byte the tool's
-output once decompressed; 5.9 MB uncompressed), by a derivation script and pasted
-unchanged. The script's source is in PR #675's description and in #676, which retires it
-into the tool. §1's facts come from other sources, named where they appear: the run's
-start time and the tool's versions are in the JSON; the deployed version, from the deploy
-workflow's run; Dash's version, from `uv.lock`.
+Every table, and the data bullet lists in §2, §4 and §6, was printed from the tool's JSON,
+committed beside this file as [`a11y-baseline.json.gz`](a11y-baseline.json.gz)
+(byte-for-byte the tool's output once decompressed; 5.9 MB uncompressed), by a derivation
+script and pasted unchanged. The script's source is in PR #675's description and in #676,
+which retires it into the tool. The prose, including §7's group descriptions, is written
+by hand. Facts that are not in the JSON name their source where they appear.
 
 ## 1. What was audited
 
-- **Date:** 2026-11-30. The run started at 10:43:16 UTC.
+- **Date:** 2026-11-30. The run started at 10:43:16 UTC (the JSON's `started`).
 - **Deployed version:** App Engine version `v-99fea0f32327-r45-a1`, deployed by
   `deploy-dashboard.yml` run 45 from commit `99fea0f` (#506's merge), the last deploy
   before the run (from the workflow's run history and log). The only change under
   `dashboard/explore/` between that commit and the tool's (`2f8663b`) is a comment in
-  `config.py`.
-- **Tool:** axe-core 4.14.0, from `axe-playwright-python` 0.1.9's wheel, through Python
-  Playwright (Chromium).
+  `config.py` (`git diff 99fea0f 2f8663b -- dashboard/explore/`).
+- **Tool:** axe-core 4.14.0, from `axe-playwright-python` 0.1.9's wheel (both from the
+  JSON), through Python Playwright (Chromium).
 - **Exact command**, from the repository root at `2f8663b`, with every other option at its
   default. `<tmp>` stands for a scratch directory outside the repository:
 
@@ -38,9 +37,11 @@ workflow's run; Dash's version, from `uv.lock`.
   one page load at least 1 s after the last; dropdown and keyboard-focus runs on. It
   exited 0.
 - **Test pages:** the tool's representative paths for each template (`TEMPLATES` in
-  `scripts/a11y_audit.py`): the years and states with recorded responses, `andrew-jackson`,
-  each template's not-found path, and the 404 page. Eight of the pages audited are those
-  deliberate not-found paths: `/election/1825`, `/election/1825/states`,
+  `scripts/a11y_audit.py`): the single-page templates' own paths (`/`, `/elections`,
+  `/elections/majority`, `/elections/over-time`, `/states`, `/privacy`); for the data
+  templates, the years and states with recorded responses and `andrew-jackson`, plus each
+  one's not-found path; and `/no-such-page` for the 404 page. Eight of the pages audited are
+  deliberate not-found paths (`NOT_FOUND_PATHS`): `/election/1825`, `/election/1825/states`,
   `/election/1825/per-capita`, `/state/ZZ`, `/state/ZZ/elections`, `/state/ZZ/per-capita`,
   `/candidate/no-such-candidate` and `/no-such-page`. Their runs are the headline's
   not-found renders, and they are counted in every page and run figure below.
@@ -188,8 +189,9 @@ recorded, so #517's manual pass should check contrast on the narrow layout by ey
 ## 7. Findings by root cause
 
 Each group is one cause, however many nodes it flags. The table assigns every flagged node
-from §3 to a group: `html-has-lang` to A and `aria-hidden-focus` to D by rule alone, and
-the options-list rules to B or C by the node's own markup. None is left unclassified. The owning epic
+from §3 to a group: `html-has-lang` to A, `aria-hidden-focus` to D and `aria-dialog-name`
+to C by rule alone; `nested-interactive`, `aria-input-field-name` and `aria-allowed-role` to
+B or C by the node's own markup. None is left unclassified. The owning epic
 follows #501's label policy: a change that would look the same whatever the data belongs to
 E14 (`epic:dashboard-ui`), which also owns theme tokens, the site's shell and shared
 components. Every group here meets that test, so **every group is E14's**, and none is
@@ -221,7 +223,7 @@ E9's. The API's `/docs` page is outside this audit.
   4.1.2, serious), and `aria-allowed-role` (best practice).
 - **Where:** the popular-vote checklist on the three elections pages (`#elections-pv`)
   and the candidate page's year buttons (`#candidate-year`).
-- **Cause:** Dash 4 (4.5.0 installed) renders `dcc.Checklist` and `dcc.RadioItems` as an
+- **Cause:** Dash 4 (4.5.0, from `uv.lock`) renders `dcc.Checklist` and `dcc.RadioItems` as an
   unnamed `role="listbox"` whose `label role="option"` elements wrap the native inputs.
 - **Status: known, not new.** This is the residual the owner accepted at #359's review
   (2026-11-05) and filed as **#444** (`epic:dashboard-ui`, `a11y`), recorded in
@@ -242,13 +244,14 @@ E9's. The API's `/docs` page is outside this audit.
 - **Owner:** E14, as a shared component: every dropdown filter is built by one helper,
   `components.dropdown_filter` (#475), and
   `TestDropdownFilter.test_only_the_helper_builds_a_dropdown`
-  (`tests/unit/test_dashboard_elections.py`) checks that no other module builds one.
+  (`tests/unit/test_dashboard_elections.py`) checks that no other runtime module names
+  `Dropdown`.
 
 ### D. A closed dropdown's hidden focus target — new
 
 - **Rule:** `aria-hidden-focus` (WCAG 4.1.2, serious).
 - **Where:** every closed dropdown filter, in the page and theme-toggle-focus runs.
-- **Cause:** Dash's `dcc.Dropdown` (4.5.0) renders `<input class="dash-dropdown-focus-target"
+- **Cause:** Dash's `dcc.Dropdown` (4.5.0, from `uv.lock`) renders `<input class="dash-dropdown-focus-target"
   tabindex="0" readonly="" aria-hidden="true">` as the dropdown's tab stop. When it takes
   focus, Dash moves focus on to the dropdown's button (which has `tabindex="-1"`), so
   focus does not stay on the hidden input. axe flags it because an element hidden from
