@@ -45,8 +45,8 @@ by hand. Facts that are not in the JSON name their source where they appear.
   `/election/1825/per-capita`, `/state/ZZ`, `/state/ZZ/elections`, `/state/ZZ/per-capita`,
   `/candidate/no-such-candidate` and `/no-such-page`. Their runs are the headline's
   not-found renders, and they are counted in every page and run figure below.
-- **What a run is:** one page, in one theme, at one width, in one state. A page's own
-  state (`page`), the theme toggle focused by keyboard (`theme-toggle-focus`), and each
+- **What a run is:** one page, in one theme, at one width, in one run state. A page's own
+  run state (`page`), the theme toggle focused by keyboard (`theme-toggle-focus`), and each
   visible dropdown opened (`dropdown:<id>`) are separate runs. Every run opted out of
   analytics and confirmed its theme by reading it back from the page (the tool's own
   attestations, D129).
@@ -70,6 +70,8 @@ by hand. Facts that are not in the JSON name their source where they appear.
 
 `html-has-lang` fires on every page, so no page is free of conformance violations. The
 last line of §4's per-template table counts the pages whose only violation it is.
+Not-found counts both the site's page-not-found page (`/no-such-page`) and the not-found
+state an election, state or candidate page shows for a link this dataset does not serve.
 
 ## 3. Every rule that fired
 
@@ -115,7 +117,7 @@ any run. Pages counts distinct paths; runs counts runs the rule fired in.
 
 - pages whose only conformance violation is html-has-lang: 27
 
-### By state
+### By run state
 
 - dropdown:candidate-state: aria-input-field-name 16n/12r, html-has-lang 12n/12r, nested-interactive 520n/12r
 - dropdown:election-candidate: aria-input-field-name 36n/36r, html-has-lang 36n/36r, nested-interactive 124n/36r
