@@ -35,7 +35,7 @@ by hand. Facts that are not in the JSON name their source where they appear.
   Dark; widths 390 px and 1280 px; up to 2 sitemap URLs per page template beyond its test
   pages (`--sample 2`, seed 0), so a template whose only URL is its test page gets none;
   one page load at least 1 s after the last; dropdown and keyboard-focus runs on. It
-  exited 0.
+  exited 0 (the JSON records no errors, and the tool exits 1 only on one).
 - **Test pages:** the tool's representative paths for each template (`TEMPLATES` in
   `scripts/a11y_audit.py`): the single-page templates' own paths (`/`, `/elections`,
   `/elections/majority`, `/elections/over-time`, `/states`, `/privacy`); for the data
@@ -254,7 +254,8 @@ E9's. The API's `/docs` page is outside this audit.
 - **Cause:** Dash's `dcc.Dropdown` (4.5.0, from `uv.lock`) renders `<input class="dash-dropdown-focus-target"
   tabindex="0" readonly="" aria-hidden="true">` as the dropdown's tab stop. When it takes
   focus, Dash moves focus on to the dropdown's button (which has `tabindex="-1"`), so
-  focus does not stay on the hidden input. axe flags it because an element hidden from
+  focus does not stay on the hidden input (from Dash 4.5.0's `dcc/async-dropdown.js`: the
+  input's `onFocus` handler). axe flags it because an element hidden from
   assistive technology is focusable (WCAG 4.1.2). What a screen reader announces on that
   Tab is #517's to check.
 - **Owner:** E14, as a shared component (`components.dropdown_filter`, #475).
