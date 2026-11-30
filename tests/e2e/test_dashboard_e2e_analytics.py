@@ -268,7 +268,7 @@ def test_with_umamis_script_blocked_every_control_still_works(page: Page) -> Non
     """The privacy page's "nothing on this site breaks when Umami's script fails to
     load" (#505's review), for the controls the analytics script instruments and the
     URL writes it wraps: the page renders; the popular-vote filter and the year slider
-    write the URL and apply; the CSV link stays its ``data:`` download; the Dark and
+    write the URL and apply (the box is checked; the lower bound moves); the CSV link stays its ``data:`` download; the Dark and
     Auto buttons apply their choice; the API docs link's click is not cancelled; a
     client-side navigation works; and nothing throws (the guard fails on a page error).
     The one console error is the blocked script's."""
@@ -285,8 +285,14 @@ def test_with_umamis_script_blocked_every_control_still_works(page: Page) -> Non
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
     page.locator(f"#{components.THEME_BUTTON_IDS['auto']}").click()
     expect(page.locator("html")).not_to_have_attribute("data-theme", re.compile(".+"))
+    before = page.locator(LOWER_THUMB).get_attribute("aria-valuenow")
+    assert before is not None
     page.locator(LOWER_THUMB).press("ArrowRight")
     expect(page).to_have_url(re.compile(r"year_from="))
+    # The router re-renders the slider from the new URL: located afresh.
+    expect(page.locator(LOWER_THUMB)).to_have_attribute(
+        "aria-valuenow", str(int(before) + 1)
+    )
     hold_the_docs_link(page)
     page.locator(DOCS).click()
     assert page.evaluate("window.__docsDefaultPrevented") is False

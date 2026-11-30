@@ -158,6 +158,9 @@ SENDS = re.compile(r'send\("([a-z-]+)"(?:, \{([^}]*)\})?\)')
 class TestScript:
     def test_it_sends_exactly_the_four_events_each_with_its_one_property(self) -> None:
         calls = SENDS.findall(appmod.ANALYTICS_HEAD_SCRIPT)
+        # Every send call parses: one the pattern skips (a non-literal argument, say)
+        # would be an event this test never saw.
+        assert len(calls) == appmod.ANALYTICS_HEAD_SCRIPT.count('send("'), calls
         # Each data object holds exactly one property: a second (a filter's value, say)
         # would be a second key.
         sends = []
@@ -250,8 +253,9 @@ class TestEventProperties:
     def test_every_filtered_page_is_covered(self) -> None:
         """Every registered page with a ``query=`` parser is in this list, and every key
         each parser keeps from a query holding a value for every key the dashboard's
-        filters use is in ``FILTER_EVENT_KEYS``: a new filtered page fails here until it
-        is checked, and a parser renaming a key fails the subset."""
+        filters use is in ``FILTER_EVENT_KEYS``. A new filtered page fails here until it
+        is listed, and a parser that stops keeping a key fails the union check. A key an
+        existing parser newly reads is not seen: the witness offers only known keys."""
         import dash
 
         filtered = sorted(k for k, v in dash.page_registry.items() if v.get("query"))

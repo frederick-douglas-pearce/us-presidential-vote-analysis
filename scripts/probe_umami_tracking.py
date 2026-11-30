@@ -54,7 +54,8 @@ every scenario but ``blocked-script``, where it must not have. So a zero from
 ``opt-out`` is the opt-out working, never a tracker that did not run.
 
 **Tagged mode** (``--tagged``, #506). The page's own tag and hook run; the probe
-injects neither. Its scenarios are ``tagged``, ``opt-out`` and ``blocked-script``. The
+injects neither. Its scenarios are ``tagged``, ``opt-out``, ``blocked-script`` and,
+with ``--local-origin``, ``other-host``. The
 visit adds four steps after the Back steps: the Dark and then the Auto theme button, the
 ``/states`` table's CSV download link, and the API docs link. It fails the run unless
 ``tagged`` sends the landing pageview (a ``data-domains`` mismatch would otherwise read
@@ -67,8 +68,9 @@ loads and must send nothing (D128(c)). Whether the API docs link's event survive
 navigation it starts is recorded, not required. Every send is still answered locally.
 With ``--local-origin http://127.0.0.1:PORT`` (a local server, e.g.
 ``tests/e2e/serve.py``, which answers from recorded fixtures), the browser still loads
-the canonical ``https://`` address, so the tag's ``data-domains`` matches, and every
-request to that host is fetched from the local origin instead:
+the canonical ``https://`` address, so the tag's ``data-domains`` matches, and that
+host's reads and Dash callbacks are fetched from the local origin instead; any other
+request to it is answered locally as unexpected:
 
     (cd dashboard && PYTHONPATH=.:.. uv run python -m tests.e2e.serve 8050) &
     uv run python scripts/probe_umami_tracking.py --tagged \\
@@ -118,7 +120,8 @@ SCENARIOS = (
     "opt-out",
     "blocked-script",
 )
-#: Tagged mode's scenarios: the page's own tag, then the two ways it must send nothing.
+#: Tagged mode's scenarios: the page's own tag, then the three ways it must send nothing
+#: (``other-host`` only with ``--local-origin``).
 TAGGED_SCENARIOS = ("tagged", "opt-out", "blocked-script", "other-host")
 #: The scenario that loads the local origin itself, not the canonical address: the
 #: tag's ``data-domains`` then does not match, so the tracker must load and send nothing
@@ -259,8 +262,9 @@ def run_scenario(
     fetch_from: str | None = None,
 ) -> dict[str, Any]:
     """One scripted visit; returns every send, labeled with its step. Tagged, the
-    page's own tag runs and nothing is injected; with ``fetch_from``, every request to
-    ``base``'s host is answered from that local origin."""
+    page's own tag runs and nothing is injected; with ``fetch_from``, ``base``'s host's
+    reads and Dash callbacks are answered from that local origin, and any other request
+    to it is answered locally as unexpected."""
     origin_host = _host(base)
     sends: list[dict[str, Any]] = []
     unexpected: list[dict[str, str]] = []
@@ -459,7 +463,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--local-origin",
-        help="tagged mode: answer the base host's requests from this local origin",
+        help="tagged mode: serve the base host's reads and Dash callbacks from this"
+        " local origin",
     )
     args = parser.parse_args(argv)
     base = args.base.rstrip("/")
