@@ -64,3 +64,6 @@ node_modules/
 
 # Exported from uv.lock by the dashboard deploy workflow (#277); never committed.
 /dashboard/requirements.txt
+# The accessibility audit's default outputs (scripts/a11y_audit.py, #515).
+/a11y-audit.json
+/a11y-audit.md

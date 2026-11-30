@@ -378,6 +378,33 @@ class TestCopies:
         assert "browser.new_page(" not in source
         assert "launch_persistent_context" not in source
 
+    def test_the_accessibility_audit_opts_out(self) -> None:
+        """#515 inherits #506's AC7: the audit's copy is the cold-start tool's, and
+        ``configure_context`` adds that one script and nothing else (the theme's init
+        script is added beside it, never inside it)."""
+        tool = load_script("a11y_audit")
+        cold_start = load_script("measure_dashboard_cold_start")
+        assert tool.UMAMI_OPT_OUT_KEY == config.UMAMI_OPT_OUT_KEY
+        assert tool.OPT_OUT_INIT_SCRIPT == cold_start.OPT_OUT_INIT_SCRIPT
+
+        class Context:
+            def __init__(self) -> None:
+                self.scripts: list[str] = []
+
+            def add_init_script(self, script: str) -> None:
+                self.scripts.append(script)
+
+        context = Context()
+        assert tool.configure_context(context) is context
+        assert context.scripts == [tool.OPT_OUT_INIT_SCRIPT]
+
+    def test_every_audit_context_goes_through_configure_context(self) -> None:
+        source = (REPO / "scripts" / "a11y_audit.py").read_text()
+        assert source.count("new_context(") == 1
+        assert "configure_context(browser.new_context(" in source
+        assert "browser.new_page(" not in source
+        assert "launch_persistent_context" not in source
+
 
 class TestProbeTaggedChecks:
     """Non-vacuity for the probe's tagged checks (``tagged_failures``): a visit sending
