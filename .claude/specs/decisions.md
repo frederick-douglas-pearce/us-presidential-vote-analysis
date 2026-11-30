@@ -8241,3 +8241,30 @@ tag (axe-core 4.5.0 on).
   visible. That check is #517's.
 - The audit's loads still reach App Engine's request log (`docs/traffic.md` §6.1); the opt-out
   keeps them out of the pageview and custom-event counts only.
+
+## D130: The accessibility audit's run errors and its pacing claim (amends D129(d) and D129(e))
+
+**Date:** 2026-11-30
+**Amends:** D129(d), D129(e) ·
+**Decided by:** the owner at PR #673's code-review stops (2026-11-30), on the architect's scope
+ruling
+
+**Context.** PR #673's review found that D129's tool recorded less than D129(d) promised, and that
+D129(e) misread the runbook. `docs/deploy-dashboard.md` §12 measured 2.5 loads/s as healthy and
+puts the knee between 2.5 and 5 loads/s; 2.5 is not the knee.
+
+**Decision.**
+- (a) **Amends D129(d).** Every run attests its own state by reading it back from the page, and a
+  failed attestation is a run error (exit 1): the analytics opt-out, the applied theme, a
+  non-zero axe pass count, for a dropdown run that dropdown's own menu open when axe runs, and
+  for the toggle run keyboard focus on the toggle. A **representative** path must also render its
+  expected state, data or (for the tool's not-found paths) not found, or the run is an error. A
+  sampled sitemap path has no expected state. A failed sitemap fetch, and a sitemap path that
+  matches no template, are errors too. Violations, skipped runs and degraded sampled paths do not
+  fail a run.
+- (b) **Amends D129(e).** The default interval, 1 s, is well below the 2.5 loads/s that §12
+  measured healthy. The floor, 0.5 s (2 loads/s), is below it. Neither is stated relative to
+  "the knee".
+
+**Residual.** Injecting axe once per document rather than once per run was deferred (client-side
+cost only), to be revisited after #516's production run. The shared script loader is #674.

@@ -348,8 +348,9 @@ class TestPacing:
             tool.parse_args(["--interval", "0.4"])
 
     def test_the_default_stays_well_below_the_load_knee(self) -> None:
-        """At most 1 load/s by default and 2 at the floor: below the 2.5 loads/s
-        knee in ``docs/deploy-dashboard.md`` §12."""
+        """1 load/s by default, well below the 2.5 loads/s that
+        ``docs/deploy-dashboard.md`` §12 measured healthy (its knee lies between 2.5
+        and 5); 2 loads/s at the floor, below it."""
         assert tool.parse_args([]).interval == 1.0
         assert 1 / tool.MIN_INTERVAL < 2.5
 
@@ -797,9 +798,9 @@ class FakePacer:
 
 
 class FakeResponse:
-    def __init__(self, text: str) -> None:
-        self.ok = True
-        self.status = 200
+    def __init__(self, text: str, status: int = 200) -> None:
+        self.ok = 200 <= status < 300
+        self.status = status
         self._text = text
 
     def text(self) -> str:
@@ -807,13 +808,14 @@ class FakeResponse:
 
 
 class FakeRequest:
-    def __init__(self, events: Events, sitemap: str) -> None:
-        self.events = events
-        self.sitemap = sitemap
+    def __init__(self, browser: FakeBrowser) -> None:
+        self.browser = browser
 
     def get(self, url: str) -> FakeResponse:
-        self.events.log.append(f"get:{url}")
-        return FakeResponse(self.sitemap)
+        self.browser.events.log.append(f"get:{url}")
+        if self.browser.sitemap_raises:
+            raise RuntimeError("net::ERR_CONNECTION_REFUSED at sitemap.xml")
+        return FakeResponse(self.browser.sitemap, self.browser.sitemap_status)
 
 
 class AuditPage:
@@ -878,7 +880,7 @@ class FakeContext:
     def __init__(self, browser: FakeBrowser) -> None:
         self.browser = browser
         self.scripts: list[str] = []
-        self.request = FakeRequest(browser.events, browser.sitemap)
+        self.request = FakeRequest(browser)
 
     def add_init_script(self, script: str) -> None:
         self.scripts.append(script)
@@ -902,9 +904,13 @@ class FakeBrowser:
         sitemap: str = "",
         renders: dict[str, list[str]] | None = None,
         broken_interactions: bool = False,
+        sitemap_status: int = 200,
+        sitemap_raises: bool = False,
     ) -> None:
         self.events = Events()
         self.sitemap = sitemap
+        self.sitemap_status = sitemap_status
+        self.sitemap_raises = sitemap_raises
         self.renders = renders or {}
         self.broken_interactions = broken_interactions
 
@@ -945,6 +951,30 @@ class TestAudit:
         )
         assert any("off the canonical host" in e for e in result["errors"])
         assert tool.exit_status(result) == 1
+
+    @pytest.mark.parametrize(
+        ("browser", "error"),
+        [
+            (
+                FakeBrowser(sitemap=SITEMAP, sitemap_status=503),
+                "sitemap: sitemap.xml answered 503",
+            ),
+            (
+                FakeBrowser(sitemap_raises=True),
+                "sitemap: net::ERR_CONNECTION_REFUSED at sitemap.xml",
+            ),
+        ],
+        ids=["non-ok", "raises"],
+    )
+    def test_a_failed_sitemap_is_an_error_and_the_audit_goes_on(
+        self, browser: FakeBrowser, error: str
+    ) -> None:
+        """A sitemap that cannot be read samples nothing, so the run says so and
+        exits 1; the representative paths are still audited."""
+        result = run_audit(browser, sample=2)
+        assert result["errors"] == [error]
+        assert tool.exit_status(result) == 1
+        assert {r["path"] for r in result["runs"]} == tool.REPRESENTATIVE_PATHS
 
     def test_every_representative_path_is_audited_with_no_error(self) -> None:
         result = run_audit(FakeBrowser(), sample=0)
