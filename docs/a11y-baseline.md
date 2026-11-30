@@ -6,24 +6,26 @@ The first automated accessibility audit of the public dashboard
 map for the owner's manual checks (#517) and for the remediation issues (#518), which file
 one issue per root-cause group below. Target: WCAG 2.2 AA (#501).
 
-Every figure below comes from the tool's JSON, committed beside this file as
-[`a11y-baseline.json.gz`](a11y-baseline.json.gz) (byte-for-byte the tool's output once
-decompressed; 5.9 MB uncompressed). The tables were printed from it by a derivation
-script whose source is in the description of the pull request that added this file (#516),
-and pasted unchanged. No figure was typed
-by hand.
+Every table and bullet list in §2–§7 was printed from the tool's JSON, committed beside
+this file as [`a11y-baseline.json.gz`](a11y-baseline.json.gz) (byte-for-byte the tool's
+output once decompressed; 5.9 MB uncompressed), by a derivation script and pasted
+unchanged. The script's source is in PR #675's description and in #676, which retires it
+into the tool. §1's facts come from other sources, named where they appear: the run's
+start time and the tool's versions are in the JSON; the deployed version, from the deploy
+workflow's run; Dash's version, from `uv.lock`.
 
 ## 1. What was audited
 
 - **Date:** 2026-11-30. The run started at 10:43:16 UTC.
 - **Deployed version:** App Engine version `v-99fea0f32327-r45-a1`, deployed by
-  `deploy-dashboard.yml` run 45 from commit `99fea0f` (#506's merge). The only change under
+  `deploy-dashboard.yml` run 45 from commit `99fea0f` (#506's merge), the last deploy
+  before the run (from the workflow's run history and log). The only change under
   `dashboard/explore/` between that commit and the tool's (`2f8663b`) is a comment in
   `config.py`.
 - **Tool:** axe-core 4.14.0, from `axe-playwright-python` 0.1.9's wheel, through Python
   Playwright (Chromium).
 - **Exact command**, from the repository root at `2f8663b`, with every other option at its
-  default:
+  default. `<tmp>` stands for a scratch directory outside the repository:
 
   ```sh
   uv run python scripts/a11y_audit.py --out <tmp>/a11y-audit.json --summary <tmp>/a11y-audit.md
@@ -31,9 +33,17 @@ by hand.
   ```
 
   The defaults: base `https://explore.us-presidential-election-center.org`; themes Light and
-  Dark; widths 390 px and 1280 px; 2 sitemap URLs per page template (`--sample 2`, seed 0);
+  Dark; widths 390 px and 1280 px; up to 2 sitemap URLs per page template beyond its test
+  pages (`--sample 2`, seed 0), so a template whose only URL is its test page gets none;
   one page load at least 1 s after the last; dropdown and keyboard-focus runs on. It
   exited 0.
+- **Test pages:** the tool's representative paths for each template (`TEMPLATES` in
+  `scripts/a11y_audit.py`): the years and states with recorded responses, `andrew-jackson`,
+  each template's not-found path, and the 404 page. Eight of the pages audited are those
+  deliberate not-found paths: `/election/1825`, `/election/1825/states`,
+  `/election/1825/per-capita`, `/state/ZZ`, `/state/ZZ/elections`, `/state/ZZ/per-capita`,
+  `/candidate/no-such-candidate` and `/no-such-page`. Their runs are the headline's
+  not-found renders, and they are counted in every page and run figure below.
 - **What a run is:** one page, in one theme, at one width, in one state. A page's own
   state (`page`), the theme toggle focused by keyboard (`theme-toggle-focus`), and each
   visible dropdown opened (`dropdown:<id>`) are separate runs. Every run opted out of
@@ -172,13 +182,14 @@ nodes, so these elements cannot be grouped here:
 - dark 390: 62796
 - dark 1280: 2946
 
-Most of the contrast cases needing review are at 390 px. #517's manual pass should check
-contrast on the narrow layout (tables and charts) by eye.
+Most of the contrast cases needing review are at 390 px. Which elements they are is not
+recorded, so #517's manual pass should check contrast on the narrow layout by eye.
 
 ## 7. Findings by root cause
 
 Each group is one cause, however many nodes it flags. The table assigns every flagged node
-from §3 to a group by the node's own markup; none is left unclassified. The owning epic
+from §3 to a group: `html-has-lang` to A and `aria-hidden-focus` to D by rule alone, and
+the options-list rules to B or C by the node's own markup. None is left unclassified. The owning epic
 follows #501's label policy: a change that would look the same whatever the data belongs to
 E14 (`epic:dashboard-ui`), which also owns theme tokens, the site's shell and shared
 components. Every group here meets that test, so **every group is E14's**, and none is
@@ -228,17 +239,22 @@ E9's. The API's `/docs` page is outside this audit.
   role="option"` elements wrapping inputs, in a pop-up `role="dialog"` with no name. #444
   names only the checklist and the radio buttons, so its accepted residual does not cover
   the dropdowns.
-- **Owner:** E14, as a shared component: every filter goes through one helper (#475).
+- **Owner:** E14, as a shared component: every dropdown filter is built by one helper,
+  `components.dropdown_filter` (#475), and
+  `TestDropdownFilter.test_only_the_helper_builds_a_dropdown`
+  (`tests/unit/test_dashboard_elections.py`) checks that no other module builds one.
 
 ### D. A closed dropdown's hidden focus target — new
 
 - **Rule:** `aria-hidden-focus` (WCAG 4.1.2, serious).
 - **Where:** every closed dropdown filter, in the page and theme-toggle-focus runs.
-- **Cause:** Dash's `dcc.Dropdown` renders `<input class="dash-dropdown-focus-target"
-  tabindex="0" aria-hidden="true">`. The input is in the tab order but hidden from
-  assistive technology, so a keyboard user can land on something a screen reader does not
-  announce.
-- **Owner:** E14, as a shared component (#475).
+- **Cause:** Dash's `dcc.Dropdown` (4.5.0) renders `<input class="dash-dropdown-focus-target"
+  tabindex="0" readonly="" aria-hidden="true">` as the dropdown's tab stop. When it takes
+  focus, Dash moves focus on to the dropdown's button (which has `tabindex="-1"`), so
+  focus does not stay on the hidden input. axe flags it because an element hidden from
+  assistive technology is focusable (WCAG 4.1.2). What a screen reader announces on that
+  Tab is #517's to check.
+- **Owner:** E14, as a shared component (`components.dropdown_filter`, #475).
 
 Groups B, C and D come from Dash's own markup. Whether each fix goes upstream to Dash or
 into the site's own markup is #518's call (as #444's proposal frames it), not this
@@ -258,6 +274,6 @@ baseline's.
 - **Needs review is not a pass.** §6's cases are elements axe could not decide.
 - **Best practice is not conformance.** §3's best-practice table is reported for
   completeness and counted nowhere in the headline.
-- **The pages are a sample.** Each template is audited at its test pages plus 2 sitemap
-  URLs, not at every URL the sitemap lists.
+- **The pages are a sample.** Each template is audited at its test pages plus up to 2
+  sitemap URLs (§1), not at every URL the sitemap lists.
 - **One browser.** Chromium only, through Playwright, with no assistive technology running.
