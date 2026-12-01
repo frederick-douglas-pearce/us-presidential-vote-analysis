@@ -35,6 +35,8 @@ on:
       - "tests/conftest.py"
       # The accessibility audit's browser test (#515) runs the script itself.
       - "scripts/a11y_audit.py"
+      # The manual checks' browser test (#678) runs that tool, which imports the audit.
+      - "scripts/a11y_manual.py"
       - "pyproject.toml"
       - "uv.lock"
       - ".python-version"
@@ -49,6 +51,8 @@ on:
       - "tests/conftest.py"
       # The accessibility audit's browser test (#515) runs the script itself.
       - "scripts/a11y_audit.py"
+      # The manual checks' browser test (#678) runs that tool, which imports the audit.
+      - "scripts/a11y_manual.py"
       - "pyproject.toml"
       - "uv.lock"
       - ".python-version"

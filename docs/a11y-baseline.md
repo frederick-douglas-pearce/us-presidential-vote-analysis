@@ -309,8 +309,10 @@ a screen reader speaks. Listening to Orca itself is #677 (the owner's split of #
   (`Accessibility.getFullAXTree`); Firefox's through AT-SPI, the Linux accessibility
   interface Orca reads, with Firefox run in a window on the desktop.
 - **Scripts and screenshots:** throwaway Python scripts and their screenshots, not in the
-  tree; the scripts' source is in the description of the pull request that closes #517,
-  and #678 commits them.
+  tree; the scripts' source is in the description of the pull request that closes #517.
+  #678 consolidated them into `scripts/a11y_manual.py` (protocol §9), which reruns these
+  checks and prints the keyboard and chart tables below. The numbers here are #517's
+  run.
 - **Not checked here**, all in #677's pass: what Orca says aloud; the keyboard checks in
   Firefox (they ran in Chromium only, apart from each dropdown's Escape, checked in both);
   a dark forced palette (group I); a chart whose

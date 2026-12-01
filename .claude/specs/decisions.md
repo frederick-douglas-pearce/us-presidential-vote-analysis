@@ -8269,3 +8269,34 @@ puts the knee between 2.5 and 5 loads/s; 2.5 is not the knee.
 
 **Residual.** Injecting axe once per document rather than once per run was deferred (client-side
 cost only), to be revisited after #516's production run. The shared script loader is #674.
+
+## D131: The manual accessibility checks are a sibling of the audit tool, and reach AT-SPI through the system Python
+
+**Date:** 2026-11-30
+**Builds on:** D129, D130 ·
+**Decided by:** the owner at #678's plan gate (2026-11-30), on the architect's review
+
+**Context.** #517 ran the checks axe cannot make (keyboard, the browsers' accessibility trees,
+forced colors, reflow) with throwaway scripts that reached into `scripts/a11y_audit.py` by
+`sys.path`. #678 commits them. D129(b) describes that tool as self-contained, and Firefox's tree
+is read through AT-SPI, whose Python binding (`gi`) is not in `uv.lock`.
+
+**Decision.**
+- (a) **The checks are `scripts/a11y_manual.py`, a sibling script that imports `a11y_audit`**
+  for the opted-out context, the pacer, the loader and the opt-out read-back. Like the audit it
+  imports nothing from `dashboard/` or `tests/`; a fact it shares with the dashboard is read from
+  the deployed page or kept as a copy a test pins. Its test pages (`TEST_PAGES`) must cover every
+  template of `a11y_audit.TEMPLATES`, so D129(c)'s "every registered page" carries over.
+- (b) **AT-SPI is reached only through `scripts/a11y_atspi_dump.py`, run as a subprocess under
+  the system Python** (`--system-python`, default `/usr/bin/python3`, with `-I`). That helper
+  imports only the standard library and `gi`, finds Firefox's document by its URL, and answers in
+  JSON. A missing desktop session, `gi`, bus, or Firefox on the bus is one plain message and exit
+  2, never a traceback. `gi` stays out of `uv.lock`.
+- (c) **`a11y_audit.open_context` takes the Auto theme and context options** (`forced_colors`,
+  `color_scheme`), and `opted_out(page)` is split out of `read_back`. It stays the one place a
+  context opens, in both tools; the manual tool opens no context and loads no page except through
+  it and `a11y_audit.load`, behind the pacer (an AST test pins this).
+
+**Residual.** The `atspi` mode runs only on a Linux desktop and is not in CI, and nor is the
+Firefox `forced` mode (CI installs Chromium only); both are tested offline with fakes. The two
+new test loaders add to the copies #674 is to retire.
