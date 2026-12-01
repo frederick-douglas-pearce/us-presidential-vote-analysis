@@ -17,6 +17,10 @@ should not be in this repo's history. A post moves here when it ships.
 Each post arrives with a rendered OG card already committed under
 `social/images/<YYYY-MM-DD>-linkedin-<slug>/` — see [Share cards](#share-cards).
 
+A link from a post to the dashboard carries UTM tags (`utm_source=blog`,
+`utm_medium=referral`, `utm_campaign` = the post's slug), and it links the page's current
+address: [`docs/utm-links.md`](../docs/utm-links.md).
+
 ## Frontmatter convention
 
 ```yaml
