@@ -3,8 +3,9 @@
 The first automated accessibility audit of the public dashboard
 (`explore.us-presidential-election-center.org`), run with the audit tool #515 built
 (`scripts/a11y_audit.py`, D129, D130) against WCAG 2.x Level A and AA. It is the starting
-map for the manual checks (#517, §9) and for the remediation issues (#518), which filed
-one issue per root cause; each group's heading below names its issue. Target: WCAG 2.2 AA (#501).
+map for the manual checks (#517, §9) and for the remediation issues (#518), which
+filed one issue per root cause; each group's heading below names its issue. Target:
+WCAG 2.2 AA (#501).
 
 Every table, and the data bullet lists in §2, §4 and §6, was printed from the tool's JSON,
 committed beside this file as [`a11y-baseline.json.gz`](a11y-baseline.json.gz)
@@ -264,9 +265,10 @@ E9's. The API's `/docs` page is outside this audit.
   open menu landing on this input and staying there.
 - **Owner:** E14, as a shared component (`components.dropdown_filter`, #475).
 
-Groups B, C and D come from Dash's own markup. #518 filed each group as an issue in
-E14 and recommended a fix path in each: C, D, E and J (§9) share one issue, #684, which
-recommends replacing `dcc.Dropdown` inside `components.dropdown_filter`; B stays #444.
+Groups B, C and D come from Dash's own markup. #518 filed each new group as an issue in
+E14 and recommended a fix path in each: C, D, E, J and H's dropdown arrow (§9) share one
+issue, #684, which recommends replacing `dcc.Dropdown` inside
+`components.dropdown_filter`; B stays #444.
 
 ## 8. Caveats
 
