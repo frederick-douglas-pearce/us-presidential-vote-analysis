@@ -269,3 +269,59 @@ The first two are #450's first acceptance criterion, which
 `test_forced_colors_paint_every_icon_and_the_selection_border`
 (`tests/e2e/test_dashboard_e2e_theme.py`) asserts in Chromium. The focus check is this
 protocol's own.
+
+## 9. Running the scripts (#678)
+
+`scripts/a11y_manual.py` runs the checks a browser can make, and prints §9's tables of
+[`a11y-baseline.md`](a11y-baseline.md) from its own output, so a pass pastes them
+unchanged. What it cannot do is listen: what Orca says aloud (§3, §4) stays a person's
+check. Run it from the repository root, where `uv sync` has installed the `dev` group:
+
+```sh
+uv run python scripts/a11y_manual.py keyboard   # §3: Tab walks, rings, leaving each control
+uv run python scripts/a11y_manual.py tree       # §3, §4, §6, §7: Chromium's tree, charts, names
+uv run python scripts/a11y_manual.py atspi      # §4, §7: Firefox's tree, through AT-SPI
+uv run python scripts/a11y_manual.py forced     # §8: the theme toggle, forced colors emulated
+uv run python scripts/a11y_manual.py reflow     # §5: 320 px, and 200% text at three widths
+uv run python scripts/a11y_manual.py tables     # §9's tables, from the files above
+```
+
+- **Output:** each mode writes `<mode>.json` into `--out` (default `a11y-manual/`), with
+  the browser's version, the site and the start time; `tables` prints the tables and
+  writes them to `tables.md` there.
+- **Pages:** one test page per template, the paths §4 names. `--templates` narrows a run.
+- **Browsers:** `keyboard` runs in Chromium, in Light and in Dark (`--browser firefox` for
+  Firefox's pass, written to `keyboard-firefox.json`, which `tables` never reads); `tree`
+  and `reflow` in Chromium; `forced` in Firefox, with Playwright's
+  forced-colors emulation under a light and a dark color scheme. The emulation's palette
+  does not change with the color scheme, so a dark forced palette is still §8's desktop
+  check.
+- **Traffic:** every page opens in a context opted out of analytics before any page
+  script runs, and the opt-out is read back from each page; loads are at least
+  `--interval` seconds apart (default 1.0, never under 0.5), as for the audit tool (D129,
+  D130, D131). The loads still reach App Engine's request log.
+- **`atspi`** opens Firefox in a window on the desktop and reads its tree through
+  `scripts/a11y_atspi_dump.py`, run under the system Python, because AT-SPI's Python
+  binding is not in this project's environment. It needs a desktop session (`DISPLAY` or
+  `WAYLAND_DISPLAY`), the AT-SPI accessibility bus, and the system Python's `gi` with Atspi
+  2.0 (the `python3-gi` and `gir1.2-atspi-2.0` packages), and Playwright's Firefox (`uv
+  run playwright install firefox`, which `forced` needs too); `--system-python` names
+  another interpreter than `/usr/bin/python3`. It finds the page's document by its URL, so another
+  Firefox window open on the desktop is not read by mistake.
+- **Exit status:** 0 when every page was checked; 1 when a page could not be loaded or
+  checked, its opt-out was missing, or it did not render its expected state (listed under
+  `errors` in the mode's file, which is written either way); 2 when the mode cannot
+  start, with one line naming what is missing: `atspi`'s requirements, a browser
+  Playwright cannot launch, or Firefox not found on the AT-SPI bus before any page's
+  tree has been read. After the preflight, every other helper failure is that page's
+  error (exit 1). `tables` exits 1 when
+  `keyboard.json` or `tree.json` is missing or is not Chromium's, or when any record it
+  reads holds errors, naming each on stderr; a missing `atspi.json` shows as "not run".
+
+The keyboard and chart tables have §9's columns. The dropdown filters' and slider handles'
+names (§7, and #517's group F) go in a third table. Its Firefox column says "not run",
+"error", "not found" or "could not focus" where it has no name to show; "none" means the
+control was read and has no accessible name.
+
+| Control | Page | Accessible name (Chromium) | Accessible name (Firefox) | Visible label |
+|---|---|---|---|---|

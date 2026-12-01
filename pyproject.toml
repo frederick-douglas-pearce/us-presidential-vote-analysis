@@ -118,6 +118,9 @@ line-length = 88
 # UP (pyupgrade) needs the language floor so it never suggests >3.11 syntax.
 # ruff infers this from requires-python, but pin it explicitly as insurance.
 target-version = "py311"
+# The AT-SPI helper runs under the system Python, which can be 3.10 (#678, D131): keep
+# ruff's upgrade rules from suggesting 3.11-only syntax there.
+per-file-target-version = { "scripts/a11y_atspi_dump.py" = "py310" }
 extend-exclude = ["*.ipynb"]
 # `dashboard/` is its own import root (the App Engine deploy root), so `explore` sorts
 # as first-party.
@@ -155,7 +158,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
 # checked): it decides the bytes of the one geometry file the dashboard's deploy root
 # admits, and its tests load it by path, so mypy would otherwise check only the calls.
 # `scripts/a11y_audit.py` joined in #515 for the same reason: its tests load it by path,
-# and it writes the accessibility baseline (#516).
+# and it writes the accessibility baseline (#516). Its sibling `scripts/a11y_manual.py`
+# and that tool's AT-SPI helper joined in #678, for the same reason (D131).
 files = [
     "src",
     "tests",
@@ -164,6 +168,8 @@ files = [
     "dashboard",
     "scripts/build_usa_topojson.py",
     "scripts/a11y_audit.py",
+    "scripts/a11y_manual.py",
+    "scripts/a11y_atspi_dump.py",
 ]
 # Pragmatic strictness (issue #19): require annotations and surface the common
 # unsoundness (implicit Optional, unreachable code, silently-Any returns, stale
@@ -200,6 +206,12 @@ ignore_missing_imports = true
 # axe-playwright-python (scripts/a11y_audit.py, #515) ships no py.typed marker.
 [[tool.mypy.overrides]]
 module = ["axe_playwright_python", "axe_playwright_python.*"]
+ignore_missing_imports = true
+
+# gi (PyGObject) is the system Python's, never this project's: scripts/a11y_atspi_dump.py
+# runs under /usr/bin/python3 (#678, D131), so the venv mypy runs in has no gi at all.
+[[tool.mypy.overrides]]
+module = ["gi", "gi.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
