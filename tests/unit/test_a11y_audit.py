@@ -471,7 +471,9 @@ class TestLoad:
         tool.load(FakePage(set(), "light", "1"), "http://h", "/states", "/states", run)
         assert run.error == "theme auto requested, light applied"
 
-    @pytest.mark.parametrize(("value", "expected"), [("1", True), (None, False)])
+    @pytest.mark.parametrize(
+        ("value", "expected"), [("1", True), (None, False), ("0", False), ("", False)]
+    )
     def test_opted_out_reads_the_key_from_the_page(
         self, value: str | None, expected: bool
     ) -> None:

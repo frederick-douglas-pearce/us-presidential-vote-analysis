@@ -955,6 +955,9 @@ class Mouse:
     def move(self, x: float, y: float) -> None:
         pass
 
+    def click(self, x: float, y: float) -> None:
+        pass
+
 
 class ScriptedPage(FakePage):
     """A page answering the tool's scripts from what it was given."""
@@ -1397,3 +1400,259 @@ class TestDumpScriptOnItsPython:
             "error": "walk",
             "detail": "the node went away",
         }
+
+
+# --- the acceptance gate's mutation survivors, pinned --------------------------------
+
+
+class FocusSequencePage:
+    """A page whose focused element follows ``keys``: a FOCUS_JS read after ``n`` key
+    presses returns ``keys[n]`` (None past the end, as when focus leaves the page, or a
+    fresh stop each time with ``repeat_last``)."""
+
+    def __init__(self, keys: list[str | None], repeat_last: bool = False) -> None:
+        self.keys = keys
+        self.repeat_last = repeat_last
+        self.keyboard = self
+        self.mouse = Mouse()
+        self.pressed: list[str] = []
+
+    def press(self, key: str) -> None:
+        self.pressed.append(key)
+
+    def wait_for_timeout(self, ms: float) -> None:
+        pass
+
+    def stop(self) -> dict[str, Any] | None:
+        n = len(self.pressed)
+        if n < len(self.keys):
+            key: str | None = self.keys[n]
+        elif self.repeat_last:
+            key = f"k{n}"
+        else:
+            key = None
+        if key is None:
+            return None
+        return {
+            "key": key,
+            "tag": "a",
+            "id": key,
+            "role": None,
+            "text": key,
+            "in_menu": False,
+            "aria_hidden": False,
+            "focus_visible": True,
+            "outline_style": "auto",
+            "outline_width": "1px",
+            "outline_offset": "0px",
+            "outline_color": ACCENT,
+        }
+
+    def evaluate(self, script: str, *args: Any) -> Any:
+        if script == manual.FOCUS_JS:
+            return self.stop()
+        if script == manual.FOCUS_TARGET_JS:
+            return True
+        if script == manual.ACCENT_JS:
+            return ACCENT
+        if script in (manual.SLIDER_COUNT_JS,):
+            return 0
+        if script == manual.DROPDOWNS_JS:
+            return []
+        return None
+
+    def locator(self, selector: str) -> FakeLocator:
+        return FakeLocator(0)
+
+
+class TestWalk:
+    def test_focus_leaving_the_page_is_the_end(self) -> None:
+        stops, end = manual.walk(
+            FocusSequencePage(["start", "a", "b", None]), "Tab", 10
+        )
+        assert ([s["key"] for s in stops], end) == (["a", "b"], "end")
+
+    def test_coming_back_to_the_first_stop_is_wrapped(self) -> None:
+        _, end = manual.walk(FocusSequencePage(["start", "a", "b", "a"]), "Tab", 10)
+        assert end == "wrapped"
+
+    def test_repeating_another_stop_is_a_repeat(self) -> None:
+        stops, end = manual.walk(FocusSequencePage(["start", "a", "b", "b"]), "Tab", 10)
+        assert ([s["key"] for s in stops], end) == (["a", "b"], "repeat")
+
+    def test_a_walk_that_never_ends_stops_at_the_limit(self) -> None:
+        page = FocusSequencePage([], repeat_last=True)
+        stops, end = manual.walk(page, "Tab", 3)
+        assert (len(stops), end) == (3, "limit")
+
+    def test_a_page_whose_walk_hits_the_limit_does_not_reach_its_end(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(manual, "WALK_LIMIT", 3)
+        browser = FakeBrowser()
+        session = manual.Session(browser, "http://h", FakePacer(browser.events))
+        page = FocusSequencePage([], repeat_last=True)
+
+        class OnePage:
+            def __init__(self, *_: Any, **__: Any) -> None:
+                pass
+
+            def __enter__(self) -> FocusSequencePage:
+                return page
+
+            def __exit__(self, *_: Any) -> None:
+                pass
+
+        monkeypatch.setattr(session, "page", OnePage)
+        monkeypatch.setattr(session, "visit", lambda *a, **k: {"rendered": "data"})
+        result = manual.keyboard_page(session, "/", "/", "light", 3)
+        assert result["end"] == "limit"
+        assert result["reaches_end"] is False
+
+
+class TestLeave:
+    def test_focus_that_stays_put_has_not_moved(self) -> None:
+        # Read before the press (keys[0]), then after it (keys[1]).
+        result = manual.leave(FocusSequencePage(["a", "a"]), "#x", 0, "Tab")
+        assert (result["focused_target"], result["moved"]) == (True, False)
+
+    def test_focus_that_changes_or_leaves_has_moved(self) -> None:
+        sequences: list[list[str | None]] = [["a", "b"], ["a", None]]
+        for keys in sequences:
+            page = FocusSequencePage(keys)
+            assert manual.leave(page, "#x", 0, "Tab")["moved"] is True, keys
+
+
+class TestVisitState:
+    def test_a_page_not_in_its_expected_state_is_an_error(self) -> None:
+        browser = FakeBrowser()
+        session = manual.Session(browser, "http://h", FakePacer(browser.events))
+        page = FakePage(browser.events, "1")  # renders data: no not-found marker
+        with pytest.raises(manual.PageError, match="expected not-found, rendered data"):
+            session.visit(page, audit.NOT_FOUND_404_PATH, audit.UNKNOWN_PATH, "light")
+
+
+class TestAtspiLaunch:
+    def test_firefox_is_launched_on_the_desktop_with_accessibility_on(self) -> None:
+        playwright = FakePlaywright()
+        manual.launch(playwright, "atspi", "firefox")
+        (options,) = playwright.firefox.launched
+        assert options["headless"] is False
+        assert options["env"]["GNOME_ACCESSIBILITY"] == "1"
+        assert options["firefox_user_prefs"] == {"accessibility.force_disabled": -1}
+        assert playwright.chromium.launched == []
+
+
+class TestTablesSurvivors:
+    def test_a_firefox_tree_record_is_not_pasteable(self) -> None:
+        tree = TREE_RECORD | {"meta": {"browser": "firefox"}}
+        _, problems = manual.tables_from(KEYBOARD_RECORD, tree, None)
+        assert problems == ["tree.json is firefox's, not Chromium's"]
+
+    def test_an_atspi_record_with_errors_is_not_pasteable(self) -> None:
+        atspi = {"meta": {"browser": "firefox"}, "errors": ["atspi /: x"], "pages": {}}
+        _, problems = manual.tables_from(KEYBOARD_RECORD, TREE_RECORD, atspi)
+        assert problems == ["atspi.json: atspi /: x"]
+
+    def test_a_dark_theme_error_alone_gives_an_error_row(self) -> None:
+        record = {
+            "pages": {
+                "/": {
+                    "light": keyboard_page(14, {"site": 7, "browser": 7}),
+                    "dark": {"error": "x"},
+                }
+            }
+        }
+        assert manual.keyboard_table(record)[2] == "| `/` | `/` | error |  |  |  |  |"
+
+    def test_a_chart_not_named_by_its_title_says_so(self) -> None:
+        pages: Any = TREE_RECORD["pages"]
+        chart = pages["/elections"]["charts"][0] | {"figure_named": False}
+        record = {"pages": {"/elections": {"charts": [chart], "names": []}}}
+        row = manual.chart_table(record)[2]
+        assert row.split(" | ")[2] == (
+            'not exposed (title "Candidates with electoral votes in each election")'
+        )
+
+    def test_a_color_that_is_not_rgb_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="not a color"):
+            manual.parse_rgb("hsl(10, 20, 30)")
+
+
+class TestRunErrorsExitOne:
+    def test_a_record_with_errors_exits_one_and_names_them(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        monkeypatch.setattr(manual, "sync_playwright", lambda: FakePlaywright())
+        monkeypatch.setattr(
+            manual,
+            "run",
+            lambda *a, **k: {"meta": {}, "errors": ["reflow /: boom"], "pages": {}},
+        )
+        assert manual.main(["reflow", "--out", str(tmp_path)]) == 1
+        assert "error: reflow /: boom" in capsys.readouterr().err
+        assert (tmp_path / "reflow.json").exists()
+
+
+class TestDumpNodeError:
+    def test_a_node_that_cannot_be_read_is_recorded_in_the_tree(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        dump = _load("a11y_atspi_dump")
+
+        class States:
+            def get_states(self) -> list[Any]:
+                return []
+
+        class Acc:
+            def __init__(
+                self, role: str, kids: list[Any], url: str | None = None
+            ) -> None:
+                self.role, self.kids, self.url = role, kids, url
+
+            def get_role_name(self) -> str:
+                return self.role
+
+            def get_name(self) -> str:
+                return self.role
+
+            def get_state_set(self) -> States:
+                return States()
+
+            def get_attributes(self) -> dict[str, str]:
+                return {}
+
+            def get_child_count(self) -> int:
+                return len(self.kids)
+
+            def get_child_at_index(self, index: int) -> Any:
+                return self.kids[index]
+
+        class Broken(Acc):
+            def get_role_name(self) -> str:
+                raise RuntimeError("defunct")
+
+        document = Acc("document web", [Broken("x", [])], url="http://h/")
+        desktop = Acc("desktop", [Acc("application", [document])])
+
+        class Document:
+            @staticmethod
+            def get_document_attribute_value(acc: Acc, name: str) -> str | None:
+                return acc.url
+
+        class Api:
+            StateType = int
+
+            @staticmethod
+            def get_desktop(index: int) -> Acc:
+                return desktop
+
+        Api.Document = Document  # type: ignore[attr-defined]
+        monkeypatch.setattr(dump, "atspi", lambda: Api)
+        dump.main(["--url", "http://h/"])
+        tree = json.loads(capsys.readouterr().out)
+        assert tree["role"] == "document web"
+        assert tree["children"] == [{"error": "defunct"}]
