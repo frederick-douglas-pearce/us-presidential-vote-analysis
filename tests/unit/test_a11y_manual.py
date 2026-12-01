@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -385,8 +386,34 @@ class TestAtspiPreflight:
     ) -> None:
         answer(monkeypatch, Done(4, '{"error": "no-document", "applications": []}'))
         with pytest.raises(manual.CouldNotStart) as caught:
-            manual.run_dump("/usr/bin/python3", "--url", "http://h/")
+            manual.run_dump(
+                "/usr/bin/python3", "--url", "http://h/", phase="first-page"
+            )
         assert str(caught.value) == manual.NO_FIREFOX
+
+    @pytest.mark.parametrize(
+        ("outcome", "message"),
+        [
+            (PermissionError(13, "Permission denied"), "(Permission denied)"),
+            (subprocess.TimeoutExpired("x", 1), "gave no answer in 120 s"),
+            (Done(2, '{"error": "gi-missing"}'), "failed (gi-missing)"),
+            (Done(3, '{"error": "bus"}'), "failed (bus)"),
+            (Done(5, '{"error": "walk", "detail": "gone"}'), "failed (walk)"),
+            (Done(1, "", "SyntaxError: bad"), "failed: SyntaxError: bad"),
+            (Done(4, '{"error": "no-document"}'), manual.PAGE_NO_DOCUMENT),
+        ],
+    )
+    def test_after_the_preflight_only_firefox_missing_at_the_first_page_stops(
+        self, monkeypatch: pytest.MonkeyPatch, outcome: Any, message: str
+    ) -> None:
+        answer(monkeypatch, outcome)
+        with pytest.raises(manual.PageError, match=re.escape(message)):
+            manual.run_dump("/usr/bin/python3", "--url", "http://h/", phase="page")
+        if not (isinstance(outcome, Done) and outcome.returncode == 4):
+            with pytest.raises(manual.PageError, match=re.escape(message)):
+                manual.run_dump(
+                    "/usr/bin/python3", "--url", "http://h/", phase="first-page"
+                )
 
     def test_the_command_line_exits_two_with_the_message(
         self,
@@ -1165,6 +1192,30 @@ class TestAtspiMode:
             "error": "the AT-SPI helper gave no answer in 120 s"
         }
 
+    def test_a_first_page_walk_error_is_that_pages_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        walk = Done(5, '{"error": "walk", "detail": "gone"}')
+        helper(monkeypatch, {"tree": [walk, Done(0, TREE_JSON)], "focused": [FOCUSED]})
+        record = run_mode(
+            "atspi", ScriptedBrowser(), ["/", "/states"], system_python=PY
+        )
+        assert record["pages"]["/"] == {"error": "the AT-SPI helper failed (walk)"}
+        assert "error" not in record["pages"]["/states"]
+
+    def test_once_a_tree_is_read_firefox_missing_is_a_pages_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        tree = Done(0, TREE_JSON)
+        broken = Done(5, '{"error": "walk"}')
+        helper(monkeypatch, {"tree": [tree, NO_DOCUMENT], "focused": [broken]})
+        browser = ScriptedBrowser(labels=[SLIDER])
+        record = run_mode("atspi", browser, ["/elections", "/states"], system_python=PY)
+        assert record["pages"]["/elections"] == {
+            "error": "the AT-SPI helper failed (walk)"
+        }
+        assert record["pages"]["/states"] == {"error": manual.PAGE_NO_DOCUMENT}
+
     def test_firefox_missing_at_the_first_page_stops_the_run(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -1240,8 +1291,11 @@ class TestLaunch:
         monkeypatch.setattr(manual, "sync_playwright", lambda: FakePlaywright(error))
         assert manual.main(["forced", "--out", str(tmp_path)]) == 2
         err = capsys.readouterr().err
-        assert err.startswith("Playwright could not launch firefox: Executable doesn't")
-        assert "uv run playwright install firefox" in err
+        assert err == (
+            "Playwright could not launch firefox: Executable doesn't exist at"
+            " /x/firefox. Install it with `uv run playwright install firefox`, and run"
+            " atspi on a desktop with an X or XWayland display.\n"
+        )
         assert "Traceback" not in err
 
 

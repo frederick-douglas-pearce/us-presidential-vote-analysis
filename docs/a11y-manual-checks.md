@@ -314,8 +314,8 @@ uv run python scripts/a11y_manual.py tables     # §9's tables, from the files a
   start, with one line naming what is missing: `atspi`'s requirements, a browser
   Playwright cannot launch, or Firefox not found on the AT-SPI bus at the first page. A
   helper failure on a later page is that page's error. `tables` exits 1 when
-  `keyboard.json` or `tree.json` is missing, is not Chromium's, or holds errors, naming
-  each on stderr; a missing `atspi.json` shows as "not run".
+  `keyboard.json` or `tree.json` is missing or is not Chromium's, or when any record it
+  reads holds errors, naming each on stderr; a missing `atspi.json` shows as "not run".
 
 The keyboard and chart tables have §9's columns. The dropdown filters' and slider handles'
 names (§7, and #517's group F) go in a third table. Its Firefox column says "not run",

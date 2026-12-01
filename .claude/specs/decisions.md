@@ -8300,7 +8300,8 @@ is read through AT-SPI, whose Python binding (`gi`) is not in `uv.lock`.
   context opens, in both tools; the manual tool opens no context and loads no page except through
   it and `a11y_audit.load`, behind the pacer. `TestEveryPageIsOptedOutAndPaced` (an AST test)
   pins where contexts open and pages load, banning `new_context`, `launch_persistent_context`,
-  `goto`, `reload`, `go_back`, `go_forward` and `set_content` elsewhere; a navigation a click causes is beyond an AST test, and
+  `goto`, `reload`, `go_back`, `go_forward` and `set_content` elsewhere; a navigation a click
+  causes is beyond an AST test, and
   the tool clicks only the theme toggle's buttons and the page's top-left corner before a Tab
   walk, neither of which navigates.
   `TestSession.test_every_load_waits_for_the_pacer` pins the pacer before each load (both in

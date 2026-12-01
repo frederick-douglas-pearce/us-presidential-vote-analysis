@@ -34,8 +34,9 @@ checked, its opt-out was missing, or it did not render its expected state (the
 ``errors`` in the mode's JSON, which is written either way); 2 when the mode could not
 start, with one message naming what is missing: ``atspi``'s requirements above, a
 browser Playwright cannot launch, or Firefox not found on the AT-SPI bus at the first
-page. ``tables`` exits 1 when ``keyboard.json`` or ``tree.json`` is missing, is not
-Chromium's, or holds errors (a missing ``atspi.json`` shows as "not run").
+page. ``tables`` exits 1 when ``keyboard.json`` or ``tree.json`` is missing or is not
+Chromium's, or when any record it reads holds errors (a missing ``atspi.json`` shows as
+"not run").
 """
 
 from __future__ import annotations
@@ -52,7 +53,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import a11y_audit
 from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
@@ -157,7 +158,8 @@ def no_python(path: str, error: OSError) -> str:
 
 def no_browser(name: str, error: Exception) -> str:
     return (
-        f"Playwright could not launch {name}: {first_line(error)} Install it with"
+        f"Playwright could not launch {name}: {first_line(error).rstrip('.')}."
+        " Install it with"
         f" `uv run playwright install {name}`"
         + (
             ", and run atspi on a desktop with an X or XWayland display."
@@ -233,6 +235,13 @@ def first_line(error: BaseException) -> str:
 
 
 # --- page scripts ---
+
+# The selectors below copy the dashboard's markup (the theme buttons' ids and icon
+# class, the chart figure's class, title id and caption, the popular-vote checklist's
+# id, the site ring's ``--accent`` outline): ``TestDashboardCopies``
+# (``tests/unit/test_a11y_manual.py``) holds each to its dashboard source. Dash's own
+# menu class (``.dash-dropdown-content``) is held by the e2e run
+# (``tests/e2e/test_a11y_manual_e2e.py``), where a menu that does not open is an error.
 
 #: The focused element, and how its focus is drawn; null when focus is on the body or
 #: has left the document.
@@ -681,12 +690,17 @@ def tree(session: Session, templates: Sequence[str]) -> dict[str, Any]:
 # --- Firefox's tree through AT-SPI ---
 
 
-def run_dump(system_python: str, *args: str, startup: bool = True) -> dict[str, Any]:
+#: When a helper call is made: the preflight, the first page's tree (before any page's
+#: tree has been read), or any later read.
+Phase = Literal["preflight", "first-page", "page"]
+
+
+def run_dump(system_python: str, *args: str, phase: Phase = "page") -> dict[str, Any]:
     """Runs the AT-SPI helper under the system Python and returns its JSON. Any
-    failure is one plain message, never a traceback: :class:`CouldNotStart` (exit 2)
-    while the run is ``startup`` (the preflight, and the first page's tree), and a
-    :class:`PageError` for that page alone once it has read a page."""
-    fail = CouldNotStart if startup else PageError
+    failure is one plain message, never a traceback. In the ``preflight`` every
+    failure is :class:`CouldNotStart` (exit 2). After it, only Firefox missing from
+    the bus on the ``first-page`` is: it cannot be reached at all. Every other
+    failure is a :class:`PageError`, that page's alone (exit 1)."""
     try:
         done = subprocess.run(
             [system_python, "-I", str(DUMP_SCRIPT), *args],
@@ -695,9 +709,11 @@ def run_dump(system_python: str, *args: str, startup: bool = True) -> dict[str, 
             timeout=DUMP_TIMEOUT_S,
         )
     except OSError as error:
-        raise CouldNotStart(f"{no_python(system_python, error)} {NEEDS}") from error
+        if phase == "preflight":
+            raise CouldNotStart(f"{no_python(system_python, error)} {NEEDS}") from error
+        raise PageError(no_python(system_python, error)) from error
     except subprocess.TimeoutExpired as error:
-        if startup:
+        if phase == "preflight":
             raise CouldNotStart(f"{NO_BUS} {NEEDS}") from error
         raise PageError(
             f"the AT-SPI helper gave no answer in {DUMP_TIMEOUT_S} s"
@@ -707,22 +723,24 @@ def run_dump(system_python: str, *args: str, startup: bool = True) -> dict[str, 
     except ValueError:
         detail = (done.stderr or done.stdout).strip().splitlines()
         last = detail[-1] if detail else "no output"
-        if startup:
+        if phase == "preflight":
             raise CouldNotStart(f"The AT-SPI helper failed: {last}. {NEEDS}") from None
         raise PageError(f"the AT-SPI helper failed: {last}") from None
     if done.returncode == 0:
         return result
     code = result.get("error")
-    if code == "gi-missing":
-        raise CouldNotStart(f"{NO_GI} {NEEDS}")
-    if code == "bus":
-        raise fail(f"{NO_BUS} {NEEDS}" if startup else "the AT-SPI bus did not answer")
-    if code == "no-document":
-        raise fail(NO_FIREFOX if startup else PAGE_NO_DOCUMENT)
-    if startup:
+    if phase == "preflight":
+        if code == "gi-missing":
+            raise CouldNotStart(f"{NO_GI} {NEEDS}")
+        if code == "bus":
+            raise CouldNotStart(f"{NO_BUS} {NEEDS}")
         raise CouldNotStart(
             f"The AT-SPI helper failed ({code or done.returncode}). {NEEDS}"
         )
+    if code == "no-document":
+        if phase == "first-page":
+            raise CouldNotStart(NO_FIREFOX)
+        raise PageError(PAGE_NO_DOCUMENT)
     raise PageError(f"the AT-SPI helper failed ({code or done.returncode})")
 
 
@@ -731,7 +749,7 @@ def preflight(system_python: str, environ: Mapping[str, str]) -> None:
     then gi, Atspi 2.0 and the bus, as the system Python sees them."""
     if not (environ.get("DISPLAY") or environ.get("WAYLAND_DISPLAY")):
         raise CouldNotStart(f"{NO_DISPLAY} {NEEDS}")
-    run_dump(system_python, "--check")
+    run_dump(system_python, "--check", phase="preflight")
 
 
 def atspi_landmarks(tree: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
@@ -766,15 +784,22 @@ def focused_name(result: Mapping[str, Any]) -> str | None:
 
 
 def atspi_page(
-    session: Session, system_python: str, template: str, path: str, startup: bool
+    session: Session,
+    system_python: str,
+    template: str,
+    path: str,
+    trees_read: list[str],
 ) -> dict[str, Any]:
-    """One page's Firefox tree and names. ``startup`` is true until a page has been
-    read: Firefox not found on the bus then means it cannot be reached at all."""
+    """One page's Firefox tree and names. Until a page's tree has been read
+    (``trees_read`` is empty), Firefox not found on the bus means it cannot be
+    reached at all; each page whose tree is read is added to ``trees_read``."""
     with session.page("light") as page:
         visit = session.visit(page, template, path, "light")
         page.bring_to_front()
         url = page.url
-        tree = run_dump(system_python, "--url", url, startup=startup)
+        phase: Phase = "page" if trees_read else "first-page"
+        tree = run_dump(system_python, "--url", url, phase=phase)
+        trees_read.append(template)
         summary = atspi_landmarks(tree)
         names = page.evaluate(LABELS_JS)
         for control in names:
@@ -783,7 +808,7 @@ def atspi_page(
                 control["firefox_error"] = CANNOT_FOCUS
                 continue
             control["firefox"] = focused_name(
-                run_dump(system_python, "--url", url, "--focused", startup=False)
+                run_dump(system_python, "--url", url, "--focused")
             )
         return {"visit": visit, **summary, "names": names}
 
@@ -792,8 +817,8 @@ def atspi(
     session: Session, templates: Sequence[str], system_python: str
 ) -> dict[str, Any]:
     pages: dict[str, Any] = {}
+    trees_read: list[str] = []
     for template in templates:
-        startup = not any("error" not in page for page in pages.values())
         session.check(
             f"atspi {template}",
             pages,
@@ -804,7 +829,7 @@ def atspi(
                 system_python,
                 template,
                 TEST_PAGES[template],
-                startup,
+                trees_read,
             ),
         )
     return pages
