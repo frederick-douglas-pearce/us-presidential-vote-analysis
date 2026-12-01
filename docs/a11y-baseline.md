@@ -3,7 +3,7 @@
 The first automated accessibility audit of the public dashboard
 (`explore.us-presidential-election-center.org`), run with the audit tool #515 built
 (`scripts/a11y_audit.py`, D129, D130) against WCAG 2.x Level A and AA. It is the starting
-map for the owner's manual checks (#517) and for the remediation issues (#518), which file
+map for the manual checks (#517, §9) and for the remediation issues (#518), which file
 one issue per root-cause group below. Target: WCAG 2.2 AA (#501).
 
 Every table, and the data bullet lists in §2, §4 and §6, was printed from the tool's JSON,
@@ -186,7 +186,7 @@ nodes, so these elements cannot be grouped here:
 - dark 1280: 2946
 
 Most of the contrast cases needing review are at 390 px. Which elements they are is not
-recorded, so #517's manual pass should check contrast on the narrow layout by eye.
+recorded, so a manual pass should check contrast on the narrow layout by eye (carried to #677; §9).
 
 ## 7. Findings by root cause
 
@@ -258,8 +258,8 @@ E9's. The API's `/docs` page is outside this audit.
   focus, Dash moves focus on to the dropdown's button (which has `tabindex="-1"`), so
   focus does not stay on the hidden input (from Dash 4.5.0's `dcc/async-dropdown.js`: the
   input's `onFocus` handler). axe flags it because an element hidden from
-  assistive technology is focusable (WCAG 4.1.2). What a screen reader announces on that
-  Tab is #517's to check.
+  assistive technology is focusable (WCAG 4.1.2). What a screen reader is given on that
+  Tab is in §9: the dropdown's button, named by its value (group E).
 - **Owner:** E14, as a shared component (`components.dropdown_filter`, #475).
 
 Groups B, C and D come from Dash's own markup. Whether each fix goes upstream to Dash or
@@ -270,7 +270,7 @@ baseline's.
 
 - **axe finds a minority of real problems.** Automated rules catch only part of what
   WCAG asks. Keyboard use, screen-reader announcements, focus visibility, reading order and
-  the charts' text alternatives need a person (#517).
+  the charts' text alternatives need a person (§9, and #677 for Orca).
 - **A clean rule is not conformance.** A rule that did not fire means axe found nothing it
   could test. It does not mean the page meets that criterion. axe has no rule for a visible
   focus indicator, so a clean `theme-toggle-focus` run is no evidence of one.
@@ -283,3 +283,199 @@ baseline's.
 - **The pages are a sample.** Each template is audited at its test pages plus up to 2
   sitemap URLs (§1), not at every URL the sitemap lists.
 - **One browser.** Chromium only, through Playwright, with no assistive technology running.
+
+## 9. Manual checks (#517)
+
+The checks axe cannot make, run against the protocol in
+[`a11y-manual-checks.md`](a11y-manual-checks.md). In place of a screen reader, this pass
+read what each browser exposes to one: its accessibility tree, the names, roles and states
+a screen reader speaks. Listening to Orca itself is #677 (the owner's split of #517,
+2026-11-30).
+
+### Method
+
+- **Date and site:** 2026-11-30, the deployed dashboard, App Engine version
+  `v-99fea0f32327-r45-a1` (`deploy-dashboard.yml` run 45; no later run in the workflow's
+  history), the same version as §1.
+- **Pages:** one test page per template, the representative paths in §1's sense (§4 of the
+  protocol names them).
+- **Browsers:** Chromium 156.0.8078.4 and Firefox 157.0, both Playwright's builds (Python
+  Playwright 1.64.1), each context opted out of analytics with the audit tool's own
+  `configure_context` (`scripts/a11y_audit.py`).
+- **Accessibility trees:** Chromium's through its DevTools protocol
+  (`Accessibility.getFullAXTree`); Firefox's through AT-SPI, the Linux accessibility
+  interface Orca reads, with Firefox run in a window on the desktop.
+- **Scripts:** throwaway Python scripts, not in the tree; their source is in the
+  description of the pull request that closes #517, and #678 commits them.
+- **Not checked here:** what Orca says aloud (#677), an undrawn chart (protocol §6), and
+  contrast on the narrow layout by eye (§6 above); both of the last two are carried to
+  #677.
+
+### Keyboard (protocol §3)
+
+Chromium at 1280 px, Tab from the top of the page to its end, in Light and in Dark. The two
+themes gave the same stops in the same order on every template.
+
+| Template | Test page | Tab stops | Tab reaches the page's end, both themes | Site ring | Browser default ring | Other ring |
+|---|---|---|---|---|---|---|
+| `/` | `/` | 14 | yes | 7 | 7 | 0 |
+| `/elections` | `/elections` | 72 | yes | 10 | 60 | 2 |
+| `/elections/majority` | `/elections/majority` | 123 | yes | 10 | 111 | 2 |
+| `/elections/over-time` | `/elections/over-time` | 74 | yes | 11 | 61 | 2 |
+| `/election/<year>` | `/election/2024` | 21 | yes | 10 | 11 | 0 |
+| `/election/<year>/states` | `/election/2024/states` | 225 | yes | 10 | 211 | 4 |
+| `/election/<year>/per-capita` | `/election/2024/per-capita` | 71 | yes | 11 | 59 | 1 |
+| `/states` | `/states` | 119 | yes | 8 | 110 | 1 |
+| `/state/<usps>` | `/state/GA` | 73 | yes | 11 | 60 | 2 |
+| `/state/<usps>/elections` | `/state/GA/elections` | 284 | yes | 9 | 271 | 4 |
+| `/state/<usps>/per-capita` | `/state/GA/per-capita` | 69 | yes | 9 | 58 | 2 |
+| `/candidate/<slug>` | `/candidate/andrew-jackson` | 160 | yes | 7 | 152 | 1 |
+| `/privacy` | `/privacy` | 13 | yes | 7 | 6 | 0 |
+| The 404 page | `/no-such-page` | 9 | yes | 7 | 2 | 0 |
+
+- **Order:** the header first (the site name, the three site navigation links, then the
+  theme toggle's Dark, Auto and Light), then the page in reading order, then the footer.
+- **No trap:** on every template Tab ran to the end of the page in both themes. In each
+  dropdown filter, Enter opened the menu, Down arrow moved to an option, and Escape closed
+  it and returned focus to the dropdown, in both browsers.
+- **Focus visible:** every stop matched `:focus-visible` and drew an outline. "Site ring"
+  is the site's own 2 px accent outline (the header, the sub-page links, the theme toggle,
+  the charts' "About this chart" summary); "browser default ring" is the browser's own
+  focus ring (an `auto` outline), on the content links, the table links, the popular-vote
+  checklist, and the column-name and field-name lists' summaries; "other ring" is Dash's
+  own outline on the dropdown filters (1 px) and the slider handles (2 or 3 px).
+- **No stop hidden from assistive technology:** no Tab stop carried `aria-hidden`. #516's
+  group D input is not one: when it takes focus, Dash moves focus to the dropdown's button
+  (§7), and that button is what both trees report as focused.
+
+### What a screen reader is given (protocol §3, §4)
+
+In both browsers' trees, on every template:
+- **Landmarks:** a banner, the "Site" navigation, the main content, and the site footer as
+  the page's content information. The sub-page and earlier-and-later navigations are named
+  as the protocol's §4 lists them.
+- **Headings:** as the protocol's §4 lists them, with their levels.
+- **Theme toggle:** a group named "Theme" holding three buttons, "Dark", "Auto" and
+  "Light", each a toggle button with the chosen one pressed.
+- **Current page:** the site navigation link for the section being read carries
+  `current` ("Elections" or "States"), and the sub-page being read is text with
+  `current: page`. The candidate, privacy and 404 pages mark no site navigation link
+  current.
+- **Tables:** every data table exposes its column headers (from 3 to 11 a table). No table
+  has an accessible name of its own; each follows its section's heading.
+- **Year buttons** (`/candidate/<slug>`): a group named "Election year" of radio buttons,
+  inside an unnamed list box (#444's markup).
+
+### Charts (protocol §6; WCAG 1.1.1, 1.3.1)
+
+| Chart | Page | Accessible name (the chart title) | Caption | Pointer target | Companion table's column headers |
+|---|---|---|---|---|---|
+| c9 | `/elections` | "Candidates with electoral votes in each election" | collapsed, "About this chart" | `#elections-table` | 8 |
+| c2 | `/elections/majority` | "The Electoral College leader's electoral share, popular-vote share and hybrid score in each election" | collapsed, "About this chart" | `#elections-leader-table` | 11 |
+| c4 | `/elections/over-time` | "Electors appointed in each election, all states" | collapsed, "About this chart" | `#elections-over-time-table` | 3 |
+| c5 | `/elections/over-time` | "Total popular vote in each election, all states" | collapsed, "About this chart" | `#elections-over-time-table` | 3 |
+| c1 | `/election/2024` | "Each candidate's electoral share and popular-vote share in 2024" | shown open | `#election-nation` | 11 |
+| c3 | `/election/2024/per-capita` | "People per electoral vote in each state in 2024 (census used: 2020)" | collapsed, "About this chart" | `#election-per-capita` | 7 |
+| c11 | `/states` | "Elections with electors appointed, by state" | collapsed, "About this chart" | `#states-history` | 5 |
+| c7 | `/state/GA` | "Electors appointed by Georgia in each election" | collapsed, "About this chart" | `#state-electors` | 4 |
+| c10 | `/state/GA` | "Total popular vote in Georgia in each election" | collapsed, "About this chart" | `#state-electors` | 4 |
+
+Each chart is a figure named by its title, and its drawing is an image named by the same
+title, in both browsers. Every pointer's target is the companion table on the same page,
+present with its column headers. So a non-visual reader gets the title, the caption and a
+link to a table holding the numbers: WCAG 1.1.1 and 1.3.1 are met by that path, and the
+drawing having no per-mark text is not a gap. The one gap is group H below.
+
+### Reflow and resize (protocol §5; WCAG 1.4.4, 1.4.10)
+
+Chromium, each template at 320 px, and at 320 px, 390 px and 1280 px with the page's root
+font size at 200% (`document.documentElement.style.fontSize`). That scales text the site
+sizes in `rem` and `em`, as a larger default font size does; it is not Firefox's
+text-only zoom.
+
+- **No sideways page scroll** on any template in any of those runs, except the home page
+  at 320 px with 200% text (group G).
+- **Wide tables** scroll inside their own container (`table-scroll`), which WCAG 1.4.10
+  allows for data tables.
+- **#472 does not reproduce on the test pages:** at 320 px and 390 px with 200% text, the
+  site navigation wraps onto more rows and nothing in the header leaves the viewport. #472
+  names a 24 px root at 320 px as its case, and the 200% runs are larger than that.
+- **Charts at 320 px:** part of c2's legend is cut off at the drawing's edge, and c1's at
+  200% text. WCAG 1.4.10 exempts content that needs a two-dimensional layout, and the
+  companion table carries the same values, so this is noted, not counted.
+
+### Dropdown filters (protocol §7, from #541)
+
+In both browsers, every dropdown filter's button is named by its current value ("All
+states", "All candidates", "Any", "Elections with electors appointed"), never by its
+visible label ("State", "Candidate", and so on). Opened, focus moves to a text entry named
+"Search" (except `states-metric`, which opens on its options), inside an unnamed dialog and
+an unnamed list box (#516's group C). This is group E.
+
+### Theme toggle in forced colors (protocol §8, from #450)
+
+Firefox 157 with forced colors on (`forced_colors="active"`, which the page's
+`(forced-colors: active)` query matched), in Light and in Dark: all three icons show, the
+pressed button alone has a border, and each button shows a 2 px focus outline when focused
+by keyboard. No finding.
+
+### Findings by root cause
+
+Continuing §7's groups. Each is new, and each meets #501's E14 test (a change that would
+look the same whatever the data).
+
+#### E. A dropdown filter is named by its value, not its label — new
+
+- **WCAG:** 2.5.3 Label in Name (A) and 1.3.1 (A): the visible label is not the control's
+  name.
+- **Where:** all nine dropdown filters, on `/election/<year>/states` (4),
+  `/election/<year>/per-capita`, `/states`, `/state/<usps>/elections` (2) and
+  `/candidate/<slug>`.
+- **Cause:** Dash's `dcc.Dropdown` (4.5.0, from `uv.lock`) gives its button
+  `aria-labelledby="<id>-value-count <id>-value"`, its own value text, which takes
+  precedence over the site's `<label for="<id>">` (`components.dropdown_filter`,
+  `dashboard/explore/components.py`). Read from the live markup of `election-state`.
+- **Owner:** E14, as a shared component (`components.dropdown_filter`, #475). It shares
+  the Dash dropdown with groups C and D.
+
+#### F. The year-range slider's handles are named "Minimum" and "Maximum" — new
+
+- **WCAG:** 2.5.3 Label in Name (A) and 2.4.6 Headings and Labels (AA): "Years" is in
+  neither handle's name, so a screen reader hears "Minimum, slider, 1824" with no word of
+  what it ranges over.
+- **Where:** both handles, on the six templates with a year-range slider:
+  `/elections`, `/elections/majority`, `/elections/over-time`, `/state/<usps>`,
+  `/state/<usps>/elections` and `/state/<usps>/per-capita`.
+- **Cause:** each handle carries `aria-label="Minimum"` or `"Maximum"`, which overrides the
+  site's label. The site's code does not set those strings (no match under
+  `dashboard/explore/`), so they come from Dash's range slider. On `/elections` the label
+  "Years" is a `<label for="elections-years">` on the slider's wrapper.
+- **Owner:** E14, as a shared component.
+
+#### G. The home page's heading does not fit at 320 px with 200% text — new
+
+- **WCAG:** 1.4.4 Resize Text (AA) and 1.4.10 Reflow (AA).
+- **Where:** `/`, at 320 px with a 200% root font size. The word "Presidential" in
+  "US Presidential Election Center" (`labels.HOME_HEADING`) is wider than the viewport: it
+  is cut off, and the page scrolls sideways by 18 px (338 px of content in 320 px).
+- **Cause:** a single long word in a large heading with nothing to let it break.
+- **Owner:** E14, as the site's shell.
+
+#### H. Decorative SVGs are exposed as unnamed images — new
+
+- **WCAG:** 1.1.1 (A), which asks that decoration be ignorable by assistive technology.
+  Minor: none of these carries content.
+- **Where:** in Firefox, Plotly's three SVG layers inside every chart's drawing, under the
+  drawing's named image (Chromium hides them there); in both browsers, the dropdown filter's
+  arrow icon (`dash-dropdown-trigger-icon`) inside each dropdown's button; in Chromium,
+  Plotly's off-screen measuring SVG (`js-plotly-tester`).
+- **Cause:** Plotly's and Dash's SVGs carry no `aria-hidden`.
+- **Owner:** E14 (`components.chart`, `components.dropdown_filter`).
+
+#### Noted, not findings
+
+- **No skip link.** WCAG 2.4.1 (Bypass Blocks) is met by the landmarks, and the header
+  before the content is seven Tab stops.
+- **Two focus styles.** Content links show the browser's own ring rather than the site's
+  accent ring. Both are visible (2.4.7 is met); the difference is a design choice for E14.
+- **Unnamed tables.** Each table follows a heading and exposes its headers (1.3.1 is met).
