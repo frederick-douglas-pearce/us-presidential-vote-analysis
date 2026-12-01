@@ -461,6 +461,76 @@ class TestLoad:
         tool.load(FakePage(set(), "dark", "1"), "http://h", "/states", "/states", run)
         assert run.error == "theme light requested, dark applied"
 
+    def test_an_auto_run_expects_no_theme_attribute(self) -> None:
+        run = run_for(tool.AUTO)
+        tool.load(FakePage(set(), None, "1"), "http://h", "/states", "/states", run)
+        assert (run.applied_theme, run.error) == (None, None)
+
+    def test_an_auto_run_with_a_theme_applied_is_an_error(self) -> None:
+        run = run_for(tool.AUTO)
+        tool.load(FakePage(set(), "light", "1"), "http://h", "/states", "/states", run)
+        assert run.error == "theme auto requested, light applied"
+
+    @pytest.mark.parametrize(("value", "expected"), [("1", True), (None, False)])
+    def test_opted_out_reads_the_key_from_the_page(
+        self, value: str | None, expected: bool
+    ) -> None:
+        assert tool.opted_out(FakePage(set(), None, value)) is expected
+
+
+class RecordingBrowser:
+    def __init__(self) -> None:
+        self.options: list[dict[str, Any]] = []
+        self.contexts: list[RecordingContext] = []
+
+    def new_context(self, **options: Any) -> RecordingContext:
+        self.options.append(options)
+        context = RecordingContext()
+        self.contexts.append(context)
+        return context
+
+
+class RecordingContext:
+    def __init__(self) -> None:
+        self.scripts: list[str] = []
+
+    def add_init_script(self, script: str) -> None:
+        self.scripts.append(script)
+
+
+class TestOpenContext:
+    def test_a_theme_is_pinned_after_the_opt_out(self) -> None:
+        browser = RecordingBrowser()
+        tool.open_context(browser, "dark", 390)
+        assert browser.options == [{"viewport": {"width": 390, "height": tool.HEIGHT}}]
+        assert browser.contexts[0].scripts == [
+            tool.OPT_OUT_INIT_SCRIPT,
+            tool.theme_init_script("dark"),
+        ]
+
+    def test_auto_pins_no_theme_and_options_reach_the_context(self) -> None:
+        browser = RecordingBrowser()
+        tool.open_context(
+            browser, tool.AUTO, 1280, forced_colors="active", color_scheme="dark"
+        )
+        assert browser.options == [
+            {
+                "viewport": {"width": 1280, "height": tool.HEIGHT},
+                "forced_colors": "active",
+                "color_scheme": "dark",
+            }
+        ]
+        assert browser.contexts[0].scripts == [tool.OPT_OUT_INIT_SCRIPT]
+
+    def test_a_viewport_option_is_refused(self) -> None:
+        with pytest.raises(TypeError):
+            tool.open_context(RecordingBrowser(), "light", 390, viewport={})
+
+    def test_on_context_sees_the_context(self) -> None:
+        seen: list[Any] = []
+        tool.open_context(RecordingBrowser(), "light", 390, seen.append)
+        assert len(seen) == 1 and isinstance(seen[0], RecordingContext)
+
 
 class FakeAxe:
     def __init__(self, response: dict[str, Any]) -> None:

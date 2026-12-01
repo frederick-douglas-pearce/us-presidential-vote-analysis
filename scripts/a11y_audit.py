@@ -87,9 +87,12 @@ OPT_OUT_INIT_SCRIPT = (
 )
 
 #: The theme's ``localStorage`` key (``app.THEME_STORAGE_KEY``) and the two explicit
-#: choices it stores; Auto is the key's absence, which this tool never audits.
+#: choices it stores; Auto is the key's absence, which this tool never audits (the
+#: manual checks, ``scripts/a11y_manual.py``, open Auto contexts as :data:`AUTO`).
 THEME_STORAGE_KEY = "explore-theme"
 THEMES = ("light", "dark")
+#: Auto: no stored choice, so the head script sets no ``data-theme`` on ``<html>``.
+AUTO = "auto"
 WIDTHS = (390, 1280)
 HEIGHT = 900
 
@@ -359,11 +362,19 @@ def open_context(
     theme: str,
     width: int,
     on_context: Callable[[BrowserContext], None] | None = None,
+    **context_options: Any,
 ) -> BrowserContext:
-    """An opted-out context in ``theme`` at ``width``: the one place a context opens."""
+    """An opted-out context in ``theme`` at ``width``: the one place a context opens,
+    for this tool and for ``scripts/a11y_manual.py``. :data:`AUTO` pins no theme.
+    ``context_options`` go to ``new_context`` as they are (``forced_colors``,
+    ``color_scheme``); a ``viewport`` among them is refused, since ``width`` sets it."""
+    if "viewport" in context_options:
+        raise TypeError("open_context sets the viewport from width")
     viewport: ViewportSize = {"width": width, "height": HEIGHT}
-    context: BrowserContext = configure_context(browser.new_context(viewport=viewport))
-    context.add_init_script(theme_init_script(theme))
+    options: dict[str, Any] = {"viewport": viewport, **context_options}
+    context: BrowserContext = configure_context(browser.new_context(**options))
+    if theme != AUTO:
+        context.add_init_script(theme_init_script(theme))
     if on_context is not None:
         on_context(context)
     return context
@@ -382,20 +393,25 @@ def audit_state(axe: Axe, page: Page, run: Run) -> None:
         run.error = "axe reported no passes: the page did not render"
 
 
+def opted_out(page: Page) -> bool:
+    """Whether the analytics opt-out is set in ``page``'s document, as read there."""
+    value = page.evaluate(
+        f"() => window.localStorage.getItem({json.dumps(UMAMI_OPT_OUT_KEY)})"
+    )
+    return bool(value == "1")
+
+
 def read_back(page: Page, run: Run) -> None:
     """Reads the theme applied and the opt-out back from the page into ``run``, and
     makes either one missing an error. Every run, interaction runs included, reads
-    them from the page rather than inheriting them."""
+    them from the page rather than inheriting them. An :data:`AUTO` run expects no
+    ``data-theme`` at all."""
     run.applied_theme = page.get_attribute("html", THEME_ATTRIBUTE)
-    run.opted_out = (
-        page.evaluate(
-            f"() => window.localStorage.getItem({json.dumps(UMAMI_OPT_OUT_KEY)})"
-        )
-        == "1"
-    )
+    run.opted_out = opted_out(page)
+    expected = None if run.theme == AUTO else run.theme
     if not run.opted_out:
         run.error = "the analytics opt-out was not set"
-    elif run.applied_theme != run.theme:
+    elif run.applied_theme != expected:
         run.error = f"theme {run.theme} requested, {run.applied_theme} applied"
 
 
