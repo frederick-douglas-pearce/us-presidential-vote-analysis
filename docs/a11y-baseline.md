@@ -255,11 +255,12 @@ E9's. The API's `/docs` page is outside this audit.
 - **Where:** every closed dropdown filter, in the page and theme-toggle-focus runs.
 - **Cause:** Dash's `dcc.Dropdown` (4.5.0, from `uv.lock`) renders `<input class="dash-dropdown-focus-target"
   tabindex="0" readonly="" aria-hidden="true">` as the dropdown's tab stop. When it takes
-  focus, Dash moves focus on to the dropdown's button (which has `tabindex="-1"`), so
-  focus does not stay on the hidden input (from Dash 4.5.0's `dcc/async-dropdown.js`: the
-  input's `onFocus` handler). axe flags it because an element hidden from
-  assistive technology is focusable (WCAG 4.1.2). What a screen reader is given on that
-  Tab is in §9: the dropdown's button, named by its value (group E).
+  focus by Tab, Dash moves focus on to the dropdown's button (which has `tabindex="-1"`)
+  (from Dash 4.5.0's `dcc/async-dropdown.js`: the input's `onFocus` handler). axe flags it
+  because an element hidden from assistive technology is focusable (WCAG 4.1.2). What a
+  screen reader is given on that Tab is in §9: the dropdown's button, named by its value
+  (group E). Focus does not always move on: §9 records Shift+Tab from the button of an
+  open menu landing on this input and staying there.
 - **Owner:** E14, as a shared component (`components.dropdown_filter`, #475).
 
 Groups B, C and D come from Dash's own markup. Whether each fix goes upstream to Dash or
@@ -310,7 +311,8 @@ a screen reader speaks. Listening to Orca itself is #677 (the owner's split of #
   tree; the scripts' source is in the description of the pull request that closes #517,
   and #678 commits them.
 - **Not checked here**, all in #677's pass: what Orca says aloud; the keyboard checks in
-  Firefox (these ran in Chromium only); the dark forced palette (group I); a chart whose
+  Firefox (they ran in Chromium only, apart from each dropdown's Escape, checked in both);
+  forced colors under a real desktop high-contrast theme (group I); a chart whose
   plotly.js load failed (protocol §6); and contrast on the narrow layout by eye (§6 above).
 
 ### Keyboard (protocol §3)
@@ -338,39 +340,47 @@ same order on every template.
 
 - **Order:** the header first (the site name, the three site navigation links, then the
   theme toggle's Dark, Auto and Light), then the page in reading order (the protocol's §4
-  lists it per template), then the provenance footer's links and the site footer's
-  "Privacy".
+  lists it per template), then the provenance footer's license links and the site
+  footer's "Privacy".
 - **Shift+Tab:** from the last stop, Shift+Tab reached the site name link on every
   template, in both themes.
 - **Leaving each control:** Tab and Shift+Tab each move focus off both slider handles,
   the popular-vote checklist and the year buttons, on every template that has them, in
-  both themes. **An open dropdown menu keeps focus:** Tab and Shift+Tab move among the
-  menu's search box and options and do not leave it (119 presses each way on
-  `election-pv-status`, `election-state` and `states-metric`); Escape closes the menu and
-  returns focus to the dropdown, on every dropdown filter, in both browsers. Group J.
+  both themes. **An open dropdown menu keeps focus once focus is in it:** of 36 runs
+  (each dropdown filter, Tab and Shift+Tab, both themes), 34 started with focus in the open
+  menu, and in each Tab or Shift+Tab stayed among the menu's search box and options; 119
+  further presses each way on `election-pv-status`, `election-state` and `states-metric`,
+  and 119 further Tabs on `election-candidate` and `state-results-pv-status`, never left
+  it (group J). Two of the 34 are reruns, which replace two runs whose menu had not opened
+  (`election-candidate` and `state-results-pv-status`, Tab, Dark). In the other 2 runs (`election-pv-status` in Light and `candidate-state` in
+  Dark), focus was still on the dropdown's button with the menu open: Shift+Tab closed the
+  menu and moved focus to the hidden focus target, where it stayed (group D). Escape closes
+  an open menu and returns focus to the dropdown, on every dropdown filter, in both
+  browsers.
 - **Focus visible:** every stop matched `:focus-visible` and drew an outline. "Site ring"
-  is the site's own 2 px accent outline: the header's links and theme toggle, the sub-page
+  is the site's own 2 px accent outline: the header's links and theme toggle, the subpage
   links, the earlier-and-later links, and the charts' "About this chart" summary. "Browser
   default ring" is the browser's own focus ring (an `auto` outline): the page's other
   links, the table links, the CSV downloads, the provenance footer's license links, the
   site footer's "Privacy", the popular-vote checklist, the year buttons, and the
   column-name and field-name lists' summaries. "Other ring" is Dash's own outline on the
   dropdown filters (1 px) and the slider handles (2 or 3 px).
-- **No stop hidden from assistive technology:** no Tab stop carried `aria-hidden`. #516's
-  group D input is not one: when it takes focus, Dash moves focus to the dropdown's button
-  (§7), and that button is what both trees report as focused.
+- **No stop hidden from assistive technology on the Tab walk:** no stop of the walk
+  carried `aria-hidden`. #516's group D input is not one there: when Tab gives it focus,
+  Dash moves focus to the dropdown's button (§7), and that button is what both trees
+  report as focused. Shift+Tab from an open menu's button is the exception above.
 
 ### What a screen reader is given (protocol §3, §4)
 
 In both browsers' trees, on every template, except where a line says otherwise:
 - **Landmarks:** a banner, the "Site" navigation, the main content, and the site footer as
-  the page's content information. The sub-page and earlier-and-later navigations are named
+  the page's content information. The subpage and earlier-and-later navigations are named
   as the protocol's §4 lists them.
 - **Headings:** as the protocol's §4 lists them, with their levels.
 - **Theme toggle:** a group named "Theme" holding three buttons, "Dark", "Auto" and
   "Light", each a toggle button with the chosen one pressed.
 - **Current page:** in Firefox's tree, the site navigation link for the section being read
-  carries `current` ("Elections" or "States"), and the sub-page being read is text with
+  carries `current` ("Elections" or "States"), and the subpage being read is text with
   `current: page`. Chromium's tree as captured carries no `current` property; the same
   elements carry `aria-current` in Chromium's page. What a screen reader says there is
   #677's to hear. The candidate, privacy and 404 pages mark no site navigation link
@@ -430,9 +440,12 @@ an unnamed list box (#516's group C). This is group E.
 
 Firefox 157 with Playwright's forced-colors emulation (`forced_colors="active"`, which the
 page's `(forced-colors: active)` query matched), on `/`, with each of Dark, Auto and Light
-selected in turn and no button focused or hovered. The emulation uses Firefox's one default
-(light) forced palette: `ButtonFace` rgb(233, 233, 237), `ButtonText` rgb(0, 0, 0),
-`ButtonBorder` rgb(143, 143, 157).
+selected in turn and no button focused or hovered, run once with a light and once with a
+dark color scheme (`color_scheme`, which the page's `prefers-color-scheme` query matched).
+Both gave the same system colors: `ButtonFace` rgb(233, 233, 237), `ButtonText`
+rgb(0, 0, 0), `ButtonBorder` rgb(143, 143, 157). So Firefox's emulated forced palette did
+not change with the color scheme, and a dark forced palette is only reachable here through
+a real desktop high-contrast theme (#677).
 
 - **Icons:** every icon paints `ButtonText` on `ButtonFace`, 17.34:1, in every selection.
 - **Selected border:** opaque, 2 px, in `ButtonBorder`, 2.63:1 against `ButtonFace`, in
@@ -498,7 +511,7 @@ look the same whatever the data).
 #### I. The selected theme button's border is under 3:1 in forced colors — new
 
 - **WCAG:** 1.4.11 Non-text Contrast (AA), as #450's acceptance criteria apply it.
-- **Where:** the theme toggle on every page, in Firefox's default forced palette: the
+- **Where:** the theme toggle on every page, in Firefox's emulated forced palette: the
   selected button's border is `ButtonBorder` rgb(143, 143, 157) on `ButtonFace`
   rgb(233, 233, 237), 2.63:1, whichever of Dark, Auto and Light is selected. The icons
   pass (17.34:1).
@@ -507,7 +520,8 @@ look the same whatever the data).
   `dashboard/explore/assets/style.css`); in forced colors Firefox paints it in its
   `ButtonBorder` system color. The width and style are the site's, and the color is the
   browser's palette.
-- **Not checked:** a dark forced palette, which Playwright cannot select (#677).
+- **Not checked:** a dark forced palette. Playwright's emulation with a dark color scheme
+  gave the same palette in Firefox, so it needs a real desktop high-contrast theme (#677).
 - **Owner:** E14, as the site's shell. #450's third criterion (fix the stylesheet, or
   record the difference as a residual in `dashboard/CLAUDE.md`) goes with this group to
   #518; #450 stays closed (owner, 2026-11-30).
@@ -516,8 +530,10 @@ look the same whatever the data).
 
 - **WCAG:** 2.1.2 No Keyboard Trap (A). Escape leaves the menu and returns focus to the
   dropdown, and WCAG 2.1.2 allows a standard exit method, so this is not counted as a
-  trap. It is recorded because Tab, the key a keyboard user tries first, never leaves.
-- **Where:** every dropdown filter's open menu (Keyboard, above).
+  trap. It is recorded because, once focus is in the open menu, Tab, the key a keyboard
+  user tries first, never leaves.
+- **Where:** every dropdown filter's open menu, once focus is in it (34 of 36 runs,
+  Chromium; Keyboard, above). The other 2 runs are group D's.
 - **Cause:** Dash's `dcc.Dropdown` keeps focus inside its pop-up while it is open.
 - **Owner:** E14, as a shared component (`components.dropdown_filter`), with groups C, D
   and E.

@@ -39,8 +39,10 @@ a reader:
   with nothing inside it, and the title, caption, table pointer and companion table still
   on the page. §6 says how to produce the failed-load state.
 - **Not drawn:** a figure the chart rules refused (`charts.figure_problems`) is no image,
-  only its title and caption as text. No reader action produces it, and the chart
-  builder's unit tests cover it, so a manual pass does not check it.
+  only its title and caption as text. No reader action produces it, so a manual pass does
+  not check it. `TestChartBuilder::test_a_figure_with_problems_is_not_drawn_and_is_logged`
+  (`tests/unit/test_dashboard_charts.py`) checks its markup (the title, caption and pointer
+  kept, no mount point); nothing checks what an accessibility tree exposes for it.
 
 ## 3. What every page shares
 
@@ -48,7 +50,7 @@ Every template has the same shell, so check it once per page but expect the same
 
 - **Landmarks, in order:** a header; the site navigation, a `nav` named "Site"
   (`labels.SITE_NAV_LABEL`), heard as "Site navigation"; the main content; and the site
-  footer. Pages with sub-pages add one or two more `nav` landmarks inside the main content
+  footer. Pages with subpages add one or two more `nav` landmarks inside the main content
   (named in §4).
 - **Keyboard path through the header**, in this order: the site name link, whose
   accessible name is the full site title, "Explore — US Presidential Election Center"
@@ -60,8 +62,8 @@ Every template has the same shell, so check it once per page but expect the same
 - **The nav's current page:** the site navigation link for the section being read
   ("Elections" or "States") carries `aria-current`, and the home page's site name link
   carries `aria-current="page"`. A screen reader should say "current page" (or "current")
-  on it. On pages with sub-pages, the sub-page being read is plain text carrying
-  `aria-current="page"` in the sub-page `nav`, not a link.
+  on it. On pages with subpages, the subpage being read is plain text carrying
+  `aria-current="page"` in the subpage `nav`, not a link.
 - **Footers:** inside the main content, on a page that shows data, the provenance footer:
   "Where the data comes from" (an h2) and each source's license link. After the main
   content, on every page, the site footer (the page's content-information landmark),
@@ -83,24 +85,24 @@ Every template has the same shell, so check it once per page but expect the same
 Expected headings and landmarks are as the live site rendered them on 2026-11-30
 (Chromium, the #517 inventory run); they are what a screen reader should announce.
 "Controls" lists what the keyboard path reaches after the header, in order, as that run
-recorded it. "The provenance footer's links" is its license links, then the site footer's
-"Privacy".
+recorded it. "The footer links" is the provenance footer's license links, then the site
+footer's "Privacy".
 
 ### `/` — home (`/`)
 - **Headings:** h1 "US Presidential Election Center" (`labels.HOME_HEADING`); h2 "What it
   covers"; h2 "Where the data comes from".
 - **Current page:** the site name link.
 - **Controls:** the two links into the site ("Browse every election in the dataset",
-  "Browse by state"); the provenance footer's links. No filters, charts or tables.
+  "Browse by state"); the footer links. No filters, charts or tables.
 
 ### `/elections` — list of elections (`/elections`)
 - **Headings:** h1 "Elections"; h2 "List of elections"; h2 "Where the data comes from".
 - **Landmarks:** adds `nav` "Pages for all elections" (`labels.ELECTIONS_SECTIONS_LABEL`),
   where "List of elections" is the current page.
-- **Controls:** the two other sub-page links; the year-range slider's two handles; the
+- **Controls:** the two other subpage links; the year-range slider's two handles; the
   popular-vote checklist; the chart's "About this chart" summary
   (`labels.CHART_CAPTION_SUMMARY`) and table pointer; the table's election links; the CSV
-  download; the column-name list's summary; the provenance footer's links.
+  download; the column-name list's summary; the footer links.
 - **Chart:** c9 (§6). **Table:** `elections-table`.
 
 ### `/elections/majority` (`/elections/majority`)
@@ -108,7 +110,7 @@ recorded it. "The provenance footer's links" is its license links, then the site
   Electoral College leader"; h2 "Where the data comes from".
 - **Landmarks:** as `/elections`, with "Electoral College majority" the current page.
 - **Controls:** as `/elections`, except that the table holds each election's link followed
-  by its candidates' links. **Chart:** c2. **Table:** `elections-leader-table`.
+  by its Electoral College leader's link. **Chart:** c2. **Table:** `elections-leader-table`.
 
 ### `/elections/over-time` (`/elections/over-time`)
 - **Headings:** h1 "Electors appointed and the total popular vote over time"; h2 "Each
@@ -124,9 +126,9 @@ recorded it. "The provenance footer's links" is its license links, then the site
 - **Landmarks:** adds `nav` "Earlier and later elections in this dataset"
   (`labels.ELECTION_NAV_LABEL`) and `nav` "Pages for this election"
   (`labels.ELECTION_SECTIONS_LABEL`), where "Overview" is the current page.
-- **Controls:** the earlier/later link; the two other sub-page links; the field-name
+- **Controls:** the earlier/later link; the two other subpage links; the field-name
   list's summary; the chart's table pointer (its caption is shown open); the candidate
-  links; the CSV download; the column-name list's summary; the provenance footer's links.
+  links; the CSV download; the column-name list's summary; the footer links.
 - **Chart:** c1. **Table:** `election-nation`.
 
 ### `/election/<year>/states` (`/election/2024/states`)
@@ -134,11 +136,11 @@ recorded it. "The provenance footer's links" is its license links, then the site
 - **Landmarks:** as `/election/<year>`, with the earlier/later `nav` named "Results by
   state for earlier and later elections in this dataset", and "Results by state" the
   current page.
-- **Controls:** the earlier/later link; the two other sub-page links; four dropdown
+- **Controls:** the earlier/later link; the two other subpage links; four dropdown
   filters, state, candidate, popular-vote status and count status (`election-state`,
   `election-candidate`, `election-pv-status`, `election-count-status`); the table's state
-  and candidate links; the CSV download; the column-name list's summary; the provenance
-  footer's links. No chart. **Table:** `election-states`.
+  and candidate links; the CSV download; the column-name list's summary; the footer
+  links. No chart. **Table:** `election-states`.
 
 ### `/election/<year>/per-capita` (`/election/2024/per-capita`)
 - **Headings:** h1 "The 2024 election: people per electoral vote"; h2 "Where the data comes
@@ -146,17 +148,17 @@ recorded it. "The provenance footer's links" is its license links, then the site
 - **Landmarks:** as `/election/<year>`, with the earlier/later `nav` named "People per
   electoral vote for earlier and later elections in this dataset", and "People per
   electoral vote" the current page.
-- **Controls:** the earlier/later link; the two other sub-page links; the chart's summary
+- **Controls:** the earlier/later link; the two other subpage links; the chart's summary
   and table pointer; the state dropdown filter (`election-per-capita-state`); the table's
-  state links; the CSV download; the column-name list's summary; the provenance footer's
+  state links; the CSV download; the column-name list's summary; the footer
   links.
 - **Chart:** c3. **Table:** `election-per-capita`.
 
 ### `/states` (`/states`)
 - **Headings:** h1 "States"; h2 "State histories compared"; h2 "Where the data comes from".
 - **Controls:** the metric dropdown filter (`states-metric`); the chart's summary and table
-  pointer; the table's state links; the provenance footer's links. This page has no CSV
-  download and no column-name list.
+  pointer; the table's state links; the CSV download; the column-name list's summary; the
+  list of every state's link (`states-list`); the footer links.
 - **Chart:** c11. **Table:** `states-history`.
 
 ### `/state/<usps>` (`/state/GA`)
@@ -165,33 +167,33 @@ recorded it. "The provenance footer's links" is its license links, then the site
   election"; h2 "Where the data comes from".
 - **Landmarks:** adds `nav` "Pages for this state" (`labels.STATE_SECTIONS_LABEL`), where
   "State history" is the current page.
-- **Controls:** the two other sub-page links; the year-range slider's two handles; the two
+- **Controls:** the two other subpage links; the year-range slider's two handles; the two
   charts' summaries and table pointers; the table's election links; the CSV download; the
-  column-name list's summary; the provenance footer's links.
+  column-name list's summary; the footer links.
 - **Charts:** c7 and c10, both pointing to `state-electors`.
 
 ### `/state/<usps>/elections` (`/state/GA/elections`)
 - **Headings:** h1 "Georgia: results by election"; h2 "Where the data comes from".
 - **Landmarks:** as `/state/<usps>`, with "Results by election" the current page.
-- **Controls:** the two other sub-page links; the year-range slider's two handles; two
+- **Controls:** the two other subpage links; the year-range slider's two handles; two
   dropdown filters, candidate and popular-vote status (`state-results-candidate`,
   `state-results-pv-status`); the table's election and candidate links; the CSV download;
-  the column-name list's summary; the provenance footer's links. No chart. **Table:**
+  the column-name list's summary; the footer links. No chart. **Table:**
   `state-results`.
 
 ### `/state/<usps>/per-capita` (`/state/GA/per-capita`)
 - **Headings:** h1 "Georgia: people per electoral vote"; h2 "Where the data comes from".
 - **Landmarks:** as `/state/<usps>`, with "People per electoral vote" the current page.
-- **Controls:** the two other sub-page links; the year-range slider's two handles; the
-  table's election links; the CSV download; the column-name list's summary; the provenance
-  footer's links. No chart. **Table:** `state-per-capita`.
+- **Controls:** the two other subpage links; the year-range slider's two handles; the
+  table's election links; the CSV download; the column-name list's summary; the footer
+  links. No chart. **Table:** `state-per-capita`.
 
 ### `/candidate/<slug>` (`/candidate/andrew-jackson`)
 - **Headings:** h1 "Andrew Jackson"; h2 "Where the data comes from".
 - **Controls:** the year buttons (radio buttons in a group named "Election year", #444),
   reached at the checked one; the state dropdown filter (`candidate-state`); the table's
   election and state links; the CSV download; the column-name list's summary; the
-  provenance footer's links. No chart. **Table:** `candidate-history`.
+  footer links. No chart. **Table:** `candidate-history`.
 - **Current page:** no site navigation link is current on this page (it is in neither
   section). Record what the screen reader says.
 
@@ -255,11 +257,15 @@ is exposed or heard there too.
 In Firefox, with forced colors on, in a light and a dark forced palette (Linux: a
 high-contrast desktop theme, or Firefox's Settings → Colors → "Override the colors
 specified by the page with your selections: Always", with light and dark colors chosen),
-on `/`, with each of Dark, Auto and Light selected in turn, and with no button focused or
-hovered:
-- every theme icon paints at 3:1 or more against its button;
-- the selected button's border is opaque and at 3:1 or more against its button;
-- focus is visible on each button when it is focused by keyboard.
+on `/`, with each of Dark, Auto and Light selected in turn:
+- with no button focused or hovered, every theme icon paints at 3:1 or more against its
+  button;
+- with no button focused or hovered, the selected button's border is opaque and at 3:1 or
+  more against its button;
+- then, as a separate step, focus is visible on each button when it is focused by
+  keyboard.
 
-These are #450's acceptance criteria, which `test_forced_colors_paint_every_icon_and_the_selection_border`
-(`tests/e2e/test_dashboard_e2e_theme.py`) asserts in Chromium.
+The first two are #450's first acceptance criterion, which
+`test_forced_colors_paint_every_icon_and_the_selection_border`
+(`tests/e2e/test_dashboard_e2e_theme.py`) asserts in Chromium. The focus check is this
+protocol's own.
