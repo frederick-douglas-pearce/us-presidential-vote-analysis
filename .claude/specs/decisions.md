@@ -8292,9 +8292,10 @@ is read through AT-SPI, whose Python binding (`gi`) is not in `uv.lock`.
 - (b) **AT-SPI is reached only through `scripts/a11y_atspi_dump.py`, run as a subprocess under
   the system Python** (`--system-python`, default `/usr/bin/python3`, with `-I`). That helper
   imports only the standard library and `gi`, finds Firefox's document by its URL, and answers in
-  JSON. A missing desktop session, `gi`, bus, Playwright browser, or Firefox on the bus at the
-  first page is one plain message and exit 2, never a traceback; a helper failure on a later page
-  is that page's error (exit 1). `gi` stays out of `uv.lock`.
+  JSON. A missing desktop session, `gi`, bus or Playwright browser, or Firefox not on the bus
+  before any page's tree has been read, is one plain message and exit 2, never a traceback. After
+  the preflight, every other helper failure is that page's error (exit 1). `gi` stays out of
+  `uv.lock`.
 - (c) **`a11y_audit.open_context` takes the Auto theme and context options** (`forced_colors`,
   `color_scheme`), and `opted_out(page)` is split out of `read_back`. It stays the one place a
   context opens, in both tools; the manual tool opens no context and loads no page except through

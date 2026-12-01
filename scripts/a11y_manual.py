@@ -33,10 +33,11 @@ Exit status: 0 when every page was checked; 1 when a page could not be loaded or
 checked, its opt-out was missing, or it did not render its expected state (the
 ``errors`` in the mode's JSON, which is written either way); 2 when the mode could not
 start, with one message naming what is missing: ``atspi``'s requirements above, a
-browser Playwright cannot launch, or Firefox not found on the AT-SPI bus at the first
-page. ``tables`` exits 1 when ``keyboard.json`` or ``tree.json`` is missing or is not
-Chromium's, or when any record it reads holds errors (a missing ``atspi.json`` shows as
-"not run").
+browser Playwright cannot launch, or Firefox not found on the AT-SPI bus before any
+page's tree has been read. After the preflight, every other AT-SPI helper failure is
+that page's error (exit 1). ``tables`` exits 1 when ``keyboard.json`` or ``tree.json``
+is missing or is not Chromium's, or when any record it reads holds errors (a missing
+``atspi.json`` shows as "not run").
 """
 
 from __future__ import annotations

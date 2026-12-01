@@ -312,8 +312,9 @@ uv run python scripts/a11y_manual.py tables     # §9's tables, from the files a
   checked, its opt-out was missing, or it did not render its expected state (listed under
   `errors` in the mode's file, which is written either way); 2 when the mode cannot
   start, with one line naming what is missing: `atspi`'s requirements, a browser
-  Playwright cannot launch, or Firefox not found on the AT-SPI bus at the first page. A
-  helper failure on a later page is that page's error. `tables` exits 1 when
+  Playwright cannot launch, or Firefox not found on the AT-SPI bus before any page's
+  tree has been read. After the preflight, every other helper failure is that page's
+  error (exit 1). `tables` exits 1 when
   `keyboard.json` or `tree.json` is missing or is not Chromium's, or when any record it
   reads holds errors, naming each on stderr; a missing `atspi.json` shows as "not run".
 
