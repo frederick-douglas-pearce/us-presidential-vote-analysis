@@ -252,11 +252,12 @@ E9's. The API's `/docs` page is outside this audit.
 ### D. A closed dropdown's hidden focus target — new
 
 - **Rule:** `aria-hidden-focus` (WCAG 4.1.2, serious).
-- **Where:** every closed dropdown filter, in the page and theme-toggle-focus runs.
+- **Where:** every closed dropdown filter, in the page and theme-toggle-focus runs; and, in
+  §9's keyboard runs, Shift+Tab from an open menu's button (2 of 36 runs, Chromium).
 - **Cause:** Dash's `dcc.Dropdown` (4.5.0, from `uv.lock`) renders `<input class="dash-dropdown-focus-target"
   tabindex="0" readonly="" aria-hidden="true">` as the dropdown's tab stop. When it takes
-  focus by Tab, Dash moves focus on to the dropdown's button (which has `tabindex="-1"`)
-  (from Dash 4.5.0's `dcc/async-dropdown.js`: the input's `onFocus` handler). axe flags it
+  focus by Tab, Dash moves focus on to the dropdown's button, which has `tabindex="-1"`
+  (Dash 4.5.0's `dcc/async-dropdown.js`: the input's `onFocus` handler). axe flags it
   because an element hidden from assistive technology is focusable (WCAG 4.1.2). What a
   screen reader is given on that Tab is in §9: the dropdown's button, named by its value
   (group E). Focus does not always move on: §9 records Shift+Tab from the button of an
@@ -312,7 +313,7 @@ a screen reader speaks. Listening to Orca itself is #677 (the owner's split of #
   and #678 commits them.
 - **Not checked here**, all in #677's pass: what Orca says aloud; the keyboard checks in
   Firefox (they ran in Chromium only, apart from each dropdown's Escape, checked in both);
-  forced colors under a real desktop high-contrast theme (group I); a chart whose
+  a dark forced palette (group I); a chart whose
   plotly.js load failed (protocol §6); and contrast on the narrow layout by eye (§6 above).
 
 ### Keyboard (protocol §3)
@@ -348,12 +349,13 @@ same order on every template.
   the popular-vote checklist and the year buttons, on every template that has them, in
   both themes. **An open dropdown menu keeps focus once focus is in it:** of 36 runs
   (each dropdown filter, Tab and Shift+Tab, both themes), 34 started with focus in the open
-  menu, and in each Tab or Shift+Tab stayed among the menu's search box and options; 119
-  further presses each way on `election-pv-status`, `election-state` and `states-metric`,
-  and 119 further Tabs on `election-candidate` and `state-results-pv-status`, never left
-  it (group J). Two of the 34 are reruns, which replace two runs whose menu had not opened
-  (`election-candidate` and `state-results-pv-status`, Tab, Dark). In the other 2 runs (`election-pv-status` in Light and `candidate-state` in
-  Dark), focus was still on the dropdown's button with the menu open: Shift+Tab closed the
+  menu, and in each Tab or Shift+Tab stayed among the menu's search box and options. In
+  separate runs (Light), 119 presses each way from the open menu on `election-pv-status`,
+  `election-state` and `states-metric` never left it; and in the two reruns (Dark), 119
+  more Tabs after the first on `election-candidate` and `state-results-pv-status` never
+  left it (group J). Those two reruns are two of the 34, replacing two runs whose menu had
+  not opened (`election-candidate` and `state-results-pv-status`, Tab, Dark). In the other
+  2 runs (`election-pv-status` in Light and `candidate-state` in Dark), focus was still on the dropdown's button with the menu open: Shift+Tab closed the
   menu and moved focus to the hidden focus target, where it stayed (group D). Escape closes
   an open menu and returns focus to the dropdown, on every dropdown filter, in both
   browsers.
@@ -444,8 +446,8 @@ selected in turn and no button focused or hovered, run once with a light and onc
 dark color scheme (`color_scheme`, which the page's `prefers-color-scheme` query matched).
 Both gave the same system colors: `ButtonFace` rgb(233, 233, 237), `ButtonText`
 rgb(0, 0, 0), `ButtonBorder` rgb(143, 143, 157). So Firefox's emulated forced palette did
-not change with the color scheme, and a dark forced palette is only reachable here through
-a real desktop high-contrast theme (#677).
+not change with the color scheme. A dark forced palette needs a high-contrast desktop
+theme or Firefox's Colors override (protocol §8), which is #677's.
 
 - **Icons:** every icon paints `ButtonText` on `ButtonFace`, 17.34:1, in every selection.
 - **Selected border:** opaque, 2 px, in `ButtonBorder`, 2.63:1 against `ButtonFace`, in
@@ -520,8 +522,9 @@ look the same whatever the data).
   `dashboard/explore/assets/style.css`); in forced colors Firefox paints it in its
   `ButtonBorder` system color. The width and style are the site's, and the color is the
   browser's palette.
-- **Not checked:** a dark forced palette. Playwright's emulation with a dark color scheme
-  gave the same palette in Firefox, so it needs a real desktop high-contrast theme (#677).
+- **Not checked:** a dark forced palette. Playwright's emulation gave the same palette in
+  Firefox under a light and a dark color scheme, so a dark palette needs a high-contrast
+  desktop theme or Firefox's Colors override (protocol §8), which is #677's.
 - **Owner:** E14, as the site's shell. #450's third criterion (fix the stylesheet, or
   record the difference as a residual in `dashboard/CLAUDE.md`) goes with this group to
   #518; #450 stays closed (owner, 2026-11-30).
