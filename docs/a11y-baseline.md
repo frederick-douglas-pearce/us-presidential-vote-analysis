@@ -3,8 +3,8 @@
 The first automated accessibility audit of the public dashboard
 (`explore.us-presidential-election-center.org`), run with the audit tool #515 built
 (`scripts/a11y_audit.py`, D129, D130) against WCAG 2.x Level A and AA. It is the starting
-map for the manual checks (#517, §9) and for the remediation issues (#518), which file
-one issue per root-cause group below. Target: WCAG 2.2 AA (#501).
+map for the manual checks (#517, §9) and for the remediation issues (#518), which filed
+one issue per root cause; each group's heading below names its issue. Target: WCAG 2.2 AA (#501).
 
 Every table, and the data bullet lists in §2, §4 and §6, was printed from the tool's JSON,
 committed beside this file as [`a11y-baseline.json.gz`](a11y-baseline.json.gz)
@@ -211,7 +211,7 @@ E9's. The API's `/docs` page is outside this audit.
 | C: dropdown open menu | `nested-interactive` | conformance | 5412 | 26 | 228 | `/candidate/<slug>`, `/election/<year>/per-capita`, `/election/<year>/states`, `/state/<usps>/elections`, `/states` |
 | D: dropdown focus target | `aria-hidden-focus` | conformance | 456 | 26 | 208 | `/candidate/<slug>`, `/election/<year>/per-capita`, `/election/<year>/states`, `/state/<usps>/elections`, `/states` |
 
-### A. The page's `<html>` element has no `lang` attribute — new
+### A. The page's `<html>` element has no `lang` attribute — new, #683
 
 - **Rule:** `html-has-lang` (WCAG 3.1.1, serious). On every page, in every run.
 - **Cause:** the site's shell. Dash's page template writes `<html>` with no `lang`, and the
@@ -229,10 +229,10 @@ E9's. The API's `/docs` page is outside this audit.
   unnamed `role="listbox"` whose `label role="option"` elements wrap the native inputs.
 - **Status: known, not new.** This is the residual the owner accepted at #359's review
   (2026-11-05) and filed as **#444** (`epic:dashboard-ui`, `a11y`), recorded in
-  `dashboard/CLAUDE.md`. #518 files nothing new for it. The theme toggle no longer uses
+  `dashboard/CLAUDE.md`. #518 filed nothing new for it. The theme toggle no longer uses
   this markup (#447), and the audit flags nothing on it.
 
-### C. A dropdown's open menu — new
+### C. A dropdown's open menu — new, #684
 
 - **Rules:** `nested-interactive` and `aria-input-field-name` (WCAG 4.1.2, serious); and as
   best practice, `aria-allowed-role` and `aria-dialog-name`.
@@ -249,7 +249,7 @@ E9's. The API's `/docs` page is outside this audit.
   (`tests/unit/test_dashboard_elections.py`) checks that no other runtime module names
   `Dropdown`.
 
-### D. A closed dropdown's hidden focus target — new
+### D. A closed dropdown's hidden focus target — new, #684
 
 - **Rule:** `aria-hidden-focus` (WCAG 4.1.2, serious).
 - **Where:** every closed dropdown filter, in the page and theme-toggle-focus runs; and, in
@@ -264,9 +264,9 @@ E9's. The API's `/docs` page is outside this audit.
   open menu landing on this input and staying there.
 - **Owner:** E14, as a shared component (`components.dropdown_filter`, #475).
 
-Groups B, C and D come from Dash's own markup. Whether each fix goes upstream to Dash or
-into the site's own markup is #518's call (as #444's proposal frames it), not this
-baseline's.
+Groups B, C and D come from Dash's own markup. #518 filed each group as an issue in
+E14 and recommended a fix path in each: C, D, E and J (§9) share one issue, #684, which
+recommends replacing `dcc.Dropdown` inside `components.dropdown_filter`; B stays #444.
 
 ## 8. Caveats
 
@@ -463,7 +463,7 @@ theme or Firefox's Colors override (protocol §8), which is #677's.
 Continuing §7's groups. Each is new, and each meets #501's E14 test (a change that would
 look the same whatever the data).
 
-#### E. A dropdown filter is named by its value, not its label — new
+#### E. A dropdown filter is named by its value, not its label — new, #684
 
 - **WCAG:** 2.5.3 Label in Name (A) and 1.3.1 (A): the visible label is not the control's
   name.
@@ -477,7 +477,7 @@ look the same whatever the data).
 - **Owner:** E14, as a shared component (`components.dropdown_filter`, #475). It shares
   the Dash dropdown with groups C, D and J.
 
-#### F. The year-range slider's handles are named "Minimum" and "Maximum" — new
+#### F. The year-range slider's handles are named "Minimum" and "Maximum" — new, #685
 
 - **WCAG:** 2.5.3 Label in Name (A) and 2.4.6 Headings and Labels (AA): "Years" is in
   neither handle's name.
@@ -493,7 +493,7 @@ look the same whatever the data).
 - **Owner:** E14, as a shared component: every year-range slider is built by
   `components.year_slider` (`dashboard/explore/components.py`).
 
-#### G. The home page's heading does not fit at 320 px with 200% text — new
+#### G. The home page's heading does not fit at 320 px with 200% text — new, #687
 
 - **WCAG:** 1.4.4 Resize Text (AA) and 1.4.10 Reflow (AA).
 - **Where:** `/`, at 320 px with a 200% root font size. The page is 338 px wide in a
@@ -503,7 +503,7 @@ look the same whatever the data).
 - **Cause:** a single long word in a large heading with nothing to let it break.
 - **Owner:** E14, as the site's shell.
 
-#### H. Decorative SVGs are exposed as unnamed images — new
+#### H. Decorative SVGs are exposed as unnamed images — new, #688 (the dropdown's icon: #684)
 
 - **WCAG:** 1.1.1 (A), which asks that decoration be ignorable by assistive technology.
   Minor: none of these carries content.
@@ -514,7 +514,7 @@ look the same whatever the data).
 - **Cause:** Plotly's and Dash's SVGs carry no `aria-hidden`.
 - **Owner:** E14 (`components.chart`, `components.dropdown_filter`).
 
-#### I. The selected theme button's border is under 3:1 in forced colors — new
+#### I. The selected theme button's border is under 3:1 in forced colors — new, #686
 
 - **WCAG:** 1.4.11 Non-text Contrast (AA), as #450's acceptance criteria apply it.
 - **Where:** the theme toggle on every page, in Firefox's emulated forced palette: the
@@ -531,9 +531,9 @@ look the same whatever the data).
   desktop theme or Firefox's Colors override (protocol §8), which is #677's.
 - **Owner:** E14, as the site's shell. #450's third criterion (fix the stylesheet, or
   record the difference as a residual in `dashboard/CLAUDE.md`) goes with this group to
-  #518; #450 stays closed (owner, 2026-11-30).
+  #518, now #686; #450 stays closed (owner, 2026-11-30).
 
-#### J. An open dropdown menu keeps Tab focus until Escape — new
+#### J. An open dropdown menu keeps Tab focus until Escape — new, #684
 
 - **WCAG:** 2.1.2 No Keyboard Trap (A). Escape leaves the menu and returns focus to the
   dropdown, and WCAG 2.1.2 allows a standard exit method, so this is not counted as a
