@@ -441,18 +441,20 @@ an unnamed list box (#516's group C). This is group E.
 ### Theme toggle in forced colors (protocol §8, from #450)
 
 Firefox 157 with Playwright's forced-colors emulation (`forced_colors="active"`, which the
-page's `(forced-colors: active)` query matched), on `/`, with each of Dark, Auto and Light
-selected in turn and no button focused or hovered, run once with a light and once with a
-dark color scheme (`color_scheme`, which the page's `prefers-color-scheme` query matched).
-Both gave the same system colors: `ButtonFace` rgb(233, 233, 237), `ButtonText`
+page's `(forced-colors: active)` query matched), with each of Dark, Auto and Light
+selected in turn and no button focused or hovered: on every template's test page with a
+light color scheme, and on `/` again with a dark color scheme (`color_scheme`, which the
+page's `prefers-color-scheme` query matched). Every run gave the same system colors: `ButtonFace` rgb(233, 233, 237), `ButtonText`
 rgb(0, 0, 0), `ButtonBorder` rgb(143, 143, 157). So Firefox's emulated forced palette did
 not change with the color scheme. A dark forced palette needs a high-contrast desktop
 theme or Firefox's Colors override (protocol §8), which is #677's.
 
-- **Icons:** every icon paints `ButtonText` on `ButtonFace`, 17.34:1, in every selection.
+- **Icons:** every icon paints `ButtonText` on `ButtonFace`, 17.34:1, in every selection,
+  on all 14 templates.
 - **Selected border:** opaque, 2 px, in `ButtonBorder`, 2.63:1 against `ButtonFace`, in
-  every selection. #450 asks for 3:1. Group I.
-- **Focus:** each button shows a 2 px outline when focused by keyboard.
+  every selection, on all 14 templates. #450 asks for 3:1. Group I.
+- **Focus:** each button shows a 2 px outline when focused by keyboard (checked on `/`; the
+  toggle is the same shared header on every page).
 
 ### Findings by root cause
 
