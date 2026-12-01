@@ -2,10 +2,10 @@
 
 The checks axe cannot make, written so they can be run again. #516's automated baseline
 ([`a11y-baseline.md`](a11y-baseline.md)) covers what axe-core tests; this protocol covers
-keyboard use, what a screen reader announces, the charts' text alternatives, reflow and
-resize, forced colors, and the dropdown filters' accessible names (#517). The first pass's
-results are §9 of [`a11y-baseline.md`](a11y-baseline.md). Rerun this protocol after
-#518's fixes land, and after any change to the site's shell or shared components.
+keyboard use, what a screen reader is given and announces, the charts' text alternatives,
+reflow and resize, forced colors, and the dropdown filters' accessible names (#517). The
+first pass's results are §9 of [`a11y-baseline.md`](a11y-baseline.md). Rerun this protocol
+after #518's fixes land, and after any change to the site's shell or shared components.
 
 Target: WCAG 2.2 AA (#501). The pages are the dashboard's 14 page templates, one test page
 each, chosen from the representative paths in `TEMPLATES` (`scripts/a11y_audit.py`).
@@ -18,8 +18,8 @@ each, chosen from the representative paths in `TEMPLATES` (`scripts/a11y_audit.p
   "How to opt out" section says how (the `umami.disabled` key in the browser's local
   storage).
 - **Screen reader:** Orca on Linux, with Firefox (or Chromium). Record the Orca, browser and
-  desktop versions. Use Orca's default verbosity, and browse mode (Orca's "browse" or
-  "focus" mode as it switches by itself) unless a step says otherwise.
+  desktop versions. Use Orca's default verbosity, and let Orca switch between browse mode
+  and focus mode by itself, unless a step says otherwise.
 - **Themes:** run the keyboard checks in Light and in Dark (the theme toggle's Light and
   Dark buttons). Auto follows the device and is not checked separately.
 - **Widths:** keyboard and screen-reader checks at a desktop width (1280 px). Reflow is
@@ -29,9 +29,18 @@ each, chosen from the representative paths in `TEMPLATES` (`scripts/a11y_audit.p
 
 One row per template per check, with: the test page, the theme, the result (pass, fail, or
 note), and for a fail what happened and where (the element, as announced or as seen).
-Quote what Orca says, word for word where it matters. Keep a drawn chart and an undrawn one
-(still loading, or its load failed) apart: an undrawn chart offers only its title and
-caption as text, and the companion table carries the numbers (`docs/glossary.md`, *Chart*).
+Quote what Orca says, word for word where it matters. Record only what was observed: what a
+browser's accessibility tree exposes, or what the screen reader said, and say which.
+
+A chart can be in three states (`docs/glossary.md`, *Chart*), and only two are reachable by
+a reader:
+- **Drawn:** an image named by its chart title.
+- **Not yet drawn, or its plotly.js load failed:** still an image named by its chart title,
+  with nothing inside it, and the title, caption, table pointer and companion table still
+  on the page. §6 says how to produce the failed-load state.
+- **Not drawn:** a figure the chart rules refused (`charts.figure_problems`) is no image,
+  only its title and caption as text. No reader action produces it, and the chart
+  builder's unit tests cover it, so a manual pass does not check it.
 
 ## 3. What every page shares
 
@@ -39,7 +48,8 @@ Every template has the same shell, so check it once per page but expect the same
 
 - **Landmarks, in order:** a header; the site navigation, a `nav` named "Site"
   (`labels.SITE_NAV_LABEL`), heard as "Site navigation"; the main content; and the site
-  footer. Pages with sub-pages add a second `nav` inside the main content (named in §4).
+  footer. Pages with sub-pages add one or two more `nav` landmarks inside the main content
+  (named in §4).
 - **Keyboard path through the header**, in this order: the site name link, whose
   accessible name is the full site title, "Explore — US Presidential Election Center"
   (`labels.SITE_NAME_SHORT` + `labels.SITE_NAME_REST`); "Elections", "States" and
@@ -52,8 +62,11 @@ Every template has the same shell, so check it once per page but expect the same
   carries `aria-current="page"`. A screen reader should say "current page" (or "current")
   on it. On pages with sub-pages, the sub-page being read is plain text carrying
   `aria-current="page"` in the sub-page `nav`, not a link.
-- **Footer:** "Where the data comes from" (a heading), the source license links, and
-  "Privacy".
+- **Footers:** inside the main content, on a page that shows data, the provenance footer:
+  "Where the data comes from" (an h2) and each source's license link. After the main
+  content, on every page, the site footer (the page's content-information landmark),
+  holding one link, "Privacy" (`labels.SITE_FOOTER_PRIVACY_LINK`). The privacy page and
+  the 404 page have no provenance footer.
 - **Each check, on every page:**
   1. Tab from the top of the page to the end, then Shift+Tab back. Every control is
      reached, in reading order, and focus never stops on something invisible.
@@ -67,36 +80,43 @@ Every template has the same shell, so check it once per page but expect the same
 
 ## 4. Per template
 
-Expected headings and landmarks are as the live site rendered them on 2026-11-30 (Chromium,
-the #517 inventory run); they are what a screen reader should announce. "Controls" lists
-what the keyboard path should reach after the header, in order.
+Expected headings and landmarks are as the live site rendered them on 2026-11-30
+(Chromium, the #517 inventory run); they are what a screen reader should announce.
+"Controls" lists what the keyboard path reaches after the header, in order, as that run
+recorded it. "The provenance footer's links" is its license links, then the site footer's
+"Privacy".
 
 ### `/` — home (`/`)
 - **Headings:** h1 "US Presidential Election Center" (`labels.HOME_HEADING`); h2 "What it
   covers"; h2 "Where the data comes from".
 - **Current page:** the site name link.
-- **Controls:** the page's links; no filters, no charts, no tables.
+- **Controls:** the two links into the site ("Browse every election in the dataset",
+  "Browse by state"); the provenance footer's links. No filters, charts or tables.
 
 ### `/elections` — list of elections (`/elections`)
 - **Headings:** h1 "Elections"; h2 "List of elections"; h2 "Where the data comes from".
-- **Landmarks:** adds `nav` "Pages for all elections" (`labels.ELECTIONS_SECTIONS_LABEL`).
-- **Controls:** the sub-page links; the year-range slider (two handles); the popular-vote
-  checklist; the chart's "About this chart" summary (`labels.CHART_CAPTION_SUMMARY`) and
-  table pointer; the table's election links; the column-name list's summary; the CSV
-  download.
-- **Chart:** c9, one per page (§6). **Table:** `elections-table`.
+- **Landmarks:** adds `nav` "Pages for all elections" (`labels.ELECTIONS_SECTIONS_LABEL`),
+  where "List of elections" is the current page.
+- **Controls:** the two other sub-page links; the year-range slider's two handles; the
+  popular-vote checklist; the chart's "About this chart" summary
+  (`labels.CHART_CAPTION_SUMMARY`) and table pointer; the table's election links; the CSV
+  download; the column-name list's summary; the provenance footer's links.
+- **Chart:** c9 (§6). **Table:** `elections-table`.
 
 ### `/elections/majority` (`/elections/majority`)
 - **Headings:** h1 "Did the Electoral College leader win a majority?"; h2 "Each election's
   Electoral College leader"; h2 "Where the data comes from".
-- **Landmarks and controls:** as `/elections`. **Chart:** c2. **Table:**
-  `elections-leader-table`.
+- **Landmarks:** as `/elections`, with "Electoral College majority" the current page.
+- **Controls:** as `/elections`, except that the table holds each election's link followed
+  by its candidates' links. **Chart:** c2. **Table:** `elections-leader-table`.
 
 ### `/elections/over-time` (`/elections/over-time`)
 - **Headings:** h1 "Electors appointed and the total popular vote over time"; h2 "Each
   election's electors appointed and total popular vote"; h2 "Where the data comes from".
-- **Landmarks and controls:** as `/elections`. **Charts:** c4 and c5, both pointing to
-  `elections-over-time-table`.
+- **Landmarks:** as `/elections`, with "Electors appointed and total popular vote" the
+  current page.
+- **Controls:** as `/elections`, with two charts' summaries and table pointers in turn.
+  **Charts:** c4 and c5, both pointing to `elections-over-time-table`.
 
 ### `/election/<year>` (`/election/2024`)
 - **Headings:** h1 "The 2024 election"; h2 "Under each method"; h2 "National results";
@@ -104,31 +124,39 @@ what the keyboard path should reach after the header, in order.
 - **Landmarks:** adds `nav` "Earlier and later elections in this dataset"
   (`labels.ELECTION_NAV_LABEL`) and `nav` "Pages for this election"
   (`labels.ELECTION_SECTIONS_LABEL`), where "Overview" is the current page.
-- **Controls:** the earlier/later link; the sub-page links; the field-name list's summary;
-  the chart's table pointer; the candidate links; the CSV download; the column-name list's
-  summary.
+- **Controls:** the earlier/later link; the two other sub-page links; the field-name
+  list's summary; the chart's table pointer (its caption is shown open); the candidate
+  links; the CSV download; the column-name list's summary; the provenance footer's links.
 - **Chart:** c1. **Table:** `election-nation`.
 
 ### `/election/<year>/states` (`/election/2024/states`)
 - **Headings:** h1 "The 2024 election: results by state"; h2 "Where the data comes from".
-- **Landmarks:** as `/election/<year>`, with the earlier/later `nav` named for results by
-  state.
-- **Controls:** four dropdown filters, state, candidate, popular-vote status and count
-  status (`election-state`, `election-candidate`, `election-pv-status`,
-  `election-count-status`); the table's links. No chart.
-- **Table:** `election-states`.
+- **Landmarks:** as `/election/<year>`, with the earlier/later `nav` named "Results by
+  state for earlier and later elections in this dataset", and "Results by state" the
+  current page.
+- **Controls:** the earlier/later link; the two other sub-page links; four dropdown
+  filters, state, candidate, popular-vote status and count status (`election-state`,
+  `election-candidate`, `election-pv-status`, `election-count-status`); the table's state
+  and candidate links; the CSV download; the column-name list's summary; the provenance
+  footer's links. No chart. **Table:** `election-states`.
 
 ### `/election/<year>/per-capita` (`/election/2024/per-capita`)
 - **Headings:** h1 "The 2024 election: people per electoral vote"; h2 "Where the data comes
   from".
-- **Controls:** the state dropdown filter (`election-per-capita-state`); the chart's
-  summary and table pointer; the table's links.
+- **Landmarks:** as `/election/<year>`, with the earlier/later `nav` named "People per
+  electoral vote for earlier and later elections in this dataset", and "People per
+  electoral vote" the current page.
+- **Controls:** the earlier/later link; the two other sub-page links; the chart's summary
+  and table pointer; the state dropdown filter (`election-per-capita-state`); the table's
+  state links; the CSV download; the column-name list's summary; the provenance footer's
+  links.
 - **Chart:** c3. **Table:** `election-per-capita`.
 
 ### `/states` (`/states`)
 - **Headings:** h1 "States"; h2 "State histories compared"; h2 "Where the data comes from".
 - **Controls:** the metric dropdown filter (`states-metric`); the chart's summary and table
-  pointer; the table's state links.
+  pointer; the table's state links; the provenance footer's links. This page has no CSV
+  download and no column-name list.
 - **Chart:** c11. **Table:** `states-history`.
 
 ### `/state/<usps>` (`/state/GA`)
@@ -137,36 +165,45 @@ what the keyboard path should reach after the header, in order.
   election"; h2 "Where the data comes from".
 - **Landmarks:** adds `nav` "Pages for this state" (`labels.STATE_SECTIONS_LABEL`), where
   "State history" is the current page.
-- **Controls:** the sub-page links; the year-range slider; the two charts' summaries and
-  table pointers; the table's links.
+- **Controls:** the two other sub-page links; the year-range slider's two handles; the two
+  charts' summaries and table pointers; the table's election links; the CSV download; the
+  column-name list's summary; the provenance footer's links.
 - **Charts:** c7 and c10, both pointing to `state-electors`.
 
 ### `/state/<usps>/elections` (`/state/GA/elections`)
 - **Headings:** h1 "Georgia: results by election"; h2 "Where the data comes from".
-- **Controls:** the year-range slider; two dropdown filters, candidate and popular-vote
-  status (`state-results-candidate`, `state-results-pv-status`); the table's links.
-  No chart. **Table:** `state-results`.
+- **Landmarks:** as `/state/<usps>`, with "Results by election" the current page.
+- **Controls:** the two other sub-page links; the year-range slider's two handles; two
+  dropdown filters, candidate and popular-vote status (`state-results-candidate`,
+  `state-results-pv-status`); the table's election and candidate links; the CSV download;
+  the column-name list's summary; the provenance footer's links. No chart. **Table:**
+  `state-results`.
 
 ### `/state/<usps>/per-capita` (`/state/GA/per-capita`)
 - **Headings:** h1 "Georgia: people per electoral vote"; h2 "Where the data comes from".
-- **Controls:** the year-range slider; the table's links. No chart. **Table:**
-  `state-per-capita`.
+- **Landmarks:** as `/state/<usps>`, with "People per electoral vote" the current page.
+- **Controls:** the two other sub-page links; the year-range slider's two handles; the
+  table's election links; the CSV download; the column-name list's summary; the provenance
+  footer's links. No chart. **Table:** `state-per-capita`.
 
 ### `/candidate/<slug>` (`/candidate/andrew-jackson`)
 - **Headings:** h1 "Andrew Jackson"; h2 "Where the data comes from".
-- **Controls:** the year buttons (radio buttons, #444); the state dropdown filter
-  (`candidate-state`); the table's links. No chart. **Table:** `candidate-history`.
+- **Controls:** the year buttons (radio buttons in a group named "Election year", #444),
+  reached at the checked one; the state dropdown filter (`candidate-state`); the table's
+  election and state links; the CSV download; the column-name list's summary; the
+  provenance footer's links. No chart. **Table:** `candidate-history`.
 - **Current page:** no site navigation link is current on this page (it is in neither
   section). Record what the screen reader says.
 
 ### `/privacy` (`/privacy`)
 - **Headings:** h1 "Privacy"; six h2s, "What is measured, and why there is no cookie
   banner" to "Contact".
-- **Controls:** the page's links. No filters, charts or tables.
+- **Controls:** the page's links, then the site footer's "Privacy". No filters, charts or
+  tables, and no provenance footer.
 
 ### The 404 page (`/no-such-page`)
 - **Headings:** h1 "Page not found".
-- **Controls:** the page's links.
+- **Controls:** "Go to the home page", then the site footer's "Privacy".
 
 ## 5. Reflow and resize (WCAG 1.4.10, 1.4.4)
 
@@ -174,10 +211,11 @@ On every template:
 1. **320 px:** set the viewport to 320 CSS px wide (a 1280 px window at 400% zoom, or the
    browser's responsive mode). Nothing scrolls sideways except a data table inside its own
    scrolling region, and no text is cut off or overlaps.
-2. **200% text:** at 1280 px, raise the text size to 200% (Firefox: View → Zoom → Zoom Text
-   Only, then 200%). No text is cut off or overlaps, and every control still works. #472
-   records the site navigation's links scrolling the page sideways at a larger text size;
-   note whether it reproduces and where.
+2. **200% text:** at 1280 px, and at 320 px and 390 px, raise the text size to 200%
+   (Firefox: View → Zoom → Zoom Text Only, then 200%; or a 200% default font size). No
+   text is cut off or overlaps, and every control still works. #472 records the site
+   navigation's links scrolling the page sideways at a larger text size; note whether it
+   reproduces and where.
 
 ## 6. Charts (WCAG 1.1.1, 1.3.1)
 
@@ -196,21 +234,32 @@ reader gets:
   purpose) and 1.3.1 (structure exposed to assistive technology). The companion table is a
   text path to the chart's numbers; do not record the drawing's lack of per-mark detail as
   a gap when the table carries it.
-- **Undrawn:** where you can, record the same items for a chart that has not drawn (for
-  example with the browser offline after the page loads), separately.
+- **Failed load:** block the plotly.js request before the page loads (the browser's
+  developer tools can block a request URL), so the charts never draw. Going offline after
+  the page has loaded is not enough if plotly.js has already arrived. Record the same items
+  as above, separately: expect each chart to be an image named by its title with nothing
+  inside it, and the caption, pointer and companion table unchanged (§2).
 
 ## 7. Dropdown filters: label as accessible name (from #541)
 
 For each dropdown filter on the five templates that have one (§4): the visible label above
 it is an `html.Label` whose `htmlFor` is the dropdown's id (`components.dropdown_filter`,
-`dashboard/explore/components.py`). Check, closed and open, that a screen reader announces
-the label (for example "State") as the control's name, as well as its current value. Record
-what is announced on the Tab stop and on the opened menu. #516's group D (the hidden focus
-target) is the same Tab stop; record what is heard there too.
+`dashboard/explore/components.py`). Check, closed and open, that the control's accessible
+name includes the label (for example "State"), as well as its current value. Record what
+the accessibility tree exposes, or what the screen reader announces, on the Tab stop and on
+the opened menu. #516's group D (the hidden focus target) is the same Tab stop; record what
+is exposed or heard there too.
 
 ## 8. Theme toggle in forced colors (from #450)
 
-In Firefox, with forced colors on (Linux: a high-contrast desktop theme, or Firefox's
-Settings → Colors → "Override the colors specified by the page with your selections:
-Always"), on any page: each of the three theme buttons shows its icon and its border, the
-pressed button is distinguishable from the others, and focus is visible on each.
+In Firefox, with forced colors on, in a light and a dark forced palette (Linux: a
+high-contrast desktop theme, or Firefox's Settings → Colors → "Override the colors
+specified by the page with your selections: Always", with light and dark colors chosen),
+on `/`, with each of Dark, Auto and Light selected in turn, and with no button focused or
+hovered:
+- every theme icon paints at 3:1 or more against its button;
+- the selected button's border is opaque and at 3:1 or more against its button;
+- focus is visible on each button when it is focused by keyboard.
+
+These are #450's acceptance criteria, which `test_forced_colors_paint_every_icon_and_the_selection_border`
+(`tests/e2e/test_dashboard_e2e_theme.py`) asserts in Chromium.

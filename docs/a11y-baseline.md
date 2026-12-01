@@ -284,13 +284,14 @@ baseline's.
   sitemap URLs (§1), not at every URL the sitemap lists.
 - **One browser.** Chromium only, through Playwright, with no assistive technology running.
 
+
 ## 9. Manual checks (#517)
 
 The checks axe cannot make, run against the protocol in
 [`a11y-manual-checks.md`](a11y-manual-checks.md). In place of a screen reader, this pass
 read what each browser exposes to one: its accessibility tree, the names, roles and states
 a screen reader speaks. Listening to Orca itself is #677 (the owner's split of #517,
-2026-11-30).
+2026-11-30), which follows the whole protocol.
 
 ### Method
 
@@ -305,16 +306,18 @@ a screen reader speaks. Listening to Orca itself is #677 (the owner's split of #
 - **Accessibility trees:** Chromium's through its DevTools protocol
   (`Accessibility.getFullAXTree`); Firefox's through AT-SPI, the Linux accessibility
   interface Orca reads, with Firefox run in a window on the desktop.
-- **Scripts:** throwaway Python scripts, not in the tree; their source is in the
-  description of the pull request that closes #517, and #678 commits them.
-- **Not checked here:** what Orca says aloud (#677), an undrawn chart (protocol §6), and
-  contrast on the narrow layout by eye (§6 above); both of the last two are carried to
-  #677.
+- **Scripts and screenshots:** throwaway Python scripts and their screenshots, not in the
+  tree; the scripts' source is in the description of the pull request that closes #517,
+  and #678 commits them.
+- **Not checked here**, all in #677's pass: what Orca says aloud; the keyboard checks in
+  Firefox (these ran in Chromium only); the dark forced palette (group I); a chart whose
+  plotly.js load failed (protocol §6); and contrast on the narrow layout by eye (§6 above).
 
 ### Keyboard (protocol §3)
 
-Chromium at 1280 px, Tab from the top of the page to its end, in Light and in Dark. The two
-themes gave the same stops in the same order on every template.
+Chromium at 1280 px, in Light and in Dark: Tab from the top of the page to its end, then
+Shift+Tab from the last stop back to the first. The two themes gave the same stops in the
+same order on every template.
 
 | Template | Test page | Tab stops | Tab reaches the page's end, both themes | Site ring | Browser default ring | Other ring |
 |---|---|---|---|---|---|---|
@@ -334,32 +337,43 @@ themes gave the same stops in the same order on every template.
 | The 404 page | `/no-such-page` | 9 | yes | 7 | 2 | 0 |
 
 - **Order:** the header first (the site name, the three site navigation links, then the
-  theme toggle's Dark, Auto and Light), then the page in reading order, then the footer.
-- **No trap:** on every template Tab ran to the end of the page in both themes. In each
-  dropdown filter, Enter opened the menu, Down arrow moved to an option, and Escape closed
-  it and returned focus to the dropdown, in both browsers.
+  theme toggle's Dark, Auto and Light), then the page in reading order (the protocol's §4
+  lists it per template), then the provenance footer's links and the site footer's
+  "Privacy".
+- **Shift+Tab:** from the last stop, Shift+Tab reached the site name link on every
+  template, in both themes.
+- **Leaving each control:** Tab and Shift+Tab each move focus off both slider handles,
+  the popular-vote checklist and the year buttons, on every template that has them, in
+  both themes. **An open dropdown menu keeps focus:** Tab and Shift+Tab move among the
+  menu's search box and options and do not leave it (119 presses each way on
+  `election-pv-status`, `election-state` and `states-metric`); Escape closes the menu and
+  returns focus to the dropdown, on every dropdown filter, in both browsers. Group J.
 - **Focus visible:** every stop matched `:focus-visible` and drew an outline. "Site ring"
-  is the site's own 2 px accent outline (the header, the sub-page links, the theme toggle,
-  the charts' "About this chart" summary); "browser default ring" is the browser's own
-  focus ring (an `auto` outline), on the content links, the table links, the popular-vote
-  checklist, and the column-name and field-name lists' summaries; "other ring" is Dash's
-  own outline on the dropdown filters (1 px) and the slider handles (2 or 3 px).
+  is the site's own 2 px accent outline: the header's links and theme toggle, the sub-page
+  links, the earlier-and-later links, and the charts' "About this chart" summary. "Browser
+  default ring" is the browser's own focus ring (an `auto` outline): the page's other
+  links, the table links, the CSV downloads, the provenance footer's license links, the
+  site footer's "Privacy", the popular-vote checklist, the year buttons, and the
+  column-name and field-name lists' summaries. "Other ring" is Dash's own outline on the
+  dropdown filters (1 px) and the slider handles (2 or 3 px).
 - **No stop hidden from assistive technology:** no Tab stop carried `aria-hidden`. #516's
   group D input is not one: when it takes focus, Dash moves focus to the dropdown's button
   (§7), and that button is what both trees report as focused.
 
 ### What a screen reader is given (protocol §3, §4)
 
-In both browsers' trees, on every template:
+In both browsers' trees, on every template, except where a line says otherwise:
 - **Landmarks:** a banner, the "Site" navigation, the main content, and the site footer as
   the page's content information. The sub-page and earlier-and-later navigations are named
   as the protocol's §4 lists them.
 - **Headings:** as the protocol's §4 lists them, with their levels.
 - **Theme toggle:** a group named "Theme" holding three buttons, "Dark", "Auto" and
   "Light", each a toggle button with the chosen one pressed.
-- **Current page:** the site navigation link for the section being read carries
-  `current` ("Elections" or "States"), and the sub-page being read is text with
-  `current: page`. The candidate, privacy and 404 pages mark no site navigation link
+- **Current page:** in Firefox's tree, the site navigation link for the section being read
+  carries `current` ("Elections" or "States"), and the sub-page being read is text with
+  `current: page`. Chromium's tree as captured carries no `current` property; the same
+  elements carry `aria-current` in Chromium's page. What a screen reader says there is
+  #677's to hear. The candidate, privacy and 404 pages mark no site navigation link
   current.
 - **Tables:** every data table exposes its column headers (from 3 to 11 a table). No table
   has an accessible name of its own; each follows its section's heading.
@@ -414,10 +428,16 @@ an unnamed list box (#516's group C). This is group E.
 
 ### Theme toggle in forced colors (protocol §8, from #450)
 
-Firefox 157 with forced colors on (`forced_colors="active"`, which the page's
-`(forced-colors: active)` query matched), in Light and in Dark: all three icons show, the
-pressed button alone has a border, and each button shows a 2 px focus outline when focused
-by keyboard. No finding.
+Firefox 157 with Playwright's forced-colors emulation (`forced_colors="active"`, which the
+page's `(forced-colors: active)` query matched), on `/`, with each of Dark, Auto and Light
+selected in turn and no button focused or hovered. The emulation uses Firefox's one default
+(light) forced palette: `ButtonFace` rgb(233, 233, 237), `ButtonText` rgb(0, 0, 0),
+`ButtonBorder` rgb(143, 143, 157).
+
+- **Icons:** every icon paints `ButtonText` on `ButtonFace`, 17.34:1, in every selection.
+- **Selected border:** opaque, 2 px, in `ButtonBorder`, 2.63:1 against `ButtonFace`, in
+  every selection. #450 asks for 3:1. Group I.
+- **Focus:** each button shows a 2 px outline when focused by keyboard.
 
 ### Findings by root cause
 
@@ -436,28 +456,31 @@ look the same whatever the data).
   precedence over the site's `<label for="<id>">` (`components.dropdown_filter`,
   `dashboard/explore/components.py`). Read from the live markup of `election-state`.
 - **Owner:** E14, as a shared component (`components.dropdown_filter`, #475). It shares
-  the Dash dropdown with groups C and D.
+  the Dash dropdown with groups C, D and J.
 
 #### F. The year-range slider's handles are named "Minimum" and "Maximum" — new
 
 - **WCAG:** 2.5.3 Label in Name (A) and 2.4.6 Headings and Labels (AA): "Years" is in
-  neither handle's name, so a screen reader hears "Minimum, slider, 1824" with no word of
-  what it ranges over.
+  neither handle's name.
 - **Where:** both handles, on the six templates with a year-range slider:
   `/elections`, `/elections/majority`, `/elections/over-time`, `/state/<usps>`,
-  `/state/<usps>/elections` and `/state/<usps>/per-capita`.
-- **Cause:** each handle carries `aria-label="Minimum"` or `"Maximum"`, which overrides the
-  site's label. The site's code does not set those strings (no match under
-  `dashboard/explore/`), so they come from Dash's range slider. On `/elections` the label
-  "Years" is a `<label for="elections-years">` on the slider's wrapper.
-- **Owner:** E14, as a shared component.
+  `/state/<usps>/elections` and `/state/<usps>/per-capita`. Both browsers' trees give each
+  handle the role slider and the name "Minimum" or "Maximum", with no word of what it
+  ranges over.
+- **Cause:** Dash's range slider sets `aria-label` to "Minimum" or "Maximum" on a
+  two-handle slider (Dash 4.5.0's `dcc/async-slider.js`), which overrides the site's
+  label. On `/elections` the label "Years" is a `<label for="elections-years">` on the
+  slider's wrapper.
+- **Owner:** E14, as a shared component: every year-range slider is built by
+  `components.year_slider` (`dashboard/explore/components.py`).
 
 #### G. The home page's heading does not fit at 320 px with 200% text — new
 
 - **WCAG:** 1.4.4 Resize Text (AA) and 1.4.10 Reflow (AA).
-- **Where:** `/`, at 320 px with a 200% root font size. The word "Presidential" in
-  "US Presidential Election Center" (`labels.HOME_HEADING`) is wider than the viewport: it
-  is cut off, and the page scrolls sideways by 18 px (338 px of content in 320 px).
+- **Where:** `/`, at 320 px with a 200% root font size. The page is 338 px wide in a
+  320 px viewport, so it scrolls sideways by 18 px, and the run's screenshot shows the
+  heading "US Presidential Election Center" (`labels.HOME_HEADING`) clipped at the right
+  edge ("Presidentia").
 - **Cause:** a single long word in a large heading with nothing to let it break.
 - **Owner:** E14, as the site's shell.
 
@@ -465,12 +488,39 @@ look the same whatever the data).
 
 - **WCAG:** 1.1.1 (A), which asks that decoration be ignorable by assistive technology.
   Minor: none of these carries content.
-- **Where:** in Firefox, Plotly's three SVG layers inside every chart's drawing, under the
-  drawing's named image (Chromium hides them there); in both browsers, the dropdown filter's
-  arrow icon (`dash-dropdown-trigger-icon`) inside each dropdown's button; in Chromium,
-  Plotly's off-screen measuring SVG (`js-plotly-tester`).
+- **Where:** in both browsers' trees: Plotly's three SVG layers inside every chart's
+  drawing, under the drawing's named image (Chromium also exposes unnamed graphics-symbol
+  nodes there); Plotly's off-screen measuring SVG (`js-plotly-tester`); and the dropdown
+  filter's arrow icon (`dash-dropdown-trigger-icon`) inside each dropdown's button.
 - **Cause:** Plotly's and Dash's SVGs carry no `aria-hidden`.
 - **Owner:** E14 (`components.chart`, `components.dropdown_filter`).
+
+#### I. The selected theme button's border is under 3:1 in forced colors — new
+
+- **WCAG:** 1.4.11 Non-text Contrast (AA), as #450's acceptance criteria apply it.
+- **Where:** the theme toggle on every page, in Firefox's default forced palette: the
+  selected button's border is `ButtonBorder` rgb(143, 143, 157) on `ButtonFace`
+  rgb(233, 233, 237), 2.63:1, whichever of Dark, Auto and Light is selected. The icons
+  pass (17.34:1).
+- **Cause:** the stylesheet gives the selected button a 2 px solid border whose color is
+  transparent outside forced colors (`.theme-control button`,
+  `dashboard/explore/assets/style.css`); in forced colors Firefox paints it in its
+  `ButtonBorder` system color. The width and style are the site's, and the color is the
+  browser's palette.
+- **Not checked:** a dark forced palette, which Playwright cannot select (#677).
+- **Owner:** E14, as the site's shell. #450's third criterion (fix the stylesheet, or
+  record the difference as a residual in `dashboard/CLAUDE.md`) goes with this group to
+  #518; #450 stays closed (owner, 2026-11-30).
+
+#### J. An open dropdown menu keeps Tab focus until Escape — new
+
+- **WCAG:** 2.1.2 No Keyboard Trap (A). Escape leaves the menu and returns focus to the
+  dropdown, and WCAG 2.1.2 allows a standard exit method, so this is not counted as a
+  trap. It is recorded because Tab, the key a keyboard user tries first, never leaves.
+- **Where:** every dropdown filter's open menu (Keyboard, above).
+- **Cause:** Dash's `dcc.Dropdown` keeps focus inside its pop-up while it is open.
+- **Owner:** E14, as a shared component (`components.dropdown_filter`), with groups C, D
+  and E.
 
 #### Noted, not findings
 
