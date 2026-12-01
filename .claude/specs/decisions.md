@@ -8285,18 +8285,28 @@ is read through AT-SPI, whose Python binding (`gi`) is not in `uv.lock`.
 - (a) **The checks are `scripts/a11y_manual.py`, a sibling script that imports `a11y_audit`**
   for the opted-out context, the pacer, the loader and the opt-out read-back. Like the audit it
   imports nothing from `dashboard/` or `tests/`; a fact it shares with the dashboard is read from
-  the deployed page or kept as a copy a test pins. Its test pages (`TEST_PAGES`) must cover every
+  the deployed page or kept as a copy a test pins (`TestDashboardCopies` in
+  `tests/unit/test_a11y_manual.py`; Dash's own menu class is pinned by the e2e run, where a menu
+  that does not open is the page's error). Its test pages (`TEST_PAGES`) must cover every
   template of `a11y_audit.TEMPLATES`, so D129(c)'s "every registered page" carries over.
 - (b) **AT-SPI is reached only through `scripts/a11y_atspi_dump.py`, run as a subprocess under
   the system Python** (`--system-python`, default `/usr/bin/python3`, with `-I`). That helper
   imports only the standard library and `gi`, finds Firefox's document by its URL, and answers in
-  JSON. A missing desktop session, `gi`, bus, or Firefox on the bus is one plain message and exit
-  2, never a traceback. `gi` stays out of `uv.lock`.
+  JSON. A missing desktop session, `gi`, bus, Playwright browser, or Firefox on the bus at the
+  first page is one plain message and exit 2, never a traceback; a helper failure on a later page
+  is that page's error (exit 1). `gi` stays out of `uv.lock`.
 - (c) **`a11y_audit.open_context` takes the Auto theme and context options** (`forced_colors`,
   `color_scheme`), and `opted_out(page)` is split out of `read_back`. It stays the one place a
   context opens, in both tools; the manual tool opens no context and loads no page except through
-  it and `a11y_audit.load`, behind the pacer (an AST test pins this).
+  it and `a11y_audit.load`, behind the pacer. `TestEveryPageIsOptedOutAndPaced` (an AST test)
+  pins where contexts open and pages load, banning `new_context`, `launch_persistent_context`,
+  `goto`, `reload`, `go_back`, `go_forward` and `set_content` elsewhere; a navigation a click causes is beyond an AST test, and
+  the tool clicks only the theme toggle's buttons and the page's top-left corner before a Tab
+  walk, neither of which navigates.
+  `TestSession.test_every_load_waits_for_the_pacer` pins the pacer before each load (both in
+  `tests/unit/test_a11y_manual.py`).
 
 **Residual.** The `atspi` mode runs only on a Linux desktop and is not in CI, and nor is the
-Firefox `forced` mode (CI installs Chromium only); both are tested offline with fakes. The two
-new test loaders add to the copies #674 is to retire.
+Firefox `forced` mode (CI installs Chromium only); both are driven offline against scripted pages
+and a faked helper (`TestForcedMode`, `TestAtspiMode`). The two new test loaders add to the copies
+#674 is to retire.

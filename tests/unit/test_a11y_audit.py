@@ -523,7 +523,7 @@ class TestOpenContext:
         assert browser.contexts[0].scripts == [tool.OPT_OUT_INIT_SCRIPT]
 
     def test_a_viewport_option_is_refused(self) -> None:
-        with pytest.raises(TypeError):
+        with pytest.raises(TypeError, match="sets the viewport from width"):
             tool.open_context(RecordingBrowser(), "light", 390, viewport={})
 
     def test_on_context_sees_the_context(self) -> None:

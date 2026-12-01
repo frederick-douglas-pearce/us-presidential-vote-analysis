@@ -291,7 +291,8 @@ uv run python scripts/a11y_manual.py tables     # §9's tables, from the files a
   writes them to `tables.md` there.
 - **Pages:** one test page per template, the paths §4 names. `--templates` narrows a run.
 - **Browsers:** `keyboard` runs in Chromium, in Light and in Dark (`--browser firefox` for
-  Firefox's pass); `tree` and `reflow` in Chromium; `forced` in Firefox, with Playwright's
+  Firefox's pass, written to `keyboard-firefox.json`, which `tables` never reads); `tree`
+  and `reflow` in Chromium; `forced` in Firefox, with Playwright's
   forced-colors emulation under a light and a dark color scheme. The emulation's palette
   does not change with the color scheme, so a dark forced palette is still §8's desktop
   check.
@@ -303,16 +304,23 @@ uv run python scripts/a11y_manual.py tables     # §9's tables, from the files a
   `scripts/a11y_atspi_dump.py`, run under the system Python, because AT-SPI's Python
   binding is not in this project's environment. It needs a desktop session (`DISPLAY` or
   `WAYLAND_DISPLAY`), the AT-SPI accessibility bus, and the system Python's `gi` with Atspi
-  2.0 (the `python3-gi` and `gir1.2-atspi-2.0` packages); `--system-python` names another
-  interpreter than `/usr/bin/python3`. It finds the page's document by its URL, so another
+  2.0 (the `python3-gi` and `gir1.2-atspi-2.0` packages), and Playwright's Firefox (`uv
+  run playwright install firefox`, which `forced` needs too); `--system-python` names
+  another interpreter than `/usr/bin/python3`. It finds the page's document by its URL, so another
   Firefox window open on the desktop is not read by mistake.
 - **Exit status:** 0 when every page was checked; 1 when a page could not be loaded or
   checked, its opt-out was missing, or it did not render its expected state (listed under
-  `errors` in the mode's file); 2 when `atspi` cannot start, with one line naming what is
-  missing.
+  `errors` in the mode's file, which is written either way); 2 when the mode cannot
+  start, with one line naming what is missing: `atspi`'s requirements, a browser
+  Playwright cannot launch, or Firefox not found on the AT-SPI bus at the first page. A
+  helper failure on a later page is that page's error. `tables` exits 1 when
+  `keyboard.json` or `tree.json` is missing, is not Chromium's, or holds errors, naming
+  each on stderr; a missing `atspi.json` shows as "not run".
 
 The keyboard and chart tables have §9's columns. The dropdown filters' and slider handles'
-names (§7, and #517's group F) go in a third table:
+names (§7, and #517's group F) go in a third table. Its Firefox column says "not run",
+"error", "not found" or "could not focus" where it has no name to show; "none" means the
+control was read and has no accessible name.
 
 | Control | Page | Accessible name (Chromium) | Accessible name (Firefox) | Visible label |
 |---|---|---|---|---|

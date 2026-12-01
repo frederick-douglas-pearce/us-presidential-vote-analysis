@@ -12,9 +12,10 @@ paste unchanged::
     uv run python scripts/a11y_manual.py reflow       # 320 px, and 200% text
     uv run python scripts/a11y_manual.py tables       # §9's tables, from the above
 
-``keyboard`` runs in Chromium (``--browser firefox`` for Firefox's pass), in Light and
-Dark at 1280 px. ``tree`` and ``reflow`` run in Chromium, ``forced`` in Firefox with
-Playwright's forced-colors emulation, and ``atspi`` in a Firefox window on the desktop.
+``keyboard`` runs in Chromium (``--browser firefox`` for Firefox's pass, written to
+``keyboard-firefox.json``, which ``tables`` never reads), in Light and Dark at 1280 px.
+``tree`` and ``reflow`` run in Chromium, ``forced`` in Firefox with Playwright's
+forced-colors emulation, and ``atspi`` in a Firefox window on the desktop.
 ``atspi`` needs a desktop session (``DISPLAY`` or ``WAYLAND_DISPLAY``), the AT-SPI
 accessibility bus, and the system Python's ``gi`` with Atspi 2.0 (the ``python3-gi``
 and ``gir1.2-atspi-2.0`` packages): it reads the tree through
@@ -30,8 +31,11 @@ the page. It imports nothing from ``dashboard/`` or ``tests/``.
 
 Exit status: 0 when every page was checked; 1 when a page could not be loaded or
 checked, its opt-out was missing, or it did not render its expected state (the
-``errors`` in the mode's JSON); 2 when the mode could not start (``atspi``'s
-requirements, above), with one message naming what is missing.
+``errors`` in the mode's JSON, which is written either way); 2 when the mode could not
+start, with one message naming what is missing: ``atspi``'s requirements above, a
+browser Playwright cannot launch, or Firefox not found on the AT-SPI bus at the first
+page. ``tables`` exits 1 when ``keyboard.json`` or ``tree.json`` is missing, is not
+Chromium's, or holds errors (a missing ``atspi.json`` shows as "not run").
 """
 
 from __future__ import annotations
@@ -52,6 +56,7 @@ from typing import Any
 
 import a11y_audit
 from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
+from playwright.sync_api import Error as PlaywrightError
 
 MODES = ("keyboard", "tree", "atspi", "forced", "reflow")
 BROWSER_MODES = {"tree": "chromium", "atspi": "firefox", "forced": "firefox"}
@@ -88,8 +93,9 @@ TEST_PAGES: dict[str, str] = {
 }
 NOT_FOUND_LABEL = "The 404 page"
 
-#: §9's tables, column for column; the tests hold them to ``docs/a11y-baseline.md``
-#: (keyboard, charts) and ``docs/a11y-manual-checks.md`` (names).
+#: §9's tables, column for column: ``TestColumns`` (``tests/unit/test_a11y_manual.py``)
+#: holds them to ``docs/a11y-baseline.md`` (keyboard, charts) and
+#: ``docs/a11y-manual-checks.md`` (names).
 KEYBOARD_COLUMNS = (
     "Template",
     "Test page",
@@ -118,7 +124,8 @@ NAMES_COLUMNS = (
 NEEDS = (
     "The atspi mode needs a desktop session (DISPLAY or WAYLAND_DISPLAY), the AT-SPI"
     " accessibility bus, and the system Python's gi with Atspi 2.0 (the python3-gi and"
-    " gir1.2-atspi-2.0 packages)."
+    " gir1.2-atspi-2.0 packages), and Playwright's Firefox (uv run playwright install"
+    " firefox)."
 )
 NO_DISPLAY = "No desktop session: neither DISPLAY nor WAYLAND_DISPLAY is set."
 NO_GI = "The system Python cannot import gi with Atspi 2.0."
@@ -127,6 +134,9 @@ NO_FIREFOX = (
     "Firefox is not on the AT-SPI bus (accessibility not enabled): its page was not"
     " found by its URL."
 )
+#: A helper failure on a page after the run started: that page's error, not the run's.
+PAGE_NO_DOCUMENT = "the page's document was not found on the AT-SPI bus"
+CANNOT_FOCUS = "could not focus"
 
 
 class CouldNotStart(Exception):
@@ -137,8 +147,24 @@ class PageError(Exception):
     """A page that could not be checked: recorded, and the run exits 1."""
 
 
-def no_python(path: str) -> str:
-    return f"No system Python at {path}: install it, or pass --system-python."
+def no_python(path: str, error: OSError) -> str:
+    reason = error.strerror or type(error).__name__
+    return (
+        f"No usable system Python at {path} ({reason}):"
+        " install it, or pass --system-python."
+    )
+
+
+def no_browser(name: str, error: Exception) -> str:
+    return (
+        f"Playwright could not launch {name}: {first_line(error)} Install it with"
+        f" `uv run playwright install {name}`"
+        + (
+            ", and run atspi on a desktop with an X or XWayland display."
+            if name == "firefox"
+            else "."
+        )
+    )
 
 
 # --- the opted-out, paced session ---
@@ -245,6 +271,12 @@ DROPDOWNS_JS = (
     ".filter(e => e.id && e.checkVisibility()).map(e => e.id)"
 )
 SLIDER_COUNT_JS = "() => document.querySelectorAll('[role=slider]').length"
+#: Focuses the ``index``-th match of ``selector``; true only if it is shown and now
+#: holds focus (``focus()`` does nothing on a hidden or unfocusable element).
+FOCUS_TARGET_JS = """([selector, index]) => {
+  const target = document.querySelectorAll(selector)[index];
+  if (!target || !target.checkVisibility()) return false;
+  target.focus(); return document.activeElement === target; }"""
 #: Each chart's figure: its id, title, caption, pointer and companion table.
 CHARTS_JS = r"""() => [...document.querySelectorAll('figure.chart[id]')].map(f => {
   const title = document.getElementById(f.id + '-title');
@@ -374,16 +406,30 @@ def walk(page: Page, key: str, limit: int) -> tuple[list[dict[str, Any]], str]:
     return stops, "limit"
 
 
-def leave(page: Page, focus_js: str, key: str) -> dict[str, Any]:
-    """Focuses an element and presses ``key``: did focus move off it?"""
-    page.evaluate(focus_js)
+def focus_target(page: Page, selector: str, index: int = 0) -> bool:
+    """Focuses the element; whether it is shown and focus landed on it."""
+    focused = bool(page.evaluate(FOCUS_TARGET_JS, [selector, index]))
     page.wait_for_timeout(250)
+    return focused
+
+
+def leave(page: Page, selector: str, index: int, key: str) -> dict[str, Any]:
+    """Focuses an element and presses ``key``: did focus move off it? An element
+    focus did not land on is recorded as such, never as moved."""
+    if not focus_target(page, selector, index):
+        return {"key": key, "focused_target": False, "moved": False}
     before = page.evaluate(FOCUS_JS)
     page.keyboard.press(key)
     page.wait_for_timeout(400)
     after = page.evaluate(FOCUS_JS)
     moved = before is not None and (after is None or after["key"] != before["key"])
-    return {"key": key, "from": _brief(before), "to": _brief(after), "moved": moved}
+    return {
+        "key": key,
+        "focused_target": True,
+        "from": _brief(before),
+        "to": _brief(after),
+        "moved": moved,
+    }
 
 
 def _brief(stop: Mapping[str, Any] | None) -> dict[str, Any] | None:
@@ -397,25 +443,25 @@ def widgets(page: Page) -> list[dict[str, Any]]:
     year buttons."""
     out: list[dict[str, Any]] = []
     for index in range(page.evaluate(SLIDER_COUNT_JS)):
-        focus = f"() => document.querySelectorAll('[role=slider]')[{index}].focus()"
         for key in ("Tab", "Shift+Tab"):
             out.append(
-                {"widget": f"slider handle {index + 1}"} | leave(page, focus, key)
+                {"widget": f"slider handle {index + 1}"}
+                | leave(page, "[role=slider]", index, key)
             )
     for selector, name in (
         ("#elections-pv input", "popular-vote checklist"),
         ("input[type=radio]:checked", "year buttons"),
     ):
         if page.locator(selector).count():
-            focus = f"() => document.querySelector({json.dumps(selector)}).focus()"
             for key in ("Tab", "Shift+Tab"):
-                out.append({"widget": name} | leave(page, focus, key))
+                out.append({"widget": name} | leave(page, selector, 0, key))
     return out
 
 
 def dropdown_traps(page: Page, presses: int) -> list[dict[str, Any]]:
     """Per dropdown filter and key: open its menu, press the key up to ``presses``
-    times, and record whether focus left the menu; then Escape, and where it lands."""
+    times, and record whether focus left the menu; then Escape, and where it lands.
+    A menu that does not open is the page's error, never a recorded "no trap"."""
     out: list[dict[str, Any]] = []
     for ident in page.evaluate(DROPDOWNS_JS):
         for key in ("Tab", "Shift+Tab"):
@@ -429,6 +475,9 @@ def dropdown_traps(page: Page, presses: int) -> list[dict[str, Any]]:
                 opened = True
             except Exception:
                 opened = False
+            if not opened:
+                page.keyboard.press("Escape")
+                raise PageError(f"dropdown {ident}'s menu did not open ({key} run)")
             page.wait_for_timeout(400)
             before = page.evaluate(FOCUS_JS)
             count, left, left_to = 0, False, None
@@ -449,7 +498,7 @@ def dropdown_traps(page: Page, presses: int) -> list[dict[str, Any]]:
                 {
                     "dropdown": ident,
                     "key": key,
-                    "menu_opened": opened,
+                    "menu_opened": True,
                     "started_in_menu": bool(before and before["in_menu"]),
                     "from": _brief(before),
                     "presses": count,
@@ -632,9 +681,12 @@ def tree(session: Session, templates: Sequence[str]) -> dict[str, Any]:
 # --- Firefox's tree through AT-SPI ---
 
 
-def run_dump(system_python: str, *args: str) -> dict[str, Any]:
-    """Runs the AT-SPI helper under the system Python and returns its JSON; any
-    failure becomes :class:`CouldNotStart` with a plain message, never a traceback."""
+def run_dump(system_python: str, *args: str, startup: bool = True) -> dict[str, Any]:
+    """Runs the AT-SPI helper under the system Python and returns its JSON. Any
+    failure is one plain message, never a traceback: :class:`CouldNotStart` (exit 2)
+    while the run is ``startup`` (the preflight, and the first page's tree), and a
+    :class:`PageError` for that page alone once it has read a page."""
+    fail = CouldNotStart if startup else PageError
     try:
         done = subprocess.run(
             [system_python, "-I", str(DUMP_SCRIPT), *args],
@@ -642,32 +694,36 @@ def run_dump(system_python: str, *args: str) -> dict[str, Any]:
             text=True,
             timeout=DUMP_TIMEOUT_S,
         )
-    except FileNotFoundError as error:
-        raise CouldNotStart(f"{no_python(system_python)} {NEEDS}") from error
+    except OSError as error:
+        raise CouldNotStart(f"{no_python(system_python, error)} {NEEDS}") from error
     except subprocess.TimeoutExpired as error:
-        raise CouldNotStart(
-            f"{NO_BUS} (no answer in {DUMP_TIMEOUT_S} s) {NEEDS}"
+        if startup:
+            raise CouldNotStart(f"{NO_BUS} {NEEDS}") from error
+        raise PageError(
+            f"the AT-SPI helper gave no answer in {DUMP_TIMEOUT_S} s"
         ) from error
     try:
         result: dict[str, Any] = json.loads(done.stdout)
     except ValueError:
         detail = (done.stderr or done.stdout).strip().splitlines()
-        raise CouldNotStart(
-            f"The AT-SPI helper failed: {detail[-1] if detail else 'no output'}."
-            f" {NEEDS}"
-        ) from None
+        last = detail[-1] if detail else "no output"
+        if startup:
+            raise CouldNotStart(f"The AT-SPI helper failed: {last}. {NEEDS}") from None
+        raise PageError(f"the AT-SPI helper failed: {last}") from None
     if done.returncode == 0:
         return result
     code = result.get("error")
     if code == "gi-missing":
         raise CouldNotStart(f"{NO_GI} {NEEDS}")
     if code == "bus":
-        raise CouldNotStart(f"{NO_BUS} {NEEDS}")
+        raise fail(f"{NO_BUS} {NEEDS}" if startup else "the AT-SPI bus did not answer")
     if code == "no-document":
-        raise CouldNotStart(NO_FIREFOX)
-    raise CouldNotStart(
-        f"The AT-SPI helper failed ({code or done.returncode}). {NEEDS}"
-    )
+        raise fail(NO_FIREFOX if startup else PAGE_NO_DOCUMENT)
+    if startup:
+        raise CouldNotStart(
+            f"The AT-SPI helper failed ({code or done.returncode}). {NEEDS}"
+        )
+    raise PageError(f"the AT-SPI helper failed ({code or done.returncode})")
 
 
 def preflight(system_python: str, environ: Mapping[str, str]) -> None:
@@ -710,23 +766,24 @@ def focused_name(result: Mapping[str, Any]) -> str | None:
 
 
 def atspi_page(
-    session: Session, system_python: str, template: str, path: str
+    session: Session, system_python: str, template: str, path: str, startup: bool
 ) -> dict[str, Any]:
+    """One page's Firefox tree and names. ``startup`` is true until a page has been
+    read: Firefox not found on the bus then means it cannot be reached at all."""
     with session.page("light") as page:
         visit = session.visit(page, template, path, "light")
         page.bring_to_front()
         url = page.url
-        summary = atspi_landmarks(run_dump(system_python, "--url", url))
+        tree = run_dump(system_python, "--url", url, startup=startup)
+        summary = atspi_landmarks(tree)
         names = page.evaluate(LABELS_JS)
         for control in names:
             selector, index = control_selector(control)
-            page.evaluate(
-                f"() => document.querySelectorAll({json.dumps(selector)})"
-                f"[{index}].focus()"
-            )
-            page.wait_for_timeout(400)
+            if not focus_target(page, selector, index):
+                control["firefox_error"] = CANNOT_FOCUS
+                continue
             control["firefox"] = focused_name(
-                run_dump(system_python, "--url", url, "--focused")
+                run_dump(system_python, "--url", url, "--focused", startup=False)
             )
         return {"visit": visit, **summary, "names": names}
 
@@ -736,11 +793,19 @@ def atspi(
 ) -> dict[str, Any]:
     pages: dict[str, Any] = {}
     for template in templates:
+        startup = not any("error" not in page for page in pages.values())
         session.check(
             f"atspi {template}",
             pages,
             template,
-            partial(atspi_page, session, system_python, template, TEST_PAGES[template]),
+            partial(
+                atspi_page,
+                session,
+                system_python,
+                template,
+                TEST_PAGES[template],
+                startup,
+            ),
         )
     return pages
 
@@ -749,9 +814,13 @@ def atspi(
 
 
 def parse_rgb(value: str) -> tuple[float, float, float]:
-    numbers = [float(x) for x in re.findall(r"[\d.]+", value)[:3]]
-    if len(numbers) != 3:
+    """A computed ``rgb()``/``rgba()`` color's channels. A color that is not fully
+    opaque is refused: its contrast depends on what shows through it."""
+    numbers = [float(x) for x in re.findall(r"[\d.]+", value)]
+    if len(numbers) not in (3, 4) or not value.startswith("rgb"):
         raise ValueError(f"not a color: {value!r}")
+    if len(numbers) == 4 and numbers[3] < 1:
+        raise ValueError(f"a color that is not opaque: {value!r}")
     return numbers[0], numbers[1], numbers[2]
 
 
@@ -984,9 +1053,17 @@ def keyboard_table(record: Mapping[str, Any]) -> list[str]:
     return lines
 
 
+def error_row(columns: Sequence[str], template: str) -> str:
+    cells = [template_cell(template), f"`{TEST_PAGES[template]}`", "error"]
+    return row(cells + [""] * (len(columns) - len(cells)))
+
+
 def chart_table(record: Mapping[str, Any]) -> list[str]:
     lines = header(CHART_COLUMNS)
     for template, page in record["pages"].items():
+        if "error" in page:
+            lines.append(error_row(CHART_COLUMNS, template))
+            continue
         for chart in page.get("charts", []):
             title = chart["title"]
             name = (
@@ -1022,26 +1099,40 @@ def quoted(name: str | None) -> str:
     return f'"{name}"' if name else "none"
 
 
+def firefox_name(
+    atspi_record: Mapping[str, Any] | None, template: str, control: str
+) -> str:
+    """The Firefox column: the name, or why there is none to show. "none" means the
+    control was read and has no accessible name, which is a finding."""
+    if atspi_record is None or template not in atspi_record["pages"]:
+        return "not run"
+    page = atspi_record["pages"][template]
+    if "error" in page:
+        return "error"
+    found = [c for c in page.get("names", []) if c["control"] == control]
+    if not found:
+        return "not found"
+    if found[0].get("firefox_error"):
+        return str(found[0]["firefox_error"])
+    return quoted(found[0].get("firefox"))
+
+
 def names_table(
     tree_record: Mapping[str, Any], atspi_record: Mapping[str, Any] | None
 ) -> list[str]:
     lines = header(NAMES_COLUMNS)
     for template, page in tree_record["pages"].items():
-        firefox: dict[str, Any] = {}
-        if atspi_record is not None:
-            firefox = {
-                c["control"]: c.get("firefox")
-                for c in atspi_record["pages"].get(template, {}).get("names", [])
-            }
+        if "error" in page:
+            lines.append(error_row(NAMES_COLUMNS, template))
+            continue
         for control in page.get("names", []):
-            ff = quoted(firefox.get(control["control"])) if atspi_record else "not run"
             lines.append(
                 row(
                     [
                         f"`{control['control']}`",
                         f"`{TEST_PAGES[template]}`",
                         quoted(control.get("chromium")),
-                        ff,
+                        firefox_name(atspi_record, template, control["control"]),
                         control.get("label") or "none",
                     ]
                 )
@@ -1049,41 +1140,82 @@ def names_table(
     return lines
 
 
+def record_problems(name: str, record: Mapping[str, Any]) -> list[str]:
+    """Why a record cannot be pasted as §9's: it is not Chromium's (keyboard, tree),
+    or it holds errors."""
+    problems = []
+    browser = record.get("meta", {}).get("browser")
+    if name in ("keyboard", "tree") and browser != "chromium":
+        problems.append(f"{name}.json is {browser}'s, not Chromium's")
+    problems += [f"{name}.json: {e}" for e in record.get("errors", [])]
+    return problems
+
+
 def tables_from(
     keyboard_record: Mapping[str, Any] | None,
     tree_record: Mapping[str, Any] | None,
     atspi_record: Mapping[str, Any] | None,
     where: str = "the records given",
-) -> tuple[str, int]:
-    """§9's tables from the mode records, and 1 when a record they need is
-    missing (named, with ``where`` it was looked for)."""
+) -> tuple[str, list[str]]:
+    """§9's tables from the mode records, and the problems that make them not
+    pasteable: a missing keyboard or tree record (named, with ``where`` it was looked
+    for), a record that is not Chromium's, or a record that holds errors."""
     lines: list[str] = []
-    status = 0
+    problems: list[str] = []
     lines += ["### Keyboard", ""]
     if keyboard_record is None:
-        lines.append(f"No keyboard.json in {where}.")
-        status = 1
+        problems.append(f"No keyboard.json in {where}.")
+        lines.append(problems[-1])
     else:
+        problems += record_problems("keyboard", keyboard_record)
         lines += keyboard_table(keyboard_record)
     lines += ["", "### Charts", ""]
     if tree_record is None:
-        lines.append(f"No tree.json in {where}.")
-        status = 1
+        problems.append(f"No tree.json in {where}.")
+        lines.append(problems[-1])
     else:
+        problems += record_problems("tree", tree_record)
         lines += chart_table(tree_record)
         lines += ["", "### Dropdown and slider names", ""]
         lines += names_table(tree_record, atspi_record)
-    return "\n".join(lines) + "\n", status
+    if atspi_record is not None:
+        problems += record_problems("atspi", atspi_record)
+    return "\n".join(lines) + "\n", problems
 
 
-def tables(out: Path) -> tuple[str, int]:
-    """§9's tables from the mode records in ``out``."""
+def tables(out: Path) -> tuple[str, list[str]]:
+    """§9's tables from the records in ``out``; never ``keyboard-firefox.json``."""
 
     def read(mode: str) -> dict[str, Any] | None:
         path = out / f"{mode}.json"
         return json.loads(path.read_text()) if path.exists() else None
 
     return tables_from(read("keyboard"), read("tree"), read("atspi"), str(out))
+
+
+def record_name(mode: str, browser: str) -> str:
+    """The file a mode's record goes to: a non-Chromium keyboard pass gets its own."""
+    return (
+        f"{mode}-{browser}.json"
+        if mode == "keyboard" and browser != "chromium"
+        else f"{mode}.json"
+    )
+
+
+def launch(p: Any, mode: str, name: str) -> Browser:
+    """The mode's browser; one Playwright cannot launch is :class:`CouldNotStart`."""
+    try:
+        if mode == "atspi":
+            browser: Browser = p.firefox.launch(
+                headless=False,
+                env={**os.environ, "GNOME_ACCESSIBILITY": "1"},
+                firefox_user_prefs={"accessibility.force_disabled": -1},
+            )
+        else:
+            browser = getattr(p, name).launch()
+    except PlaywrightError as error:
+        raise CouldNotStart(no_browser(name, error)) from error
+    return browser
 
 
 # --- the command line ---
@@ -1132,24 +1264,19 @@ def main(
 ) -> int:
     args = parse_args(argv)
     if args.mode == "tables":
-        text, status = tables(args.out)
+        text, problems = tables(args.out)
         print(text, end="")
+        for problem in problems:
+            print(f"not pasteable: {problem}", file=sys.stderr)
         if args.out.is_dir():
             (args.out / "tables.md").write_text(text)
-        return status
+        return 1 if problems else 0
+    name = BROWSER_MODES.get(args.mode, args.browser)
     try:
         if args.mode == "atspi":
             preflight(args.system_python, os.environ if environ is None else environ)
-        name = BROWSER_MODES.get(args.mode, args.browser)
         with sync_playwright() as p:
-            if args.mode == "atspi":
-                browser = p.firefox.launch(
-                    headless=False,
-                    env={**os.environ, "GNOME_ACCESSIBILITY": "1"},
-                    firefox_user_prefs={"accessibility.force_disabled": -1},
-                )
-            else:
-                browser = getattr(p, name).launch()
+            browser = launch(p, args.mode, name)
             try:
                 record = run(
                     args.mode,
@@ -1166,11 +1293,13 @@ def main(
         print(str(error), file=sys.stderr)
         return 2
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / f"{args.mode}.json").write_text(json.dumps(record, indent=1) + "\n")
+    path = args.out / record_name(args.mode, name)
+    path.write_text(json.dumps(record, indent=1) + "\n")
     for message in record["errors"]:
         print(f"error: {message}", file=sys.stderr)
     print(
-        f"{args.mode}: {len(record['pages'])} templates, {len(record['errors'])} errors"
+        f"{args.mode}: {len(record['pages'])} templates,"
+        f" {len(record['errors'])} errors, in {path}"
     )
     return 1 if record["errors"] else 0
 

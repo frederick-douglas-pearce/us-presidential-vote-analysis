@@ -118,6 +118,9 @@ line-length = 88
 # UP (pyupgrade) needs the language floor so it never suggests >3.11 syntax.
 # ruff infers this from requires-python, but pin it explicitly as insurance.
 target-version = "py311"
+# The AT-SPI helper runs under the system Python, which can be 3.10 (#678, D131): keep
+# ruff's upgrade rules from suggesting 3.11-only syntax there.
+per-file-target-version = { "scripts/a11y_atspi_dump.py" = "py310" }
 extend-exclude = ["*.ipynb"]
 # `dashboard/` is its own import root (the App Engine deploy root), so `explore` sorts
 # as first-party.

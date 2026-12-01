@@ -3,16 +3,21 @@ this suite's browser, against the recorded-fixture dashboard, under this suite's
 routing, as ``test_a11y_audit_e2e.py`` runs the audit tool.
 
 Chromium only, as CI installs no Firefox: the ``keyboard``, ``tree`` and ``reflow``
-modes. ``forced`` (Firefox) is tested offline, and ``atspi`` needs a desktop session.
-What it asserts beyond "each mode ran clean": every document the tool opened carries
-the analytics opt-out, read back from the page, and the tracker did load in each of
-them (served from the stand-in), so its silence is the opt-out's; and nothing reached
-the network.
+modes. ``forced`` and ``atspi`` are driven offline against scripted pages
+(``TestForcedMode`` and ``TestAtspiMode`` in ``tests/unit/test_a11y_manual.py``), and a
+real ``atspi`` run needs a desktop session.
+
+What it asserts beyond "each mode ran clean": the analytics opt-out read back from every
+document the tool opened (the stand-in tracker never sends, so its silence would prove
+nothing; that the opt-out is set before any page script is ``TestSession`` and
+``TestOpenContext``'s); the tracker loaded in each document; nothing reached the
+network; and the tables built from these records hold rows, not error rows.
 """
 
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -111,7 +116,8 @@ def test_the_manual_checks_run_opted_out_and_offline(
             assert page["reaches_end"], (template, theme)
             assert page["shift_tab"]["reaches_first"], (template, theme)
             assert page["rings"]["none"] == 0, (template, theme)
-    # Each theme's three buttons and the site navigation's links draw the site's ring.
+    # The site name link, the three site navigation links and the theme toggle's three
+    # buttons draw the site's ring.
     assert keyboard["/"]["light"]["rings"]["site"] >= 7
     traps = keyboard["/candidate/<slug>"]["light"]["dropdowns"]
     assert {(t["dropdown"], t["key"]) for t in traps} == {
@@ -126,6 +132,14 @@ def test_the_manual_checks_run_opted_out_and_offline(
     assert names["candidate-state"]["label"]
     assert names["candidate-state"]["chromium"]
 
-    text, status = manual.tables_from(records["keyboard"], records["tree"], None)
-    assert status == 0
-    assert "| `/` | `/` |" in text
+    text, problems = manual.tables_from(records["keyboard"], records["tree"], None)
+    assert problems == []
+    assert "| error |" not in text
+    rows = manual.keyboard_table(records["keyboard"])[2:]
+    assert re.fullmatch(r"\| `/` \| `/` \| \d+ \| yes \| \d+ \| \d+ \| 0 \|", rows[0])
+    assert rows[1].startswith("| `/candidate/<slug>` | `/candidate/andrew-jackson` | ")
+    names = manual.names_table(records["tree"], None)[2:]
+    assert any(
+        r.startswith('| `candidate-state` | `/candidate/andrew-jackson` | "')
+        for r in names
+    )

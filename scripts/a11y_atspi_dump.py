@@ -16,9 +16,12 @@ Modes, each printing one JSON object on stdout::
 A document is found by its ``DocURL`` (the AT-SPI Document interface), never by the
 application's name, so another Firefox window on the desktop is never read by mistake.
 
-Exit status 0 is a result. Any other status prints ``{"error": "<code>", ...}``:
-2 for ``gi`` or ``Atspi`` missing, 3 for the bus not answering, 4 for no document with
-that URL (Firefox not on the bus, or accessibility not enabled in it).
+Exit status 0 is a result. Statuses 2 to 5 print ``{"error": "<code>", ...}``: 2 for
+``gi`` or ``Atspi`` missing (``gi-missing``), 3 for the bus not answering (``bus``), 4
+for no document with that URL (``no-document``: Firefox not on the bus, or
+accessibility not enabled in it), 5 for an error while walking the tree (``walk``, as
+when a node goes away mid-walk). Bad arguments are argparse's own exit 2, with usage on
+stderr and no JSON; ``a11y_manual.py`` always passes valid ones.
 """
 
 from __future__ import annotations
@@ -160,15 +163,19 @@ def main(argv: list[str] | None = None) -> None:
         return
     if not args.url:
         parser.error("--url is required unless --check is given")
-    for app in apps:
-        if app is None:
-            continue
-        document = find_document(api, app, args.url, 0)
-        if document is not None:
-            tree = node(api, document, 0, args.maxdepth)
-            print(json.dumps({"focused": focused(tree, [])} if args.focused else tree))
-            return
-    names = [a.get_name() for a in apps if a is not None]
+    try:
+        for app in apps:
+            if app is None:
+                continue
+            document = find_document(api, app, args.url, 0)
+            if document is not None:
+                tree = node(api, document, 0, args.maxdepth)
+                result = {"focused": focused(tree, [])} if args.focused else tree
+                print(json.dumps(result))
+                return
+        names = [a.get_name() for a in apps if a is not None]
+    except Exception as error:
+        fail("walk", 5, detail=str(error).splitlines()[0] if str(error) else "")
     fail("no-document", 4, applications=names)
 
 

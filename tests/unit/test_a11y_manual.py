@@ -106,7 +106,16 @@ class TestEveryPageIsOptedOutAndPaced:
     tree = ast.parse((SCRIPTS / "a11y_manual.py").read_text())
 
     @pytest.mark.parametrize(
-        "attribute", ["new_context", "launch_persistent_context", "goto"]
+        "attribute",
+        [
+            "new_context",
+            "launch_persistent_context",
+            "goto",
+            "reload",
+            "go_back",
+            "go_forward",
+            "set_content",
+        ],
     )
     def test_no_context_opens_and_no_page_loads_outside_the_audit(
         self, attribute: str
@@ -145,7 +154,7 @@ class Events:
 
 
 class FakePacer:
-    interval = 1.0
+    interval = 2.5
 
     def __init__(self, events: Events) -> None:
         self.events = events
@@ -229,6 +238,9 @@ class FakeBrowser:
         self.contexts.append(context)
         return context
 
+    def close(self) -> None:
+        self.closed = True
+
 
 def run_reflow(browser: FakeBrowser) -> dict[str, Any]:
     result: dict[str, Any] = manual.run(
@@ -279,7 +291,7 @@ class TestSession:
             "browser_version": "156.0",
             "base": "http://h",
             "started": record["meta"]["started"],
-            "interval": 1.0,
+            "interval": 2.5,
             "trap_presses": None,
         }
         assert record["pages"]["/"]["320 200%"]["visit"]["opted_out"] is True
@@ -321,8 +333,19 @@ def answer(monkeypatch: pytest.MonkeyPatch, outcome: Any) -> list[list[str]]:
 DESKTOP = {"DISPLAY": ":1"}
 
 
+def nothing_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fails the test if a subprocess or a browser is started."""
+    answer(monkeypatch, AssertionError("a subprocess ran"))
+
+    def no_browser() -> Any:
+        raise AssertionError("a browser started")
+
+    monkeypatch.setattr(manual, "sync_playwright", no_browser)
+
+
 class TestAtspiPreflight:
-    def test_no_desktop_session_is_named(self) -> None:
+    def test_no_desktop_session_is_named(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        nothing_runs(monkeypatch)
         with pytest.raises(manual.CouldNotStart) as caught:
             manual.preflight("/usr/bin/python3", {})
         assert str(caught.value) == f"{manual.NO_DISPLAY} {manual.NEEDS}"
@@ -337,7 +360,8 @@ class TestAtspiPreflight:
     @pytest.mark.parametrize(
         ("outcome", "message"),
         [
-            (FileNotFoundError(), "No system Python at /usr/bin/python3"),
+            (FileNotFoundError(), "No usable system Python at /usr/bin/python3"),
+            (PermissionError(13, "Permission denied"), "(Permission denied)"),
             (subprocess.TimeoutExpired("x", 1), "The AT-SPI bus did not answer."),
             (Done(2, '{"error": "gi-missing"}'), "cannot import gi with Atspi 2.0"),
             (Done(3, '{"error": "bus"}'), "The AT-SPI bus did not answer."),
@@ -354,8 +378,7 @@ class TestAtspiPreflight:
         text = str(caught.value)
         assert message in text
         assert "Traceback" not in text
-        if not isinstance(outcome, Done) or outcome.returncode != 4:
-            assert text.endswith(manual.NEEDS)
+        assert text.endswith(manual.NEEDS)
 
     def test_firefox_missing_from_the_bus_is_named(
         self, monkeypatch: pytest.MonkeyPatch
@@ -366,8 +389,12 @@ class TestAtspiPreflight:
         assert str(caught.value) == manual.NO_FIREFOX
 
     def test_the_command_line_exits_two_with_the_message(
-        self, capsys: pytest.CaptureFixture[str], tmp_path: Path
+        self,
+        capsys: pytest.CaptureFixture[str],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        nothing_runs(monkeypatch)
         status = manual.main(["atspi", "--out", str(tmp_path)], environ={})
         assert status == 2
         err = capsys.readouterr().err
@@ -603,7 +630,10 @@ def keyboard_page(stops: int, rings: dict[str, int]) -> dict[str, Any]:
     }
 
 
+CHROMIUM = {"browser": "chromium"}
 KEYBOARD_RECORD = {
+    "meta": CHROMIUM,
+    "errors": [],
     "pages": {
         "/": {
             theme: keyboard_page(14, {"site": 7, "browser": 7})
@@ -613,9 +643,11 @@ KEYBOARD_RECORD = {
             theme: keyboard_page(9, {"site": 7, "browser": 2})
             for theme in ("light", "dark")
         },
-    }
+    },
 }
 TREE_RECORD = {
+    "meta": CHROMIUM,
+    "errors": [],
     "pages": {
         "/election/<year>": {
             "charts": [
@@ -653,7 +685,7 @@ TREE_RECORD = {
                 }
             ],
         },
-    }
+    },
 }
 
 
@@ -714,6 +746,45 @@ class TestGoldenRows:
             '| `elections-years handle 1` | `/elections` | "Minimum" | not run | Years |'
         ]
 
+    @pytest.mark.parametrize(
+        ("atspi_pages", "shown"),
+        [
+            ({}, "not run"),
+            ({"/elections": {"error": "x"}}, "error"),
+            ({"/elections": {"names": []}}, "not found"),
+            (
+                {
+                    "/elections": {
+                        "names": [
+                            {
+                                "control": "elections-years handle 1",
+                                "firefox_error": "could not focus",
+                            }
+                        ]
+                    }
+                },
+                "could not focus",
+            ),
+            (
+                {"/elections": {"names": [{"control": "elections-years handle 1"}]}},
+                "none",
+            ),
+        ],
+    )
+    def test_the_firefox_column_says_why_there_is_no_name(
+        self, atspi_pages: dict[str, Any], shown: str
+    ) -> None:
+        rows = manual.names_table(TREE_RECORD, {"pages": atspi_pages})[2:]
+        assert rows[0].split(" | ")[3] == shown
+
+    def test_an_errored_tree_page_gets_error_rows(self) -> None:
+        record = {"pages": {"/states": {"error": "x"}}}
+        expected = "| `/states` | `/states` | error |  |  |  |"
+        assert manual.chart_table(record)[2:] == [expected]
+        assert manual.names_table(record, None)[2:] == [
+            "| `/states` | `/states` | error |  |  |"
+        ]
+
     def test_a_pipe_in_a_name_is_escaped(self) -> None:
         assert manual.row(["a|b"]) == "| a\\|b |"
 
@@ -730,10 +801,30 @@ class TestTablesCommand:
         assert (tmp_path / "tables.md").read_text() == out
 
     def test_a_missing_record_is_named_and_exits_one(self, tmp_path: Path) -> None:
-        text, status = manual.tables(tmp_path)
-        assert status == 1
+        text, problems = manual.tables(tmp_path)
+        assert problems == [
+            f"No keyboard.json in {tmp_path}.",
+            f"No tree.json in {tmp_path}.",
+        ]
         assert f"No keyboard.json in {tmp_path}." in text
-        assert f"No tree.json in {tmp_path}." in text
+        assert manual.main(["tables", "--out", str(tmp_path)]) == 1
+
+    def test_a_firefox_or_errored_record_is_not_pasteable(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        firefox = KEYBOARD_RECORD | {"meta": {"browser": "firefox"}}
+        errored = TREE_RECORD | {"errors": ["tree /states: boom"]}
+        (tmp_path / "keyboard.json").write_text(json.dumps(firefox))
+        (tmp_path / "tree.json").write_text(json.dumps(errored))
+        assert manual.main(["tables", "--out", str(tmp_path)]) == 1
+        err = capsys.readouterr().err
+        assert "not pasteable: keyboard.json is firefox's, not Chromium's" in err
+        assert "not pasteable: tree.json: tree /states: boom" in err
+
+    def test_a_firefox_keyboard_pass_gets_its_own_file(self) -> None:
+        assert manual.record_name("keyboard", "chromium") == "keyboard.json"
+        assert manual.record_name("keyboard", "firefox") == "keyboard-firefox.json"
+        assert manual.record_name("forced", "firefox") == "forced.json"
 
 
 # --- the command line ----------------------------------------------------------------
@@ -773,3 +864,482 @@ class TestCli:
         triggers = workflow[True]
         for event in ("pull_request", "push"):
             assert "scripts/a11y_manual.py" in triggers[event]["paths"], event
+
+
+# --- the copies of dashboard facts (D131(a)) ----------------------------------------
+
+
+class TestDashboardCopies:
+    """Each selector the tool copies from the dashboard, held to its source. The tool
+    may not import ``dashboard/`` (D131(a)); this test may. Dash's own menu class
+    (``.dash-dropdown-content``) is pinned by the e2e run instead, where a menu that
+    does not open is the page's error."""
+
+    source = (SCRIPTS / "a11y_manual.py").read_text()
+    components_source = (REPO / "dashboard" / "explore" / "components.py").read_text()
+
+    def test_the_theme_button_ids_are_the_toggles(self) -> None:
+        from explore import components
+
+        ids = sorted(components.THEME_BUTTON_IDS.values())
+        assert ids == ["theme-auto", "theme-dark", "theme-light"]
+        for ident in ids:
+            assert f"'{ident}'" in manual.FORCED_JS
+        assert 'className=f"theme-icon theme-icon-{value}"' in self.components_source
+        assert ".theme-icon" in manual.FORCED_JS
+
+    def test_the_popular_vote_checklist_id_is_the_pages(self) -> None:
+        from explore import elections_view
+
+        assert f'"#{elections_view.PV_ID} input"' in self.source
+
+    def test_the_chart_markup_is_the_chart_builders(self) -> None:
+        assert 'classes = "chart chart-map" if row.map_ramp else "chart"' in (
+            self.components_source
+        )
+        assert 'title_id = f"{dom}-title"' in self.components_source
+        assert 'className="chart-caption"' in self.components_source
+        for token in ("figure.chart[id]", "'-title'", "details.chart-caption"):
+            assert token in manual.CHARTS_JS
+
+    def test_the_site_ring_is_the_stylesheets(self) -> None:
+        css = (REPO / "dashboard" / "explore" / "assets" / "style.css").read_text()
+        ring = "outline: 2px solid var(--accent); outline-offset: 2px;"
+        assert css.count(ring) >= 4
+        assert "var(--accent)" in manual.ACCENT_JS
+        site = stop(outline_width="2px", outline_offset="2px")
+        assert manual.ring_kind(site, ACCENT) == "site"
+
+
+# --- driving the modes against scripted pages ---------------------------------------
+
+FACE = "rgb(233, 233, 237)"
+
+
+class Keyboard:
+    def __init__(self, log: list[str]) -> None:
+        self.log = log
+
+    def press(self, key: str) -> None:
+        self.log.append(f"press:{key}")
+
+
+class Mouse:
+    def move(self, x: float, y: float) -> None:
+        pass
+
+
+class ScriptedPage(FakePage):
+    """A page answering the tool's scripts from what it was given."""
+
+    def __init__(
+        self, events: Events, browser: ScriptedBrowser, theme: str | None = None
+    ) -> None:
+        super().__init__(events, browser.opted)
+        self.browser = browser
+        self.theme = theme
+        self.keyboard = Keyboard(events.log)
+        self.mouse = Mouse()
+        self.selected = "auto"
+        self.url = ""
+
+    def goto(self, url: str, **_: Any) -> None:
+        super().goto(url)
+        self.url = url
+
+    def get_attribute(self, selector: str, name: str) -> str | None:
+        if self.browser.theme_attr is not None:
+            return self.browser.theme_attr
+        return self.theme
+
+    def bring_to_front(self) -> None:
+        pass
+
+    def click(self, selector: str) -> None:
+        self.events.log.append(f"click:{selector}")
+        self.selected = selector.removeprefix("#theme-")
+
+    def focus(self, selector: str) -> None:
+        self.events.log.append(f"focus:{selector}")
+
+    def wait_for_selector(self, selector: str, **_: Any) -> None:
+        if not self.browser.menus_open:
+            raise TimeoutError(f"waiting for {selector}")
+
+    def evaluate(self, script: str, *args: Any) -> Any:
+        if script == manual.LABELS_JS:
+            return [dict(c) for c in self.browser.labels]
+        if script == manual.FOCUS_TARGET_JS:
+            return self.browser.focusable
+        if script == manual.FORCED_JS:
+            return self.forced_state()
+        if script == manual.DROPDOWNS_JS:
+            return self.browser.dropdowns
+        if script == manual.FOCUS_JS:
+            return None
+        return super().evaluate(script, *args)
+
+    def forced_state(self) -> dict[str, Any]:
+        return {
+            "system": {"ButtonFace": FACE},
+            "forced": True,
+            "dark": False,
+            "buttons": [
+                {
+                    "id": f"theme-{c}",
+                    "pressed": "true" if c == self.selected else "false",
+                    "face": self.browser.face,
+                    "border": "solid 2px",
+                    "border_color": "rgb(143, 143, 157)",
+                    "icon": "rgb(0, 0, 0)",
+                    "focused": False,
+                    "hovered": False,
+                    "outline": "solid 2px",
+                }
+                for c in ("dark", "auto", "light")
+            ],
+        }
+
+
+class ScriptedContext(FakeContext):
+    def new_page(self) -> ScriptedPage:
+        assert isinstance(self.browser, ScriptedBrowser)
+        pinned = [t for t in audit.THEMES if audit.theme_init_script(t) in self.scripts]
+        theme = pinned[0] if pinned else None
+        return ScriptedPage(self.browser.events, self.browser, theme)
+
+
+class ScriptedBrowser(FakeBrowser):
+    def __init__(self, **given: Any) -> None:
+        super().__init__(given.pop("opted", "1"))
+        self.theme_attr: str | None = given.pop("theme_attr", None)
+        self.labels: list[dict[str, Any]] = given.pop("labels", [])
+        self.focusable: bool = given.pop("focusable", True)
+        self.face: str = given.pop("face", FACE)
+        self.dropdowns: list[str] = given.pop("dropdowns", [])
+        self.menus_open: bool = given.pop("menus_open", True)
+        assert not given, given
+
+    def new_context(self, **options: Any) -> ScriptedContext:
+        context = ScriptedContext(self, options)
+        self.contexts.append(context)
+        return context
+
+
+def run_mode(mode: str, browser: FakeBrowser, templates: list[str], **kw: Any) -> Any:
+    return manual.run(
+        mode,
+        browser,
+        "http://h",
+        templates=templates,
+        pacer=FakePacer(browser.events),
+        **kw,
+    )
+
+
+class TestForcedMode:
+    def test_each_selection_is_measured_in_an_auto_forced_context(self) -> None:
+        browser = ScriptedBrowser()
+        record = run_mode("forced", browser, ["/"])
+        assert record["errors"] == []
+        assert [c.options.get("color_scheme") for c in browser.contexts] == [
+            "light",
+            "dark",
+        ]
+        for context in browser.contexts:
+            assert context.options["forced_colors"] == "active"
+            assert context.scripts == [audit.OPT_OUT_INIT_SCRIPT]
+        page = record["pages"]["/"]["light"]
+        assert page["visit"]["applied_theme"] is None
+        assert list(page["selections"]) == ["dark", "auto", "light"]
+        for choice, measured in page["selections"].items():
+            assert measured["selected"] == [f"theme-{choice}"]
+            assert (measured["border_contrast"], measured["icon_min"]) == (2.63, 17.34)
+        clicks = [e for e in browser.events.log if e.startswith("click:")]
+        assert (
+            clicks
+            == ["click:#theme-dark", "click:#theme-auto", "click:#theme-light"] * 2
+        )
+        assert page["focus"] == dict.fromkeys(
+            ("theme-dark", "theme-auto", "theme-light"), "solid 2px"
+        )
+
+    def test_a_transparent_face_is_the_pages_error(self) -> None:
+        record = run_mode("forced", ScriptedBrowser(face="rgba(0, 0, 0, 0)"), ["/"])
+        assert record["pages"]["/"]["light"] == {
+            "error": "a color that is not opaque: 'rgba(0, 0, 0, 0)'"
+        }
+        assert len(record["errors"]) == 2
+
+    def test_a_pinned_theme_fails_the_auto_visit(self) -> None:
+        record = run_mode("forced", ScriptedBrowser(theme_attr="light"), ["/"])
+        assert record["pages"]["/"]["light"] == {
+            "error": "theme auto requested, light applied"
+        }
+
+
+SLIDER = {"control": "elections-years handle 1", "kind": "slider", "index": 0}
+TREE_JSON = json.dumps(
+    {"role": "document web", "children": [{"role": "heading", "level": "1"}]}
+)
+
+
+def helper(
+    monkeypatch: pytest.MonkeyPatch, answers: dict[str, list[Done]]
+) -> list[list[str]]:
+    """Fakes the helper: ``answers`` maps ``tree``/``focused`` to the outcomes it
+    gives, in turn (the last repeating)."""
+    seen: list[list[str]] = []
+    given = {k: list(v) for k, v in answers.items()}
+
+    def fake_run(command: list[str], **_: Any) -> Done:
+        seen.append(command)
+        queue = given["focused" if "--focused" in command else "tree"]
+        return queue.pop(0) if len(queue) > 1 else queue[0]
+
+    monkeypatch.setattr(manual.subprocess, "run", fake_run)
+    return seen
+
+
+FOCUSED = Done(0, json.dumps({"focused": [{"name": "frame"}, {"name": "Minimum"}]}))
+NO_DOCUMENT = Done(4, '{"error": "no-document", "applications": []}')
+PY = "/usr/bin/python3"
+
+
+class TestAtspiMode:
+    def test_each_control_is_read_by_url_after_focus_landed(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        seen = helper(monkeypatch, {"tree": [Done(0, TREE_JSON)], "focused": [FOCUSED]})
+        browser = ScriptedBrowser(labels=[SLIDER])
+        record = run_mode("atspi", browser, ["/elections"], system_python=PY)
+        assert record["errors"] == []
+        url = "http://h/elections"
+        base = [PY, "-I", str(manual.DUMP_SCRIPT), "--url", url]
+        assert seen == [base, [*base, "--focused"]]
+        page = record["pages"]["/elections"]
+        assert page["headings"] == [{"level": "1", "name": ""}]
+        assert page["names"][0]["firefox"] == "Minimum"
+
+    def test_a_control_focus_did_not_land_on_is_not_read(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        seen = helper(monkeypatch, {"tree": [Done(0, TREE_JSON)], "focused": [FOCUSED]})
+        browser = ScriptedBrowser(labels=[SLIDER], focusable=False)
+        record = run_mode("atspi", browser, ["/elections"], system_python=PY)
+        (control,) = record["pages"]["/elections"]["names"]
+        assert control["firefox_error"] == manual.CANNOT_FOCUS
+        assert "firefox" not in control
+        assert not any("--focused" in c for c in seen)
+
+    def test_a_later_pages_failure_is_that_pages_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        tree = Done(0, TREE_JSON)
+        helper(monkeypatch, {"tree": [tree, NO_DOCUMENT, tree], "focused": [FOCUSED]})
+        record = run_mode(
+            "atspi", ScriptedBrowser(), ["/", "/elections", "/states"], system_python=PY
+        )
+        assert record["pages"]["/elections"] == {"error": manual.PAGE_NO_DOCUMENT}
+        assert "error" not in record["pages"]["/"]
+        assert "error" not in record["pages"]["/states"]
+        assert record["errors"] == [f"atspi /elections: {manual.PAGE_NO_DOCUMENT}"]
+
+    def test_a_later_pages_timeout_has_its_own_message(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls = 0
+
+        def fake_run(command: list[str], **_: Any) -> Done:
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise subprocess.TimeoutExpired(command, 120)
+            return Done(0, TREE_JSON)
+
+        monkeypatch.setattr(manual.subprocess, "run", fake_run)
+        record = run_mode(
+            "atspi", ScriptedBrowser(), ["/", "/states"], system_python=PY
+        )
+        assert record["pages"]["/states"] == {
+            "error": "the AT-SPI helper gave no answer in 120 s"
+        }
+
+    def test_firefox_missing_at_the_first_page_stops_the_run(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        helper(monkeypatch, {"tree": [NO_DOCUMENT], "focused": [FOCUSED]})
+        with pytest.raises(manual.CouldNotStart) as caught:
+            run_mode("atspi", ScriptedBrowser(), ["/", "/states"], system_python=PY)
+        assert str(caught.value) == manual.NO_FIREFOX
+
+    def test_the_session_lets_a_start_failure_through(self) -> None:
+        browser = FakeBrowser()
+        session = manual.Session(browser, "http://h", FakePacer(browser.events))
+
+        def work() -> None:
+            raise manual.CouldNotStart("no bus")
+
+        with pytest.raises(manual.CouldNotStart):
+            session.check("atspi /", {}, "/", work)
+        assert session.errors == []
+
+
+class TestKeyboardChecks:
+    def test_a_control_focus_did_not_land_on_is_never_moved(self) -> None:
+        page = ScriptedPage(Events(), ScriptedBrowser(focusable=False))
+        result = manual.leave(page, "input[type=radio]:checked", 0, "Tab")
+        assert result == {"key": "Tab", "focused_target": False, "moved": False}
+        assert "press:Tab" not in page.events.log
+
+    def test_a_menu_that_does_not_open_is_the_pages_error(self) -> None:
+        page = ScriptedPage(
+            Events(), ScriptedBrowser(dropdowns=["election-state"], menus_open=False)
+        )
+        with pytest.raises(
+            manual.PageError, match="election-state's menu did not open"
+        ):
+            manual.dropdown_traps(page, 3)
+
+
+# --- launching, and the command line's plumbing ---------------------------------------
+
+
+class FakeLauncher:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.launched: list[dict[str, Any]] = []
+
+    def launch(self, **options: Any) -> Any:
+        if self.error:
+            raise self.error
+        self.launched.append(options)
+        return FakeBrowser()
+
+
+class FakePlaywright:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.chromium = FakeLauncher(error)
+        self.firefox = FakeLauncher(error)
+
+    def __enter__(self) -> FakePlaywright:
+        return self
+
+    def __exit__(self, *_: Any) -> None:
+        pass
+
+
+class TestLaunch:
+    def test_a_browser_that_will_not_launch_is_one_message(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        tmp_path: Path,
+    ) -> None:
+        error = manual.PlaywrightError("Executable doesn't exist at /x/firefox")
+        monkeypatch.setattr(manual, "sync_playwright", lambda: FakePlaywright(error))
+        assert manual.main(["forced", "--out", str(tmp_path)]) == 2
+        err = capsys.readouterr().err
+        assert err.startswith("Playwright could not launch firefox: Executable doesn't")
+        assert "uv run playwright install firefox" in err
+        assert "Traceback" not in err
+
+
+class TestPlumbing:
+    def test_the_command_line_reaches_the_run(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        got: dict[str, Any] = {}
+
+        def fake_run(mode: str, browser: Any, base: str, **kw: Any) -> dict[str, Any]:
+            got.update(kw, mode=mode, base=base)
+            return {"meta": {}, "errors": [], "pages": {}}
+
+        playwright = FakePlaywright()
+        monkeypatch.setattr(manual, "sync_playwright", lambda: playwright)
+        monkeypatch.setattr(manual, "run", fake_run)
+        argv = ["keyboard", "--browser", "firefox", "--interval", "2.5"]
+        argv += ["--templates", "/", "--trap-presses", "7", "--base", "http://b"]
+        argv += ["--system-python", "/opt/py", "--out", str(tmp_path)]
+        assert manual.main(argv) == 0
+        assert got == {
+            "mode": "keyboard",
+            "base": "http://b",
+            "templates": ["/"],
+            "interval": 2.5,
+            "trap_presses": 7,
+            "system_python": "/opt/py",
+        }
+        assert playwright.firefox.launched == [{}]
+        assert (tmp_path / "keyboard-firefox.json").exists()
+        assert not (tmp_path / "keyboard.json").exists()
+
+    def test_the_run_paces_with_the_interval_it_was_given(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        browser = FakeBrowser()
+        built: list[float] = []
+
+        class RecordingPacer:
+            def __init__(self, interval: float) -> None:
+                built.append(interval)
+                self.interval = interval
+
+            def wait(self) -> None:
+                browser.events.log.append("wait")
+
+        monkeypatch.setattr(audit, "Pacer", RecordingPacer)
+        record = manual.run(
+            "reflow", browser, "http://h", templates=["/"], interval=2.0
+        )
+        assert built == [2.0]
+        assert record["meta"]["interval"] == 2.0
+        log = browser.events.log
+        loads = [i for i, e in enumerate(log) if e.startswith("goto:")]
+        assert loads and all(log[i - 1] == "wait" for i in loads)
+
+
+class TestOpaqueColors:
+    def test_a_color_that_is_not_opaque_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="not opaque"):
+            manual.parse_rgb("rgba(0, 0, 0, 0)")
+        assert manual.parse_rgb("rgba(1, 2, 3, 1)") == (1.0, 2.0, 3.0)
+
+
+class TestDumpScriptOnItsPython:
+    def test_it_parses_as_python_3_10(self) -> None:
+        source = (SCRIPTS / "a11y_atspi_dump.py").read_text()
+        ast.parse(source, feature_version=(3, 10))
+
+    def test_an_error_mid_walk_is_reported_not_raised(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        dump = _load("a11y_atspi_dump")
+
+        class Gone:
+            def get_role_name(self) -> str:
+                return "application"
+
+            def get_child_count(self) -> int:
+                raise RuntimeError("the node went away")
+
+        class Desktop:
+            def get_child_count(self) -> int:
+                return 1
+
+            def get_child_at_index(self, index: int) -> Gone:
+                return Gone()
+
+        class Api:
+            @staticmethod
+            def get_desktop(index: int) -> Desktop:
+                return Desktop()
+
+        monkeypatch.setattr(dump, "atspi", lambda: Api)
+        with pytest.raises(SystemExit) as caught:
+            dump.main(["--url", "http://h/"])
+        assert caught.value.code == 5
+        assert json.loads(capsys.readouterr().out) == {
+            "error": "walk",
+            "detail": "the node went away",
+        }
