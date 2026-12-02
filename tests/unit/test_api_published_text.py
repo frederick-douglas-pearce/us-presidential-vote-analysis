@@ -200,32 +200,6 @@ def scan(schema: dict[str, Any]) -> dict[str, Counter[str]]:
 _S = "/components/schemas"
 _P = "/paths"
 ALLOW_LIST: dict[str, Counter[str]] = {
-    # #693: EcPvRow.
-    f"{_S}/EcPvRow/description": Counter(
-        {
-            "D005": 1,
-            "D046": 1,
-            "EC": 1,
-            "PV": 2,
-            "None": 1,
-            "president_": 1,
-            "candidate_votes": 1,
-        }
-    ),
-    f"{_S}/EcPvRow/properties/electoral_count_status_reason/description": Counter(
-        {"None": 1}
-    ),
-    f"{_S}/EcPvRow/properties/electoral_rank/description": Counter(
-        {"EC": 1, "EVs": 1}
-    ),
-    f"{_S}/EcPvRow/properties/popular_votes/description": Counter(
-        {"PV": 1, "None": 1}
-    ),
-    f"{_S}/EcPvRow/properties/reliability/description": Counter({"PV": 2, "None": 1}),
-    f"{_S}/EcPvRow/properties/source/description": Counter({"PV": 2, "None": 1}),
-    f"{_S}/EcPvRow/properties/state_popular_total/description": Counter(
-        {"PV": 1, "None": 1}
-    ),
     # #694: NationalSummaryRow.
     f"{_S}/NationalSummaryRow/description": Counter(
         {"D005": 1, "E8-S8": 1, "EC": 1, "PV": 2, "national_rollup": 1}
