@@ -324,14 +324,16 @@ _ERROR_EXAMPLE: dict[str, Any] = {
 # - Public fields are renamed from the snapshot's ``ec_pv`` columns: ``president_*`` ->
 #   ``electoral_*``, ``candidate_votes`` -> ``popular_votes``, ``state_total_votes`` ->
 #   ``state_popular_total``, ``total_electoral_votes`` -> ``state_electoral_votes``,
-#   ``count_status*`` -> ``electoral_count_status*``.
+#   ``count_status*`` -> ``electoral_count_status*``,
+#   ``national_counted_electoral_votes`` -> ``national_electoral_votes_counted``.
 # - The popular-vote fields are None wherever no redistributable popular vote exists (an
 #   honest gap, never a fabricated 0); since the surface widened to 1824 that is most of
 #   the table. ``pv_status`` narrows the state-level case only; an in-window candidate
 #   the source does not cover stays the undifferentiated D005 gap. See
 #   docs/api-snapshot.md.
 # - ``electoral_rank`` and ``took_office`` are on the counted basis (D046);
-#   ``took_office`` is rank 1 except in ``CONTINGENT_OFFICE_HOLDERS``.
+#   ``took_office`` is rank 1 except in ``CONTINGENT_OFFICE_HOLDERS``
+#   (usvote/transform.py).
 class EcPvRow(BaseModel):
     """One candidate's electoral and popular votes in one state in one election: one row
     per `year`, `state` and `candidate_slug`.
@@ -437,9 +439,13 @@ class EcPvRow(BaseModel):
         validation_alias="count_status",
         description=(
             "Whether Congress counted the electoral votes cast for this candidate in "
-            "this state: 'counted'; 'not_counted' (Congress decided not to count "
-            "them); or 'disputed' (Congress never reached a decision on them). Never "
-            "null."
+            "this state: 'counted', 'not_counted' (Congress did not count them) or "
+            "'disputed' (the Senate and the House of Representatives could not agree "
+            "whether to count them). 'counted' is also the value where no electoral "
+            "votes were cast for this candidate in this state (`electoral_votes` is "
+            "0), so it does not mean any were cast. 'not_counted' and 'disputed' occur "
+            "only in 1868 and 1872, `electoral_count_status_reason` says why, and "
+            "those votes are not in `electoral_votes_counted`. Never null."
         ),
     )
     electoral_count_status_reason: str | None = Field(
@@ -500,17 +506,17 @@ class EcPvRow(BaseModel):
         default=None,
         validation_alias="state_total_votes",
         description=(
-            "The total votes for President in this state in this election, for every "
-            "candidate, as the popular-vote source named in `meta.provenance` reports "
-            "them. It includes votes for candidates who are not in this dataset, so "
-            "the `popular_votes` of this state's rows can add up to less than it. It "
-            "is the same on each of this state's rows, except that it is null on a row "
-            "for a candidate with no popular-vote figure in this dataset, such as a "
-            "faithless elector's choice. Inside the popular-vote window, a year's "
-            "values, each state included once, add up to that year's "
-            "`national_pv_denominator`. null where this dataset has no total for this "
-            "state that year, which includes every year outside the popular-vote "
-            "window."
+            "The state's total popular vote for President in this election, as the "
+            "popular-vote source named in `meta.provenance` reports it: the source's "
+            "own figure for the state, not a sum of candidates' figures. It includes "
+            "votes for candidates who are not in this dataset, so the `popular_votes` "
+            "of this state's rows can add up to less than it. It is the same on each "
+            "of this state's rows, except that it is null on a row for a candidate "
+            "with no popular-vote figure in this dataset, such as a faithless "
+            "elector's choice. Inside the popular-vote window, a year's values, each "
+            "state included once, add up to that year's `national_pv_denominator`. "
+            "null where this dataset has no total for this state that year, which "
+            "includes every year outside the popular-vote window."
         ),
     )
     # The D018 enum RELIABILITY_VALUES (usvote/pv/schema.py); MIT pins 'exact'.

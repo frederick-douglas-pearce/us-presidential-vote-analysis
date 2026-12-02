@@ -552,15 +552,18 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Status:** settled
 
 ### Count status
-- **Plain:** Whether Congress counted the electoral votes that were cast: counted; not counted,
-  because Congress decided not to count them; or disputed, because Congress never reached a
-  decision.
+- **Plain:** Whether Congress counted the electoral votes that were cast: counted; not counted;
+  or disputed, because the Senate and the House could not agree whether to count them. Why votes
+  were not counted differs by state; each such row gives the National Archives' own reason.
 - **Precise:** `electoral_count_status`, one of exactly three values, per `(year, state,
-  candidate)`. `not_counted`: cast, and Congress decided not to count them (1872). `disputed`:
-  cast, and the two chambers never resolved the question (1868 Georgia). `disputed` is a recorded
-  fact, not an "unknown". Every row that is not `counted` carries the National Archives' own
-  sentence, verbatim, in `electoral_count_status_reason`; the reason is null when the votes were
-  counted. National totals rows are never flagged (D044).
+  candidate)`. `counted`: every other row, including each row where no electoral votes were cast
+  for the candidate in the state, so `counted` does not mean votes were cast. `not_counted`: cast,
+  and Congress did not count them (1872: Georgia, Arkansas and Louisiana; each row's reason says
+  why). `disputed`: cast, and the Senate and the House could not agree whether to count them (1868
+  Georgia). Neither is in `electoral_votes_counted`. `disputed` is a recorded fact, not an
+  "unknown". Every row that is not `counted` carries the National Archives' own sentence,
+  verbatim, in `electoral_count_status_reason`; the reason is null when the votes were counted.
+  National totals rows are never flagged (D044).
 - **Shown as:** `LABELS["electoral_count_status"]`, `LABELS["electoral_count_status_reason"]`;
   values `labels.COUNT_STATUS`; the cell `labels.count_status`, which shows the reason verbatim
   only when it has something to read (it is text, not blank, and not made only of whitespace,
@@ -576,7 +579,7 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Not:** Appointed electors who never voted, a different gap (`ELECTORAL_VOTE_SHORTFALLS`); and
   *Electors without a counted vote*, which adds votes never cast to the votes not counted or
   disputed.
-- **Status:** settled
+- **Status:** settled; wording pending (the dashboard's 'Not counted' help text, `labels.COUNT_STATUS`, still says 'Congress decided not to count them')
 
 ### Custom event (Umami: `csv-download`, `theme-choice`, `api-docs-link`, `filter-change`)
 - **Plain:** One of four actions on this site that Umami records besides the pages a reader
@@ -2361,8 +2364,8 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Status:** settled
 
 ### State's total popular vote (`state_popular_total`)
-- **Plain:** All the votes for President in a state in one election, for every candidate,
-  including candidates who are not in this dataset, as the popular-vote source reports them.
+- **Plain:** A state's total popular vote for President in one election, as the popular-vote
+  source reports it. It includes votes for candidates who are not in this dataset.
 - **Precise:** `state_popular_total` on `/v1` rows (warehouse column `state_total_votes`, MIT
   Election Lab's `totalvotes`). On `/v1/elections/states` it is served once per
   `(year, state)` (`ElectionStateRow`). On the candidate rows (`EcPvRow`) it repeats on each of
@@ -2370,7 +2373,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   faithless elector's choice, for example in 2016). Null in every year outside the
   popular-vote window. Inside the window, a year's values, each state included once, add up
   to `national_pv_denominator`. The candidates' `popular_votes` in a state can add up to less
-  than it, because it includes votes for candidates who are not in this dataset.
+  than it, because it includes votes for candidates who are not in this dataset. It is the
+  source's own figure for the state, not a sum of the source's candidate figures, and is served
+  as the source reports it (`docs/mit-data-anomalies.md`, A2).
 - **Shown as:** on the API's `/docs` page, the `ElectionStateRow.state_popular_total` and
   `EcPvRow.state_popular_total` field descriptions and the `ElectionStateRow` model docstring in
   `src/usvote/api/models.py`; the `/v1/elections/states` summary and docstring in
@@ -2382,7 +2387,7 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Source:** `EcPvRow.state_popular_total`, `ElectionStateRow.state_popular_total`;
   `_aggregate_fusion_lines`, `assert_totals_reconcile` and `assert_totals_not_exceeded` in
   `src/usvote/mit/transform.py`; `docs/api-snapshot.md` (`national_pv_denominator`); #428 plan
-  measurements (snapshot `37af4064`).
+  measurements (snapshot `37af4064`); `docs/mit-data-anomalies.md` A2.
 - **Not:** *Popular votes* (one candidate's). The sum of the dataset's candidates' popular votes
   in the state. Zero where a total is missing.
 - **Status:** settled
