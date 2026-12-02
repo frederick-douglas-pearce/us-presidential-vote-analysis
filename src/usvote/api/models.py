@@ -1157,18 +1157,21 @@ class Envelope(BaseModel, Generic[T]):
     meta: Meta
 
 
+# The class docstring publishes on /docs as this schema's description, so it is written
+# for API users only (D132); notes for maintainers stay in this comment. Shape from #97
+# (AC point 2); `election` from #102. `election` is a sibling key rather than a new
+# endpoint, and rather than a field repeated on every `summary` row: its grain is the
+# year, so hanging it off each candidate would repeat one answer N times and invite
+# grouping by the wrong key.
 class ElectionResponse(BaseModel):
-    """One election: its per-state fact rows plus the national roll-up (AC point 2).
+    """One election: its per-state fact rows plus the national roll-up.
 
     ``data`` carries the state rows; ``summary`` carries the per-candidate national
-    roll-up; ``election`` carries the per-election three-method comparison (#102).
+    roll-up; ``election`` carries the per-election three-method comparison.
     ``meta.count`` counts ``data`` only.
 
-    **``election`` is a sibling key rather than a new endpoint**, and rather than a
-    field repeated on every ``summary`` row: its grain is the year, so hanging it off
-    each candidate would repeat one answer N times and invite grouping by the wrong
-    key. It is nullable so a snapshot missing the summary for a year still serves its
-    fact rows instead of failing the whole response.
+    ``election`` is nullable so a snapshot missing the summary for a year still serves
+    its fact rows instead of failing the whole response.
     """
 
     data: list[EcPvRow]

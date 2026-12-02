@@ -94,10 +94,18 @@ articles and announcements). Every rule binds all three unless the rule states a
   (`dwh.*`, `total_electoral_votes`, `president_*`, `candidate_votes`), a table inside the data
   file the API serves (`ec_pv`, `national_rollup`, `hybrid_summary`, `per_capita`), an internal
   key (`candidate_id`), or a project tracking reference (an issue number, a decision id such as
-  D046, a story id such as E8-S8); a public document is linked by its URL. Prose spells out
-  "Electoral College" and "popular vote"; `ec_` and `pv_` appear only inside field names.
-  *Source:* owner decision, 2026-10-15, #374. *Status:* settled; wording pending (#379: merged
-  API text does not yet follow this rule).
+  D046, a story id such as E8-S8); a public document is linked by its URL. Notes for maintainers
+  never go in the published text: a model's notes go in a `#` comment above its class, an
+  endpoint's in `#` comments at the top of its function body, below the docstring, and a field's
+  or query parameter's in a `#` comment on the line above it. A class docstring, an endpoint's
+  docstring and `summary=`, and a `Field` or `Query` description are written for API users only.
+  Prose spells out "Electoral College" and "popular vote"; `ec_` and `pv_` appear only inside
+  field names.
+  *Source:* owner decision, 2026-10-15, #374; where maintainer notes go: owner decision,
+  2026-12-01, #692, recorded as D132. *Status:* settled; wording pending (#379: merged API text
+  does not yet follow this rule; #693–#699 rewrite it, and `tests/unit/test_api_published_text.py`
+  checks `/openapi.json` for the banned forms, allowing the text not yet rewritten until #699
+  removes that allow-list).
 - **Every term an API description uses can be looked up here.** Each public `/v1` field with a
   meaning beyond its name has a defining entry whose **Shown as** names its `/docs` description,
   and each domain term the API's published text uses has an entry (which need not name every
