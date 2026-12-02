@@ -324,8 +324,22 @@ def published_schema(request: pytest.FixtureRequest) -> Iterator[dict[str, Any]]
     yield request.getfixturevalue(f"{request.param}_schema")
 
 
-def test_both_schemas_are_scanned() -> None:
+def test_both_schemas_are_scanned(request: pytest.FixtureRequest) -> None:
+    """Pins the kinds, and that the guard really runs once per kind.
+
+    Read from the collected items, so a fixture whose params drifted from
+    ``SCHEMA_KINDS`` fails here instead of silently dropping the fallback scan.
+    """
     assert SCHEMA_KINDS == ("served", "fallback")
+    kinds = {
+        item.callspec.params["published_schema"]
+        for item in request.session.items
+        if isinstance(item, pytest.Function)
+        and item.originalname == "test_no_banned_form_beyond_the_allow_list"
+    }
+    if not kinds:
+        pytest.skip("the guard test was not collected in this run")
+    assert kinds == set(SCHEMA_KINDS), kinds
 
 
 def test_the_fallback_is_a_different_schema(
