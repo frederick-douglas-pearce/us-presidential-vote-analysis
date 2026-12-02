@@ -579,7 +579,10 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Not:** Appointed electors who never voted, a different gap (`ELECTORAL_VOTE_SHORTFALLS`); and
   *Electors without a counted vote*, which adds votes never cast to the votes not counted or
   disputed.
-- **Status:** settled; wording pending (the dashboard's 'Not counted' help text, `labels.COUNT_STATUS`, still says 'Congress decided not to count them')
+- **Status:** settled; wording pending (#704: the dashboard's 'Not counted' help text in
+  `labels.COUNT_STATUS` says "Congress decided not to count them", and the 'Disputed' help text
+  is checked to stay parallel; the 'Not counted' wording waits on #703, what Congress did with
+  Arkansas's and Louisiana's 1872 electoral votes)
 
 ### Custom event (Umami: `csv-download`, `theme-choice`, `api-docs-link`, `filter-change`)
 - **Plain:** One of four actions on this site that Umami records besides the pages a reader
@@ -2390,7 +2393,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   measurements (snapshot `37af4064`); `docs/mit-data-anomalies.md` A2.
 - **Not:** *Popular votes* (one candidate's). The sum of the dataset's candidates' popular votes
   in the state. Zero where a total is missing.
-- **Status:** settled
+- **Status:** settled; wording pending (#704: `labels.C5_BASIS` on the dashboard calls the total
+  popular vote the votes "for every candidate"; this total is the source's own figure, which
+  can include ballots with no valid choice for President, `docs/mit-data-anomalies.md` A2)
 
 ### State's total popular vote over time (chart C10)
 - **Plain:** A chart on each state's history page, below the chart of its electors appointed,
@@ -2859,3 +2864,13 @@ decision and who makes it.
   (`labels.C9_CAST_NOTE`); 1872, the votes cast outside the top two include Greeley's 3
   (`OUTSIDE_TOP_TWO_NOTE`); 2000, one elector from the District of Columbia did not vote
   (`NO_COUNTED_VOTE_NOTE`). The owner checks them.
+- **Count status** and **State's total popular vote**: two dashboard strings do not yet follow
+  these entries (#704). The 'Not counted' help text in `labels.COUNT_STATUS` says "Congress
+  decided not to count them", while the reason the API serves for the 1872 Arkansas and Louisiana
+  rows says those states "did not submit any electoral votes to be counted"; what Congress did
+  with those votes awaits #703's research. `labels.C5_BASIS` calls the total popular vote the
+  votes "for every candidate", where the total is the source's own figure. #704 rewords both,
+  after #703, and checks that the 'Disputed' help text stays parallel. The owner approves the
+  rewrite, on a label spec from `ba`. The post `posts/2026-08-25-it-takes-270-but-270-of-what.md`
+  ("_Not counted_ means Congress decided no"), which *Count status* cites as its Source, also
+  awaits #703's finding; the post stays as published, and the owner decides what follows from it.
