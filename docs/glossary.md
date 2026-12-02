@@ -188,7 +188,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.C4_VALUE_AXIS`, the hover line "Electors appointed" (`labels.C4_STATE_HOVER`), the key
   entries, `labels.C4_BASIS` and `labels.C4_ZERO_NOTE`, and `LABELS["state_electoral_votes"]` in its
   companion table. On `/elections/over-time`, the figures `labels.METRIC_LABELS["ec_appointed_first"]` and `["ec_appointed_latest"]` (*Earliest and latest electors appointed*). On `/state/<usps>`, it decides which elections the figure `labels.METRIC_LABELS["state_elections_count"]` includes (*Elections in which a state appointed electors*), with `labels.METRIC_NO_FIGURE_NO_ELECTORS` and `labels.METRIC_ZERO_ALLOTMENT_NOTE`. It also decides the years `labels.METRIC_LABELS["state_first_election"]` and `["state_electors_change"]` read (#621, D120).
-  On the API's `/docs` page, the `EcPvRow.state_electoral_votes` field description in `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.state_electoral_votes` field description in
+  `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.state_electoral_votes`, `PerCapitaRow.state_electoral_votes` and
   `NationalSummaryRow.national_electoral_denominator` in `src/usvote/api/models.py`;
   `ElectionSummary.electoral_denominator`;
@@ -571,7 +572,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   as served; #355); the count-status filter on `/election/<year>/states`, with the placeholder
   "Any" (a literal in `_controls` in `pages/election_states.py`), named "count status" by that
   page's `FILTER_SENTENCE`.
-  On the API's `/docs` page, the `EcPvRow.electoral_count_status` and `EcPvRow.electoral_count_status_reason` field descriptions in `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.electoral_count_status` and
+  `EcPvRow.electoral_count_status_reason` field descriptions in `src/usvote/api/models.py`.
 - **Source:** `src/usvote/count_status.py`, `COUNT_STATUS_VALUES` and the comment on each value;
   `EcPvRow.electoral_count_status` and `electoral_count_status_reason`; D043; D044; D047; D048 §4;
   `posts/2026-08-25-it-takes-270-but-270-of-what.md`, "When the record itself won't say" (the
@@ -1181,7 +1183,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `electoral_votes` decides `labels.METRIC_LABELS["state_took_office_count"]`. On `/elections`,
   each recipient's cast number in T1's Recipients column and C9's hover (`labels.RECIPIENT_LINE`;
   *Recipients*).
-  On the API's `/docs` page, the `EcPvRow.electoral_votes` and `EcPvRow.national_electoral_votes` field descriptions in `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.electoral_votes` and `EcPvRow.national_electoral_votes`
+  field descriptions in `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.electoral_votes`; `NationalSummaryRow.national_electoral_votes`;
   `count_status.CAST_VOTES_COLUMN`; D046; `posts/2026-08-25-it-takes-270-but-270-of-what.md`.
 - **Not:** *Electoral votes counted* (they differ in 1868 and 1872); *Appointed electors*.
@@ -1200,7 +1203,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   On `/candidate/<slug>`, `labels.METRIC_LABELS["candidate_ev_counted_total"]`. On `/elections`,
   each recipient's counted number in T1's Recipients column and C9's hover
   (`labels.RECIPIENT_LINE`; *Recipients*).
-  On the API's `/docs` page, the `EcPvRow.electoral_votes_counted` and `EcPvRow.national_electoral_votes_counted` field descriptions in `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.electoral_votes_counted` and
+  `EcPvRow.national_electoral_votes_counted` field descriptions in `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.electoral_votes_counted`; `count_status.COUNTED_VOTES_COLUMN`; D046;
   `posts/2026-08-25-it-takes-270-but-270-of-what.md`, "Then there is a third number".
 - **Not:** *Electoral votes cast.*
@@ -1980,7 +1984,8 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Shown as:** `LABELS["popular_votes"]`, `LABELS["national_pv_votes"]`; `labels.popular_votes`
   with `LEGISLATURE_CHOSE`, `TOOK_NO_PART`, `BEFORE_WINDOW`, `AFTER_WINDOW`, `NO_FIGURE`; in C1,
   the hover line "Popular votes" (`labels.C1_PV_HOVER`).
-  On the API's `/docs` page, the `EcPvRow.popular_votes` field description in `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.popular_votes` field description in
+  `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.popular_votes`; `NationalSummaryRow.national_pv_votes`; D024; D048 §2;
   `.claude/specs/backlog-dashboard.md`, E9-S3 null table.
 - **Not:** Zero. *Total popular vote (nation)* and *State's total popular vote*, which include
@@ -2270,7 +2275,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.NAV_STATES`, goes to `/states` and is marked on `/states`, `/state/<usps>`,
   `/state/<usps>/elections` and `/state/<usps>/per-capita`. In C3, the row labels, the selected-state series `labels.C3_SELECTED`
   and the caption sentence `labels.C3_SELECTED_NOTE`.
-  On the API's `/docs` page, the `EcPvRow.state` and `EcPvRow.state_usps` field descriptions in `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.state` and `EcPvRow.state_usps` field descriptions in
+  `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.state`, `state_usps`; D006; `docs/canonical-keys.md`, "The two keys are
   two-tier"; the results by election page: #279 (T4), #619, its lede in
   `pages/state_results.py`, whose filter sentence shows only on a successful render (#392); the per-capita page: #280 (T7), #559.
@@ -2553,7 +2559,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `elections-leader-table`, on `/elections/majority`); `labels.yes_no`. On `/state/<usps>`,
   `took_office` picks the row whose electoral votes decide
   `labels.METRIC_LABELS["state_took_office_count"]`; the column itself is not shown there.
-  On the API's `/docs` page, the `EcPvRow.took_office` field description in `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.took_office` field description in
+  `src/usvote/api/models.py`.
 - **Source:** `NationalSummaryRow.took_office`; owner decision, 2026-10-10, #348 (a separate term
   from the Electoral College winner); `posts/2026-08-25-it-takes-270-but-270-of-what.md`, "The one
   time it happened"; the C2 companion-table column: owner, #434 plan gate (2026-11-11).
