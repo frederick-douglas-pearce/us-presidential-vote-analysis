@@ -11,12 +11,17 @@ of #379 (#693–#699) deletes the entries it rewrites, and #699 deletes the dict
 guard itself stays. Response examples are out of scope here (#697 extends the walk).
 
 Where a maintainer note goes instead (D132): a model's in a ``#`` comment above its
-class, an endpoint's in ``#`` comments at the top of its function body, and a field's or
-query parameter's in a ``#`` comment on the line above it.
+class, an endpoint's in ``#`` comments at the top of its function body (a note about the
+route's declaration, such as its order, stays above the decorator), and a field's or
+query parameter's in a ``#`` comment on the line above it. The schema scan enforces the
+notes' **absence** from published text; where they went instead is enforced by review,
+except for FastAPI's ``\\f`` cut, which D132(c) rejects and a source scan here forbids.
 """
 
 from __future__ import annotations
 
+import ast
+import inspect
 import re
 from collections import Counter
 from collections.abc import Iterator
@@ -26,16 +31,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.fixtures.api_snapshot import (
-    SNAPSHOT_TS,
-    synthetic_ec_pv_frame,
-    synthetic_party_keys_frame,
-    synthetic_per_capita_frame,
-    synthetic_pv_status_frame,
-)
-from usvote.api import create_app
+import usvote.api
+from usvote.api import create_app, models
 from usvote.api.config import ApiSettings
-from usvote.snapshot import build_snapshot
 
 # --- the scanner ------------------------------------------------------------
 
@@ -72,9 +70,10 @@ INTERNAL_NAMES: tuple[str, ...] = (
 )
 
 _TOKEN = re.compile(r"[A-Za-z0-9_.]+")
-# The rule says `ec_` and `pv_` appear only inside field names: any other such token is
-# an internal name the list above does not spell out (`pv_preferred`, `ec_share_full`).
-_EC_PV_TOKEN = re.compile(r"(?:ec|pv)_\w+")
+# The rule says `ec_` and `pv_` appear only inside field names: any other such name is
+# an internal one the list above does not spell out (`pv_preferred`, `ec_share_full`).
+# Checked per dot-separated segment, so `pv_preferred.share` is caught too.
+_EC_PV_SEGMENT = re.compile(r"(?:ec|pv)_\w+")
 
 _PROSE_KEYS = frozenset({"description", "summary"})
 _SKIPPED_KEYS = frozenset({"example", "examples"})
@@ -90,14 +89,21 @@ def prose_locations(schema: dict[str, Any]) -> dict[str, str]:
     A location is a JSON pointer, except that a tag is keyed by its name and a parameter
     by its name (``.../parameters/<name>/description``), so an entry does not move when
     a tag or parameter is added before it. Every ``str`` under ``description`` or
-    ``summary`` at any depth is prose, plus ``info.title``; the keys of a ``properties``
-    map are field names, never prose keys (``ElectionResponse`` has a field named
-    ``summary``). Example subtrees are skipped, and so are generated ``title``s.
+    ``summary`` at any depth is prose, plus ``info.title``, ``info.contact.name`` and
+    ``info.license.name`` (the live schema rewrites the license from the data's
+    provenance); the keys of a ``properties`` map are field names, never prose keys
+    (``ElectionResponse`` has a field named ``summary``). Example subtrees are skipped,
+    and so are generated ``title``s.
     """
     found: dict[str, str] = {}
-    title = schema.get("info", {}).get("title")
-    if isinstance(title, str):
-        found["/info/title"] = title
+    info = schema.get("info", {})
+    for pointer, value in (
+        ("/info/title", info.get("title")),
+        ("/info/contact/name", info.get("contact", {}).get("name")),
+        ("/info/license/name", info.get("license", {}).get("name")),
+    ):
+        if isinstance(value, str):
+            found[pointer] = value
 
     def walk(node: Any, pointer: str, in_properties: bool) -> None:
         if isinstance(node, dict):
@@ -167,8 +173,9 @@ def banned_matches(text: str, public: frozenset[str]) -> Counter[str]:
         token = raw.strip(".")
         if token in public:
             continue
-        if any(name in token for name in INTERNAL_NAMES) or _EC_PV_TOKEN.fullmatch(
-            token
+        if any(name in token for name in INTERNAL_NAMES) or any(
+            _EC_PV_SEGMENT.fullmatch(segment) and segment not in public
+            for segment in token.split(".")
         ):
             hits[token] += 1
     return hits
@@ -292,29 +299,28 @@ ALLOW_LIST: dict[str, Counter[str]] = {
 # --- the two schemas --------------------------------------------------------
 
 
-def _fallback_schema(tmp_path: Path) -> dict[str, Any]:
-    """The schema built before startup (no lifespan), with the static description."""
-    out = str(tmp_path / "snapshot.sqlite")
-    build_snapshot(
-        synthetic_ec_pv_frame(),
-        out,
-        pv_status_df=synthetic_pv_status_frame(),
-        per_capita_df=synthetic_per_capita_frame(),
-        party_keys_df=synthetic_party_keys_frame(),
-        build_timestamp=SNAPSHOT_TS,
-    )
-    settings = ApiSettings(snapshot_path=out, cors_origins=["http://localhost:5173"])
-    return create_app(settings).openapi()
-
-
 @pytest.fixture(params=["served", "fallback"])
 def published_schema(
-    request: pytest.FixtureRequest, client: TestClient, tmp_path: Path
+    request: pytest.FixtureRequest, settings: ApiSettings
 ) -> Iterator[dict[str, Any]]:
+    """The served ``/openapi.json``, and the static fallback built before startup."""
     if request.param == "served":
+        client: TestClient = request.getfixturevalue("client")
         yield client.get("/openapi.json").json()
     else:
-        yield _fallback_schema(tmp_path)
+        app = create_app(settings)  # no lifespan, so no repository is opened
+        schema = app.openapi()
+        assert getattr(app.state, "repository", None) is None
+        yield schema
+
+
+def test_the_fallback_is_a_different_schema(
+    client: TestClient, settings: ApiSettings
+) -> None:
+    """The ``fallback`` param scans the static description, not the served one again."""
+    served = client.get("/openapi.json").json()["info"]["description"]
+    fallback = create_app(settings).openapi()["info"]["description"]
+    assert served != fallback
 
 
 # --- the guard --------------------------------------------------------------
@@ -363,13 +369,52 @@ def test_no_public_name_is_a_banned_internal_name(
     assert not clashes, clashes
 
 
+def test_the_scan_reads_the_real_schema(published_schema: dict[str, Any]) -> None:
+    """A floor that outlives the allow-list: the walk finds the real schema's prose."""
+    found = prose_locations(published_schema)
+    assert "/components/schemas/ElectionResponse/description" in found
+    assert any("/parameters/" in location for location in found)
+    assert any(location.startswith("/tags/") for location in found)
+
+
 def test_the_reference_model_carries_no_maintainer_note(client: TestClient) -> None:
-    """``ElectionResponse`` applies D132: its notes moved to a comment."""
+    """``ElectionResponse`` applies D132: its notes moved to the comment above it."""
     schema = client.get("/openapi.json").json()
     description = schema["components"]["schemas"]["ElectionResponse"]["description"]
     assert not banned_matches(description, public_names(schema))
     assert "sibling key" not in description
     assert "``election`` is nullable" in description
+    doc = models.ElectionResponse.__doc__ or ""
+    assert "sibling key" not in doc and "\f" not in doc
+    assert "sibling key" in (inspect.getcomments(models.ElectionResponse) or "")
+
+
+def form_feeds(source: str) -> list[int]:
+    """Line numbers of string constants in ``source`` that contain a form feed."""
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and "\f" in node.value
+    ]
+
+
+def test_no_api_string_uses_the_form_feed_cut() -> None:
+    """D132(c): FastAPI's ``\\f`` cut would hide a note from the schema scan."""
+    api_dir = Path(usvote.api.__file__).parent
+    offenders = [
+        f"{path.name}:{line}"
+        for path in sorted(api_dir.glob("*.py"))
+        for line in form_feeds(path.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, offenders
+
+
+def test_the_form_feed_scan_finds_one() -> None:
+    source = 'def f() -> None:\n    """For API users.\f Maintainer note."""\n'
+    assert form_feeds(source) == [2]
+    assert form_feeds('X = "no cut here"\n') == []
 
 
 # --- the guard can fail -----------------------------------------------------
@@ -398,6 +443,9 @@ def test_the_reference_model_carries_no_maintainer_note(client: TestClient) -> N
         ("Was total_electoral_votes.", "total_electoral_votes"),
         ("Not candidate_id.", "candidate_id"),
         ("From pv_preferred.", "pv_preferred"),
+        ("Compare pv_preferred.share.", "pv_preferred.share"),
+        ("The national_ec_pv view.", "national_ec_pv"),
+        ("The pv_status_raw column.", "pv_status_raw"),
         ("The ec_share_full share.", "ec_share_full"),
     ],
 )
@@ -420,15 +468,22 @@ def test_allowed_prose_is_not_flagged(text: str) -> None:
     assert not banned_matches(text, frozenset({"pv_status"}))
 
 
-def test_the_walk_reaches_every_place_text_can_sit() -> None:
-    """A token planted in each location kind is reported there, and only there.
+def test_the_walk_reaches_every_location_kind_it_recognizes() -> None:
+    """A token planted in each location kind the walk recognizes is reported there,
+    and only there.
 
     The pattern tests above exercise the regexes; this exercises the walk, so a walker
     that skipped parameters, responses or nested schemas fails here.
     """
     t = "See #1."
     schema: dict[str, Any] = {
-        "info": {"title": t, "summary": t, "description": t},
+        "info": {
+            "title": t,
+            "summary": t,
+            "description": t,
+            "contact": {"name": t, "url": "https://example.org"},
+            "license": {"name": t, "url": "https://example.org"},
+        },
         "tags": [{"name": "Things", "description": t}],
         "paths": {
             "/v1/things": {
@@ -466,6 +521,8 @@ def test_the_walk_reaches_every_place_text_can_sit() -> None:
     thing = "/components/schemas/Thing"
     assert set(scan(schema)) == {
         "/info/title",
+        "/info/contact/name",
+        "/info/license/name",
         "/info/summary",
         "/info/description",
         "/tags/Things/description",
