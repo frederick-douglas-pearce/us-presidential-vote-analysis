@@ -2569,9 +2569,9 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Status:** settled
 
 ### Total popular vote (nation) (`national_pv_denominator`)
-- **Plain:** All the votes for President across the country in one election, for every
-  candidate, including candidates who are not in this dataset, as the popular-vote source reports
-  them. This dataset has it only for the years its popular-vote figures cover.
+- **Plain:** All the votes for President across the country in one election, including votes
+  for candidates who are not in this dataset, as the popular-vote source reports them. This
+  dataset has it only for the years its popular-vote figures cover.
 - **Precise:** `national_pv_denominator` on `NationalSummaryRow`, repeated on each candidate row
   of a year; null outside the window. Inside the window it equals the year's
   `state_popular_total` added up, each state once. It is the base of `pv_share`, and the
@@ -2584,7 +2584,10 @@ articles and announcements). Every rule binds all three unless the rule states a
   - turnout;
   - the sum of the votes of this dataset's candidates;
   - zero where missing.
-- **Status:** settled; wording pending (#379: "each state counted once")
+- **Status:** settled; wording pending (#379: "each state counted once"; #704: `labels.C5_BASIS`
+  on the dashboard calls this total all the votes for President "for every candidate", where it
+  is the year's state totals added up, each the source's own figure, `docs/mit-data-anomalies.md`
+  A2)
 
 ### Unpledged electors
 - **Plain:** Electors who, at the election, were not pledged to vote for any particular candidate
@@ -2864,13 +2867,14 @@ decision and who makes it.
   (`labels.C9_CAST_NOTE`); 1872, the votes cast outside the top two include Greeley's 3
   (`OUTSIDE_TOP_TWO_NOTE`); 2000, one elector from the District of Columbia did not vote
   (`NO_COUNTED_VOTE_NOTE`). The owner checks them.
-- **Count status** and **State's total popular vote**: two dashboard strings do not yet follow
-  these entries (#704). The 'Not counted' help text in `labels.COUNT_STATUS` says "Congress
-  decided not to count them", while the reason the API serves for the 1872 Arkansas and Louisiana
-  rows says those states "did not submit any electoral votes to be counted"; what Congress did
-  with those votes awaits #703's research. `labels.C5_BASIS` calls the total popular vote the
-  votes "for every candidate", where the total is the source's own figure. #704 rewords both,
-  after #703, and checks that the 'Disputed' help text stays parallel. The owner approves the
-  rewrite, on a label spec from `ba`. The post `posts/2026-08-25-it-takes-270-but-270-of-what.md`
+- **Count status**, **State's total popular vote** and **Total popular vote (nation)**: two
+  dashboard strings, `labels.COUNT_STATUS["not_counted"]` and `labels.C5_BASIS`, await #704. The
+  'Not counted' help text says "Congress decided not to count them", while the reason the API
+  serves for the 1872 Arkansas and Louisiana rows says those states "did not submit any electoral
+  votes to be counted"; what Congress did with those votes awaits #703's research. `C5_BASIS`
+  calls the total popular vote the votes "for every candidate", where the total is the source's
+  own figure. #704 rewords `C5_BASIS` and, if #703's finding calls for it, the 'Not counted' help
+  text, and checks that the 'Disputed' help text stays parallel. The owner approves the rewrite,
+  on a label spec from `ba`. The post `posts/2026-08-25-it-takes-270-but-270-of-what.md`
   ("_Not counted_ means Congress decided no"), which *Count status* cites as its Source, also
   awaits #703's finding; the post stays as published, and the owner decides what follows from it.
