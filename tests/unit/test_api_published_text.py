@@ -299,39 +299,59 @@ ALLOW_LIST: dict[str, Counter[str]] = {
 # --- the two schemas --------------------------------------------------------
 
 
-@pytest.fixture(params=["served", "fallback"])
-def published_schema(
-    request: pytest.FixtureRequest, settings: ApiSettings
-) -> Iterator[dict[str, Any]]:
+# Both schemas are scanned: the one served after startup, and the static fallback built
+# before it, whose description is rendered separately.
+SCHEMA_KINDS = ("served", "fallback")
+
+
+@pytest.fixture
+def served_schema(client: TestClient) -> dict[str, Any]:
+    schema: dict[str, Any] = client.get("/openapi.json").json()
+    return schema
+
+
+@pytest.fixture
+def fallback_schema(settings: ApiSettings) -> dict[str, Any]:
+    app = create_app(settings)  # no lifespan, so no repository is opened
+    schema = app.openapi()
+    assert getattr(app.state, "repository", None) is None
+    return schema
+
+
+@pytest.fixture(params=SCHEMA_KINDS)
+def published_schema(request: pytest.FixtureRequest) -> Iterator[dict[str, Any]]:
     """The served ``/openapi.json``, and the static fallback built before startup."""
-    if request.param == "served":
-        client: TestClient = request.getfixturevalue("client")
-        yield client.get("/openapi.json").json()
-    else:
-        app = create_app(settings)  # no lifespan, so no repository is opened
-        schema = app.openapi()
-        assert getattr(app.state, "repository", None) is None
-        yield schema
+    yield request.getfixturevalue(f"{request.param}_schema")
+
+
+def test_both_schemas_are_scanned() -> None:
+    assert SCHEMA_KINDS == ("served", "fallback")
 
 
 def test_the_fallback_is_a_different_schema(
-    client: TestClient, settings: ApiSettings
+    served_schema: dict[str, Any], fallback_schema: dict[str, Any]
 ) -> None:
     """The ``fallback`` param scans the static description, not the served one again."""
-    served = client.get("/openapi.json").json()["info"]["description"]
-    fallback = create_app(settings).openapi()["info"]["description"]
-    assert served != fallback
+    assert served_schema["info"]["description"] != fallback_schema["info"]["description"]
+
+
+def test_each_param_is_the_schema_it_names(
+    published_schema: dict[str, Any], request: pytest.FixtureRequest
+) -> None:
+    kind = request.node.callspec.params["published_schema"]
+    assert published_schema is request.getfixturevalue(f"{kind}_schema")
 
 
 # --- the guard --------------------------------------------------------------
 
 
-def test_no_banned_form_beyond_the_allow_list(
-    published_schema: dict[str, Any],
+def check_no_match_beyond(
+    found: dict[str, Counter[str]], allow: dict[str, Counter[str]]
 ) -> None:
+    """Fail on any banned match beyond the count tolerated at its location."""
     extra = {}
-    for location, hits in scan(published_schema).items():
-        beyond = hits - ALLOW_LIST.get(location, Counter())
+    for location, hits in found.items():
+        beyond = hits - allow.get(location, Counter())
         if beyond:
             extra[location] = dict(beyond)
     assert not extra, (
@@ -341,17 +361,52 @@ def test_no_banned_form_beyond_the_allow_list(
     )
 
 
-def test_every_tolerated_match_still_occurs(
-    published_schema: dict[str, Any],
+def check_no_stale_entry(
+    found: dict[str, Counter[str]], allow: dict[str, Counter[str]]
 ) -> None:
-    """The allow-list only shrinks: a rewritten symbol's entry must be deleted."""
-    found = scan(published_schema)
+    """Fail on any tolerated match that no longer occurs: the list only shrinks."""
     stale = {}
-    for location, tolerated in ALLOW_LIST.items():
+    for location, tolerated in allow.items():
         missing = tolerated - found.get(location, Counter())
         if missing:
             stale[location] = dict(missing)
     assert not stale, f"Allow-list entries no longer match; delete them: {stale}"
+
+
+def test_no_banned_form_beyond_the_allow_list(
+    published_schema: dict[str, Any],
+) -> None:
+    check_no_match_beyond(scan(published_schema), ALLOW_LIST)
+
+
+def test_every_tolerated_match_still_occurs(
+    published_schema: dict[str, Any],
+) -> None:
+    """The allow-list only shrinks: a rewritten symbol's entry must be deleted."""
+    check_no_stale_entry(scan(published_schema), ALLOW_LIST)
+
+
+def test_a_match_beyond_the_allow_list_fails() -> None:
+    allow = {"/a": Counter({"EC": 1})}
+    check_no_match_beyond({"/a": Counter({"EC": 1})}, allow)  # exactly tolerated
+    for found in (
+        {"/a": Counter({"EC": 2})},  # one more than tolerated
+        {"/a": Counter({"EC": 1, "#5": 1})},  # a new form at a listed location
+        {"/b": Counter({"PV": 1})},  # an unlisted location
+    ):
+        with pytest.raises(AssertionError, match="Wording rules ban"):
+            check_no_match_beyond(found, allow)
+
+
+def test_a_stale_allow_list_entry_fails() -> None:
+    allow = {"/a": Counter({"EC": 2}), "/b": Counter({"PV": 1})}
+    check_no_stale_entry({"/a": Counter({"EC": 2}), "/b": Counter({"PV": 1})}, allow)
+    for found in (
+        {"/a": Counter({"EC": 1}), "/b": Counter({"PV": 1})},  # a count fell
+        {"/a": Counter({"EC": 2})},  # a location was rewritten clean
+    ):
+        with pytest.raises(AssertionError, match="no longer match"):
+            check_no_stale_entry(found, allow)
 
 
 def test_no_public_name_is_a_banned_internal_name(
@@ -400,12 +455,20 @@ def form_feeds(source: str) -> list[int]:
     ]
 
 
+def api_source_files() -> list[Path]:
+    return sorted(Path(usvote.api.__file__).parent.glob("*.py"))
+
+
+def test_the_source_scan_reads_the_api_modules() -> None:
+    names = {path.name for path in api_source_files()}
+    assert {"app.py", "models.py", "routes.py"} <= names, names
+
+
 def test_no_api_string_uses_the_form_feed_cut() -> None:
     """D132(c): FastAPI's ``\\f`` cut would hide a note from the schema scan."""
-    api_dir = Path(usvote.api.__file__).parent
     offenders = [
         f"{path.name}:{line}"
-        for path in sorted(api_dir.glob("*.py"))
+        for path in api_source_files()
         for line in form_feeds(path.read_text(encoding="utf-8"))
     ]
     assert not offenders, offenders
@@ -511,6 +574,10 @@ def test_the_walk_reaches_every_location_kind_it_recognizes() -> None:
                             "type": "array",
                             "items": {"type": "object", "description": t},
                         },
+                        # Prose inside a list that is neither tags nor parameters.
+                        "choice": {"oneOf": [{"type": "object", "description": t}]},
+                        # A field named like a skipped key is still a field.
+                        "examples": {"type": "string", "description": t},
                     },
                     "examples": [{"summary": t, "description": t}],
                     "$defs": {"Inner": {"description": t}},
@@ -534,5 +601,7 @@ def test_the_walk_reaches_every_location_kind_it_recognizes() -> None:
         f"{thing}/properties/summary/description",
         f"{thing}/properties/maybe/description",
         f"{thing}/properties/items_of/items/description",
+        f"{thing}/properties/choice/oneOf/0/description",
+        f"{thing}/properties/examples/description",
         f"{thing}/$defs/Inner/description",
     }
