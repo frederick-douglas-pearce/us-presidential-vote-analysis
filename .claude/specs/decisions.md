@@ -8312,3 +8312,75 @@ is read through AT-SPI, whose Python binding (`gi`) is not in `uv.lock`.
 Firefox `forced` mode (CI installs Chromium only); both are driven offline against scripted pages
 and a faked helper (`TestForcedMode`, `TestAtspiMode`). The two new test loaders add to the copies
 #674 is to retire.
+
+## D132: Maintainer notes stay out of the API's published text, and a test over `/openapi.json` keeps them out
+
+**Date:** 2026-12-01
+**Builds on:** the API Wording rules (`docs/glossary.md`, owner decision 2026-10-15, #374) ·
+**Decided by:** the owner at #692's plan gate (2026-12-01), on the architect's review
+
+**Context.** #379 rewrites the API's `/docs` text against the Wording rules, split by the owner
+into #692–#699. The docstrings and descriptions in `src/usvote/api/` serve two audiences:
+maintainers reading the code and API users reading `/docs` and `/redoc`. At #692's plan step, 33
+places in `/openapi.json` named a decision id, an issue number, a story id, an internal table or
+column, "EC"/"PV"/"EVs", or Python's `None`. The tree already had the answer twice: the
+`AllElectionsSummaryResponse` comment (`models.py`, #431) and the `/v1/elections/summary` and
+`/v1/elections/states` handlers (`routes.py`, #431, #428) keep their notes in `#` comments because
+their docstrings publish.
+
+**Decision.**
+- (a) **Published text is written for API users only; maintainer notes go in `#` comments.** A
+  model's notes go above its class; an endpoint's at the top of its function body, below the
+  docstring; a field's or query parameter's on the line above it. A note about the route's
+  *declaration* rather than the endpoint, such as Starlette's matching order, stays above the
+  decorator, as at `routes.py` for `/v1/elections/summary` (#431). The module docstring is unpublished and may keep notes about the whole module.
+  `ElectionResponse` is the reference (#692).
+- (b) **Text reaches `/openapi.json` by these routes:** a class docstring; `Field(description=)`
+  and `Query(description=)`; an endpoint's docstring and `summary=` (or FastAPI's summary from the
+  function name); a response's `description` (FastAPI fills defaults such as "Successful
+  Response"); `openapi_tags`; the `FastAPI(...)` info arguments, including the license block the
+  live schema rewrites from the data's provenance; and `json_schema_extra`, which carries the
+  examples. Pydantic's `use_attribute_docstrings` is off; turning it on would add a
+  route.
+- (c) **Rejected: FastAPI's `\f` cut.** FastAPI cuts both endpoint docstrings and component schema
+  descriptions at `\f` (`fastapi/_compat/v2.py`), but not `Field`/`Query` descriptions, tags or
+  the info text, and Pydantic's own `model_json_schema()` ignores it. It would cover two of the
+  routes and still need a second rule, and it is an invisible control character, so a reviewer
+  cannot see where the published text ends. **Rejected as the default: an explicit
+  `json_schema_extra` description** — the text would live twice and the docstring would drift.
+- (d) **The guard is `tests/unit/test_api_published_text.py`, and it is permanent.** It walks the
+  served `/openapi.json` and the static fallback schema (`app.openapi()` before startup)
+  generically (every `str` under `description` or `summary` at any depth, plus `info.title`,
+  `info.contact.name` and `info.license.name`; never a `properties` map's keys; not examples), and
+  fails on tracking references (`#N`, `DNNN`, `EN-SN`, "AC point N"), the abbreviations "EC",
+  "PV(s)", "EV(s)", Python's `None` (not "None of"), and any identifier token containing an
+  internal name (`dwh.`, `ec_pv`, `national_rollup`, `hybrid_summary`, `per_capita`,
+  `president_`, `candidate_votes`, `total_electoral_votes`, `candidate_id`) or shaped
+  `ec_…`/`pv_…` (per dot-separated segment), unless the token is a public name (a served field name, parameter name or enum
+  value). Containment, not word boundaries: `_` is a word character, so `\bpresident_\b` misses
+  `president_electoral_votes`. A test asserts no public name contains a banned internal name, so
+  a switch to validation-mode schemas cannot quietly exempt the `validation_alias` columns. A
+  canary schema shows the walk reports every location kind it recognizes, and a floor checks the
+  real schema yields prose locations, so the guard cannot pass on an empty scan once the
+  allow-list is gone. The scan enforces the notes' **absence** from published text; where they
+  go instead is enforced by review, except that a source scan of `src/usvote/api/*.py` fails on
+  any string containing `\f`, the cut (c) rejects, which the schema scan could not see.
+- (e) **Its allow-list only shrinks.** It maps each location to the exact count of each match
+  tolerated there, and a second test fails when a tolerated match no longer occurs, so each part
+  (#693–#699) deletes the entries it rewrites. #699 deletes the dict, keeps the guard, and decides
+  whether to add the Wording rules' other banned words ("snapshot" in prose, "counted once",
+  "durable", …), which #692 leaves to each part's `ba` spec. #697 extends the walk to example
+  prose.
+- (f) **`/openapi.json`, `/docs` and `/redoc` are not edge-cached.** Measured 2026-12-01 on the
+  live host: all three answer `cf-cache-status: DYNAMIC` with no `Cache-Control`, `ETag` or
+  `Last-Modified`, because the Worker caches only GET paths starting with `/v1` (D035); FastAPI's
+  in-process schema cache resets with each Cloud Run revision. A code-only deploy therefore
+  updates `/docs` text at once. After a deploy's edge purge (`purge_everything`,
+  `.github/workflows/deploy.yml`), `/v1` responses carry the new text too, but under the data
+  version's unchanged ETag; a client that already holds a response keeps its old text through
+  revalidation (304) until the next data version (owner, 2026-12-01, premise corrected at #692's
+  review; #697 records it).
+
+**Rationale.** One placement rule, matching the precedent, is one a reviewer can apply by eye; the
+guard turns the rule's pattern-checkable half into a red test instead of a review finding, and its
+shrink-only allow-list makes the seven-part rewrite's progress visible in one place.

@@ -1,0 +1,621 @@
+"""The API's published text carries no maintainer notes (#692, D132).
+
+Everything a docstring, ``summary=`` or ``description=`` puts into ``/openapi.json`` is
+read by API users on ``/docs`` and ``/redoc``, so it follows ``docs/glossary.md``'s
+Wording rules for the API. This guard fails on the forms those rules ban that a pattern
+can find: project tracking references, internal table, column and key names, the
+abbreviations "EC", "PV" and "EV" in prose, and Python's ``None``.
+
+Text not yet rewritten is tolerated by ``ALLOW_LIST``, which can only shrink: each part
+of #379 (#693–#699) deletes the entries it rewrites, and #699 deletes the dict. The
+guard itself stays. Response examples are out of scope here (#697 extends the walk).
+
+Where a maintainer note goes instead (D132): a model's in a ``#`` comment above its
+class, an endpoint's in ``#`` comments at the top of its function body (a note about the
+route's declaration, such as its order, stays above the decorator), and a field's or
+query parameter's in a ``#`` comment on the line above it. The schema scan enforces the
+notes' **absence** from published text; where they went instead is enforced by review,
+except for FastAPI's ``\\f`` cut, which D132(c) rejects and a source scan here forbids.
+"""
+
+from __future__ import annotations
+
+import ast
+import inspect
+import re
+from collections import Counter
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+import usvote.api
+from usvote.api import create_app, models
+from usvote.api.config import ApiSettings
+
+# --- the scanner ------------------------------------------------------------
+
+# Matched as written, case-sensitive.
+PATTERNS: tuple[str, ...] = (
+    # Project tracking references: an issue number, a decision id, a story id, and an
+    # issue's acceptance-criterion number.
+    r"#\d+",
+    r"\bD\d{3}\b",
+    r"\bE\d+-S\d+\b",
+    r"\bAC point \d+",
+    # Abbreviations prose spells out. Uppercase whole words only, so the lowercase
+    # `ec_` and `pv_` inside a public field name never match here.
+    r"\bEC\b",
+    r"\bPVs?\b",
+    r"\bEVs?\b",
+    # Python's None; the JSON value is null. An English "None of ..." is not it.
+    r"\bNone\b(?! of)",
+)
+
+# Internal names, matched by containment within an identifier token: `president_` is a
+# prefix and `_` is a word character, so a word-bounded pattern would miss
+# `president_electoral_votes`, and `per_capita` would miss `election_per_capita`.
+INTERNAL_NAMES: tuple[str, ...] = (
+    "dwh.",
+    "ec_pv",
+    "national_rollup",
+    "hybrid_summary",
+    "per_capita",
+    "president_",
+    "candidate_votes",
+    "total_electoral_votes",
+    "candidate_id",
+)
+
+_TOKEN = re.compile(r"[A-Za-z0-9_.]+")
+# The rule says `ec_` and `pv_` appear only inside field names: any other such name is
+# an internal one the list above does not spell out (`pv_preferred`, `ec_share_full`).
+# Checked per dot-separated segment, so `pv_preferred.share` is caught too.
+_EC_PV_SEGMENT = re.compile(r"(?:ec|pv)_\w+")
+
+_PROSE_KEYS = frozenset({"description", "summary"})
+_SKIPPED_KEYS = frozenset({"example", "examples"})
+
+
+def _escape(key: str) -> str:
+    return key.replace("~", "~0").replace("/", "~1")
+
+
+def prose_locations(schema: dict[str, Any]) -> dict[str, str]:
+    """Every prose string in an OpenAPI schema, keyed by its location.
+
+    A location is a JSON pointer, except that a tag is keyed by its name and a parameter
+    by its name (``.../parameters/<name>/description``), so an entry does not move when
+    a tag or parameter is added before it. Every ``str`` under ``description`` or
+    ``summary`` at any depth is prose, plus ``info.title``, ``info.contact.name`` and
+    ``info.license.name`` (the live schema rewrites the license from the data's
+    provenance); the keys of a ``properties`` map are field names, never prose keys
+    (``ElectionResponse`` has a field named ``summary``). Example subtrees are skipped,
+    and so are generated ``title``s.
+    """
+    found: dict[str, str] = {}
+    info = schema.get("info", {})
+    for pointer, value in (
+        ("/info/title", info.get("title")),
+        ("/info/contact/name", info.get("contact", {}).get("name")),
+        ("/info/license/name", info.get("license", {}).get("name")),
+    ):
+        if isinstance(value, str):
+            found[pointer] = value
+
+    def walk(node: Any, pointer: str, in_properties: bool) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in _SKIPPED_KEYS and not in_properties:
+                    continue
+                here = f"{pointer}/{_escape(key)}"
+                if not in_properties and key in _PROSE_KEYS and isinstance(value, str):
+                    found[here] = value
+                elif not in_properties and key in ("tags", "parameters"):
+                    _walk_named(value, here)
+                else:
+                    walk(value, here, key == "properties" and not in_properties)
+        elif isinstance(node, list):
+            for i, item in enumerate(node):
+                walk(item, f"{pointer}/{i}", False)
+
+    def _walk_named(items: Any, pointer: str) -> None:
+        if not isinstance(items, list):
+            walk(items, pointer, False)
+            return
+        for i, item in enumerate(items):
+            name = item.get("name") if isinstance(item, dict) else None
+            label = _escape(name) if isinstance(name, str) else str(i)
+            walk(item, f"{pointer}/{label}", False)
+
+    walk(schema, "", False)
+    return found
+
+
+def public_names(schema: dict[str, Any]) -> frozenset[str]:
+    """The names API users code against: field names, parameter names, served values.
+
+    Read from the schema itself: every key of a ``properties`` map, every parameter's
+    ``name`` and every string in an ``enum``.
+    """
+    names: set[str] = set()
+
+    def walk(node: Any, in_properties: bool) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if in_properties:
+                    names.add(key)
+                elif key == "enum" and isinstance(value, list):
+                    names.update(v for v in value if isinstance(v, str))
+                elif key == "parameters" and isinstance(value, list):
+                    names.update(
+                        p["name"]
+                        for p in value
+                        if isinstance(p, dict) and isinstance(p.get("name"), str)
+                    )
+                walk(value, key == "properties" and not in_properties)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item, False)
+
+    walk(schema, False)
+    return frozenset(names)
+
+
+def banned_matches(text: str, public: frozenset[str]) -> Counter[str]:
+    """Each banned form in ``text``, counted; a public name is never one."""
+    hits: Counter[str] = Counter()
+    for pattern in PATTERNS:
+        hits.update(re.findall(pattern, text))
+    for raw in _TOKEN.findall(text):
+        token = raw.strip(".")
+        if token in public:
+            continue
+        if any(name in token for name in INTERNAL_NAMES) or any(
+            _EC_PV_SEGMENT.fullmatch(segment) and segment not in public
+            for segment in token.split(".")
+        ):
+            hits[token] += 1
+    return hits
+
+
+def scan(schema: dict[str, Any]) -> dict[str, Counter[str]]:
+    public = public_names(schema)
+    return {
+        location: hits
+        for location, text in prose_locations(schema).items()
+        if (hits := banned_matches(text, public))
+    }
+
+
+# --- the allow-list ---------------------------------------------------------
+
+# Published text not yet rewritten: location -> the exact banned matches tolerated there.
+# Keys are the locations `prose_locations` reports (JSON pointers; tags and parameters
+# keyed by name). A key names a Pydantic component, so an upgrade that renames one fails
+# `test_every_tolerated_match_still_occurs` loudly, and the fix is a rename here.
+# Each part of #379 deletes its own entries when it rewrites them; #699 deletes the dict.
+_S = "/components/schemas"
+_P = "/paths"
+ALLOW_LIST: dict[str, Counter[str]] = {
+    # #693: EcPvRow.
+    f"{_S}/EcPvRow/description": Counter(
+        {
+            "D005": 1,
+            "D046": 1,
+            "EC": 1,
+            "PV": 2,
+            "None": 1,
+            "president_": 1,
+            "candidate_votes": 1,
+        }
+    ),
+    f"{_S}/EcPvRow/properties/electoral_count_status_reason/description": Counter(
+        {"None": 1}
+    ),
+    f"{_S}/EcPvRow/properties/electoral_rank/description": Counter(
+        {"EC": 1, "EVs": 1}
+    ),
+    f"{_S}/EcPvRow/properties/popular_votes/description": Counter(
+        {"PV": 1, "None": 1}
+    ),
+    f"{_S}/EcPvRow/properties/reliability/description": Counter({"PV": 2, "None": 1}),
+    f"{_S}/EcPvRow/properties/source/description": Counter({"PV": 2, "None": 1}),
+    f"{_S}/EcPvRow/properties/state_popular_total/description": Counter(
+        {"PV": 1, "None": 1}
+    ),
+    # #694: NationalSummaryRow.
+    f"{_S}/NationalSummaryRow/description": Counter(
+        {"D005": 1, "E8-S8": 1, "EC": 1, "PV": 2, "national_rollup": 1}
+    ),
+    f"{_S}/NationalSummaryRow/properties/electoral_rank/description": Counter(
+        {"EC": 1, "EVs": 1}
+    ),
+    f"{_S}/NationalSummaryRow/properties/hybrid_score/description": Counter(
+        {"None": 1}
+    ),
+    f"{_S}/NationalSummaryRow/properties/national_pv_votes/description": Counter(
+        {"PV": 1, "None": 1}
+    ),
+    f"{_S}/NationalSummaryRow/properties/pv_share/description": Counter({"None": 1}),
+    # #695: ElectionSummary, PerCapitaRow, ElectionStateRow.
+    f"{_S}/ElectionSummary/description": Counter({"#102": 1, "E8-S8": 1}),
+    f"{_S}/PerCapitaRow/description": Counter(
+        {
+            "D069": 1,
+            "#245": 1,
+            "#184": 1,
+            "per_capita": 1,
+            "dwh.election_per_capita": 1,
+        }
+    ),
+    f"{_S}/PerCapitaRow/properties/persons_per_electoral_vote/description": Counter(
+        {"None": 2}
+    ),
+    f"{_S}/PerCapitaRow/properties/population/description": Counter({"None": 1}),
+    f"{_S}/PerCapitaRow/properties/population_series/description": Counter(
+        {"None": 1}
+    ),
+    f"{_S}/ElectionStateRow/properties/persons_per_electoral_vote/description": (
+        Counter({"None": 2})
+    ),
+    f"{_S}/ElectionStateRow/properties/population/description": Counter({"None": 1}),
+    f"{_S}/ElectionStateRow/properties/population_series/description": Counter(
+        {"None": 1}
+    ),
+    # #696: lists, coverage and response envelopes.
+    f"{_S}/SnapshotMetaResponse/properties/row_count/description": Counter(
+        {"ec_pv": 1}
+    ),
+    f"{_S}/YearListItem/properties/has_popular_vote/description": Counter({"PV": 1}),
+    # #697: the Provenance model.
+    f"{_S}/Provenance/description": Counter(
+        {"D030": 1, "D048": 1, "D069": 1, "#139": 1, "#245": 1, "E8-S1": 1}
+    ),
+    f"{_S}/Provenance/properties/ec_license_url/description": Counter({"EC": 1}),
+    f"{_S}/Provenance/properties/ec_source_name/description": Counter({"EC": 1}),
+    # #698: endpoint docstrings.
+    f"{_P}/~1v1~1candidates~1{{slug}}/get/description": Counter(
+        {"D006": 1, "EC": 1, "PV": 1, "candidate_id": 1}
+    ),
+    f"{_P}/~1v1~1elections~1{{year}}/get/description": Counter({"#139": 1}),
+    f"{_P}/~1v1~1elections~1{{year}}~1per-capita/get/description": Counter(
+        {"#245": 1}
+    ),
+    f"{_P}/~1v1~1elections~1{{year}}~1summary/get/description": Counter(
+        {"#102": 1, "EC": 1, "PV": 1, "national_rollup": 1, "hybrid_summary": 1}
+    ),
+    f"{_P}/~1v1~1states~1{{usps}}/get/description": Counter({"EC": 1, "PV": 1}),
+    f"{_P}/~1v1~1states~1{{usps}}~1per-capita/get/description": Counter(
+        {"#245": 1}
+    ),
+    # #699: tags.
+    "/tags/States/description": Counter({"EC": 1, "PV": 1}),
+}
+
+
+# --- the two schemas --------------------------------------------------------
+
+
+# Both schemas are scanned: the one served after startup, and the static fallback built
+# before it, whose description is rendered separately.
+SCHEMA_KINDS = ("served", "fallback")
+
+
+@pytest.fixture
+def served_schema(client: TestClient) -> dict[str, Any]:
+    schema: dict[str, Any] = client.get("/openapi.json").json()
+    return schema
+
+
+@pytest.fixture
+def fallback_schema(settings: ApiSettings) -> dict[str, Any]:
+    app = create_app(settings)  # no lifespan, so no repository is opened
+    schema = app.openapi()
+    assert getattr(app.state, "repository", None) is None
+    return schema
+
+
+@pytest.fixture(params=SCHEMA_KINDS)
+def published_schema(request: pytest.FixtureRequest) -> Iterator[dict[str, Any]]:
+    """The served ``/openapi.json``, and the static fallback built before startup."""
+    yield request.getfixturevalue(f"{request.param}_schema")
+
+
+def test_both_schemas_are_scanned(request: pytest.FixtureRequest) -> None:
+    """Pins the kinds, and that the guard really runs once per kind.
+
+    Read from the collected items, so a fixture whose params drifted from
+    ``SCHEMA_KINDS`` fails here instead of silently dropping the fallback scan.
+    """
+    assert SCHEMA_KINDS == ("served", "fallback")
+    kinds = {
+        item.callspec.params["published_schema"]
+        for item in request.session.items
+        if isinstance(item, pytest.Function)
+        and item.originalname == "test_no_banned_form_beyond_the_allow_list"
+    }
+    if not kinds:
+        pytest.skip("the guard test was not collected in this run")
+    assert kinds == set(SCHEMA_KINDS), kinds
+
+
+def test_the_fallback_is_a_different_schema(
+    served_schema: dict[str, Any], fallback_schema: dict[str, Any]
+) -> None:
+    """The ``fallback`` param scans the static description, not the served one again."""
+    assert served_schema["info"]["description"] != fallback_schema["info"]["description"]
+
+
+def test_each_param_is_the_schema_it_names(
+    published_schema: dict[str, Any], request: pytest.FixtureRequest
+) -> None:
+    kind = request.node.callspec.params["published_schema"]
+    assert published_schema is request.getfixturevalue(f"{kind}_schema")
+
+
+# --- the guard --------------------------------------------------------------
+
+
+def check_no_match_beyond(
+    found: dict[str, Counter[str]], allow: dict[str, Counter[str]]
+) -> None:
+    """Fail on any banned match beyond the count tolerated at its location."""
+    extra = {}
+    for location, hits in found.items():
+        beyond = hits - allow.get(location, Counter())
+        if beyond:
+            extra[location] = dict(beyond)
+    assert not extra, (
+        "Published text names a form the API Wording rules ban (docs/glossary.md); "
+        "move maintainer notes to a # comment (D132) or reword on a ba spec: "
+        f"{extra}"
+    )
+
+
+def check_no_stale_entry(
+    found: dict[str, Counter[str]], allow: dict[str, Counter[str]]
+) -> None:
+    """Fail on any tolerated match that no longer occurs: the list only shrinks."""
+    stale = {}
+    for location, tolerated in allow.items():
+        missing = tolerated - found.get(location, Counter())
+        if missing:
+            stale[location] = dict(missing)
+    assert not stale, f"Allow-list entries no longer match; delete them: {stale}"
+
+
+def test_no_banned_form_beyond_the_allow_list(
+    published_schema: dict[str, Any],
+) -> None:
+    check_no_match_beyond(scan(published_schema), ALLOW_LIST)
+
+
+def test_every_tolerated_match_still_occurs(
+    published_schema: dict[str, Any],
+) -> None:
+    """The allow-list only shrinks: a rewritten symbol's entry must be deleted."""
+    check_no_stale_entry(scan(published_schema), ALLOW_LIST)
+
+
+def test_a_match_beyond_the_allow_list_fails() -> None:
+    allow = {"/a": Counter({"EC": 1})}
+    check_no_match_beyond({"/a": Counter({"EC": 1})}, allow)  # exactly tolerated
+    for found in (
+        {"/a": Counter({"EC": 2})},  # one more than tolerated
+        {"/a": Counter({"EC": 1, "#5": 1})},  # a new form at a listed location
+        {"/b": Counter({"PV": 1})},  # an unlisted location
+    ):
+        with pytest.raises(AssertionError, match="Wording rules ban"):
+            check_no_match_beyond(found, allow)
+
+
+def test_a_stale_allow_list_entry_fails() -> None:
+    allow = {"/a": Counter({"EC": 2}), "/b": Counter({"PV": 1})}
+    check_no_stale_entry({"/a": Counter({"EC": 2}), "/b": Counter({"PV": 1})}, allow)
+    for found in (
+        {"/a": Counter({"EC": 1}), "/b": Counter({"PV": 1})},  # a count fell
+        {"/a": Counter({"EC": 2})},  # a location was rewritten clean
+    ):
+        with pytest.raises(AssertionError, match="no longer match"):
+            check_no_stale_entry(found, allow)
+
+
+def test_no_public_name_is_a_banned_internal_name(
+    published_schema: dict[str, Any],
+) -> None:
+    """The exemption cannot swallow what the guard bans.
+
+    Response schemas are generated in serialization mode, so property keys are the
+    public field names. Were they generated in validation mode, they would be the
+    `validation_alias` snapshot columns (`president_electoral_votes`, ...), and the
+    exemption would quietly let those through.
+    """
+    public = public_names(published_schema)
+    clashes = sorted(n for n in public if any(i in n for i in INTERNAL_NAMES))
+    assert not clashes, clashes
+
+
+def test_the_scan_reads_the_real_schema(published_schema: dict[str, Any]) -> None:
+    """A floor that outlives the allow-list: the walk finds the real schema's prose."""
+    found = prose_locations(published_schema)
+    assert "/components/schemas/ElectionResponse/description" in found
+    assert any("/parameters/" in location for location in found)
+    assert any(location.startswith("/tags/") for location in found)
+
+
+def test_the_reference_model_carries_no_maintainer_note(client: TestClient) -> None:
+    """``ElectionResponse`` applies D132: its notes moved to the comment above it."""
+    schema = client.get("/openapi.json").json()
+    description = schema["components"]["schemas"]["ElectionResponse"]["description"]
+    assert not banned_matches(description, public_names(schema))
+    assert "sibling key" not in description
+    assert "``election`` is nullable" in description
+    doc = models.ElectionResponse.__doc__ or ""
+    assert "sibling key" not in doc and "\f" not in doc
+    assert "sibling key" in (inspect.getcomments(models.ElectionResponse) or "")
+
+
+def form_feeds(source: str) -> list[int]:
+    """Line numbers of string constants in ``source`` that contain a form feed."""
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and "\f" in node.value
+    ]
+
+
+def api_source_files() -> list[Path]:
+    return sorted(Path(usvote.api.__file__).parent.glob("*.py"))
+
+
+def test_the_source_scan_reads_the_api_modules() -> None:
+    names = {path.name for path in api_source_files()}
+    assert {"app.py", "models.py", "routes.py"} <= names, names
+
+
+def test_no_api_string_uses_the_form_feed_cut() -> None:
+    """D132(c): FastAPI's ``\\f`` cut would hide a note from the schema scan."""
+    offenders = [
+        f"{path.name}:{line}"
+        for path in api_source_files()
+        for line in form_feeds(path.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, offenders
+
+
+def test_the_form_feed_scan_finds_one() -> None:
+    source = 'def f() -> None:\n    """For API users.\f Maintainer note."""\n'
+    assert form_feeds(source) == [2]
+    assert form_feeds('X = "no cut here"\n') == []
+
+
+# --- the guard can fail -----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("See #379.", "#379"),
+        ("Per D046.", "D046"),
+        ("Shipped in E8-S8.", "E8-S8"),
+        ("The shape (AC point 2).", "AC point 2"),
+        ("The EC winner.", "EC"),
+        ("A PV figure.", "PV"),
+        ("Several PVs.", "PVs"),
+        ("One EV.", "EV"),
+        ("Thirty EVs.", "EVs"),
+        ("None where absent.", "None"),
+        ("Read from dwh.votes.", "dwh.votes"),
+        ("The ec_pv table.", "ec_pv"),
+        ("From national_rollup.", "national_rollup"),
+        ("From hybrid_summary.", "hybrid_summary"),
+        ("The per_capita table.", "per_capita"),
+        ("Was president_electoral_votes.", "president_electoral_votes"),
+        ("Was candidate_votes.", "candidate_votes"),
+        ("Was total_electoral_votes.", "total_electoral_votes"),
+        ("Not candidate_id.", "candidate_id"),
+        ("From pv_preferred.", "pv_preferred"),
+        ("Compare pv_preferred.share.", "pv_preferred.share"),
+        ("The national_ec_pv view.", "national_ec_pv"),
+        ("The pv_status_raw column.", "pv_status_raw"),
+        ("The ec_share_full share.", "ec_share_full"),
+    ],
+)
+def test_each_banned_form_is_found(text: str, expected: str) -> None:
+    assert banned_matches(text, frozenset({"pv_status"}))[expected] == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "See pv_status for why.",  # a public field name
+        "The value is JSON null.",
+        "None of the states held a popular vote.",
+        "A PVC pipe; an ECG; DEVS.",
+        "Served at /v1/elections/{year}/per-capita.",
+        "Electoral College and popular vote, spelled out.",
+    ],
+)
+def test_allowed_prose_is_not_flagged(text: str) -> None:
+    assert not banned_matches(text, frozenset({"pv_status"}))
+
+
+def test_the_walk_reaches_every_location_kind_it_recognizes() -> None:
+    """A token planted in each location kind the walk recognizes is reported there,
+    and only there.
+
+    The pattern tests above exercise the regexes; this exercises the walk, so a walker
+    that skipped parameters, responses or nested schemas fails here.
+    """
+    t = "See #1."
+    schema: dict[str, Any] = {
+        "info": {
+            "title": t,
+            "summary": t,
+            "description": t,
+            "contact": {"name": t, "url": "https://example.org"},
+            "license": {"name": t, "url": "https://example.org"},
+        },
+        "tags": [{"name": "Things", "description": t}],
+        "paths": {
+            "/v1/things": {
+                "get": {
+                    "summary": t,
+                    "description": t,
+                    "parameters": [{"name": "year", "in": "query", "description": t}],
+                    "responses": {"200": {"description": t}},
+                }
+            }
+        },
+        "components": {
+            "schemas": {
+                "Thing": {
+                    "description": t,
+                    "properties": {
+                        # A field named like a prose key is a schema, not prose.
+                        "summary": {"description": t, "type": "string"},
+                        "nested": {"anyOf": [{"$ref": "#/x"}, {"type": "null"}]},
+                        "maybe": {
+                            "anyOf": [{"$ref": "#/x"}, {"type": "null"}],
+                            "description": t,
+                        },
+                        "items_of": {
+                            "type": "array",
+                            "items": {"type": "object", "description": t},
+                        },
+                        # Prose inside a list that is neither tags nor parameters.
+                        "choice": {"oneOf": [{"type": "object", "description": t}]},
+                        # A field named like a skipped key is still a field.
+                        "examples": {"type": "string", "description": t},
+                    },
+                    "examples": [{"summary": t, "description": t}],
+                    "$defs": {"Inner": {"description": t}},
+                }
+            }
+        },
+    }
+    thing = "/components/schemas/Thing"
+    assert set(scan(schema)) == {
+        "/info/title",
+        "/info/contact/name",
+        "/info/license/name",
+        "/info/summary",
+        "/info/description",
+        "/tags/Things/description",
+        "/paths/~1v1~1things/get/summary",
+        "/paths/~1v1~1things/get/description",
+        "/paths/~1v1~1things/get/parameters/year/description",
+        "/paths/~1v1~1things/get/responses/200/description",
+        f"{thing}/description",
+        f"{thing}/properties/summary/description",
+        f"{thing}/properties/maybe/description",
+        f"{thing}/properties/items_of/items/description",
+        f"{thing}/properties/choice/oneOf/0/description",
+        f"{thing}/properties/examples/description",
+        f"{thing}/$defs/Inner/description",
+    }
