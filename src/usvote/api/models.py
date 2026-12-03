@@ -860,7 +860,7 @@ class NationalSummaryRow(BaseModel):
 class ElectionSummary(BaseModel):
     """How one election comes out under each of three methods: the Electoral College,
     the popular vote and the hybrid, the average of a candidate's electoral share and
-    popular-vote share (`hybrid_score` on the national summary rows). One object per
+    popular-vote share (`hybrid_score` in the national results). One object per
     election year: the `election` of `/v1/elections/{year}` and
     `/v1/elections/{year}/summary`, and each item of `elections` on
     `/v1/elections/summary`. It gives each method's winner, whether the popular vote or
@@ -898,8 +898,8 @@ class ElectionSummary(BaseModel):
             "each state included once, whether or not each elector voted. A candidate "
             "has an Electoral College majority when the electoral votes Congress "
             "counted for them are more than half of it (see `ec_determinative`). The "
-            "same figure as `national_electoral_denominator` on the year's national "
-            "summary rows (the `summary` of `/v1/elections/{year}`). It has a value "
+            "same figure as `national_electoral_denominator` in the year's national "
+            "results (the `summary` of `/v1/elections/{year}`). It has a value "
             "for every year served."
         ),
     )
@@ -910,8 +910,8 @@ class ElectionSummary(BaseModel):
             "which is the largest `ec_share_full`. Where `ec_determinative` is true, "
             "this candidate won the Electoral College; where it is false, they only "
             "led it: in 1824 Andrew Jackson led and the House of Representatives chose "
-            "John Quincy Adams. `took_office` on the candidate rows says who became "
-            "President. It has a value for every year served."
+            "John Quincy Adams. `took_office` in the year's national results says who "
+            "became President. It has a value for every year served."
         ),
     )
     ec_winner_slug: str | None = Field(
@@ -971,8 +971,8 @@ class ElectionSummary(BaseModel):
             "held a popular vote, a fraction from 0 to 1, weighted by each state's "
             "electoral votes rather than by the number of states. It is 1.0 from 1880 "
             "on, and 0.728 in 1824, when six states' legislatures chose their "
-            "electors. The same value as `pv_coverage` on the year's national summary "
-            "rows. It has a value for every year served, because it says whether "
+            "electors. The same value as `pv_coverage` in the year's national results. "
+            "It has a value for every year served, because it says whether "
             "popular votes were held, not whether this dataset has them."
         ),
     )
@@ -1084,7 +1084,7 @@ class PerCapitaRow(BaseModel):
             "`/v1/states/{usps}`."
         ),
     )
-    # ``usvote/apportionment.GOVERNING_CENSUS_BY_ELECTION``; the rule and its checks
+    # ``usvote.apportionment.GOVERNING_CENSUS_BY_ELECTION``; the rule and its checks
     # are in docs/governing-census.md (#356).
     governing_census_year: int = Field(
         description=(
@@ -1100,7 +1100,7 @@ class PerCapitaRow(BaseModel):
             "every row, including the one with a null `population`. The sources for "
             "these years, and the rows where this census did not set the state's "
             "electoral votes, are at "
-            "https://github.com/frederick-douglas-pearce/us-presidential-vote-analysis/blob/main/docs/governing-census.md."
+            "<https://github.com/frederick-douglas-pearce/us-presidential-vote-analysis/blob/main/docs/governing-census.md>."
         ),
     )
     # Snapshot column ``total_electoral_votes`` (the appointed allotment).
@@ -1150,7 +1150,9 @@ class PerCapitaRow(BaseModel):
             "which gives the years this dataset covers."
         ),
     )
-    # The build refuses any ratio other than population / total_electoral_votes.
+    # ``usvote.snapshot.build_per_capita_table`` refuses any ratio other than
+    # population / total_electoral_votes (np.isclose, rtol=1e-12)
+    # (test_snapshot.py::test_a_ratio_that_drifted_from_its_operands_fails_loud).
     persons_per_electoral_vote: float | None = Field(
         default=None,
         description=(

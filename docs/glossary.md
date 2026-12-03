@@ -1450,6 +1450,24 @@ articles and announcements). Every rule binds all three unless the rule states a
   average over several elections (*Average margin*).
 - **Status:** settled
 
+### National results
+- **Plain:** Each candidate's results in one election for the whole country: electoral votes,
+  popular votes, shares, hybrid score, and whether they took office. One row per candidate.
+- **Precise:** One `NationalSummaryRow` per `year` and `candidate_slug`: the `summary` of
+  `/v1/elections/{year}` and the `data` of `/v1/elections/{year}/summary` and
+  `/v1/elections/summary`.
+- **Shown as:** on the API's `/docs` page, the `NationalSummaryRow` docstring and the
+  `ElectionSummary` docstring and its `electoral_denominator`, `ec_winner` and `pv_coverage`
+  field descriptions in `src/usvote/api/models.py`. On the dashboard, the "National results"
+  section of `/election/<year>` (a literal in `render`, `pages/election.py`; T3) and its download,
+  `election-{year}-national.csv` (`_download`).
+- **Source:** `NationalSummaryRow` and its docstring in `src/usvote/api/models.py`; #695 (owner's
+  choice of this term over "national summary rows").
+- **Not:** *Three-method comparison* (`election`, one object per year). The per-state rows of
+  `/v1/elections/{year}` (`data`). Not "summary rows" in reader text, although the API's key is
+  `summary`.
+- **Status:** settled
+
 ### Nominating party
 - **Plain:** The party that nominated the candidate for President in that election. A candidate
   nominated by two parties at once has one value that names both. Having no party's nomination is an
