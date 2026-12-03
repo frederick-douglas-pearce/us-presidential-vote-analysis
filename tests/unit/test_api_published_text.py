@@ -3,11 +3,24 @@
 Everything a docstring, ``summary=`` or ``description=`` puts into ``/openapi.json`` is
 read by API users on ``/docs`` and ``/redoc``, so it follows ``docs/glossary.md``'s
 Wording rules for the API. This guard fails on the forms those rules ban that a pattern
-can find: project tracking references, internal table, column and key names, the
-abbreviations "EC", "PV" and "EV" in prose, and Python's ``None``.
+can find: project tracking references (issue numbers, decision ids, story ids and "AC
+point N"), the abbreviations "EC", "PV" and "EV" in prose, Python's ``None``, and
+internal names by three rules:
+
+- a name containing an entry of ``INTERNAL_NAMES``, a hand-written list of names matched
+  by containment;
+- a non-public name segment beginning ``ec_`` or ``pv_``;
+- a non-public name segment containing a column that a ``usvote.api`` model renames
+  through ``validation_alias`` (``RENAMED_COLUMNS``, derived from the models), so a
+  plural or suffixed form of one is caught too.
+
+A public name (a field or parameter name, or a served value, read from the schema) is
+never banned: a public whole name is exempt first, the last two rules exempt public
+segments, and ``test_no_public_name_is_a_banned_internal_name`` keeps every public name
+clear of the first rule. Names outside these three rules are not checked.
 
 Text not yet rewritten is tolerated by ``ALLOW_LIST``, which can only shrink: each part
-of #379 (#693–#699) deletes the entries it rewrites, and #699 deletes the dict. The
+of #379 (#694–#699) deletes the entries it rewrites, and #699 deletes the dict. The
 guard itself stays. Response examples are out of scope here (#697 extends the walk).
 
 Where a maintainer note goes instead (D132): a model's in a ``#`` comment above its
@@ -21,15 +34,19 @@ except for FastAPI's ``\\f`` cut, which D132(c) rejects and a source scan here f
 from __future__ import annotations
 
 import ast
+import copy
+import importlib
 import inspect
 import re
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import AliasChoices, BaseModel, Field
 
 import usvote.api
 from usvote.api import create_app, models
@@ -56,7 +73,9 @@ PATTERNS: tuple[str, ...] = (
 
 # Internal names, matched by containment within an identifier token: `president_` is a
 # prefix and `_` is a word character, so a word-bounded pattern would miss
-# `president_electoral_votes`, and `per_capita` would miss `election_per_capita`.
+# `president_electoral_votes`, and `per_capita` would miss `election_per_capita`. Some
+# entries are also in RENAMED_COLUMNS (below), on purpose: this list is a check that does
+# not depend on the derivation.
 INTERNAL_NAMES: tuple[str, ...] = (
     "dwh.",
     "ec_pv",
@@ -74,6 +93,62 @@ _TOKEN = re.compile(r"[A-Za-z0-9_.]+")
 # an internal one the list above does not spell out (`pv_preferred`, `ec_share_full`).
 # Checked per dot-separated segment, so `pv_preferred.share` is caught too.
 _EC_PV_SEGMENT = re.compile(r"(?:ec|pv)_\w+")
+
+
+def api_source_files() -> list[Path]:
+    return sorted(Path(usvote.api.__file__).parent.glob("*.py"))
+
+
+def api_modules() -> list[ModuleType]:
+    """Every top-level module of ``usvote.api``, imported.
+
+    Importing runs each module's top-level code; none has side effects outside the
+    process (``__main__`` guards its entry point). A subpackage is not walked.
+    """
+    return [
+        importlib.import_module(
+            "usvote.api" if path.stem == "__init__" else f"usvote.api.{path.stem}"
+        )
+        for path in api_source_files()
+    ]
+
+
+def renamed_columns(modules: Iterable[ModuleType]) -> frozenset[str]:
+    """Every snapshot column a model in ``modules`` renames through ``validation_alias``.
+
+    It reads the ``model_fields`` of each ``BaseModel`` subclass bound at the top level
+    of a given module and defined there, so a re-export is read once, where it is
+    defined. It raises on a ``validation_alias`` that is not a string (``AliasChoices``,
+    ``AliasPath``), which it cannot read as one column, and on any
+    ``serialization_alias`` (which ``alias=`` and a callable ``alias_generator`` also
+    set), which would make a response property key something other than the field
+    name. It does not read ``computed_field`` aliases, nested or dynamically created
+    models, pydantic dataclasses or ``TypedDict``s, or ``Query``/``Path`` aliases; none
+    of these renames a column today.
+    """
+    names: set[str] = set()
+    for module in modules:
+        for obj in vars(module).values():
+            if not (
+                isinstance(obj, type)
+                and issubclass(obj, BaseModel)
+                and obj.__module__ == module.__name__
+            ):
+                continue
+            for field_name, info in obj.model_fields.items():
+                where = f"{obj.__module__}.{obj.__qualname__}.{field_name}"
+                if info.serialization_alias is not None:
+                    raise TypeError(f"{where}: serialization_alias is not supported")
+                alias = info.validation_alias
+                if alias is None:
+                    continue
+                if not isinstance(alias, str):
+                    raise TypeError(f"{where}: validation_alias {alias!r} is not a str")
+                names.add(alias)
+    return frozenset(names)
+
+
+RENAMED_COLUMNS: frozenset[str] = renamed_columns(api_modules())
 
 _PROSE_KEYS = frozenset({"description", "summary"})
 _SKIPPED_KEYS = frozenset({"example", "examples"})
@@ -173,9 +248,11 @@ def banned_matches(text: str, public: frozenset[str]) -> Counter[str]:
         token = raw.strip(".")
         if token in public:
             continue
-        if any(name in token for name in INTERNAL_NAMES) or any(
-            _EC_PV_SEGMENT.fullmatch(segment) and segment not in public
-            for segment in token.split(".")
+        segments = [s for s in token.split(".") if s not in public]
+        if (
+            any(name in token for name in INTERNAL_NAMES)
+            or any(_EC_PV_SEGMENT.fullmatch(segment) for segment in segments)
+            or any(name in s for s in segments for name in RENAMED_COLUMNS)
         ):
             hits[token] += 1
     return hits
@@ -412,6 +489,124 @@ def test_no_public_name_is_a_banned_internal_name(
     assert not clashes, clashes
 
 
+# --- the renamed columns ----------------------------------------------------
+
+
+def test_the_derived_set_is_not_empty() -> None:
+    """An empty derivation would ban nothing and pass every scan."""
+    assert RENAMED_COLUMNS
+    assert "state_total_votes" in RENAMED_COLUMNS
+
+
+def test_the_derived_set_matches_the_models() -> None:
+    """A hand-written oracle: a new rename in the models fails here until it is added."""
+    expected = {
+        "candidate_votes",
+        "count_status",
+        "count_status_reason",
+        "ec_denominator",
+        "national_counted_electoral_votes",
+        "president_electoral_rank",
+        "president_electoral_votes",
+        "president_electoral_votes_counted",
+        "state_total_votes",
+        "total_electoral_votes",
+    }
+    assert expected == RENAMED_COLUMNS
+
+
+def test_the_alias_walk_reads_the_api_modules() -> None:
+    """The walk imports every top-level API module."""
+    expected = {
+        "usvote.api" if path.stem == "__init__" else f"usvote.api.{path.stem}"
+        for path in api_source_files()
+    }
+    assert {m.__name__ for m in api_modules()} == expected
+    assert "usvote.api.models" in expected
+
+
+def test_the_derived_set_comes_from_every_api_module() -> None:
+    """``RENAMED_COLUMNS`` is built from the walk over every API module. Every rename
+    is in ``models`` today, so a build from ``models`` alone yields the same set and
+    only the source line tells the two apart."""
+    tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    values = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "RENAMED_COLUMNS"
+    ]
+    assert len(values) == 1
+    call = values[0]
+    assert isinstance(call, ast.Call) and ast.unparse(call.func) == "renamed_columns"
+    assert [ast.unparse(arg) for arg in call.args] == ["api_modules()"]
+
+
+def test_the_walk_unions_modules_and_reads_a_model_where_it_is_defined() -> None:
+    """Each module's renames are collected, and a re-exported model is read only in
+    the module that defines it."""
+
+    class First(BaseModel):
+        x: int = Field(validation_alias="first_col")
+
+    class Second(BaseModel):
+        y: int = Field(validation_alias="second_col")
+
+    first, second = _fake_module(First), _fake_module(Second, "fake_second")
+    reexport = ModuleType("fake_reexport")
+    reexport.First = First  # type: ignore[attr-defined]
+    assert renamed_columns([first, second]) == {"first_col", "second_col"}
+    assert renamed_columns([reexport]) == frozenset()
+    assert renamed_columns([reexport, second]) == {"second_col"}
+
+
+def test_no_derived_name_is_public(published_schema: dict[str, Any]) -> None:
+    """The exemption cannot swallow a renamed column."""
+    clashes = sorted(RENAMED_COLUMNS & public_names(published_schema))
+    assert not clashes, (
+        f"{clashes} are public names: a response schema was generated in validation "
+        "mode, or a field, parameter or served value is named like a field's "
+        "validation_alias"
+    )
+
+
+def test_a_planted_renamed_column_is_caught_in_the_real_schema(
+    published_schema: dict[str, Any],
+) -> None:
+    """End to end: the scan of each real schema uses ``RENAMED_COLUMNS``."""
+    location = "/components/schemas/ElectionResponse/description"
+    assert "state_total_votes" not in scan(published_schema).get(location, Counter())
+    planted = copy.deepcopy(published_schema)
+    planted["components"]["schemas"]["ElectionResponse"]["description"] += (
+        " Was state_total_votes."
+    )
+    assert scan(planted)[location]["state_total_votes"] == 1
+
+
+def _fake_module(model: type[BaseModel], name: str = "fake_api_models") -> ModuleType:
+    module = ModuleType(name)
+    model.__module__ = module.__name__
+    module.Model = model  # type: ignore[attr-defined]
+    return module
+
+
+def test_a_non_string_alias_fails_loud() -> None:
+    class Model(BaseModel):
+        x: int = Field(validation_alias=AliasChoices("a", "b"))
+
+    with pytest.raises(TypeError, match="is not a str"):
+        renamed_columns([_fake_module(Model)])
+
+
+def test_a_serialization_alias_fails_loud() -> None:
+    class Model(BaseModel):
+        x: int = Field(validation_alias="a", serialization_alias="y")
+
+    with pytest.raises(TypeError, match="serialization_alias"):
+        renamed_columns([_fake_module(Model)])
+
+
 def test_the_scan_reads_the_real_schema(published_schema: dict[str, Any]) -> None:
     """A floor that outlives the allow-list: the walk finds the real schema's prose."""
     found = prose_locations(published_schema)
@@ -441,10 +636,6 @@ def form_feeds(source: str) -> list[int]:
         and isinstance(node.value, str)
         and "\f" in node.value
     ]
-
-
-def api_source_files() -> list[Path]:
-    return sorted(Path(usvote.api.__file__).parent.glob("*.py"))
 
 
 def test_the_source_scan_reads_the_api_modules() -> None:
@@ -498,6 +689,13 @@ def test_the_form_feed_scan_finds_one() -> None:
         ("The national_ec_pv view.", "national_ec_pv"),
         ("The pv_status_raw column.", "pv_status_raw"),
         ("The ec_share_full share.", "ec_share_full"),
+        ("Was count_status.", "count_status"),
+        ("Was count_status_reason.", "count_status_reason"),
+        ("Was state_total_votes.", "state_total_votes"),
+        ("Was national_counted_electoral_votes.", "national_counted_electoral_votes"),
+        ("Several count_statuses.", "count_statuses"),
+        ("The state_total_votes_sum.", "state_total_votes_sum"),
+        ("See pv_status.count_status.", "pv_status.count_status"),
     ],
 )
 def test_each_banned_form_is_found(text: str, expected: str) -> None:
@@ -517,6 +715,16 @@ def test_each_banned_form_is_found(text: str, expected: str) -> None:
 )
 def test_allowed_prose_is_not_flagged(text: str) -> None:
     assert not banned_matches(text, frozenset({"pv_status"}))
+
+
+def test_a_public_segment_containing_a_renamed_column_is_not_flagged() -> None:
+    """The exemption is per segment: the whole token is not public, but each segment
+    is, so ``electoral_count_status`` (which contains ``count_status``) passes."""
+    public = frozenset({"pv_status", "electoral_count_status"})
+    assert not banned_matches("See pv_status.electoral_count_status.", public)
+    assert banned_matches(
+        "See pv_status.electoral_count_status.", frozenset({"pv_status"})
+    )
 
 
 def test_the_walk_reaches_every_location_kind_it_recognizes() -> None:

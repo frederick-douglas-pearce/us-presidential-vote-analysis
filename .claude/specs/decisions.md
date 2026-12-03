@@ -8384,3 +8384,36 @@ their docstrings publish.
 **Rationale.** One placement rule, matching the precedent, is one a reviewer can apply by eye; the
 guard turns the rule's pattern-checkable half into a red test instead of a review finding, and its
 shrink-only allow-list makes the seven-part rewrite's progress visible in one place.
+
+## D133: The published-text guard also bans every column the API's models rename (amends D132(d))
+
+**Date:** 2026-12-02
+**Amends:** D132(d) ·
+**Decided by:** the owner at #702's plan gate and at PR #705's code-review stop (2026-12-02), on
+the architect's reviews
+
+**Context.** D132(d)'s guard banned internal names through a hand-written list and the
+`ec_…`/`pv_…` segment rule. Four snapshot columns the API renames through `validation_alias`
+(`count_status`, `count_status_reason`, `state_total_votes`, `national_counted_electoral_votes`)
+matched neither, so they could reach `/docs` unnoticed (#702).
+
+**Decision.**
+- (a) **A derived banned set.** `RENAMED_COLUMNS` is every `validation_alias` on the `BaseModel`
+  subclasses defined in `usvote.api`'s top-level modules. The derivation raises on a
+  non-string `validation_alias` and on any `serialization_alias`, and its known limits
+  (computed fields, nested or dynamically created models, `Query`/`Path` aliases) are written in
+  its docstring. A hand-written literal pins the set, as an oracle independent of the derivation.
+- (b) **Per-segment containment, with a per-segment public exemption.** A dot-separated segment
+  of a token that is not a public name and contains a renamed column is banned, so plurals and
+  suffixed forms are caught. Unlike D132(d)'s list, a public name may contain a renamed column
+  (`electoral_count_status` contains `count_status`); D132(d)'s test that no public name
+  contains a banned internal name still covers the hand-written list, and a separate test
+  asserts no renamed column is itself public.
+- (c) **The hand-written list stays**, overlap included: it does not depend on the derivation.
+
+**Deferred.** Deriving the set from the routes' response models instead of module namespaces
+is #706; the second alias walk in `tests/unit/test_dashboard_elections.py` is #707.
+
+**Rationale.** The models already decide which columns are renamed, so deriving the ban from them
+keeps it complete as renames are added, while the pinned literal makes each new rename a
+conscious edit.
