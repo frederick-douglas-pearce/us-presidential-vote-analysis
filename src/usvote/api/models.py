@@ -853,200 +853,313 @@ class NationalSummaryRow(BaseModel):
     )
 
 
+# The per-election three-method comparison (#102 / E8-S8), precomputed so a consumer
+# does not re-derive a contested average from the raw columns. Rows come from the
+# snapshot's ``hybrid_summary`` table. ``ec_determinative`` false (no majority, the
+# House decides) is the hybrid's motivating case (D041).
 class ElectionSummary(BaseModel):
-    """The per-**election** three-method comparison (#102 / E8-S8).
+    """How one election comes out under each of three methods: the Electoral College,
+    the popular vote and the hybrid, the average of a candidate's electoral share and
+    popular-vote share (`hybrid_score` in the national results). One object per
+    election year: the `election` of `/v1/elections/{year}` and
+    `/v1/elections/{year}/summary`, and each item of `elections` on
+    `/v1/elections/summary`. It gives each method's winner, whether the popular vote or
+    the hybrid picks a different winner from the Electoral College, each method's
+    margin, whether any candidate won a majority of the electors appointed, and the
+    share of electors from states that held a popular vote.
+    `electoral_votes_outside_top_two` and `electors_without_a_counted_vote` are tallies
+    of the election's electoral votes, not part of the comparison.
 
-    One object per year, not per candidate — the winners, flips and margins are
-    properties of the election. It is the answer to "would this election have gone
-    differently under another method", precomputed so a consumer does not re-derive a
-    contested average from the raw columns.
+    The popular-vote and hybrid fields (`pv_winner`, `hybrid_winner`, their slugs,
+    `pv_flip`, `hybrid_flip`, `pv_margin` and `hybrid_margin`) are null in every year
+    outside the popular-vote window (`meta.provenance.coverage.pv_year_min` to
+    `pv_year_max`). A flip there is null, never false: a method with no winner neither
+    agrees nor disagrees with the Electoral College. The Electoral College fields
+    (`electoral_denominator`, `ec_winner`, `ec_winner_slug`, `ec_determinative` and
+    `ec_margin`) and `pv_coverage` have values for every year served.
+    `electoral_votes_outside_top_two` and `electors_without_a_counted_vote` are never
+    null: each is a whole number for every year served, and 0 is a real value.
 
-    **Every nullable field here is null for a reason worth reading.** Before the
-    popular-vote window there is no popular vote on this surface, so ``pv_winner``,
-    ``hybrid_winner`` and their slugs, both flips and two of the three margins are
-    null — and null, never ``false``: a method with no winner cannot be said to agree
-    *or* disagree with the electoral college. The electoral-college fields
-    (``ec_winner``, ``ec_margin``, ``electoral_denominator``, ``ec_determinative``) and
-    ``pv_coverage`` are populated for **every** year the API serves, back to 1824.
-    ``electoral_votes_outside_top_two`` and ``electors_without_a_counted_vote`` are
-    never null: each is a whole number for every year served, and 0 is a real value, not
-    a missing one.
-
-    **``ec_determinative: false`` is a real answer, not a gap** — it means no candidate
-    reached a majority of the appointed electors and the election went to the House.
-    That is the case the hybrid exists to speak to.
+    `ec_determinative` false is a recorded outcome, not a missing value: no candidate
+    won a majority of the electors appointed, as in 1824, when the House of
+    Representatives chose the President.
     """
 
     model_config = _config(_ELECTION_SUMMARY_EXAMPLE)
 
     year: int = Field(description="Election year.")
+    # The 12th Amendment's "whole number of Electors appointed": each state's
+    # allotment once, from the snapshot column ``ec_denominator`` (D041, D046).
     electoral_denominator: int | None = Field(
         default=None,
         validation_alias="ec_denominator",
         description=(
-            "The year's whole number of electors APPOINTED — the 12th Amendment's "
-            "denominator, each state counted once."
+            "The number of electors appointed in this election, all states together, "
+            "each state included once, whether or not each elector voted. A candidate "
+            "has an Electoral College majority when the electoral votes Congress "
+            "counted for them are more than half of it (see `ec_determinative`). The "
+            "same figure as `national_electoral_denominator` in the year's national "
+            "results (the `summary` of `/v1/elections/{year}`). It has a value "
+            "for every year served."
         ),
     )
     ec_winner: str | None = Field(
-        default=None, description="Candidate with the largest counted electoral share."
+        default=None,
+        description=(
+            "The candidate with the most electoral votes counted in this election, "
+            "which is the largest `ec_share_full`. Where `ec_determinative` is true, "
+            "this candidate won the Electoral College; where it is false, they only "
+            "led it: in 1824 Andrew Jackson led and the House of Representatives chose "
+            "John Quincy Adams. `took_office` in the year's national results says who "
+            "became President. It has a value for every year served."
+        ),
     )
     ec_winner_slug: str | None = Field(
-        default=None, description="Public slug of the electoral-college winner."
+        default=None,
+        description=(
+            "`ec_winner`'s public id: the `{slug}` in `/v1/candidates/{slug}`, and the "
+            "same value as `candidate_slug` elsewhere in the API. It has a value for "
+            "every year served."
+        ),
     )
     pv_winner: str | None = Field(
         default=None,
-        description="Candidate with the largest national popular-vote share.",
+        description=(
+            "The candidate with the largest share of the total popular vote in this "
+            "election (the largest `pv_share`), which can be less than half of it. "
+            "null in every year outside the popular-vote window."
+        ),
     )
     pv_winner_slug: str | None = Field(
-        default=None, description="Public slug of the popular-vote winner."
+        default=None,
+        description=(
+            "`pv_winner`'s public id: the `{slug}` in `/v1/candidates/{slug}`, and the "
+            "same value as `candidate_slug` elsewhere in the API. null where "
+            "`pv_winner` is null."
+        ),
     )
     hybrid_winner: str | None = Field(
-        default=None, description="Candidate with the highest hybrid score."
+        default=None,
+        description=(
+            "The candidate with the highest `hybrid_score` in this election. null in "
+            "every year outside the popular-vote window."
+        ),
     )
     hybrid_winner_slug: str | None = Field(
-        default=None, description="Public slug of the hybrid winner."
+        default=None,
+        description=(
+            "`hybrid_winner`'s public id: the `{slug}` in `/v1/candidates/{slug}`, and "
+            "the same value as `candidate_slug` elsewhere in the API. null where "
+            "`hybrid_winner` is null."
+        ),
     )
     ec_determinative: bool | None = Field(
         default=None,
         description=(
-            "Whether some candidate held a STRICT majority of the appointed electors. "
-            "False means no majority — a real outcome (1824), not a missing value."
+            "Whether a candidate won a majority of the electors appointed: true when "
+            "`ec_winner`'s electoral votes counted are more than half of "
+            "`electoral_denominator`. Exactly half is not a majority. false is a "
+            "recorded outcome, not a missing value: no candidate had a majority, as in "
+            "1824, when the House of Representatives chose the President. It has a "
+            "value for every year served."
         ),
     )
     pv_coverage: float | None = Field(
         default=None,
         description=(
-            "Share of the year's appointed electors from states that held a popular "
-            "vote, electoral-vote-weighted."
+            "The share of this year's electors appointed that came from states that "
+            "held a popular vote, a fraction from 0 to 1, weighted by each state's "
+            "electoral votes rather than by the number of states. It is 1.0 from 1880 "
+            "on, and 0.728 in 1824, when six states' legislatures chose their "
+            "electors. The same value as `pv_coverage` in the year's national results. "
+            "It has a value for every year served, because it says whether "
+            "popular votes were held, not whether this dataset has them."
         ),
     )
     pv_flip: bool | None = Field(
         default=None,
         description=(
-            "Whether the popular-vote winner differs from the electoral-college "
-            "winner. Null where there is no popular-vote winner — never false."
+            "Whether the popular vote picks a different winner from the Electoral "
+            "College: true when `pv_winner` is not the same candidate as `ec_winner`, "
+            "false when it is. null where `pv_winner` is null, in every year outside "
+            "the popular-vote window: with no popular-vote winner there is nothing to "
+            "compare, so it is never false there."
         ),
     )
     hybrid_flip: bool | None = Field(
         default=None,
         description=(
-            "Whether the hybrid winner differs from the electoral-college winner. "
-            "Null where there is no hybrid winner — never false."
+            "Whether the hybrid picks a different winner from the Electoral College: "
+            "true when `hybrid_winner` is not the same candidate as `ec_winner`, false "
+            "when it is. null where `hybrid_winner` is null, in every year outside the "
+            "popular-vote window: with no hybrid winner there is nothing to compare, "
+            "so it is never false there."
         ),
     )
     ec_margin: float | None = Field(
         default=None,
         description=(
-            "Top-two gap in the electoral share, in PERCENTAGE POINTS. Null with "
-            "fewer than two scored candidates."
+            "How far the candidate first by `ec_share_full` was ahead of the candidate "
+            "second by it, in percentage points: 2000 is 0.9294, from 271 and 266 "
+            "electoral votes counted of 538 appointed. It has a value for every year "
+            "served."
         ),
     )
     pv_margin: float | None = Field(
         default=None,
-        description="Top-two gap in the popular-vote share, in percentage points.",
+        description=(
+            "How far the candidate first by `pv_share` was ahead of the candidate "
+            "second by it, in percentage points. Each method has its own top two: in "
+            "2000 this is Albert Gore Jr.'s lead over George W. Bush. null in every "
+            "year outside the popular-vote window."
+        ),
     )
     hybrid_margin: float | None = Field(
         default=None,
-        description="Top-two gap in the hybrid score, in percentage points.",
+        description=(
+            "How far the candidate first by `hybrid_score` was ahead of the candidate "
+            "second by it, in percentage points. null in every year outside the "
+            "popular-vote window."
+        ),
     )
-    # --- #570: appended, never inserted. Wording: ba spec for #570 (plan gate).
+    # --- #570: appended, never inserted. Wording: ba spec for #570 (plan gate);
+    # restyled by the #695 ba spec (backticks, lower case).
     electoral_votes_outside_top_two: int = Field(
         description=(
-            "Electoral votes CAST this year for candidates ranked below second: the "
-            "sum of national_electoral_votes over every candidate whose electoral_rank "
-            "is 3 or more. The top two are ranks 1 and 2. electoral_rank orders "
-            "candidates by electoral votes COUNTED, but this sum adds votes CAST, so a "
-            "candidate whose votes Congress did not count can rank below second and "
-            "still add to it: 1872 is 24, including Horace Greeley's 3 votes cast, "
-            "none of them counted. Candidates with equal counted totals share a rank, "
-            "so ranks 1 and 2 can hold more than two candidates. 0 when every "
-            "candidate who received electoral votes ranks first or second."
+            "Electoral votes cast this year for candidates ranked below second: the "
+            "sum of `national_electoral_votes` over every candidate whose "
+            "`electoral_rank` is 3 or more. The top two are ranks 1 and 2. "
+            "`electoral_rank` orders candidates by electoral votes counted, but this "
+            "sum adds votes cast, so a candidate whose votes Congress did not count "
+            "can rank below second and still add to it: 1872 is 24, including Horace "
+            "Greeley's 3 votes cast, none of them counted. Candidates with equal "
+            "counted totals share a rank, so ranks 1 and 2 can hold more than two "
+            "candidates. 0 when every candidate who received electoral votes ranks "
+            "first or second."
         ),
     )
     electors_without_a_counted_vote: int = Field(
         description=(
             "Electors appointed this year whose vote is not in Congress's count: "
-            "electoral_denominator minus the year's electoral votes counted "
-            "(national_electoral_votes_counted, added up over the year's candidates). "
-            "It includes both kinds: votes never cast, where an appointed elector did "
-            "not vote (2000 is 1, in the District of Columbia), and votes cast but not "
-            "counted, whose electoral_count_status on the year's state rows is "
-            "'not_counted' or 'disputed' (1868 is 9; 1872 is 17). It is therefore not "
-            "the number of 'not_counted' votes, which are only part of the second "
-            "kind. 0 when every appointed elector's vote was counted."
+            "`electoral_denominator` minus the year's electoral votes counted "
+            "(`national_electoral_votes_counted`, added up over the year's "
+            "candidates). It includes both kinds: votes never cast, where an appointed "
+            "elector did not vote (2000 is 1, in the District of Columbia), and votes "
+            "cast but not counted, whose `electoral_count_status` on the year's state "
+            "rows is 'not_counted' or 'disputed' (1868 is 9; 1872 is 17). It is "
+            "therefore not the number of 'not_counted' votes, which are only part of "
+            "the second kind. 0 when every appointed elector's vote was counted."
         ),
     )
 
 
+# Persons per electoral vote for one (year, state) (#245 / D069). Read from the
+# snapshot's ``per_capita`` table, which is the warehouse view
+# ``dwh.election_per_capita`` (#184) carried to the public surface. There is no status
+# field because none is needed: both null causes are readable off the row.
 class PerCapitaRow(BaseModel):
-    """Persons per electoral vote for one ``(year, state)`` (#245 / D069).
+    """How many people each of one state's electoral votes stood for in one election:
+    one row per `year` and `state`. `persons_per_electoral_vote` is the state's
+    `population`, from the census in `governing_census_year`, divided by
+    `state_electoral_votes`, the electors the state appointed. These rows are the `data`
+    of `/v1/elections/{year}/per-capita` and `/v1/states/{usps}/per-capita`. The
+    population figures come from the U.S. Census Bureau; `meta.provenance` names this
+    source and its license (`census_source`, `census_license`).
 
-    How many residents each of a state's electoral votes stood for — the governing
-    census's resident population divided by the state's **appointed** allotment. Read
-    from the snapshot's ``per_capita`` table, which is the warehouse view
-    ``dwh.election_per_capita`` (#184) carried to the public surface.
-
-    **A null ratio is never bare, and there is no status field because none is needed**:
-    both causes are readable off the row. ``population`` is null (with ``coverage`` =
-    ``'no_governing_figure'``) where no census figure exists — one cell, 1848 Texas,
-    which the United States had not enumerated in 1840. ``state_electoral_votes`` is 0
-    where a state's electoral votes were withheld — eleven states in 1864 and three in
-    1868.
+    Where `persons_per_electoral_vote` is null, the row says why. Either `population` is
+    null and `coverage` is 'no_governing_figure': there is no census figure for the
+    state, which happens once, for Texas in 1848, because Texas was not part of the
+    United States at the 1840 census. Or `state_electoral_votes` is 0: the state took no
+    part in the election and appointed no electors, as for eleven states in 1864 and
+    three in 1868. Those states have rows too.
     """
 
     model_config = _config(_PER_CAPITA_EXAMPLE)
 
     year: int = Field(description="Election year.")
-    state: str = Field(description="Full state name.")
-    state_usps: str = Field(description="USPS two-letter code, e.g. 'CA'.")
+    state: str = Field(description="The state's full name, such as 'Florida'.")
+    state_usps: str = Field(
+        description=(
+            "The state's two-letter postal code, such as 'CA': the `{usps}` in "
+            "`/v1/states/{usps}`."
+        ),
+    )
+    # ``usvote.apportionment.GOVERNING_CENSUS_BY_ELECTION``; the rule and its checks
+    # are in docs/governing-census.md (#356).
     governing_census_year: int = Field(
         description=(
-            "The census whose apportionment was in force at this election, and which "
-            "supplies the population. Not the nearest census: 2020 reads 2010, and "
-            "1924/1928 read 1910 because Congress passed no apportionment after 1920."
-        )
+            "The year of the census whose population figure this row uses: the census "
+            "used for the latest redistribution of House seats among the states made "
+            "before this election. That is not always the census nearest the election: "
+            "2020 reads 2010, because the House seats from the 2020 census were "
+            "redistributed in 2021, after the 2020 election; and 1924 and 1928 read "
+            "1910, because Congress did not redistribute House seats after the 1920 "
+            "census. Nor is it always the census the sitting House was elected under: "
+            "1912 reads 1910, although the House sitting at the November 1912 election "
+            "was still the one elected on the 1900 census's seats. It has a value on "
+            "every row, including the one with a null `population`. The sources for "
+            "these years, and the rows where this census did not set the state's "
+            "electoral votes, are at "
+            "<https://github.com/frederick-douglas-pearce/us-presidential-vote-analysis/blob/main/docs/governing-census.md>."
+        ),
     )
+    # Snapshot column ``total_electoral_votes`` (the appointed allotment).
     state_electoral_votes: int = Field(
         validation_alias="total_electoral_votes",
         description=(
-            "The state's appointed electoral-vote allotment this year — the ratio's "
-            "denominator, and the same figure as state_electoral_votes on the election "
-            "rows."
+            "The state's number of electoral votes in this election: the electors it "
+            "appointed, whether or not each of them voted. Can be 0, where the state "
+            "appointed no electors. It is what `persons_per_electoral_vote` divides "
+            "by, and the same value as `state_electoral_votes` on this state's rows on "
+            "`/v1/elections/{year}`."
         ),
     )
     population: int | None = Field(
         default=None,
         description=(
-            "The governing census's resident population for the state; None where "
-            "no figure exists (see coverage)."
+            "The state's resident population in the census of `governing_census_year`, "
+            "for the borders `boundary_basis` names. null where there is no census "
+            "figure for this state in this election (`coverage` is "
+            "'no_governing_figure'), which is only Texas in 1848. A null is never a "
+            "zero."
         ),
     )
     population_series: str | None = Field(
         default=None,
         description=(
-            "Which census series the population is: 'resident'. None exactly where "
-            "population is."
+            "Which population figure `population` is: 'resident', the state's resident "
+            "population, the only value. null exactly where `population` is null."
         ),
     )
     boundary_basis: str = Field(
         description=(
-            "Whose people the population counts: 'at_election' (the state's borders "
-            "when the election was held) or 'present_day' (the source's modern "
-            "footprint, not asserted to match the borders at the election)."
-        )
+            "Which borders `population` describes: 'at_election' (the state's borders "
+            "when this election was held) or 'present_day' (the state as the U.S. "
+            "Census Bureau's table reports it today; this dataset does not say those "
+            "borders match the ones at this election)."
+        ),
     )
     coverage: str = Field(
         description=(
-            "Why a population is present or absent: 'covered' or "
-            "'no_governing_figure' (no census figure exists for this state and year)."
-        )
+            "Whether this row has a census population figure: 'covered' (it has one, "
+            "in `population`) or 'no_governing_figure' (there is no census figure for "
+            "this state in this election, so `population` and "
+            "`persons_per_electoral_vote` are null). 'no_governing_figure' occurs "
+            "once: Texas in 1848, because Texas was not part of the United States at "
+            "the 1840 census. Never null. Not the same as `meta.provenance.coverage`, "
+            "which gives the years this dataset covers."
+        ),
     )
+    # ``usvote.snapshot.build_per_capita_table`` refuses any ratio other than
+    # population / total_electoral_votes (np.isclose, rtol=1e-12)
+    # (test_snapshot.py::test_a_ratio_that_drifted_from_its_operands_fails_loud).
     persons_per_electoral_vote: float | None = Field(
         default=None,
         description=(
-            "population / state_electoral_votes. None where population is None or the "
-            "allotment is 0 — never 0 and never infinite."
+            "How many people each of the state's electoral votes stood for in this "
+            "election: `population` divided by `state_electoral_votes`, not rounded. "
+            "null where `population` is null or `state_electoral_votes` is 0; never 0 "
+            "and never infinite."
         ),
     )
 

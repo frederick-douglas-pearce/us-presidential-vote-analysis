@@ -277,31 +277,6 @@ def scan(schema: dict[str, Any]) -> dict[str, Counter[str]]:
 _S = "/components/schemas"
 _P = "/paths"
 ALLOW_LIST: dict[str, Counter[str]] = {
-    # #695: ElectionSummary, PerCapitaRow, ElectionStateRow.
-    f"{_S}/ElectionSummary/description": Counter({"#102": 1, "E8-S8": 1}),
-    f"{_S}/PerCapitaRow/description": Counter(
-        {
-            "D069": 1,
-            "#245": 1,
-            "#184": 1,
-            "per_capita": 1,
-            "dwh.election_per_capita": 1,
-        }
-    ),
-    f"{_S}/PerCapitaRow/properties/persons_per_electoral_vote/description": Counter(
-        {"None": 2}
-    ),
-    f"{_S}/PerCapitaRow/properties/population/description": Counter({"None": 1}),
-    f"{_S}/PerCapitaRow/properties/population_series/description": Counter(
-        {"None": 1}
-    ),
-    f"{_S}/ElectionStateRow/properties/persons_per_electoral_vote/description": (
-        Counter({"None": 2})
-    ),
-    f"{_S}/ElectionStateRow/properties/population/description": Counter({"None": 1}),
-    f"{_S}/ElectionStateRow/properties/population_series/description": Counter(
-        {"None": 1}
-    ),
     # #696: lists, coverage and response envelopes.
     f"{_S}/SnapshotMetaResponse/properties/row_count/description": Counter(
         {"ec_pv": 1}
