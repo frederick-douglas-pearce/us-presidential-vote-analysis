@@ -125,9 +125,6 @@ def renamed_columns(modules: Iterable[ModuleType]) -> frozenset[str]:
     name. It does not read ``computed_field`` aliases, nested or dynamically created
     models, pydantic dataclasses or ``TypedDict``s, or ``Query``/``Path`` aliases; none
     of these renames a column today.
-
-    ``RENAMED_COLUMNS`` is built from ``api_modules()``, not from ``models`` alone; that
-    is checked by review, not by a test.
     """
     names: set[str] = set()
     for module in modules:
@@ -526,6 +523,24 @@ def test_the_alias_walk_reads_the_api_modules() -> None:
     }
     assert {m.__name__ for m in api_modules()} == expected
     assert "usvote.api.models" in expected
+
+
+def test_the_derived_set_comes_from_every_api_module() -> None:
+    """``RENAMED_COLUMNS`` is built from the walk over every API module. Every rename
+    is in ``models`` today, so a build from ``models`` alone yields the same set and
+    only the source line tells the two apart."""
+    tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    values = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "RENAMED_COLUMNS"
+    ]
+    assert len(values) == 1
+    call = values[0]
+    assert isinstance(call, ast.Call) and ast.unparse(call.func) == "renamed_columns"
+    assert [ast.unparse(arg) for arg in call.args] == ["api_modules()"]
 
 
 def test_the_walk_unions_modules_and_reads_a_model_where_it_is_defined() -> None:
