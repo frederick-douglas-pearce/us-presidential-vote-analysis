@@ -119,11 +119,12 @@ def renamed_columns(modules: Iterable[ModuleType]) -> frozenset[str]:
     It reads the ``model_fields`` of each ``BaseModel`` subclass bound at the top level
     of a given module and defined there, so a re-export is read once, where it is
     defined. It raises on a ``validation_alias`` that is not a string (``AliasChoices``,
-    ``AliasPath``) and on any ``serialization_alias`` (which ``alias=`` and an
-    ``alias_generator`` also set), since either would make a response property key
-    something other than the field name. It does not read ``computed_field`` aliases,
-    nested or dynamically created models, pydantic dataclasses or ``TypedDict``s, or
-    ``Query``/``Path`` aliases; none of these renames a column today.
+    ``AliasPath``), which it cannot read as one column, and on any
+    ``serialization_alias`` (which ``alias=`` and a callable ``alias_generator`` also
+    set), which would make a response property key something other than the field
+    name. It does not read ``computed_field`` aliases, nested or dynamically created
+    models, pydantic dataclasses or ``TypedDict``s, or ``Query``/``Path`` aliases; none
+    of these renames a column today.
 
     ``RENAMED_COLUMNS`` is built from ``api_modules()``, not from ``models`` alone; that
     is checked by review, not by a test.
@@ -550,7 +551,7 @@ def test_no_derived_name_is_public(published_schema: dict[str, Any]) -> None:
     clashes = sorted(RENAMED_COLUMNS & public_names(published_schema))
     assert not clashes, (
         f"{clashes} are public names: a response schema was generated in validation "
-        "mode, or a field, parameter or served value is named like another field's "
+        "mode, or a field, parameter or served value is named like a field's "
         "validation_alias"
     )
 
