@@ -3,22 +3,24 @@
 Everything a docstring, ``summary=`` or ``description=`` puts into ``/openapi.json`` is
 read by API users on ``/docs`` and ``/redoc``, so it follows ``docs/glossary.md``'s
 Wording rules for the API. This guard fails on the forms those rules ban that a pattern
-can find: project tracking references (issue, decision and story ids), the abbreviations
-"EC", "PV" and "EV" in prose, Python's ``None``, and internal names by three rules:
+can find: project tracking references (issue numbers, decision ids, story ids and "AC
+point N"), the abbreviations "EC", "PV" and "EV" in prose, Python's ``None``, and
+internal names by three rules:
 
-- a name containing an entry of the hand-written ``INTERNAL_NAMES`` (table and view
-  names, and the snapshot columns listed there);
-- any ``ec_`` or ``pv_`` name that is not public;
-- any non-public name segment containing a column that a ``usvote.api`` model renames
+- a name containing an entry of ``INTERNAL_NAMES``, a hand-written list of names matched
+  by containment;
+- a non-public name segment beginning ``ec_`` or ``pv_``;
+- a non-public name segment containing a column that a ``usvote.api`` model renames
   through ``validation_alias`` (``RENAMED_COLUMNS``, derived from the models), so a
   plural or suffixed form of one is caught too.
 
 A public name (a field or parameter name, or a served value, read from the schema) is
-never banned. Internal names outside these rules, such as warehouse columns the API never
-reads, are not checked.
+never banned: a public whole name is exempt first, the last two rules exempt public
+segments, and ``test_no_public_name_is_a_banned_internal_name`` keeps every public name
+clear of the first rule. Names outside these three rules are not checked.
 
 Text not yet rewritten is tolerated by ``ALLOW_LIST``, which can only shrink: each part
-of #379 (#693–#699) deletes the entries it rewrites, and #699 deletes the dict. The
+of #379 (#694–#699) deletes the entries it rewrites, and #699 deletes the dict. The
 guard itself stays. Response examples are out of scope here (#697 extends the walk).
 
 Where a maintainer note goes instead (D132): a model's in a ``#`` comment above its
@@ -71,7 +73,9 @@ PATTERNS: tuple[str, ...] = (
 
 # Internal names, matched by containment within an identifier token: `president_` is a
 # prefix and `_` is a word character, so a word-bounded pattern would miss
-# `president_electoral_votes`, and `per_capita` would miss `election_per_capita`.
+# `president_electoral_votes`, and `per_capita` would miss `election_per_capita`. Some
+# entries are also in RENAMED_COLUMNS (below), on purpose: this list is a check that does
+# not depend on the derivation.
 INTERNAL_NAMES: tuple[str, ...] = (
     "dwh.",
     "ec_pv",
@@ -96,7 +100,11 @@ def api_source_files() -> list[Path]:
 
 
 def api_modules() -> list[ModuleType]:
-    """Every module of ``usvote.api``, imported (none runs code on import)."""
+    """Every top-level module of ``usvote.api``, imported.
+
+    Importing runs each module's top-level code; none has side effects outside the
+    process (``__main__`` guards its entry point). A subpackage is not walked.
+    """
     return [
         importlib.import_module(
             "usvote.api" if path.stem == "__init__" else f"usvote.api.{path.stem}"
@@ -108,11 +116,17 @@ def api_modules() -> list[ModuleType]:
 def renamed_columns(modules: Iterable[ModuleType]) -> frozenset[str]:
     """Every snapshot column a model in ``modules`` renames through ``validation_alias``.
 
-    A model is a ``BaseModel`` subclass defined in the module it is found in, so a
-    re-export is read once, where it is defined. Any alias form the guard cannot read
-    raises rather than being skipped: a ``validation_alias`` that is not a string
-    (``AliasChoices``, ``AliasPath``), and any ``serialization_alias``, which would make
-    a response property key something other than the field name.
+    It reads the ``model_fields`` of each ``BaseModel`` subclass bound at the top level
+    of a given module and defined there, so a re-export is read once, where it is
+    defined. It raises on a ``validation_alias`` that is not a string (``AliasChoices``,
+    ``AliasPath``) and on any ``serialization_alias`` (which ``alias=`` and an
+    ``alias_generator`` also set), since either would make a response property key
+    something other than the field name. It does not read ``computed_field`` aliases,
+    nested or dynamically created models, pydantic dataclasses or ``TypedDict``s, or
+    ``Query``/``Path`` aliases; none of these renames a column today.
+
+    ``RENAMED_COLUMNS`` is built from ``api_modules()``, not from ``models`` alone; that
+    is checked by review, not by a test.
     """
     names: set[str] = set()
     for module in modules:
@@ -504,19 +518,40 @@ def test_the_derived_set_matches_the_models() -> None:
 
 
 def test_the_alias_walk_reads_the_api_modules() -> None:
-    """The walk imports every API module, and the renames it finds are the models'."""
-    modules = api_modules()
-    assert models in modules
-    assert {m.__name__ for m in modules} >= {"usvote.api", "usvote.api.routes"}
-    assert renamed_columns([models]) == RENAMED_COLUMNS
+    """The walk imports every top-level API module."""
+    expected = {
+        "usvote.api" if path.stem == "__init__" else f"usvote.api.{path.stem}"
+        for path in api_source_files()
+    }
+    assert {m.__name__ for m in api_modules()} == expected
+    assert "usvote.api.models" in expected
+
+
+def test_the_walk_unions_modules_and_reads_a_model_where_it_is_defined() -> None:
+    """Each module's renames are collected, and a re-exported model is read only in
+    the module that defines it."""
+
+    class First(BaseModel):
+        x: int = Field(validation_alias="first_col")
+
+    class Second(BaseModel):
+        y: int = Field(validation_alias="second_col")
+
+    first, second = _fake_module(First), _fake_module(Second, "fake_second")
+    reexport = ModuleType("fake_reexport")
+    reexport.First = First  # type: ignore[attr-defined]
+    assert renamed_columns([first, second]) == {"first_col", "second_col"}
+    assert renamed_columns([reexport]) == frozenset()
+    assert renamed_columns([reexport, second]) == {"second_col"}
 
 
 def test_no_derived_name_is_public(published_schema: dict[str, Any]) -> None:
     """The exemption cannot swallow a renamed column."""
     clashes = sorted(RENAMED_COLUMNS & public_names(published_schema))
     assert not clashes, (
-        f"{clashes} are public names; an alias form other than an internal "
-        "validation_alias (alias= or an alias_generator) was likely used"
+        f"{clashes} are public names: a response schema was generated in validation "
+        "mode, or a field, parameter or served value is named like another field's "
+        "validation_alias"
     )
 
 
@@ -533,8 +568,8 @@ def test_a_planted_renamed_column_is_caught_in_the_real_schema(
     assert scan(planted)[location]["state_total_votes"] == 1
 
 
-def _fake_module(model: type[BaseModel]) -> ModuleType:
-    module = ModuleType("fake_api_models")
+def _fake_module(model: type[BaseModel], name: str = "fake_api_models") -> ModuleType:
+    module = ModuleType(name)
     model.__module__ = module.__name__
     module.Model = model  # type: ignore[attr-defined]
     return module
@@ -671,7 +706,9 @@ def test_a_public_segment_containing_a_renamed_column_is_not_flagged() -> None:
     is, so ``electoral_count_status`` (which contains ``count_status``) passes."""
     public = frozenset({"pv_status", "electoral_count_status"})
     assert not banned_matches("See pv_status.electoral_count_status.", public)
-    assert banned_matches("See pv_status.electoral_count_status.", frozenset())
+    assert banned_matches(
+        "See pv_status.electoral_count_status.", frozenset({"pv_status"})
+    )
 
 
 def test_the_walk_reaches_every_location_kind_it_recognizes() -> None:
