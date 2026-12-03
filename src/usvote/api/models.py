@@ -344,8 +344,9 @@ class EcPvRow(BaseModel):
     (`meta.provenance.coverage.pv_year_min` to `pv_year_max`). A null is never a zero.
     `pv_status` says whether the state held a popular vote that year at all. Inside the
     window, a state that held one can still have a null `popular_votes` for a candidate
-    the popular-vote source does not cover, such as a faithless elector's choice, and no
-    field gives a reason for that null.
+    the popular-vote source does not cover, such as someone no party nominated for
+    President that year, whose electoral votes came only from electors who did not vote
+    for their own party's nominee. No field gives a reason for that null.
 
     **Two electoral-vote measures, and they are not interchangeable.** `electoral_votes`
     is the electoral votes cast for this candidate in this state;
@@ -466,8 +467,9 @@ class EcPvRow(BaseModel):
             "not about this dataset: a 'popular_vote' row can still have a null "
             "`popular_votes`, because the year is outside the popular-vote window "
             "(`meta.provenance.coverage.pv_year_min` to `pv_year_max`) or because the "
-            "popular-vote source has no figure for this candidate, such as a faithless "
-            "elector's choice."
+            "popular-vote source has no figure for this candidate, such as someone no "
+            "party nominated for President that year, whose electoral votes came only "
+            "from electors who did not vote for their own party's nominee."
         ),
     )
     source: str | None = Field(
@@ -497,8 +499,9 @@ class EcPvRow(BaseModel):
             "reports them. null where this dataset has no figure: in every year "
             "outside the popular-vote window, in a state that held no popular vote "
             "(see `pv_status`), and, inside the window, for a candidate the source "
-            "does not cover, such as a faithless elector's choice. A null is never a "
-            "zero."
+            "does not cover, such as someone no party nominated for President that "
+            "year, whose electoral votes came only from electors who did not vote for "
+            "their own party's nominee. A null is never a zero."
         ),
     )
     # The source's own denominator (MIT's totalvotes; column state_total_votes).
@@ -512,8 +515,10 @@ class EcPvRow(BaseModel):
             "votes for candidates who are not in this dataset, so the `popular_votes` "
             "of this state's rows can add up to less than it. It is the same on each "
             "of this state's rows, except that it is null on a row for a candidate "
-            "with no popular-vote figure in this dataset, such as a faithless "
-            "elector's choice. Inside the popular-vote window, a year's values, each "
+            "with no popular-vote figure in this dataset, such as someone no party "
+            "nominated for President that year, whose electoral votes came only from "
+            "electors who did not vote for their own party's nominee. Inside the "
+            "popular-vote window, a year's values, each "
             "state included once, add up to that year's `national_pv_denominator`. "
             "null where this dataset has no total for this state that year, which "
             "includes every year outside the popular-vote window."
@@ -575,29 +580,70 @@ class EcPvRow(BaseModel):
     )
 
 
+# Maintainer notes (D132: published text is for API users; notes stay in comments):
+# - Rows come from the snapshot's ``national_rollup`` table, one per
+#   (year, candidate_slug), precomputed so routes read rather than compute
+#   (``snapshot.build_national_rollup`` calls ``hybrid.roll_up_national``).
+# - Public fields renamed from ``national_rollup`` columns:
+#   ``national_counted_electoral_votes`` -> ``national_electoral_votes_counted``,
+#   ``president_electoral_rank`` -> ``electoral_rank``.
+# - There is deliberately no ``pv_status`` here: a year can be mixed (1824), and one
+#   invented status would flatten it. A year's null popular vote is narrowed at year
+#   level, by ``coverage.pv_year_min`` and ``has_popular_vote``. An in-window
+#   per-candidate null (a getter the source does not cover) is the undifferentiated
+#   D005 gap. See docs/api-snapshot.md.
+# - ``electoral_rank`` and ``took_office`` are on the counted basis (D046);
+#   ``took_office`` is rank 1 except in ``CONTINGENT_OFFICE_HOLDERS``
+#   (usvote/transform.py).
 class NationalSummaryRow(BaseModel):
-    """One per-candidate national roll-up row for a year (from ``national_rollup``).
+    """One candidate's national results in one election: one row per `year` and
+    `candidate_slug`. These rows are the `summary` of `/v1/elections/{year}` and the
+    `data` of `/v1/elections/{year}/summary` and `/v1/elections/summary`.
 
-    The flip-relevant national totals only — national EC (cast and counted, with the
-    appointed denominator), national PV, and the PV denominator. No hybrid / flip /
-    margin (those are E8-S8).
+    **Two electoral-vote measures, and they are not interchangeable.**
+    `national_electoral_votes` is the electoral votes cast for this candidate in all
+    states; `national_electoral_votes_counted` is the ones Congress counted in its final
+    tally. They differ only in 1868 and 1872. `electoral_rank` and `ec_share_full` use
+    the votes counted, not the votes cast. The Electoral College fields have values for
+    every year served.
 
-    **There is deliberately no ``pv_status`` here, and its absence is a design choice
-    rather than an omission.** A year can be *mixed* — in 1824 six states' legislatures
-    appointed electors while eighteen held a popular vote — so no single status is true
-    of a whole year, and inventing one would be exactly the flattening this project
-    objects to. A summary row's null popular vote is narrowed at **year** level instead:
-    ``meta.provenance.coverage.pv_year_min`` and the ``has_popular_vote`` flag on
-    ``GET /v1/elections``. Per-state reasons live on the fact rows. Note that inside the
-    popular-vote window a *candidate* can still have a null national total — a getter
-    the source does not cover — which no status resolves; that is the honest D005 gap.
+    The popular-vote fields (`party`, `national_pv_votes`, `national_pv_denominator` and
+    `pv_share`) and `hybrid_score`, which needs `pv_share`, are null in every year
+    outside the popular-vote window (`meta.provenance.coverage.pv_year_min` to
+    `pv_year_max`). A null is never a zero. Inside the window, a candidate the
+    popular-vote source has no figure for in any state, such as someone no party
+    nominated for President that year, whose electoral votes came only from electors who
+    did not vote for their own party's nominee, still has a null `party`,
+    `national_pv_votes`, `pv_share` and `hybrid_score`, and no field gives a reason for
+    that null. There is no `pv_status` on these rows, because one election can include
+    both kinds of state: in 1824, six states' legislatures chose their electors while
+    eighteen states held a popular vote. To see whether a year has popular-vote figures
+    in this dataset, use `meta.provenance.coverage` or `has_popular_vote` on
+    `/v1/elections`; `pv_coverage` gives the share of the year's electors from states
+    that held a popular vote; and the state rows of `/v1/elections/{year}` give each
+    state's `pv_status`.
     """
 
     model_config = _config(_NATIONAL_SUMMARY_EXAMPLE)
 
     year: int = Field(description="Election year.")
-    candidate: str = Field(description="Canonical candidate display name.")
-    candidate_slug: str = Field(description="Durable public candidate id.")
+    # The canonical display name (D006).
+    candidate: str = Field(
+        description=(
+            "The candidate's name as this dataset shows it, the same in every year."
+        )
+    )
+    # A deterministic name slug (usvote/slug.py, D006).
+    candidate_slug: str = Field(
+        description=(
+            "The candidate's public id: the `{slug}` in `/v1/candidates/{slug}`, and "
+            "the same value as `candidate_slug` elsewhere in the API."
+        )
+    )
+    # Carried with ``first`` by ``hybrid.roll_up_national`` (the first non-null in
+    # (year, state, candidate_slug) order). The redistributable surface's popular-vote
+    # source is MIT alone, so there is one spelling; the hybrid frame and views resolve
+    # ``party`` by ``min`` instead (``hybrid._resolved_party``).
     party: str | None = Field(
         default=None,
         description=(
@@ -605,91 +651,163 @@ class NationalSummaryRow(BaseModel):
             "source's code (for example 'DEMOCRAT'). null where that source has no "
             "figure for this candidate that year, which includes every year outside "
             "the popular-vote window. For the party that nominated the candidate, see "
-            "nominating_party."
+            "`nominating_party`."
         ),
     )
+    # The join view's per-candidate window sum of cast votes, constant per
+    # candidate-year and carried with ``first`` (snapshot.build_national_rollup).
     national_electoral_votes: int = Field(
-        description="This candidate's national CAST electoral-vote total this year."
+        description=(
+            "This candidate's electoral votes cast in all states in this election. "
+            "Congress may not have counted them all: see "
+            "`national_electoral_votes_counted`."
+        )
     )
+    # Column national_counted_electoral_votes.
     national_electoral_votes_counted: int = Field(
         validation_alias="national_counted_electoral_votes",
         description=(
-            "This candidate's national COUNTED electoral-vote total — the votes that "
-            "entered Congress's final count."
+            "Of this candidate's electoral votes cast in all states in this election, "
+            "the ones Congress counted in its final tally. They differ from "
+            "`national_electoral_votes` only in 1868 and 1872: in 1872, 300 electoral "
+            "votes were cast for Ulysses S. Grant and Congress counted 286."
         ),
     )
+    # Each state's total_electoral_votes once, not summed over joined rows
+    # (hybrid.ec_denominator_by_year; D041, D046): the 12th Amendment's "whole number
+    # of Electors appointed".
     national_electoral_denominator: int = Field(
         description=(
-            "The year's whole number of electors APPOINTED (each state counted once) "
-            "— the 12th Amendment's denominator. A majority of it wins outright: 1872 "
-            "is 366, so Grant's 286 counted votes cleared the 184 needed."
+            "The number of electors appointed in this election, all states together, "
+            "each state included once, whether or not each elector voted. It is the "
+            "same on each candidate's row for the year, and the same figure as "
+            "`electoral_denominator` in the year's three-method comparison. A "
+            "candidate has an Electoral College majority when the electoral votes "
+            "Congress counted for them are more than half of it. In 1872 it is 366, "
+            "so the 286 electoral votes Congress counted for Ulysses S. Grant were "
+            "more than the 184 a majority needed."
         )
     )
     electoral_rank: int = Field(
         validation_alias="president_electoral_rank",
         description=(
-            "National EC finishing rank (1 = most EVs), on the COUNTED basis — so it "
-            "may not order the cast totals. Candidates with equal counted totals "
-            "share a rank."
+            "This candidate's national finishing place by electoral votes counted (1 = "
+            "the most). It may not follow the order of `national_electoral_votes`, the "
+            "votes cast. Candidates with the same number of votes counted share a "
+            "place."
         ),
     )
     took_office: bool = Field(
-        description="Whether this candidate assumed the presidency this term."
+        description=(
+            "Whether this candidate became President for the term that followed this "
+            "election. In 1824, when the House of Representatives chose the President, "
+            "the candidate ranked first did not take office."
+        )
     )
+    # sum(min_count=1) of candidate_votes (hybrid.roll_up_national): NULL for a
+    # candidate with no popular-vote figure in any state.
     national_pv_votes: int | None = Field(
         default=None,
-        description="This candidate's national popular-vote total (None where no PV).",
+        description=(
+            "This candidate's popular votes across the country in this election: the "
+            "candidate's `popular_votes` added up over the states where this dataset "
+            "has a figure for them. null where this dataset has no popular-vote figure "
+            "for this candidate in any state: in every year outside the popular-vote "
+            "window, and, inside the window, for a candidate the popular-vote source "
+            "does not cover, such as someone no party nominated for President that "
+            "year, whose electoral votes came only from electors who did not vote for "
+            "their own party's nominee. A null is never a zero."
+        ),
     )
+    # The source's own per-state total (state_total_votes, never a re-sum of candidate
+    # rows; D017), taken as the per-state max so a no-PV candidate's NULL row never
+    # drops a state, then summed over the year (hybrid.roll_up_national).
     national_pv_denominator: int | None = Field(
         default=None,
-        description="Total votes cast nationally this year (each state counted once).",
+        description=(
+            "The total popular vote for President across the country in this "
+            "election, as the popular-vote source reports it: each state's "
+            "`state_popular_total` added up, each state included once. It includes "
+            "votes for candidates who are not in this dataset, so a year's "
+            "`national_pv_votes` can add up to less than it. It is the base of "
+            "`pv_share`, and the same on each candidate's row for the year. null in "
+            "every year outside the popular-vote window."
+        ),
     )
 
     # --- #102 / E8-S8: the per-candidate hybrid fields ------------------------
+    # Policy-invariant; the only input to ec_winner and ec_determinative (D037/A, D041).
     ec_share_full: float | None = Field(
         default=None,
         description=(
-            "This candidate's COUNTED electoral votes ÷ the year's appointed "
-            "denominator. Policy-invariant, and the only share the winner and "
-            "'was there a majority' are derived from. Real for every year served."
+            "This candidate's electoral share: `national_electoral_votes_counted` "
+            "divided by `national_electoral_denominator`, a fraction from 0 to 1. "
+            "Because some electors appointed may not vote, or their votes may not be "
+            "counted, a year's shares can add up to less than 1. `ec_winner` (the "
+            "Electoral College winner, or its leader where no candidate had a "
+            "majority) and `ec_determinative` (whether a candidate's share is above "
+            "0.5) are worked out from this share alone. It has a value for every year "
+            "served."
         ),
     )
     pv_share: float | None = Field(
         default=None,
         description=(
-            "This candidate's national popular votes ÷ the year's total votes cast. "
-            "None before the popular-vote window."
+            "This candidate's share of the total popular vote: `national_pv_votes` "
+            "divided by `national_pv_denominator`, a fraction from 0 to 1. null where "
+            "`national_pv_votes` is null: in every year outside the popular-vote "
+            "window, and, inside it, for a candidate with no popular-vote figure in "
+            "this dataset."
         ),
     )
+    # Coverage policy (b) ``mismatched`` (D038, hybrid.apply_coverage_policy) makes it
+    # equal ec_share_full; shipped separately so the D037/A guarantee (no coverage rule
+    # can manufacture a majority) is checkable.
     ec_share_hybrid: float | None = Field(
         default=None,
         description=(
-            "The electoral share used in the hybrid average. Equal to ec_share_full "
-            "under the published coverage policy — shipped as its own field because "
-            "the guarantee that no coverage rule can manufacture a majority is only "
-            "checkable if both are visible."
+            "The electoral share that goes into `hybrid_score`. In this dataset it "
+            "equals `ec_share_full` in every year, including years in which some "
+            "states held no popular vote (`pv_coverage` below 1.0): the hybrid uses "
+            "the candidate's share of all the electors appointed. It is served as its "
+            "own field so that you can check this. It has a value for every year "
+            "served."
         ),
     )
+    # Electoral-vote-weighted (D024 §8). The snapshot value comes from the in-repo
+    # absence catalog: the one intended difference from hybrid_redistributable (D053).
     pv_coverage: float | None = Field(
         default=None,
         description=(
-            "Share of the year's appointed electors from states that held a popular "
-            "vote, electoral-vote-weighted. 1.0 from 1880 on; 0.728 in 1824, when six "
-            "legislatures appointed electors directly. Real for every year served."
+            "The share of this year's electors appointed that came from states that "
+            "held a popular vote, a fraction from 0 to 1, weighted by each state's "
+            "electoral votes rather than by the number of states. It is 1.0 from 1880 "
+            "on, and 0.728 in 1824, when six states' legislatures chose their "
+            "electors. It is the same on each candidate's row for the year, and the "
+            "same value as `pv_coverage` in the year's three-method comparison. It has "
+            "a value for every year served, because it says whether popular votes were "
+            "held, not whether this dataset has them."
         ),
     )
+    # The D037 formula; NULL whenever pv_share is NULL (D005).
     hybrid_score: float | None = Field(
         default=None,
         description=(
-            "(ec_share_hybrid + pv_share) / 2 — the average of the two ratios; highest "
-            "wins. None before the popular-vote window."
+            "This candidate's hybrid score: the average of `ec_share_hybrid` and "
+            "`pv_share`, that is (`ec_share_hybrid` + `pv_share`) / 2. In each "
+            "election, the candidate with the highest score is the hybrid winner "
+            "(`hybrid_winner` in the year's three-method comparison). null where "
+            "`pv_share` is null: in every year outside the popular-vote window, and, "
+            "inside it, for a candidate with no popular-vote figure in this dataset."
         ),
     )
+    # The nominating_party* fields are carried unchanged from the candidate's ec_pv
+    # rows, constant per candidate-year (D077).
     nominating_party: str | None = Field(
         default=None,
         description=(
             "The party that nominated this candidate for President in this election, "
-            "as a code such as 'democratic'; the same value as nominating_party on "
+            "as a code such as 'democratic'; the same value as `nominating_party` on "
             "this candidate's state rows. A nomination by two parties at once is one "
             "code: 'liberal_republican_democratic' is Horace Greeley in 1872, "
             "nominated by both the Liberal Republicans and the Democrats. In 1824 and "
@@ -700,14 +818,14 @@ class NationalSummaryRow(BaseModel):
             "withdrawn before the electors voted. It does not mean the candidate had "
             "no party. null means only that this dataset holds no nominating-party "
             "value for this candidate in this election; it never stands for "
-            "'no_nomination'. Separate from party, which is the popular-vote source's "
-            "party."
+            "'no_nomination'. Separate from `party`, which is the popular-vote "
+            "source's party."
         ),
     )
     nominating_party_source: str | None = Field(
         default=None,
         description=(
-            "Where nominating_party's value comes from: 'NARA', the party the "
+            "Where `nominating_party`'s value comes from: 'NARA', the party the "
             "National Archives prints for the candidate elected President and for the "
             "main opponent in each election; or 'USGOV', a value from a curated row "
             "that cites other U.S. Government publications. Where a U.S. Government "
@@ -715,22 +833,22 @@ class NationalSummaryRow(BaseModel):
             "records a nominating party the National Archives does not print, as for "
             "Horace Greeley's Liberal Republican nomination in 1872, the value "
             "follows that publication and the source stays 'NARA'. null exactly where "
-            "nominating_party is null. meta.provenance describes each source and its "
-            "license: ec_source for 'NARA', usgov_source for 'USGOV'."
+            "`nominating_party` is null. `meta.provenance` describes each source and "
+            "its license: `ec_source` for 'NARA', `usgov_source` for 'USGOV'."
         ),
     )
     nominating_party_note: str | None = Field(
         default=None,
         description=(
-            "A short statement of fact about nominating_party for this candidate in "
-            "this election, where this dataset records one. Where nominating_party "
+            "A short statement of fact about `nominating_party` for this candidate in "
+            "this election, where this dataset records one. Where `nominating_party` "
             "names a party, the note says how that value arose, such as a joint "
             "nomination or a nominee who died before the electors met. Where it is "
             "'no_nomination', the note says how the candidate came to receive "
             "electoral votes for President, such as a faithless elector's vote or "
             "votes cast after a nominee's death. Its facts come from U.S. Government "
             "publications. null means no note is recorded; it says nothing about "
-            "whether nominating_party has a value."
+            "whether `nominating_party` has a value."
         ),
     )
 
@@ -955,7 +1073,9 @@ class ElectionStateRow(PerCapitaRow):
             "of this state's candidates on `/v1/elections/{year}` can add up to less "
             "than it. There, the same total repeats on this state's candidate rows, "
             "and is null on a row for a candidate with no popular-vote figure in this "
-            "dataset, such as a faithless elector's choice. Inside the popular-vote "
+            "dataset, such as someone no party nominated for President that year, "
+            "whose electoral votes came only from electors who did not vote for their "
+            "own party's nominee. Inside the popular-vote "
             "window, a year's values add up to that year's `national_pv_denominator`. "
             "null where this dataset has no total for this state that year, which "
             "includes every year outside the popular-vote window "

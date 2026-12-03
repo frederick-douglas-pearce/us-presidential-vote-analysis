@@ -277,20 +277,6 @@ def scan(schema: dict[str, Any]) -> dict[str, Counter[str]]:
 _S = "/components/schemas"
 _P = "/paths"
 ALLOW_LIST: dict[str, Counter[str]] = {
-    # #694: NationalSummaryRow.
-    f"{_S}/NationalSummaryRow/description": Counter(
-        {"D005": 1, "E8-S8": 1, "EC": 1, "PV": 2, "national_rollup": 1}
-    ),
-    f"{_S}/NationalSummaryRow/properties/electoral_rank/description": Counter(
-        {"EC": 1, "EVs": 1}
-    ),
-    f"{_S}/NationalSummaryRow/properties/hybrid_score/description": Counter(
-        {"None": 1}
-    ),
-    f"{_S}/NationalSummaryRow/properties/national_pv_votes/description": Counter(
-        {"PV": 1, "None": 1}
-    ),
-    f"{_S}/NationalSummaryRow/properties/pv_share/description": Counter({"None": 1}),
     # #695: ElectionSummary, PerCapitaRow, ElectionStateRow.
     f"{_S}/ElectionSummary/description": Counter({"#102": 1, "E8-S8": 1}),
     f"{_S}/PerCapitaRow/description": Counter(

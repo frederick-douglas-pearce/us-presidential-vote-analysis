@@ -188,7 +188,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.C4_VALUE_AXIS`, the hover line "Electors appointed" (`labels.C4_STATE_HOVER`), the key
   entries, `labels.C4_BASIS` and `labels.C4_ZERO_NOTE`, and `LABELS["state_electoral_votes"]` in its
   companion table. On `/elections/over-time`, the figures `labels.METRIC_LABELS["ec_appointed_first"]` and `["ec_appointed_latest"]` (*Earliest and latest electors appointed*). On `/state/<usps>`, it decides which elections the figure `labels.METRIC_LABELS["state_elections_count"]` includes (*Elections in which a state appointed electors*), with `labels.METRIC_NO_FIGURE_NO_ELECTORS` and `labels.METRIC_ZERO_ALLOTMENT_NOTE`. It also decides the years `labels.METRIC_LABELS["state_first_election"]` and `["state_electors_change"]` read (#621, D120).
-  On the API's `/docs` page, the `EcPvRow.state_electoral_votes` field description in
+  On the API's `/docs` page, the `EcPvRow.state_electoral_votes` and
+  `NationalSummaryRow.national_electoral_denominator` field descriptions in
   `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.state_electoral_votes`, `PerCapitaRow.state_electoral_votes` and
   `NationalSummaryRow.national_electoral_denominator` in `src/usvote/api/models.py`;
@@ -275,15 +276,15 @@ articles and announcements). Every rule binds all three unless the rule states a
   page's title (`title`) on any link that is not refused; on a refused link, `NOT_FOUND_HEADING`
   there, as heading and title (*Not-found state*); and in `pages/candidate.py`, the page's
   link-preview `description` and its download name; on the API's `/docs` page, the
-  `CandidateListItem.candidate`, `CandidateListItem.candidate_slug`, `EcPvRow.candidate` and
-  `EcPvRow.candidate_slug` field descriptions in `src/usvote/api/models.py`.
+  `CandidateListItem.candidate`, `CandidateListItem.candidate_slug`, `EcPvRow.candidate`,
+  `EcPvRow.candidate_slug`, `NationalSummaryRow.candidate` and
+  `NationalSummaryRow.candidate_slug` field descriptions in `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.candidate` and `candidate_slug`; D006; D007; `docs/canonical-keys.md`,
   "The two keys are two-tier"; `CandidateListItem` in `src/usvote/api/models.py`.
 - **Not:** Everyone on the ballot.
 - **Status:** settled; wording pending (#379: reader text does not call `candidate_slug`
-  "durable", by owner decision, 2026-10-16, but these still do: the `/v1/candidates/{slug}`
-  docstring in `src/usvote/api/routes.py`; and the `NationalSummaryRow.candidate_slug` field
-  description in `src/usvote/api/models.py`)
+  "durable", by owner decision, 2026-10-16, but the `/v1/candidates/{slug}` docstring in
+  `src/usvote/api/routes.py` still does)
 
 ### Candidates in the dataset (dataset-wide count)
 - **Plain:** How many different people received at least one electoral vote in any election in
@@ -1101,6 +1102,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.C1_BASES`, `labels.C1_EC_BASIS`, `labels.C1_MAJORITY_NOTE`, `labels.C1_LINE_EC_ONLY` and
   `labels.C1_ROW_ORDER`; each electoral-share bar's text is T3's cell for the same value.
   `ec_share_hybrid` is on no dashboard page and in no download since #358; the API serves it. In C2, the circle series `LABELS["ec_share_full"]`, in the chart's key; the title `labels.C2_TITLE`; the value axis `labels.C2_VALUE_AXIS`; the hover `labels.C2_HOVER` (its share line is `labels.share_cell`; no mark carries text); the key entry `labels.C2_NO_FIGURE` for a missing electoral share (#564; formerly `labels.C1_NO_SHARE`); and the caption sentences `labels.C2_EC_MARK`, `labels.C1_EC_BASIS` and, when a marker is drawn, `labels.C2_NO_SHARE_NOTE`.
+  On the API's `/docs` page, the `NationalSummaryRow.ec_share_full` and
+  `NationalSummaryRow.ec_share_hybrid` field descriptions in `src/usvote/api/models.py`.
 - **Source:** `NationalSummaryRow.ec_share_full` and `ec_share_hybrid`; D037; D038; D041;
   D042 §2; D046 §4; one electoral share on the page and in T3's download: owner decision,
   2026-11-02, #358.
@@ -1183,8 +1186,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   `electoral_votes` decides `labels.METRIC_LABELS["state_took_office_count"]`. On `/elections`,
   each recipient's cast number in T1's Recipients column and C9's hover (`labels.RECIPIENT_LINE`;
   *Recipients*).
-  On the API's `/docs` page, the `EcPvRow.electoral_votes` and `EcPvRow.national_electoral_votes`
-  field descriptions in `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.electoral_votes`, `EcPvRow.national_electoral_votes`
+  and `NationalSummaryRow.national_electoral_votes` field descriptions in
+  `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.electoral_votes`; `NationalSummaryRow.national_electoral_votes`;
   `count_status.CAST_VOTES_COLUMN`; D046; `posts/2026-08-25-it-takes-270-but-270-of-what.md`.
 - **Not:** *Electoral votes counted* (they differ in 1868 and 1872); *Appointed electors*.
@@ -1203,8 +1207,10 @@ articles and announcements). Every rule binds all three unless the rule states a
   On `/candidate/<slug>`, `labels.METRIC_LABELS["candidate_ev_counted_total"]`. On `/elections`,
   each recipient's counted number in T1's Recipients column and C9's hover
   (`labels.RECIPIENT_LINE`; *Recipients*).
-  On the API's `/docs` page, the `EcPvRow.electoral_votes_counted` and
-  `EcPvRow.national_electoral_votes_counted` field descriptions in `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.electoral_votes_counted`,
+  `EcPvRow.national_electoral_votes_counted` and
+  `NationalSummaryRow.national_electoral_votes_counted` field descriptions in
+  `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.electoral_votes_counted`; `count_status.COUNTED_VOTES_COLUMN`; D046;
   `posts/2026-08-25-it-takes-270-but-270-of-what.md`, "Then there is a third number".
 - **Not:** *Electoral votes cast.*
@@ -1337,13 +1343,13 @@ articles and announcements). Every rule binds all three unless the rule states a
   electoral votes for Washington were: …"). This dataset records no pledges and has no field for
   one. In a nominating-party note, the word appears only where the note's own cited passage uses
   it. Other single-elector votes (1956 Jones, 1976 Reagan, 1988 Bentsen, 2004 Edwards) are
-  described by what the elector did.
+  described by what the elector did. The API's descriptions of a missing popular-vote figure do
+  not use the word. They say what the electors did: they did not vote for their own party's
+  nominee.
 - **Shown as:** `HAWAII_2016_NOTE`, `TEXAS_2016_NOTE`, `WASHINGTON_2016_NOTE` in
   `src/usvote/party_catalog.py`, served as `nominating_party_note`; and, as a term, the
   `EcPvRow.nominating_party_note` and `NationalSummaryRow.nominating_party_note` field
-  descriptions on the API's `/docs` page; and, as a term, the `EcPvRow` description and its
-  `pv_status`, `popular_votes` and `state_popular_total` field descriptions on the API's `/docs`
-  page.
+  descriptions on the API's `/docs` page.
 - **Source:** U.S. House of Representatives, Office of the Historian, "Faithless Electors" (blog,
   2020-11-17), https://history.house.gov/Blog/2020/November/11-17-Faithless-Electors/: "Many
   states use strict rules and the threat of fines to "bind" electors to the candidate to whom they
@@ -1385,7 +1391,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   (`labels.C2_HYBRID_KEY`, `labels.C2_HYBRID_HOVER`, `labels.C2_HYBRID_MARK`), its strip series
   (`labels.C2_HYBRID_DIFFERENT_KEY`, `labels.C2_HYBRID_DIFFERENT_HOVER`,
   `labels.C2_HYBRID_DIFFERENT_NOTE`), its table columns `hybrid_score` and `hybrid_winner`, and
-  `labels.C2_HYBRID_TABLE_NOTE`.
+  `labels.C2_HYBRID_TABLE_NOTE`. On the API's `/docs` page, the `NationalSummaryRow.hybrid_score`
+  field description in `src/usvote/api/models.py`.
 - **Source:** `NationalSummaryRow.hybrid_score`; `ElectionSummary.hybrid_winner`; D037; D038;
   D108; `docs/pv-coverage.md`; "the project's proposal": owner decision at #564's plan gate,
   2026-11-19.
@@ -1558,10 +1565,12 @@ articles and announcements). Every rule binds all three unless the rule states a
 ### No popular-vote figure in this dataset (inside the window)
 - **Plain:** A state held a popular vote in a year this dataset covers, but the dataset has no
   figure for this candidate there, or, for a total, no total for that state or election.
-- **Precise:** A null `popular_votes` (or `national_pv_votes`) on a row whose `pv_status` is
-  `popular_vote`, in a year inside the popular-vote window. Typically a candidate the popular-vote
-  source does not cover, such as a faithless elector's choice. No status narrows it further
-  (D005).
+- **Precise:** A null `popular_votes` on a row whose `pv_status` is `popular_vote`, or a null
+  `national_pv_votes`, in a year inside the popular-vote window. Typically a candidate the
+  popular-vote source does not cover: someone no party nominated for President that year
+  (`nominating_party` 'no_nomination'), whose electoral votes came only from electors who did not
+  vote for their own party's nominee. The API's descriptions give this as their example. No
+  status narrows it further (D005).
 - **Shown as:** `labels.NO_FIGURE` (T2, T4); `labels.NO_NATIONAL_FIGURE` (T3, and the hover text
   of C1's marker, `labels.C1_NO_FIGURE_HOVER`); in C1, the label of the marker drawn in place of a
   popular-vote bar, `labels.C1_NO_FIGURE`, and the caption sentence `labels.C1_NO_FIGURE_NOTE`,
@@ -1569,6 +1578,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   (the C4/C5 table and C5); `labels.NO_STATE_TOTAL` (the state history's table of electors appointed and total popular vote) and `labels.C5_NO_TOTAL`
   (C10's key, through `labels.C10_MARKER_LABELS`, #582, which also gives it to a total with no
   status, *Not in this dataset*). In C2 (#564): `labels.NO_NATIONAL_FIGURE` in the companion table's `pv_share` / `hybrid_score` cells and in the triangle's and crossbar's marker hovers.
+  On the API's `/docs` page, the `NationalSummaryRow` description and its `national_pv_votes`,
+  `pv_share` and `hybrid_score` field descriptions in `src/usvote/api/models.py`.
 - **Source:** `EcPvRow` docstring and `pv_status` description; `NationalSummaryRow` docstring;
   `.claude/specs/backlog-dashboard.md`, E9-S3 null table;
   `posts/2026-08-18-presidential-elections-are-messy.md`, "One empty cell, five different
@@ -1970,7 +1981,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   popular vote was held.
 - **Shown as:** `LABELS["has_popular_vote"]`; `labels.has_popular_vote`;
   `labels.HAS_POPULAR_VOTE_NOTE`; the popular-vote checkbox on the three elections pages,
-  `labels.PV_ONLY_FILTER`, which `labels.METRIC_SAME_ELECTIONS` names by its text.
+  `labels.PV_ONLY_FILTER`, which `labels.METRIC_SAME_ELECTIONS` names by its text. On the API's
+  `/docs` page, the `NationalSummaryRow` description in `src/usvote/api/models.py`.
 - **Source:** `YearListItem.has_popular_vote`; `NationalSummaryRow` docstring.
 - **Not:** *Popular vote held in this state.*
 - **Status:** settled
@@ -1984,8 +1996,8 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Shown as:** `LABELS["popular_votes"]`, `LABELS["national_pv_votes"]`; `labels.popular_votes`
   with `LEGISLATURE_CHOSE`, `TOOK_NO_PART`, `BEFORE_WINDOW`, `AFTER_WINDOW`, `NO_FIGURE`; in C1,
   the hover line "Popular votes" (`labels.C1_PV_HOVER`).
-  On the API's `/docs` page, the `EcPvRow.popular_votes` field description in
-  `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.popular_votes` and
+  `NationalSummaryRow.national_pv_votes` field descriptions in `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.popular_votes`; `NationalSummaryRow.national_pv_votes`; D024; D048 §2;
   `.claude/specs/backlog-dashboard.md`, E9-S3 null table.
 - **Not:** Zero. *Total popular vote (nation)* and *State's total popular vote*, which include
@@ -2013,7 +2025,7 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Shown as:** `LABELS["pv_share"]` (T3, and the name of C1's popular-vote series); in C1, the
   title `labels.C1_TITLE`, the hover text `labels.C1_PV_HOVER`, and the caption sentences
   `labels.C1_BASES` and `labels.C1_ROW_ORDER`; each popular-vote bar's text is T3's cell for the
-  same value. In C2 (#564): the solid triangle (`LABELS["pv_share"]` in the key, `labels.C2_PV_HOVER`, `labels.C2_PV_MARK`, `labels.C2_PLURALITY_NOTE`) and the companion table's `pv_share` column.
+  same value. In C2 (#564): the solid triangle (`LABELS["pv_share"]` in the key, `labels.C2_PV_HOVER`, `labels.C2_PV_MARK`, `labels.C2_PLURALITY_NOTE`) and the companion table's `pv_share` column. On the API's `/docs` page, the `NationalSummaryRow.pv_share` field description in `src/usvote/api/models.py`.
 - **Source:** `NationalSummaryRow.pv_share`.
 - **Not:** *Electoral share*.
 - **Status:** settled
@@ -2144,7 +2156,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   votes, not by number of states. 100% from 1880 on and 72.8% in 1824. 1864 reads 100% although
   eleven states took no part, because those states had no electoral votes. A value below 100% is
   a caveat on a real number, not a defect.
-- **Shown as:** `LABELS["pv_coverage"]` (panel and T3's meaning); `labels.share_cell`.
+- **Shown as:** `LABELS["pv_coverage"]` (panel and T3's meaning); `labels.share_cell`. On the
+  API's `/docs` page, the `NationalSummaryRow.pv_coverage` field description in
+  `src/usvote/api/models.py`.
 - **Source:** `docs/pv-coverage.md`, "What the number measures";
   `NationalSummaryRow.pv_coverage`, `ElectionSummary.pv_coverage`; D024 §8; D038.
 - **Not:** How much of the popular vote this dataset holds (*Popular vote in this dataset*, *Years
@@ -2378,10 +2392,11 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Precise:** `state_popular_total` on `/v1` rows (warehouse column `state_total_votes`, MIT
   Election Lab's `totalvotes`). On `/v1/elections/states` it is served once per
   `(year, state)` (`ElectionStateRow`). On the candidate rows (`EcPvRow`) it repeats on each of
-  the state's rows, and is null on a row whose candidate has no popular-vote figure (a
-  faithless elector's choice, for example in 2016). Null in every year outside the
-  popular-vote window. Inside the window, a year's values, each state included once, add up
-  to `national_pv_denominator`. The candidates' `popular_votes` in a state can add up to less
+  the state's rows, and is null on a row whose candidate has no popular-vote figure (for
+  example someone no party nominated for President that year, whose electoral votes came only
+  from electors who did not vote for their own party's nominee, as in 2016). Null in every year
+  outside the popular-vote window. Inside the window, a year's values, each state included once,
+  add up to `national_pv_denominator`. The candidates' `popular_votes` in a state can add up to less
   than it, because it includes votes for candidates who are not in this dataset. It is the
   source's own figure for the state, not a sum of the source's candidate figures, and is served
   as the source reports it (`docs/mit-data-anomalies.md`, A2).
@@ -2559,8 +2574,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `elections-leader-table`, on `/elections/majority`); `labels.yes_no`. On `/state/<usps>`,
   `took_office` picks the row whose electoral votes decide
   `labels.METRIC_LABELS["state_took_office_count"]`; the column itself is not shown there.
-  On the API's `/docs` page, the `EcPvRow.took_office` field description in
-  `src/usvote/api/models.py`.
+  On the API's `/docs` page, the `EcPvRow.took_office` and `NationalSummaryRow.took_office` field
+  descriptions in `src/usvote/api/models.py`.
 - **Source:** `NationalSummaryRow.took_office`; owner decision, 2026-10-10, #348 (a separate term
   from the Electoral College winner); `posts/2026-08-25-it-takes-270-but-270-of-what.md`, "The one
   time it happened"; the C2 companion-table column: owner, #434 plan gate (2026-11-11).
@@ -2583,7 +2598,7 @@ articles and announcements). Every rule binds all three unless the rule states a
   of a year; null outside the window. Inside the window it equals the year's
   `state_popular_total` added up, each state once. It is the base of `pv_share`, and the
   dashboard reads the year's one distinct value.
-- **Shown as:** `LABELS["national_pv_denominator"]`; in C5, the bars, `labels.C5_HOVER` and `labels.C5_ALL_STATES`; the null cells `labels.NOT_APPLICABLE` and `labels.NO_NATIONAL_TOTAL`; on `/elections/over-time`, the figures `labels.METRIC_LABELS["pv_total_first"]` and `["pv_total_latest"]` (*Earliest and latest total popular vote*); and the API `/docs` field description.
+- **Shown as:** `LABELS["national_pv_denominator"]`; in C5, the bars, `labels.C5_HOVER` and `labels.C5_ALL_STATES`; the null cells `labels.NOT_APPLICABLE` and `labels.NO_NATIONAL_TOTAL`; on `/elections/over-time`, the figures `labels.METRIC_LABELS["pv_total_first"]` and `["pv_total_latest"]` (*Earliest and latest total popular vote*); and on the API's `/docs` page, the `NationalSummaryRow.national_pv_denominator` field description in `src/usvote/api/models.py`.
 - **Source:** `NationalSummaryRow.national_pv_denominator`; `docs/api-snapshot.md`; the #428 and
   #436 surveys (snapshot `37af4064`).
 - **Not:**
@@ -2591,7 +2606,7 @@ articles and announcements). Every rule binds all three unless the rule states a
   - turnout;
   - the sum of the votes of this dataset's candidates;
   - zero where missing.
-- **Status:** settled; wording pending (#379: "each state counted once"; #704: `labels.C5_BASIS`
+- **Status:** settled; wording pending (#704: `labels.C5_BASIS`
   on the dashboard calls this total all the votes for President "for every candidate", where it
   is the year's state totals added up, each the source's own figure, `docs/mit-data-anomalies.md`
   A2)
@@ -2824,7 +2839,7 @@ code that carries the wording today; "a rule" marks a row that no single string 
 | "not yet collected", "not yet researched" | Not in this dataset | `labels.NOT_IN_DATASET`, `labels.PARTY_NULL_NOTE` | Dataset-first, with no promise (research §2.3). |
 | "Nominating party" as a column header | Party | `LABELS["nominating_party"]` | Rule-2 rows had no national nomination. |
 | "the eventual winner", "the winner" for the candidate who became president | the candidate who took office | `labels.METRIC_LABELS["state_took_office_count"]` | In 1824 the Electoral College leader did not take office; "winner" claims a method. |
-| "every election they ran in" for a candidate's elections | every election in which they received an electoral vote | `pages/candidate.py` (its lede); `labels.METRIC_LABELS["candidate_elections_count"]`; otherwise a rule | The two sets differ both ways. A run with no electoral votes is not in this dataset, and a person can receive an electoral vote in an election they did not run in (a faithless elector's choice). |
+| "every election they ran in" for a candidate's elections | every election in which they received an electoral vote | `pages/candidate.py` (its lede); `labels.METRIC_LABELS["candidate_elections_count"]`; otherwise a rule | The two sets differ both ways. A run with no electoral votes is not in this dataset, and a person can receive an electoral vote in an election in which no party nominated them for President. |
 | "figure" for a chart | chart | a rule | In this file and on the page a figure is a number ("no popular-vote figure"). Plotly and HTML call the chart a figure. |
 | "C1", "C2" … in page text | the chart's title | a rule | A chart ID is a registry key and a link fragment; readers know a chart by its title (owner decision, 2026-11-06, #432). |
 | "previous election", "next election" for a link to a neighboring year | Earlier: the {year} election; Later: the {year} election | `labels.EARLIER_LINK`, `labels.LATER_LINK`, on every election page | The links follow the years this dataset serves, read from the data. "Previous" and "next" claim no election fell between, which nothing in the code checks. |
@@ -2855,12 +2870,10 @@ decision and who makes it.
   rules: *The API's published text is reader wording*; *In the API's published text, public
   names are vocabulary*; *"Counted" is reserved for vote counts*; and *Plain words over legal
   and survey terms*. Separately, reader text does not call `candidate_slug` "durable" (owner
-  decision, 2026-10-16, #379), but these still do: the `/v1/candidates/{slug}` docstring in
-  `src/usvote/api/routes.py` and the `NationalSummaryRow.candidate_slug` field description in
-  `src/usvote/api/models.py`. The descriptions of `NationalSummaryRow.national_pv_denominator`,
-  `national_electoral_denominator` and `ElectionSummary.electoral_denominator` say "each state
-  counted once" where the rule says "each state included once". #379 rewrites all of them. The
-  owner approves the rewrite, on a label spec from `ba`.
+  decision, 2026-10-16, #379), but the `/v1/candidates/{slug}` docstring in
+  `src/usvote/api/routes.py` still does. The description of `ElectionSummary.electoral_denominator`
+  says "each state counted once" where the rule says "each state included once". #379 rewrites
+  both. The owner approves the rewrite, on a label spec from `ba`.
 - **Popular-vote reliability tag**: what `exact` tells an API user, and whether the published
   text names the values no served row carries (`estimated`, `unreliable`). The owner decides, on
   a label spec from `ba`.
