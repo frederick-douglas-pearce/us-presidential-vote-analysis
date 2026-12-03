@@ -583,8 +583,7 @@ class EcPvRow(BaseModel):
 # Maintainer notes (D132: published text is for API users; notes stay in comments):
 # - Rows come from the snapshot's ``national_rollup`` table, one per
 #   (year, candidate_slug), precomputed so routes read rather than compute
-#   (``snapshot.build_national_rollup`` calls ``hybrid.roll_up_national``). The five
-#   hybrid fields were added by #102 / E8-S8.
+#   (``snapshot.build_national_rollup`` calls ``hybrid.roll_up_national``).
 # - Public fields renamed from ``national_rollup`` columns:
 #   ``national_counted_electoral_votes`` -> ``national_electoral_votes_counted``,
 #   ``president_electoral_rank`` -> ``electoral_rank``.
@@ -641,8 +640,10 @@ class NationalSummaryRow(BaseModel):
             "the same value as `candidate_slug` elsewhere in the API."
         )
     )
-    # Resolved by ``min`` over the candidate's state rows (MIT's spelling); the
-    # ``nominating_party*`` fields are carried unchanged instead.
+    # Carried with ``first`` by ``hybrid.roll_up_national`` (the first non-null in
+    # (year, state, candidate_slug) order). The redistributable surface's popular-vote
+    # source is MIT alone, so there is one spelling; the hybrid frame and views resolve
+    # ``party`` by ``min`` instead (``hybrid._resolved_party``).
     party: str | None = Field(
         default=None,
         description=(
@@ -653,7 +654,8 @@ class NationalSummaryRow(BaseModel):
             "`nominating_party`."
         ),
     )
-    # The roll-up sum of the candidate's cast votes.
+    # The join view's per-candidate window sum of cast votes, constant per
+    # candidate-year and carried with ``first`` (snapshot.build_national_rollup).
     national_electoral_votes: int = Field(
         description=(
             "This candidate's electoral votes cast in all states in this election. "
@@ -717,8 +719,9 @@ class NationalSummaryRow(BaseModel):
             "their own party's nominee. A null is never a zero."
         ),
     )
-    # The non-null state_total_votes per state, summed, so a no-PV candidate's NULL row
-    # never drops a state (D017).
+    # The source's own per-state total (state_total_votes, never a re-sum of candidate
+    # rows; D017), taken as the per-state max so a no-PV candidate's NULL row never
+    # drops a state, then summed over the year (hybrid.roll_up_national).
     national_pv_denominator: int | None = Field(
         default=None,
         description=(

@@ -1569,8 +1569,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `national_pv_votes`, in a year inside the popular-vote window. Typically a candidate the
   popular-vote source does not cover: someone no party nominated for President that year
   (`nominating_party` 'no_nomination'), whose electoral votes came only from electors who did not
-  vote for their own party's nominee. The API's descriptions give this as their example, in these
-  words. No status narrows it further (D005).
+  vote for their own party's nominee. The API's descriptions give this as their example. No
+  status narrows it further (D005).
 - **Shown as:** `labels.NO_FIGURE` (T2, T4); `labels.NO_NATIONAL_FIGURE` (T3, and the hover text
   of C1's marker, `labels.C1_NO_FIGURE_HOVER`); in C1, the label of the marker drawn in place of a
   popular-vote bar, `labels.C1_NO_FIGURE`, and the caption sentence `labels.C1_NO_FIGURE_NOTE`,
@@ -2395,9 +2395,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   the state's rows, and is null on a row whose candidate has no popular-vote figure (for
   example someone no party nominated for President that year, whose electoral votes came only
   from electors who did not vote for their own party's nominee, as in 2016). Null in every year
-  outside the
-  popular-vote window. Inside the window, a year's values, each state included once, add up
-  to `national_pv_denominator`. The candidates' `popular_votes` in a state can add up to less
+  outside the popular-vote window. Inside the window, a year's values, each state included once,
+  add up to `national_pv_denominator`. The candidates' `popular_votes` in a state can add up to less
   than it, because it includes votes for candidates who are not in this dataset. It is the
   source's own figure for the state, not a sum of the source's candidate figures, and is served
   as the source reports it (`docs/mit-data-anomalies.md`, A2).
@@ -2874,8 +2873,7 @@ decision and who makes it.
   decision, 2026-10-16, #379), but the `/v1/candidates/{slug}` docstring in
   `src/usvote/api/routes.py` still does. The description of `ElectionSummary.electoral_denominator`
   says "each state counted once" where the rule says "each state included once". #379 rewrites
-  both. The
-  owner approves the rewrite, on a label spec from `ba`.
+  both. The owner approves the rewrite, on a label spec from `ba`.
 - **Popular-vote reliability tag**: what `exact` tells an API user, and whether the published
   text names the values no served row carries (`estimated`, `unreliable`). The owner decides, on
   a label spec from `ba`.
