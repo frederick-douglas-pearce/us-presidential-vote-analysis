@@ -58,8 +58,8 @@ coverage is **stated, never inferred from a field of nulls**. That distinction i
 reason the surface widened: most of the table is now pre-1976, where the only data is the
 Archives', and a `meta` block naming only MIT would tell a reader MIT covers 1824.
 
-Within the popular-vote window, an EC getter MIT does not cover (a faithless elector, an
-unpledged slate) keeps its EC row with **NULL** PV — an honest gap, never a fabricated 0.
+Within the popular-vote window, an EC getter MIT does not cover (a faithless elector) keeps
+its EC row with **NULL** PV — an honest gap, never a fabricated 0.
 
 ### `pv_status` — why a null popular vote is never bare
 

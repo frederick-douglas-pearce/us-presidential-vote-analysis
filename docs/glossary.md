@@ -188,6 +188,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.C4_VALUE_AXIS`, the hover line "Electors appointed" (`labels.C4_STATE_HOVER`), the key
   entries, `labels.C4_BASIS` and `labels.C4_ZERO_NOTE`, and `LABELS["state_electoral_votes"]` in its
   companion table. On `/elections/over-time`, the figures `labels.METRIC_LABELS["ec_appointed_first"]` and `["ec_appointed_latest"]` (*Earliest and latest electors appointed*). On `/state/<usps>`, it decides which elections the figure `labels.METRIC_LABELS["state_elections_count"]` includes (*Elections in which a state appointed electors*), with `labels.METRIC_NO_FIGURE_NO_ELECTORS` and `labels.METRIC_ZERO_ALLOTMENT_NOTE`. It also decides the years `labels.METRIC_LABELS["state_first_election"]` and `["state_electors_change"]` read (#621, D120).
+  On the API's `/docs` page, the `EcPvRow.state_electoral_votes` field description in
+  `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.state_electoral_votes`, `PerCapitaRow.state_electoral_votes` and
   `NationalSummaryRow.national_electoral_denominator` in `src/usvote/api/models.py`;
   `ElectionSummary.electoral_denominator`;
@@ -258,7 +260,7 @@ articles and announcements). Every rule binds all three unless the rule states a
 
 ### Candidate
 - **Plain:** A person who received at least one electoral vote in that election.
-- **Precise:** The canonical display name (D006), with `candidate_slug` as its durable public id.
+- **Precise:** The canonical display name (D006), with `candidate_slug` as its public id.
   The dataset's candidate scope is candidates who received electoral votes (D007); candidates who
   only received popular votes are not in it. `/v1/candidates` lists each candidate once, with
   `candidate_slug`, `candidate` and the election years they appear in (*Election years a
@@ -273,16 +275,15 @@ articles and announcements). Every rule binds all three unless the rule states a
   page's title (`title`) on any link that is not refused; on a refused link, `NOT_FOUND_HEADING`
   there, as heading and title (*Not-found state*); and in `pages/candidate.py`, the page's
   link-preview `description` and its download name; on the API's `/docs` page, the
-  `CandidateListItem.candidate` and `CandidateListItem.candidate_slug` field descriptions in
-  `src/usvote/api/models.py`.
+  `CandidateListItem.candidate`, `CandidateListItem.candidate_slug`, `EcPvRow.candidate` and
+  `EcPvRow.candidate_slug` field descriptions in `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.candidate` and `candidate_slug`; D006; D007; `docs/canonical-keys.md`,
   "The two keys are two-tier"; `CandidateListItem` in `src/usvote/api/models.py`.
 - **Not:** Everyone on the ballot.
 - **Status:** settled; wording pending (#379: reader text does not call `candidate_slug`
-  "durable", by owner decision, 2026-10-16, but these still do: this entry's **Precise**; the
-  `/v1/candidates/{slug}` docstring in `src/usvote/api/routes.py`; and the
-  `EcPvRow.candidate_slug` and `NationalSummaryRow.candidate_slug` field descriptions in
-  `src/usvote/api/models.py`)
+  "durable", by owner decision, 2026-10-16, but these still do: the `/v1/candidates/{slug}`
+  docstring in `src/usvote/api/routes.py`; and the `NationalSummaryRow.candidate_slug` field
+  description in `src/usvote/api/models.py`)
 
 ### Candidates in the dataset (dataset-wide count)
 - **Plain:** How many different people received at least one electoral vote in any election in
@@ -552,15 +553,18 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Status:** settled
 
 ### Count status
-- **Plain:** Whether Congress counted the electoral votes that were cast: counted; not counted,
-  because Congress decided not to count them; or disputed, because Congress never reached a
-  decision.
+- **Plain:** Whether Congress counted the electoral votes that were cast: counted; not counted;
+  or disputed, because the Senate and the House could not agree whether to count them. Why votes
+  were not counted differs by state; each such row gives the National Archives' own reason.
 - **Precise:** `electoral_count_status`, one of exactly three values, per `(year, state,
-  candidate)`. `not_counted`: cast, and Congress decided not to count them (1872). `disputed`:
-  cast, and the two chambers never resolved the question (1868 Georgia). `disputed` is a recorded
-  fact, not an "unknown". Every row that is not `counted` carries the National Archives' own
-  sentence, verbatim, in `electoral_count_status_reason`; the reason is null when the votes were
-  counted. National totals rows are never flagged (D044).
+  candidate)`. `counted`: every other row, including each row where no electoral votes were cast
+  for the candidate in the state, so `counted` does not mean votes were cast. `not_counted`: cast,
+  and Congress did not count them (1872: Georgia, Arkansas and Louisiana; each row's reason says
+  why). `disputed`: cast, and the Senate and the House could not agree whether to count them (1868
+  Georgia). Neither is in `electoral_votes_counted`. `disputed` is a recorded fact, not an
+  "unknown". Every row that is not `counted` carries the National Archives' own sentence,
+  verbatim, in `electoral_count_status_reason`; the reason is null when the votes were counted.
+  National totals rows are never flagged (D044).
 - **Shown as:** `LABELS["electoral_count_status"]`, `LABELS["electoral_count_status_reason"]`;
   values `labels.COUNT_STATUS`; the cell `labels.count_status`, which shows the reason verbatim
   only when it has something to read (it is text, not blank, and not made only of whitespace,
@@ -568,6 +572,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   as served; #355); the count-status filter on `/election/<year>/states`, with the placeholder
   "Any" (a literal in `_controls` in `pages/election_states.py`), named "count status" by that
   page's `FILTER_SENTENCE`.
+  On the API's `/docs` page, the `EcPvRow.electoral_count_status` and
+  `EcPvRow.electoral_count_status_reason` field descriptions in `src/usvote/api/models.py`.
 - **Source:** `src/usvote/count_status.py`, `COUNT_STATUS_VALUES` and the comment on each value;
   `EcPvRow.electoral_count_status` and `electoral_count_status_reason`; D043; D044; D047; D048 §4;
   `posts/2026-08-25-it-takes-270-but-270-of-what.md`, "When the record itself won't say" (the
@@ -575,7 +581,10 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Not:** Appointed electors who never voted, a different gap (`ELECTORAL_VOTE_SHORTFALLS`); and
   *Electors without a counted vote*, which adds votes never cast to the votes not counted or
   disputed.
-- **Status:** settled
+- **Status:** settled; wording pending (#704: the dashboard's 'Not counted' help text in
+  `labels.COUNT_STATUS` says "Congress decided not to count them", and the 'Disputed' help text
+  is checked to stay parallel; the 'Not counted' wording waits on #703, what Congress did with
+  Arkansas's and Louisiana's 1872 electoral votes)
 
 ### Custom event (Umami: `csv-download`, `theme-choice`, `api-docs-link`, `filter-change`)
 - **Plain:** One of four actions on this site that Umami records besides the pages a reader
@@ -1174,6 +1183,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `electoral_votes` decides `labels.METRIC_LABELS["state_took_office_count"]`. On `/elections`,
   each recipient's cast number in T1's Recipients column and C9's hover (`labels.RECIPIENT_LINE`;
   *Recipients*).
+  On the API's `/docs` page, the `EcPvRow.electoral_votes` and `EcPvRow.national_electoral_votes`
+  field descriptions in `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.electoral_votes`; `NationalSummaryRow.national_electoral_votes`;
   `count_status.CAST_VOTES_COLUMN`; D046; `posts/2026-08-25-it-takes-270-but-270-of-what.md`.
 - **Not:** *Electoral votes counted* (they differ in 1868 and 1872); *Appointed electors*.
@@ -1192,6 +1203,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   On `/candidate/<slug>`, `labels.METRIC_LABELS["candidate_ev_counted_total"]`. On `/elections`,
   each recipient's counted number in T1's Recipients column and C9's hover
   (`labels.RECIPIENT_LINE`; *Recipients*).
+  On the API's `/docs` page, the `EcPvRow.electoral_votes_counted` and
+  `EcPvRow.national_electoral_votes_counted` field descriptions in `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.electoral_votes_counted`; `count_status.COUNTED_VOTES_COLUMN`; D046;
   `posts/2026-08-25-it-takes-270-but-270-of-what.md`, "Then there is a third number".
 - **Not:** *Electoral votes cast.*
@@ -1328,8 +1341,9 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Shown as:** `HAWAII_2016_NOTE`, `TEXAS_2016_NOTE`, `WASHINGTON_2016_NOTE` in
   `src/usvote/party_catalog.py`, served as `nominating_party_note`; and, as a term, the
   `EcPvRow.nominating_party_note` and `NationalSummaryRow.nominating_party_note` field
-  descriptions on the API's `/docs` page; and, as a term, the `EcPvRow.pv_status` field
-  description and the `EcPvRow` description on the API's `/docs` page.
+  descriptions on the API's `/docs` page; and, as a term, the `EcPvRow` description and its
+  `pv_status`, `popular_votes` and `state_popular_total` field descriptions on the API's `/docs`
+  page.
 - **Source:** U.S. House of Representatives, Office of the Historian, "Faithless Electors" (blog,
   2020-11-17), https://history.house.gov/Blog/2020/November/11-17-Faithless-Electors/: "Many
   states use strict rules and the threat of fines to "bind" electors to the candidate to whom they
@@ -1546,8 +1560,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   figure for this candidate there, or, for a total, no total for that state or election.
 - **Precise:** A null `popular_votes` (or `national_pv_votes`) on a row whose `pv_status` is
   `popular_vote`, in a year inside the popular-vote window. Typically a candidate the popular-vote
-  source does not cover, such as an unpledged slate or a faithless elector's choice. No status
-  narrows it further (D005).
+  source does not cover, such as a faithless elector's choice. No status narrows it further
+  (D005).
 - **Shown as:** `labels.NO_FIGURE` (T2, T4); `labels.NO_NATIONAL_FIGURE` (T3, and the hover text
   of C1's marker, `labels.C1_NO_FIGURE_HOVER`); in C1, the label of the marker drawn in place of a
   popular-vote bar, `labels.C1_NO_FIGURE`, and the caption sentence `labels.C1_NO_FIGURE_NOTE`,
@@ -1558,7 +1572,9 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Source:** `EcPvRow` docstring and `pv_status` description; `NationalSummaryRow` docstring;
   `.claude/specs/backlog-dashboard.md`, E9-S3 null table;
   `posts/2026-08-18-presidential-elections-are-messy.md`, "One empty cell, five different
-  histories" (a number the record does not carry is not a zero).
+  histories" (a number the record does not carry is not a zero); owner decision, 2026-12-02,
+  #693: an unpledged slate is not given as an example, because none falls inside the
+  popular-vote window. It can return, defined against data, when the window widens.
 - **Not:** Zero popular votes.
 - **Status:** settled
 
@@ -1968,11 +1984,27 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Shown as:** `LABELS["popular_votes"]`, `LABELS["national_pv_votes"]`; `labels.popular_votes`
   with `LEGISLATURE_CHOSE`, `TOOK_NO_PART`, `BEFORE_WINDOW`, `AFTER_WINDOW`, `NO_FIGURE`; in C1,
   the hover line "Popular votes" (`labels.C1_PV_HOVER`).
+  On the API's `/docs` page, the `EcPvRow.popular_votes` field description in
+  `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.popular_votes`; `NationalSummaryRow.national_pv_votes`; D024; D048 §2;
   `.claude/specs/backlog-dashboard.md`, E9-S3 null table.
 - **Not:** Zero. *Total popular vote (nation)* and *State's total popular vote*, which include
   every candidate.
 - **Status:** settled
+
+### Popular-vote reliability tag (`reliability`)
+- **Plain:** A tag served beside a row's popular-vote figures. What it tells a reader awaits the
+  owner.
+- **Precise:** `reliability` on `EcPvRow`, from a closed set: `exact`, `estimated`, `unreliable`
+  (`RELIABILITY_VALUES` in `src/usvote/pv/schema.py`). The popular-vote source this dataset
+  serves sets `exact` on every row it supplies (D018). Null where the row has no popular-vote
+  figure.
+- **Shown as:** on the API's `/docs` page, the `EcPvRow.reliability` field description in
+  `src/usvote/api/models.py`.
+- **Source:** `RELIABILITY_VALUES`; D018 (the `reliability` row of the shared record shape); D005.
+- **Not:** A judgment of the source.
+- **Status:** proposed (what `exact` tells an API user, and whether the published text names
+  the values no served row carries)
 
 ### Popular-vote share
 - **Plain:** A candidate's share of all votes cast for president nationally.
@@ -2243,6 +2275,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.NAV_STATES`, goes to `/states` and is marked on `/states`, `/state/<usps>`,
   `/state/<usps>/elections` and `/state/<usps>/per-capita`. In C3, the row labels, the selected-state series `labels.C3_SELECTED`
   and the caption sentence `labels.C3_SELECTED_NOTE`.
+  On the API's `/docs` page, the `EcPvRow.state` and `EcPvRow.state_usps` field descriptions in
+  `src/usvote/api/models.py`.
 - **Source:** `EcPvRow.state`, `state_usps`; D006; `docs/canonical-keys.md`, "The two keys are
   two-tier"; the results by election page: #279 (T4), #619, its lede in
   `pages/state_results.py`, whose filter sentence shows only on a successful render (#392); the per-capita page: #280 (T7), #559.
@@ -2339,8 +2373,8 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Status:** settled
 
 ### State's total popular vote (`state_popular_total`)
-- **Plain:** All the votes for President in a state in one election, for every candidate,
-  including candidates who are not in this dataset, as the popular-vote source reports them.
+- **Plain:** A state's total popular vote for President in one election, as the popular-vote
+  source reports it. It includes votes for candidates who are not in this dataset.
 - **Precise:** `state_popular_total` on `/v1` rows (warehouse column `state_total_votes`, MIT
   Election Lab's `totalvotes`). On `/v1/elections/states` it is served once per
   `(year, state)` (`ElectionStateRow`). On the candidate rows (`EcPvRow`) it repeats on each of
@@ -2348,7 +2382,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   faithless elector's choice, for example in 2016). Null in every year outside the
   popular-vote window. Inside the window, a year's values, each state included once, add up
   to `national_pv_denominator`. The candidates' `popular_votes` in a state can add up to less
-  than it, because it includes votes for candidates who are not in this dataset.
+  than it, because it includes votes for candidates who are not in this dataset. It is the
+  source's own figure for the state, not a sum of the source's candidate figures, and is served
+  as the source reports it (`docs/mit-data-anomalies.md`, A2).
 - **Shown as:** on the API's `/docs` page, the `ElectionStateRow.state_popular_total` and
   `EcPvRow.state_popular_total` field descriptions and the `ElectionStateRow` model docstring in
   `src/usvote/api/models.py`; the `/v1/elections/states` summary and docstring in
@@ -2360,11 +2396,12 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Source:** `EcPvRow.state_popular_total`, `ElectionStateRow.state_popular_total`;
   `_aggregate_fusion_lines`, `assert_totals_reconcile` and `assert_totals_not_exceeded` in
   `src/usvote/mit/transform.py`; `docs/api-snapshot.md` (`national_pv_denominator`); #428 plan
-  measurements (snapshot `37af4064`).
+  measurements (snapshot `37af4064`); `docs/mit-data-anomalies.md` A2.
 - **Not:** *Popular votes* (one candidate's). The sum of the dataset's candidates' popular votes
   in the state. Zero where a total is missing.
-- **Status:** settled; wording pending (#379: the `EcPvRow.state_popular_total` description
-  writes "None" and "PV")
+- **Status:** settled; wording pending (#704: `labels.C5_BASIS` on the dashboard calls the total
+  popular vote the votes "for every candidate"; this total is the source's own figure, which
+  can include ballots with no valid choice for President, `docs/mit-data-anomalies.md` A2)
 
 ### State's total popular vote over time (chart C10)
 - **Plain:** A chart on each state's history page, below the chart of its electors appointed,
@@ -2522,6 +2559,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `elections-leader-table`, on `/elections/majority`); `labels.yes_no`. On `/state/<usps>`,
   `took_office` picks the row whose electoral votes decide
   `labels.METRIC_LABELS["state_took_office_count"]`; the column itself is not shown there.
+  On the API's `/docs` page, the `EcPvRow.took_office` field description in
+  `src/usvote/api/models.py`.
 - **Source:** `NationalSummaryRow.took_office`; owner decision, 2026-10-10, #348 (a separate term
   from the Electoral College winner); `posts/2026-08-25-it-takes-270-but-270-of-what.md`, "The one
   time it happened"; the C2 companion-table column: owner, #434 plan gate (2026-11-11).
@@ -2537,9 +2576,9 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Status:** settled
 
 ### Total popular vote (nation) (`national_pv_denominator`)
-- **Plain:** All the votes for President across the country in one election, for every
-  candidate, including candidates who are not in this dataset, as the popular-vote source reports
-  them. This dataset has it only for the years its popular-vote figures cover.
+- **Plain:** All the votes for President across the country in one election, including votes
+  for candidates who are not in this dataset, as the popular-vote source reports them. This
+  dataset has it only for the years its popular-vote figures cover.
 - **Precise:** `national_pv_denominator` on `NationalSummaryRow`, repeated on each candidate row
   of a year; null outside the window. Inside the window it equals the year's
   `state_popular_total` added up, each state once. It is the base of `pv_share`, and the
@@ -2552,7 +2591,10 @@ articles and announcements). Every rule binds all three unless the rule states a
   - turnout;
   - the sum of the votes of this dataset's candidates;
   - zero where missing.
-- **Status:** settled; wording pending (#379: "each state counted once")
+- **Status:** settled; wording pending (#379: "each state counted once"; #704: `labels.C5_BASIS`
+  on the dashboard calls this total all the votes for President "for every candidate", where it
+  is the year's state totals added up, each the source's own figure, `docs/mit-data-anomalies.md`
+  A2)
 
 ### Unpledged electors
 - **Plain:** Electors who, at the election, were not pledged to vote for any particular candidate
@@ -2567,8 +2609,7 @@ articles and announcements). Every rule binds all three unless the rule states a
   because U.S. Government sources disagree (D079).
 - **Shown as:** `BYRD_1960_NOTE` in `src/usvote/party_catalog.py`, served as
   `nominating_party_note` for 1960 Byrd; on the dashboard, in the party cell's help text and the
-  Party notes list; and, as a term, the `EcPvRow.pv_status` field description on the API's
-  `/docs` page.
+  Party notes list.
 - **Source:** CLERK-1960 n.4 (the passage itself sets "unpledged" against "later agreed to
   support"); ARCH-1960; D079.
 - **Not:** *Faithless vote*: an unpledged elector had no pledge to break.
@@ -2813,15 +2854,16 @@ decision and who makes it.
 - **The API's published text** and **Candidate**: merged API text does not yet follow these
   rules: *The API's published text is reader wording*; *In the API's published text, public
   names are vocabulary*; *"Counted" is reserved for vote counts*; and *Plain words over legal
-  and survey terms*. That text includes the `EcPvRow.state_popular_total` description (*State's
-  total popular vote*), which writes "None" and "PV". Separately, reader text does not call `candidate_slug` "durable" (owner
-  decision, 2026-10-16, #379), but these still do: the *Candidate* entry's **Precise**; the
-  `/v1/candidates/{slug}` docstring in `src/usvote/api/routes.py`; and the
-  `EcPvRow.candidate_slug` and `NationalSummaryRow.candidate_slug` field descriptions in
-  `src/usvote/api/models.py`. So do the descriptions of `NationalSummaryRow.national_pv_denominator`,
-  `national_electoral_denominator` and `ElectionSummary.electoral_denominator`, which should say
-  "each state counted once". #379 rewrites all of them. The owner approves the rewrite, on a
-  label spec from `ba`.
+  and survey terms*. Separately, reader text does not call `candidate_slug` "durable" (owner
+  decision, 2026-10-16, #379), but these still do: the `/v1/candidates/{slug}` docstring in
+  `src/usvote/api/routes.py` and the `NationalSummaryRow.candidate_slug` field description in
+  `src/usvote/api/models.py`. The descriptions of `NationalSummaryRow.national_pv_denominator`,
+  `national_electoral_denominator` and `ElectionSummary.electoral_denominator` say "each state
+  counted once" where the rule says "each state included once". #379 rewrites all of them. The
+  owner approves the rewrite, on a label spec from `ba`.
+- **Popular-vote reliability tag**: what `exact` tells an API user, and whether the published
+  text names the values no served row carries (`estimated`, `unreliable`). The owner decides, on
+  a label spec from `ba`.
 - **Census used**: the API's `PerCapitaRow.governing_census_year` description says "in force at
   this election", which does not hold for 1912 and the other elections two years after a census,
   and uses "apportionment" in prose. #379 rewords it (owner decision, 2026-11-02). The owner
@@ -2832,3 +2874,14 @@ decision and who makes it.
   (`labels.C9_CAST_NOTE`); 1872, the votes cast outside the top two include Greeley's 3
   (`OUTSIDE_TOP_TWO_NOTE`); 2000, one elector from the District of Columbia did not vote
   (`NO_COUNTED_VOTE_NOTE`). The owner checks them.
+- **Count status**, **State's total popular vote** and **Total popular vote (nation)**: two
+  dashboard strings, `labels.COUNT_STATUS["not_counted"]` and `labels.C5_BASIS`, await #704. The
+  'Not counted' help text says "Congress decided not to count them", while the reason the API
+  serves for the 1872 Arkansas and Louisiana rows says those states "did not submit any electoral
+  votes to be counted"; what Congress did with those votes awaits #703's research. `C5_BASIS`
+  calls the total popular vote the votes "for every candidate", where the total is the source's
+  own figure. #704 rewords `C5_BASIS` and, if #703's finding calls for it, the 'Not counted' help
+  text, and checks that the 'Disputed' help text stays parallel. The owner approves the rewrite,
+  on a label spec from `ba`. The post `posts/2026-08-25-it-takes-270-but-270-of-what.md`
+  ("_Not counted_ means Congress decided no"), which *Count status* cites as its Source, also
+  awaits #703's finding; the post stays as published, and the owner decides what follows from it.

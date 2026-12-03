@@ -320,104 +320,164 @@ _ERROR_EXAMPLE: dict[str, Any] = {
 }
 
 
+# Maintainer notes (D132: published text is for API users; notes stay in comments):
+# - Public fields are renamed from the snapshot's ``ec_pv`` columns: ``president_*`` ->
+#   ``electoral_*``, ``candidate_votes`` -> ``popular_votes``, ``state_total_votes`` ->
+#   ``state_popular_total``, ``total_electoral_votes`` -> ``state_electoral_votes``,
+#   ``count_status*`` -> ``electoral_count_status*``,
+#   ``national_counted_electoral_votes`` -> ``national_electoral_votes_counted``.
+# - The popular-vote fields are None wherever no redistributable popular vote exists (an
+#   honest gap, never a fabricated 0); since the surface widened to 1824 that is most of
+#   the table. ``pv_status`` narrows the state-level case only; an in-window candidate
+#   the source does not cover stays the undifferentiated D005 gap. See
+#   docs/api-snapshot.md.
+# - ``electoral_rank`` and ``took_office`` are on the counted basis (D046);
+#   ``took_office`` is rank 1 except in ``CONTINGENT_OFFICE_HOLDERS``
+#   (usvote/transform.py).
 class EcPvRow(BaseModel):
-    """One joined EC+PV fact row — a single ``(year, state, candidate)`` observation.
+    """One candidate's electoral and popular votes in one state in one election: one row
+    per `year`, `state` and `candidate_slug`.
 
-    The ``electoral_*`` / ``popular_*`` fields are renamed from the snapshot's internal
-    ``president_*`` / ``candidate_votes`` / ``*_total_votes`` columns for a reader.
-    PV fields are ``None`` wherever no redistributable popular vote exists (an honest
-    gap, never a fabricated 0) — which, since the surface widened to 1824, is most of
-    the table. ``pv_status`` narrows *why* at the **state** level: whether a popular
-    vote was held there at all. It does not resolve the remaining per-**candidate**
-    case — an in-window getter the source does not cover, such as a faithless elector —
-    whose null is still an undifferentiated gap (D005). See ``docs/api-snapshot.md``.
+    The popular-vote fields (`popular_votes`, `state_popular_total`, `party`, `source`
+    and `reliability`) are null wherever this dataset has no popular-vote figure, which
+    includes every year outside the popular-vote window
+    (`meta.provenance.coverage.pv_year_min` to `pv_year_max`). A null is never a zero.
+    `pv_status` says whether the state held a popular vote that year at all. Inside the
+    window, a state that held one can still have a null `popular_votes` for a candidate
+    the popular-vote source does not cover, such as a faithless elector's choice, and no
+    field gives a reason for that null.
 
-    **Two electoral-vote measures, and they are not interchangeable.**
-    ``electoral_votes`` is what the state's electors **cast**;
-    ``electoral_votes_counted`` is what entered Congress's final count. They differ in
-    exactly two elections (1868 and 1872) and ``electoral_count_status`` says why.
-    ``electoral_rank`` and ``took_office`` are on the **counted** basis, because who won
-    is settled by the votes Congress counted (D046).
+    **Two electoral-vote measures, and they are not interchangeable.** `electoral_votes`
+    is the electoral votes cast for this candidate in this state;
+    `electoral_votes_counted` is the ones Congress counted in its final tally. They
+    differ only in 1868 and 1872, and `electoral_count_status` says why.
+    `electoral_rank` ranks candidates by the votes counted, not the votes cast.
     """
 
     model_config = _config(_EC_PV_ROW_EXAMPLE, _EC_PV_PRE_1976_EXAMPLE)
 
     year: int = Field(description="Election year.")
-    state: str = Field(description="Full state name (the canonical grain key).")
-    state_usps: str = Field(description="USPS two-letter code, e.g. 'CA'.")
-    candidate: str = Field(description="Canonical candidate display name.")
+    # The canonical grain key: the grain is (year, state, candidate_slug) (D006).
+    state: str = Field(description="The state's full name, such as 'Florida'.")
+    state_usps: str = Field(
+        description=(
+            "The state's two-letter postal code, such as 'CA': the `{usps}` in "
+            "`/v1/states/{usps}`."
+        )
+    )
+    # The canonical display name (D006).
+    candidate: str = Field(
+        description=(
+            "The candidate's name as this dataset shows it, the same in every year."
+        )
+    )
+    # A deterministic name slug (usvote/slug.py, D006).
     candidate_slug: str = Field(
-        description="Durable public candidate id (deterministic name slug)."
+        description=(
+            "The candidate's public id: the `{slug}` in `/v1/candidates/{slug}`, and "
+            "the same value as `candidate_slug` elsewhere in the API."
+        )
     )
     state_electoral_votes: int = Field(
         validation_alias="total_electoral_votes",
-        description="The state's total electoral-vote allotment this year.",
+        description=(
+            "The state's number of electoral votes in this election: the electors it "
+            "appointed, whether or not each of them voted. Can be 0, where the state "
+            "appointed no electors."
+        ),
     )
     electoral_votes: int = Field(
         validation_alias="president_electoral_votes",
         description=(
-            "Electoral votes this candidate's electors CAST in this state (0 for a "
-            "loser). See electoral_votes_counted for what Congress counted."
+            "The electoral votes cast for this candidate in this state; 0, a real "
+            "zero, where none were. Congress may not have counted them all: see "
+            "`electoral_votes_counted`."
         ),
     )
     electoral_votes_counted: int = Field(
         validation_alias="president_electoral_votes_counted",
         description=(
-            "Of those cast, the electoral votes that entered Congress's final count. "
-            "Equal to electoral_votes except in 1868 and 1872."
+            "Of the electoral votes cast for this candidate in this state, the ones "
+            "Congress counted in its final tally. They differ from `electoral_votes` "
+            "only in 1868 and 1872."
         ),
     )
+    # A window sum over the candidate's state rows.
     national_electoral_votes: int = Field(
-        description="This candidate's national CAST electoral-vote total this year."
+        description=(
+            "This candidate's electoral votes cast in all states in this election, the "
+            "same on each of the candidate's rows for the year."
+        )
     )
+    # A window sum over the candidate's state rows (column
+    # national_counted_electoral_votes).
     national_electoral_votes_counted: int = Field(
         validation_alias="national_counted_electoral_votes",
         description=(
-            "This candidate's national COUNTED electoral-vote total this year — e.g. "
-            "Grant in 1872 cast 300 and counted 286."
+            "Of this candidate's electoral votes cast in all states in this election, "
+            "the ones Congress counted, the same on each of the candidate's rows for "
+            "the year. In 1872, 300 electoral votes were cast for Ulysses S. Grant and "
+            "Congress counted 286."
         ),
     )
     electoral_rank: int = Field(
         validation_alias="president_electoral_rank",
         description=(
-            "This candidate's national EC finishing rank (1 = most EVs), on the "
-            "COUNTED basis — so it may not order the cast totals. Candidates with "
-            "equal counted totals share a rank."
+            "This candidate's national finishing place by electoral votes counted (1 = "
+            "the most). It may not follow the order of the votes cast. Candidates with "
+            "the same number of votes counted share a place."
         ),
     )
     took_office: bool = Field(
-        description="Whether this candidate assumed the presidency this term."
+        description=(
+            "Whether this candidate became President for the term that followed this "
+            "election. In 1824, when the House of Representatives chose the President, "
+            "the candidate ranked first did not take office."
+        )
     )
     electoral_count_status: str = Field(
         validation_alias="count_status",
         description=(
-            "Whether these cast electoral votes were counted by Congress: 'counted', "
-            "'not_counted' (Congress refused them), or 'disputed' (Congress never "
-            "resolved the question)."
+            "Whether Congress counted the electoral votes cast for this candidate in "
+            "this state: 'counted', 'not_counted' (Congress did not count them) or "
+            "'disputed' (the Senate and the House of Representatives could not agree "
+            "whether to count them). 'counted' is also the value where no electoral "
+            "votes were cast for this candidate in this state (`electoral_votes` is "
+            "0), so it does not mean any were cast. 'not_counted' and 'disputed' occur "
+            "only in 1868 and 1872, `electoral_count_status_reason` says why, and "
+            "those votes are not in `electoral_votes_counted`. Never null."
         ),
     )
     electoral_count_status_reason: str | None = Field(
         default=None,
         validation_alias="count_status_reason",
         description=(
-            "The National Archives' own sentence explaining a non-'counted' status; "
-            "None when the votes were counted normally."
+            "The National Archives' own sentence, word for word, explaining a status "
+            "other than 'counted'. null when the status is 'counted'."
         ),
     )
     pv_status: str = Field(
         description=(
-            "Whether a popular vote was held in this STATE that year: 'popular_vote' "
-            "(one was held), 'legislature_chosen' (the legislature appointed the "
-            "electors, so none was), or 'not_participating' (the state took no part). "
-            "It is a fact about the election, not about this surface's coverage: a "
-            "'popular_vote' row can still have null popular_votes, either because the "
-            "year is outside meta.provenance.coverage's popular-vote window or because "
-            "the source does not cover this particular candidate (an unpledged slate "
-            "or faithless elector)."
+            "Whether this state held a popular vote for President in this election: "
+            "'popular_vote' (one was held), 'legislature_chosen' (the state "
+            "legislature chose the electors, so none was held), or 'not_participating' "
+            "(the state took no part in the election). Never null, and the same on "
+            "each of this state's rows for the year. It is a fact about the election, "
+            "not about this dataset: a 'popular_vote' row can still have a null "
+            "`popular_votes`, because the year is outside the popular-vote window "
+            "(`meta.provenance.coverage.pv_year_min` to `pv_year_max`) or because the "
+            "popular-vote source has no figure for this candidate, such as a faithless "
+            "elector's choice."
         ),
     )
     source: str | None = Field(
-        default=None, description="PV data source (None where no PV is available)."
+        default=None,
+        description=(
+            "The code of the popular-vote source for this row's popular-vote figures, "
+            "such as 'MIT': the same code as `meta.provenance.source`, which "
+            "`meta.provenance.source_name` spells out. null where this row has no "
+            "popular-vote figure."
+        ),
     )
     party: str | None = Field(
         default=None,
@@ -426,21 +486,46 @@ class EcPvRow(BaseModel):
             "state's vote, in that source's code (for example 'REPUBLICAN'). null "
             "where that source has no figure for this candidate in this state, which "
             "includes every year outside the popular-vote window. For the party that "
-            "nominated the candidate, see nominating_party."
+            "nominated the candidate, see `nominating_party`."
         ),
     )
     popular_votes: int | None = Field(
         default=None,
         validation_alias="candidate_votes",
-        description="This candidate's popular votes in this state (None where no PV).",
+        description=(
+            "This candidate's popular votes in this state, as the popular-vote source "
+            "reports them. null where this dataset has no figure: in every year "
+            "outside the popular-vote window, in a state that held no popular vote "
+            "(see `pv_status`), and, inside the window, for a candidate the source "
+            "does not cover, such as a faithless elector's choice. A null is never a "
+            "zero."
+        ),
     )
+    # The source's own denominator (MIT's totalvotes; column state_total_votes).
     state_popular_total: int | None = Field(
         default=None,
         validation_alias="state_total_votes",
-        description="The state's total votes cast (source denominator; None if no PV).",
+        description=(
+            "The state's total popular vote for President in this election, as the "
+            "popular-vote source named in `meta.provenance` reports it: the source's "
+            "own figure for the state, not a sum of candidates' figures. It includes "
+            "votes for candidates who are not in this dataset, so the `popular_votes` "
+            "of this state's rows can add up to less than it. It is the same on each "
+            "of this state's rows, except that it is null on a row for a candidate "
+            "with no popular-vote figure in this dataset, such as a faithless "
+            "elector's choice. Inside the popular-vote window, a year's values, each "
+            "state included once, add up to that year's `national_pv_denominator`. "
+            "null where this dataset has no total for this state that year, which "
+            "includes every year outside the popular-vote window."
+        ),
     )
+    # The D018 enum RELIABILITY_VALUES (usvote/pv/schema.py); MIT pins 'exact'.
     reliability: str | None = Field(
-        default=None, description="PV reliability tag (None where no PV is available)."
+        default=None,
+        description=(
+            "The reliability tag of the popular-vote figures on this row, such as "
+            "'exact'. null where this row has no popular-vote figure."
+        ),
     )
     nominating_party: str | None = Field(
         default=None,
@@ -450,43 +535,42 @@ class EcPvRow(BaseModel):
             "for the year. A nomination by two parties at once is one code: "
             "'liberal_republican_democratic' is Horace Greeley in 1872, nominated by "
             "both the Liberal Republicans and the Democrats. In 1824 and 1828, a "
-            "candidate with no nomination from a national convention or caucus, and "
-            "in 1836 a Whig candidate, has the party that the value's source names "
-            "for them. 'no_nomination' is a recorded value: no party nominated this "
-            "candidate for President that year, or the nomination was withdrawn "
-            "before the electors voted. It does not mean the candidate had no party. "
-            "null means only that this dataset holds no nominating-party value for "
-            "this candidate in this election; it never stands for 'no_nomination'. "
-            "Separate from party, which is the popular-vote source's party."
+            "candidate with no nomination from a national convention or caucus, and in "
+            "1836 a Whig candidate, has the party that the value's source names for "
+            "them. 'no_nomination' is a recorded value: no party nominated this "
+            "candidate for President that year, or the nomination was withdrawn before "
+            "the electors voted. It does not mean the candidate had no party. null "
+            "means only that this dataset holds no nominating-party value for this "
+            "candidate in this election; it never stands for 'no_nomination'. Separate "
+            "from `party`, which is the popular-vote source's party."
         ),
     )
     nominating_party_source: str | None = Field(
         default=None,
         description=(
-            "Where nominating_party's value comes from: 'NARA', the party the "
+            "Where `nominating_party`'s value comes from: 'NARA', the party the "
             "National Archives prints for the candidate elected President and for the "
             "main opponent in each election; or 'USGOV', a value from a curated row "
             "that cites other U.S. Government publications. Where a U.S. Government "
-            "publication "
-            "records a nominating party the National Archives does not print, as for "
-            "Horace Greeley's Liberal Republican nomination in 1872, the value "
-            "follows that publication and the source stays 'NARA'. null exactly where "
-            "nominating_party is null. meta.provenance describes each source and its "
-            "license: ec_source for 'NARA', usgov_source for 'USGOV'."
+            "publication records a nominating party the National Archives does not "
+            "print, as for Horace Greeley's Liberal Republican nomination in 1872, the "
+            "value follows that publication and the source stays 'NARA'. null exactly "
+            "where `nominating_party` is null. `meta.provenance` describes each source "
+            "and its license: `ec_source` for 'NARA', `usgov_source` for 'USGOV'."
         ),
     )
     nominating_party_note: str | None = Field(
         default=None,
         description=(
-            "A short statement of fact about nominating_party for this candidate in "
-            "this election, where this dataset records one. Where nominating_party "
+            "A short statement of fact about `nominating_party` for this candidate in "
+            "this election, where this dataset records one. Where `nominating_party` "
             "names a party, the note says how that value arose, such as a joint "
             "nomination or a nominee who died before the electors met. Where it is "
             "'no_nomination', the note says how the candidate came to receive "
             "electoral votes for President, such as a faithless elector's vote or "
             "votes cast after a nominee's death. Its facts come from U.S. Government "
             "publications. null means no note is recorded; it says nothing about "
-            "whether nominating_party has a value."
+            "whether `nominating_party` has a value."
         ),
     )
 
