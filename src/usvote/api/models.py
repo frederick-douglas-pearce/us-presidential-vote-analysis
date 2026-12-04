@@ -312,7 +312,9 @@ _SNAPSHOT_META_RESPONSE_EXAMPLE: dict[str, Any] = {
 # The 404 messages the API serves, as pure functions so `routes.py` and the example
 # below share one wording (#697 review, cr.5). They live here rather than in routes.py
 # because routes.py imports this module, so the example could not import from there.
-# Reader-facing (ba spec keys 27–29); `test_api_error_messages.py` pins each one.
+# Reader-facing (ba spec keys 27–29);
+# `test_each_served_404_message_is_the_approved_wording` in
+# `tests/unit/test_api_published_text.py` pins each one.
 def unknown_year_message(
     year: int, year_min: int, year_max: int, pv_year_min: int, pv_year_max: int
 ) -> str:

@@ -700,7 +700,7 @@ def test_the_scan_reads_the_real_schema(published_schema: dict[str, Any]) -> Non
     assert "/components/schemas/ElectionResponse/description" in found
     assert any("/parameters/" in location for location in found)
     assert any(location.startswith("/tags/") for location in found)
-    # Example prose (D132(e)): the 404 example's message and a provenance note.
+    # Example prose (D134): the 404 example's message and a provenance note.
     assert "/components/schemas/ErrorBody/examples/0/error/message" in found
     assert any(location.endswith("/redistributable_note") for location in found)
 

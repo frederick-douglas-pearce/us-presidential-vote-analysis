@@ -671,13 +671,14 @@ articles and announcements). Every rule binds all three unless the rule states a
   snapshot holds, never about what happened historically and never about a source.
 - **Shown as:** throughout, for example `labels.NOT_IN_DATASET`, `labels.BEFORE_WINDOW`,
   `labels.HAS_POPULAR_VOTE_NOTE` and the page ledes, among them the election overview's `LEDE` in
-  `pages/election.py`, which names that page's sections in the order they appear (the election panel
-  before National results). `LEDE` and `FILTER_SENTENCE` in `pages/elections.py`; the `LEDE`s of
-  `pages/elections_majority.py` and `pages/elections_over_time.py`. In the API's
-  published text, for example: in its responses, the three not-found messages (`unknown_year_message`, `unknown_state_message` and
-  `unknown_candidate_message` in `src/usvote/api/models.py`, which `src/usvote/api/routes.py`
-  sends in its 404 responses); on its `/docs` page, the `ErrorBody` docstring and the example
-  message in `_ERROR_EXAMPLE` (both in `models.py`; `unknown_year_message` builds the example).
+  `pages/election.py`, which names that page's sections in the order they appear (the election
+  panel before National results). `LEDE` and `FILTER_SENTENCE` in `pages/elections.py`; the
+  `LEDE`s of `pages/elections_majority.py` and `pages/elections_over_time.py`. In the API's
+  published text, for example: in its responses, the three not-found messages
+  (`unknown_year_message`, `unknown_state_message` and `unknown_candidate_message` in
+  `src/usvote/api/models.py`, which `src/usvote/api/routes.py` sends in its 404 responses); on its
+  `/docs` page, the `ErrorBody` docstring and the example message in `_ERROR_EXAMPLE` (both in
+  `models.py`; `unknown_year_message` builds the example).
 - **Source:** `CLAUDE.md`, "Publishing" (editorial guardrail); `.claude/specs/backlog-dashboard.md`,
   "Carry-forward constraints"; D030; D070; `posts/2026-08-06-222-votes-away.md`, "The record the
   argument runs on top of" (the 1976 popular-vote edge described as a licensing boundary, not a
@@ -1755,10 +1756,11 @@ articles and announcements). Every rule binds all three unless the rule states a
   their reader wording: owner decision, 2026-11-01, #325; the state pages' shared sentence: #559.
 - **Not:** *Degraded state*; *Page not found*, a link that matches no page at all; an empty filter
   result (`components.NO_ROWS`; on the three elections pages, `labels.NO_ELECTIONS_MATCH`; *No
-  elections match*). The API's 404 with an `error` object (`ErrorBody`), for a year, state or candidate not in this dataset, which does say the dataset
-  lacks it; it is true there because the API sends that body only after it finds no such year,
-  state or candidate in the data. A path the API does not serve, such as one ending in a slash,
-  gets a different 404, with a `detail` field, which says nothing about the dataset.
+  elections match*). The API's 404 with an `error` object (`ErrorBody`), for a year, state or
+  candidate not in this dataset, which does say the dataset lacks it; it is true there because the
+  API sends that body only after it finds no such year, state or candidate in the data. A path the
+  API does not serve, such as one ending in a slash, gets a different 404, with a `detail` field,
+  which says nothing about the dataset.
 - **Status:** settled
 
 ### Outside the popular-vote window
