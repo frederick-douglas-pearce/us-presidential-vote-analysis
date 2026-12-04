@@ -6,8 +6,8 @@ Wording rules for the API. This guard fails on the forms those rules ban that a 
 can find: project tracking references (issue numbers, decision ids, story ids and "AC
 point N"), the abbreviations "EC", "PV" and "EV" in prose, Python's ``None``,
 maintainer-note markup (reStructuredText double backticks and Sphinx roles), words the
-rules replace ("counted once", "durable", "roll-up", "fact rows", "in force",
-"footprint"; and, outside a public name, "snapshot", "persons", "rollup" and
+rules replace ("counted once", "durable", "roll-up", "rolled-up", "fact rows", "in
+force", "footprint"; and, outside a public name, "snapshot...", "persons", "rollup" and
 "apportion..."), and internal names by three rules:
 
 - a name containing an entry of ``INTERNAL_NAMES``, a hand-written list of names matched
