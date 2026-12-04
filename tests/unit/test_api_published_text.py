@@ -358,6 +358,9 @@ def test_both_schemas_are_scanned(request: pytest.FixtureRequest) -> None:
 
     Read from the collected items, so a fixture whose params drifted from
     ``SCHEMA_KINDS`` fails here instead of silently dropping the fallback scan.
+    It skips only when the run was narrowed (``-k`` or a node id), which can
+    legitimately leave the guard uncollected; in any other run, finding no guard
+    item fails, so a stale name here cannot turn this check into a skip.
     """
     assert SCHEMA_KINDS == ("served", "fallback")
     kinds = {
@@ -367,7 +370,12 @@ def test_both_schemas_are_scanned(request: pytest.FixtureRequest) -> None:
         and item.originalname == test_no_banned_form_is_published.__name__
     }
     if not kinds:
-        pytest.skip("the guard test was not collected in this run")
+        narrowed = bool(request.config.option.keyword) or any(
+            "::" in arg for arg in request.config.args
+        )
+        if narrowed:
+            pytest.skip("the guard test was not collected in this narrowed run")
+        pytest.fail("the guard test was not collected, though the run was not narrowed")
     assert kinds == set(SCHEMA_KINDS), kinds
 
 
