@@ -73,8 +73,8 @@ PATTERNS: tuple[str, ...] = (
     r"\bPVs?\b",
     r"\bEVs?\b",
     # Python's None; the JSON value is null. An English "None of ..." is not it, nor is
-    # the HTTP header name `If-None-Match`.
-    r"(?<!-)\bNone\b(?! of)(?!-)",
+    # the HTTP header name `If-None-Match`; "non-None" and "None-valued" are.
+    r"(?<!If-)\bNone\b(?! of)(?!-Match)",
     # Maintainer-note markup: reStructuredText double backticks and any Sphinx role
     # (`:class:`, `:func:`, `:meth:`, ...). Published text is Markdown.
     r"``",
@@ -86,9 +86,10 @@ PATTERNS: tuple[str, ...] = (
 # non-public name segments `banned_matches` already reads, one `_`-separated word part at
 # a time and ignoring case: "Snapshot" in prose is caught, `snapshot_version` is not, and
 # no public name is written into a pattern. A non-public name such as `snapshot_path` is
-# caught too.
+# caught too. "snapshot" is a prefix, so "Snapshotted" and a name written in prose that
+# starts with it (`SnapshotMetaResponse`) are caught; a name with it mid-word is not.
 PROSE_WORDS: tuple[str, ...] = (
-    r"snapshots?",
+    r"snapshot\w*",
     r"persons",
     r"rollups?",
     r"apportion\w*",
@@ -100,7 +101,7 @@ PROSE_WORDS: tuple[str, ...] = (
 PHRASES: tuple[str, ...] = (
     r"\bcounted once\b",
     r"\bdurable\b",
-    r"\broll-ups?\b",
+    r"\brol(?:l|led)-ups?\b",
     r"\bfact rows?\b",
     r"\bin force\b",
     r"\bfootprints?\b",
@@ -669,23 +670,52 @@ def test_the_scan_reads_the_real_schema(published_schema: dict[str, Any]) -> Non
     assert any(location.endswith("/redistributable_note") for location in found)
 
 
+_HTTP_METHODS = frozenset(
+    {"get", "put", "post", "delete", "patch", "head", "options", "trace"}
+)
+
+
 def described_locations(schema: dict[str, Any]) -> set[str]:
     """Where the schema itself carries prose, read without the walk under test.
 
-    The four fixed info pointers, every tag with a description, every operation's
-    summary and description, and every component schema's and top-level property's
-    description, as ``prose_locations`` keys them.
+    The info title, summary, description, contact name and license name; every tag
+    with a description; every operation's summary and description, each parameter's
+    description and each response's description; and every component schema's and
+    top-level property's description, as ``prose_locations`` keys them. Nested and
+    ``items`` property descriptions and the prose inside examples are not derived here:
+    ``test_the_walk_reaches_every_location_kind_it_recognizes`` and
+    ``test_the_scan_reads_the_real_schema`` cover them.
     """
-    expected = {"/info/title", "/info/description", "/info/contact/name"}
-    expected.add("/info/license/name")
+    info = schema.get("info", {})
+    expected = {
+        pointer
+        for pointer, present in (
+            ("/info/title", info.get("title")),
+            ("/info/summary", info.get("summary")),
+            ("/info/description", info.get("description")),
+            ("/info/contact/name", info.get("contact", {}).get("name")),
+            ("/info/license/name", info.get("license", {}).get("name")),
+        )
+        if present
+    }
     for tag in schema.get("tags", []):
         if tag.get("description"):
-            expected.add(f"/tags/{tag['name']}/description")
-    for path, operations in schema.get("paths", {}).items():
-        for method, operation in operations.items():
+            expected.add(f"/tags/{_escape(tag['name'])}/description")
+    for path, item in schema.get("paths", {}).items():
+        for method, operation in item.items():
+            if method not in _HTTP_METHODS or not isinstance(operation, dict):
+                continue
+            base = f"/paths/{_escape(path)}/{method}"
             for key in ("summary", "description"):
                 if operation.get(key):
-                    expected.add(f"/paths/{_escape(path)}/{method}/{key}")
+                    expected.add(f"{base}/{key}")
+            for parameter in operation.get("parameters", []):
+                if parameter.get("description"):
+                    name = _escape(parameter["name"])
+                    expected.add(f"{base}/parameters/{name}/description")
+            for status, response in operation.get("responses", {}).items():
+                if isinstance(response, dict) and response.get("description"):
+                    expected.add(f"{base}/responses/{_escape(status)}/description")
     for name, component in schema.get("components", {}).get("schemas", {}).items():
         base = f"/components/schemas/{_escape(name)}"
         if component.get("description"):
@@ -697,30 +727,45 @@ def described_locations(schema: dict[str, Any]) -> set[str]:
 
 
 def test_every_described_location_is_scanned(published_schema: dict[str, Any]) -> None:
-    """A per-kind floor derived from the schema: the walk reports every place the
-    schema carries prose, so a rewritten model cannot drop out of the scan unseen."""
+    """A per-kind floor derived from the schema: every described info field, tag,
+    operation, parameter, response, component schema and top-level property is
+    reported by the walk, so a rewritten model cannot drop out of the scan unseen."""
     expected = described_locations(published_schema)
     assert len(expected) > 100
+    assert "/info/summary" in expected
+    assert any("/parameters/" in location for location in expected)
+    assert any("/responses/" in location for location in expected)
     missing = expected - set(prose_locations(published_schema))
     assert not missing, missing
 
 
 def test_the_floor_reads_the_schema_it_is_given() -> None:
     schema: dict[str, Any] = {
-        "info": {"title": "t", "description": "d"},
-        "tags": [{"name": "Things", "description": "d"}, {"name": "Bare"}],
-        "paths": {"/v1/x": {"get": {"summary": "s"}}},
+        "info": {"title": "t", "summary": "s", "description": "d"},
+        "tags": [{"name": "Things/a", "description": "d"}, {"name": "Bare"}],
+        "paths": {
+            "/v1/x": {
+                "summary": "a path-level summary is not an operation",
+                "parameters": [{"name": "p", "in": "query", "description": "d"}],
+                "get": {
+                    "summary": "s",
+                    "parameters": [{"name": "year", "in": "query", "description": "d"}],
+                    "responses": {"200": {"description": "d"}},
+                },
+            }
+        },
         "components": {
             "schemas": {"Thing": {"description": "d", "properties": {"a": {}}}}
         },
     }
     assert described_locations(schema) == {
         "/info/title",
+        "/info/summary",
         "/info/description",
-        "/info/contact/name",
-        "/info/license/name",
-        "/tags/Things/description",
+        "/tags/Things~1a/description",
         "/paths/~1v1~1x/get/summary",
+        "/paths/~1v1~1x/get/parameters/year/description",
+        "/paths/~1v1~1x/get/responses/200/description",
         "/components/schemas/Thing/description",
     }
 
@@ -730,12 +775,14 @@ _GITHUB_LINK = re.compile(r"https?://github\.com/[^\s<>\"'`)\]\\]+")
 
 
 def repository_link_problems(schema: dict[str, Any], root: Path) -> list[str]:
-    """Every GitHub link in ``schema`` that does not name a file or folder in ``root``.
+    """Every GitHub link in ``schema`` that is not this repository or a path in ``root``.
 
     The whole schema is read (``json.dumps``), not only its prose, so the contact URL
     is checked too. A link must be the repository itself, a file under ``blob/main/`` or
-    a folder under ``tree/main/``; any other repository, branch or ref is a problem. A
-    ``#fragment`` is dropped first: anchors are not checked.
+    a folder under ``tree/main/``, and the path must exist in ``root``, the checkout
+    under test (CI tests the PR head, which becomes ``main`` on merge); any other
+    repository, branch or ref is a problem. A ``#fragment`` is dropped first: anchors
+    are not checked.
     """
     problems = []
     for link in _GITHUB_LINK.findall(json.dumps(schema)):
@@ -756,7 +803,9 @@ def repository_link_problems(schema: dict[str, Any], root: Path) -> list[str]:
 def test_every_repository_link_names_a_real_path(
     published_schema: dict[str, Any],
 ) -> None:
-    assert _GITHUB_LINK.search(json.dumps(published_schema))
+    # The contact URL is the repository itself and is skipped, so require a file link:
+    # without one the check below would pass having checked nothing.
+    assert f"{provenance.REPO_URL}/blob/main/" in json.dumps(published_schema)
     assert repository_link_problems(published_schema, REPO_ROOT) == []
 
 
@@ -884,6 +933,15 @@ def test_the_form_feed_scan_finds_one() -> None:
         ("The national rollup.", "rollup"),
         ("The state's apportionment.", "apportionment"),
         ("Set snapshot_path.", "snapshot_path"),
+        ("Two snapshots.", "snapshots"),
+        ("Snapshotted data.", "Snapshotted"),
+        ("See `SnapshotMetaResponse`.", "SnapshotMetaResponse"),
+        ("Both rollups.", "rollups"),
+        ("The rolled-up totals.", "rolled-up"),
+        ("Their footprints.", "footprints"),
+        ("The seats apportioned.", "apportioned"),
+        ("Returns a non-None value.", "None"),
+        ("A None-valued field.", "None"),
     ],
 )
 def test_each_banned_form_is_found(text: str, expected: str) -> None:

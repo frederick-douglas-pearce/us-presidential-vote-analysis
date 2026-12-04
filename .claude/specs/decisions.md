@@ -8472,29 +8472,38 @@ and `USGOV`, and acronyms) and "governing" (the public `governing_census_year`, 
 **Decision.**
 - (a) **The allow-list is deleted, mechanism and all** (`ALLOW_LIST`, `check_no_stale_entry` and
   its tests). The guard is `check_no_banned_form`: any banned match fails. The both-schemas test
-  finds the guard by the function's `__name__`, so a rename cannot turn it into a skip.
-- (b) **Added bans, by mechanism.** Words that can also be part of a public name ("snapshot",
-  "persons", "rollup", "apportion…") are matched against non-public name segments, one
+  finds the guard's test, `test_no_banned_form_is_published`, by its `__name__`, so a rename
+  cannot turn it into a skip.
+- (b) **Added bans, by mechanism.** Words that can also be part of a public name ("snapshot…",
+  "persons", "rollup", "apportion…"; "snapshot" and "apportion" as prefixes) are matched against non-public name segments, one
   `_`-separated part at a time, ignoring case, so `snapshot_version` and
   `persons_per_electoral_vote` stay legal through the existing public-name exemption and no public
-  name is written into a pattern. Phrases ("counted once", "durable", "roll-up", "fact rows", "in
-  force", "footprint") are matched in the raw text, ignoring case. Maintainer-note markup (double
-  backticks, any Sphinx role) joins the case-sensitive patterns. The `None` pattern no longer
-  matches inside a hyphenated name, so the HTTP header `If-None-Match` is legal.
-- (c) **Declined:** capitals for emphasis (any pattern would need an exemption list of served codes
+  name is written into a pattern. Phrases ("counted once", "durable", "roll-up", "rolled-up",
+  "fact rows", "in force", "footprint") are matched in the raw text, ignoring case. Maintainer-note markup (double
+  backticks, any Sphinx role) joins the case-sensitive patterns. The `None` pattern exempts the
+  HTTP header `If-None-Match` and nothing else hyphenated ("non-None" still fails). The
+  "durable" rule is in the glossary's Say-instead table (owner decision, 2026-10-16, #379).
+- (c) **Declined:** "roll up" as a verb or with a space (a ban would catch ordinary English);
+  capitals for emphasis (any pattern would need an exemption list of served codes
   and acronyms; left to review) and "governing" (the `governing-census.md` link would trip any ban,
   and the public field name carries the word).
 - (d) **Repository links resolve.** `provenance.REPO_URL` is the one copy of the repository URL
   (`provenance.py` is stdlib-only and imported by both `app.py` and `models.py`). A test reads the
   whole schema and fails on a GitHub link that is not this repository, not on `main`, or names a
-  path that does not exist (`blob/main/` a file, `tree/main/` a folder); anchors are not checked.
-- (e) **Every place the schema carries prose is scanned**, checked by a floor derived from the
-  schema itself (the info fields, every described tag, operation, component and top-level
-  property), not by a list of model names.
+  path that does not exist in the checkout under test (`blob/main/` a file, `tree/main/` a
+  folder); anchors are not checked. It requires at least one file link, since the contact URL
+  (the repository itself) is skipped. Checking the checkout rather than `main` is accepted: CI
+  tests the PR head, which becomes `main` on merge.
+- (e) **A floor derived from the schema** checks that the walk reports every described info
+  field (title, summary, description, contact name, license name), tag, operation, parameter,
+  response, component schema and top-level property, not a list of model names. Nested and
+  `items` properties and example prose are left to the walk's canary and the real-schema floor;
+  deriving them would re-implement the walk the floor checks.
 - (f) **D134(c) closes with no change:** no Example Object map exists, so the walk is not extended,
   and the floor that fails if one appears stays.
 - (g) **Known residue, not a gap:** component names (`SnapshotMetaResponse`) appear on `/docs` but are
-  not scanned; renaming one changes the schema code generators read. No tag was renamed ("Per
+  not scanned (written in prose, a name that starts with "Snapshot" fails; one with it mid-word
+  does not); renaming one changes the schema code generators read. No tag was renamed ("Per
   capita" kept, owner, 2026-12-04).
 
 **Rationale.** With every part of #379 merged, an exception list only hides regressions. Matching on

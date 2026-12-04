@@ -154,8 +154,9 @@ share. Where no candidate won a majority of the electors appointed, it names the
 Electoral College's leader rather than a winner. It says whether the popular vote or
 the hybrid picks a different winner from the Electoral College, and gives each
 method's margin in percentage points. All of it is worked out for you, so you do not
-have to work it out from the totals. In years without popular-vote figures in this
-dataset, the popular-vote and hybrid fields are null.
+have to work it out from the totals. In years outside the popular-vote window (see the
+years covered, below), its popular-vote and hybrid winners, their public ids, flips and
+margins are null; everything else in it has a value in every year this dataset serves.
 
 **People per electoral vote.** How many people each of a state's electoral votes stood
 for in an election (`persons_per_electoral_vote`): the state's population in the census
