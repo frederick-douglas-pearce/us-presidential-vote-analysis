@@ -761,8 +761,8 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Status:** settled
 
 ### Election pages (overview, results by state, people per electoral vote)
-- **Plain:** Each election in this dataset has three pages. The overview shows who led under each
-  method and the national results, with a chart. Results by state shows every state's electoral
+- **Plain:** Each election in this dataset has three pages. The overview shows each method's winner (the Electoral College's leader, where no candidate
+  won a majority of the electors appointed) and the national results, with a chart. Results by state shows every state's electoral
   votes for each candidate, which a reader can narrow by state, candidate, popular-vote status or
   count status. People per electoral vote shows, in a chart and a table, how many people each state's electoral votes stood for; a reader can narrow the table to one state, which the chart then marks. Links near the top of each page go between the
   three, and the page being read is marked. On each page, the earlier and later links go to the
@@ -2210,13 +2210,17 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Precise:** One `EcPvRow` per `year`, `state` and `candidate_slug`: the `data` of
   `/v1/elections/{year}`, and, across years, of `/v1/states/{usps}` and `/v1/candidates/{slug}`.
   The rows are dense: every candidate who received electoral votes cast anywhere that year has a
-  row in every state with results that year, with 0 electoral votes where that state's electors
-  cast none for them (mostly states they lost).
+  row in every state in that year's results: every state that took part in the election, and every
+  state that took no part in it (`pv_status` 'not_participating', `state_electoral_votes` 0, as in
+  1864 and 1868), with 0 electoral votes where that state's electors cast none for them (mostly
+  states they lost). A state's rows run from its first election in this dataset (*A state's first
+  election*) to the latest year served.
   `row_count` on `/v1/meta` is the number of these rows across every year served.
 - **Shown as:** on the API's `/docs` page, the `ElectionResponse` docstring and the
   `SnapshotMetaResponse.row_count` field description in `src/usvote/api/models.py`; the
-  `/v1/elections/{year}`, `/v1/states/{usps}` and `/v1/candidates/{slug}` summaries and
-  docstrings in `src/usvote/api/routes.py`. On the dashboard, T2 on `/election/<year>/states` (*Election pages*), whose download is named "the
+  `/v1/elections/{year}` and `/v1/candidates/{slug}` summaries and the `/v1/elections/{year}`,
+  `/v1/elections/{year}/summary`, `/v1/states/{usps}` and `/v1/candidates/{slug}` docstrings in
+  `src/usvote/api/routes.py`. On the dashboard, T2 on `/election/<year>/states` (*Election pages*), whose download is named "the
   results by state".
 - **Source:** `EcPvRow` and its docstring in `src/usvote/api/models.py`;
   `transform.assert_rectangular_state_grain` (the dense fact); the page name: `ba` spec for #465;
@@ -2632,8 +2636,9 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Status:** settled
 
 ### Three-method comparison (`election`, `elections`)
-- **Plain:** For one election: who led under each of the three methods (the Electoral
-  College, the popular vote and the hybrid), whether the popular vote or the hybrid would
+- **Plain:** For one election: each of the three methods' winner (the Electoral
+  College, the popular vote and the hybrid; for the Electoral College, its leader where no
+  candidate won a majority of the electors appointed), whether the popular vote or the hybrid would
   have picked someone other than the Electoral College's winner or leader, each method's
   margin, whether any candidate won a majority of the electors appointed, and the share of
   electors from states that held a popular vote. It also gives how many electoral votes were
@@ -2936,8 +2941,8 @@ code that carries the wording today; "a rule" marks a row that no single string 
 | "the Archives" | the National Archives | `LABELS["electoral_count_status_reason"]` | A reader may not know which archive. |
 | "the selected state" on a state's own page | this state, or the state's name | `labels.C7_TITLE_THIS_STATE`, `labels.FIRST_ELECTION_START_NOTE_THIS_STATE`, `labels.C10_TITLE_THIS_STATE` | The state comes from the page address; no one selected it. |
 | "EC", "PV" in the prose of the API's published text | Electoral College; popular vote | a rule (see Wording rules) | A reader may not know the abbreviations; `ec_` and `pv_` stay inside API field names (owner decision, 2026-10-15, #374). |
-| "snapshot" | data version | `components.provenance_footer` (its version line); `export.preamble`; in the API's published text, the `Coverage`, `Provenance`, `ElectionResponse` and `ElectionSummaryResponse` docstrings and the `Provenance.snapshot_version`, `SnapshotMetaResponse.schema_version` and `SnapshotMetaResponse.row_count` field descriptions in `src/usvote/api/models.py`, and every endpoint summary and docstring in `src/usvote/api/routes.py`. API text about what the data holds, rather than its version, says "this dataset" instead (the `Coverage` field descriptions, `redistributable_note`, the three 404 messages, the `/v1/elections` summary; *Dataset*). A rule until #699 rewrites the rest | Engineering term (owner decision, 2026-10-10). The API's prose follows it too; the field name `snapshot_version` stays (owner decision, 2026-10-15, #374). |
-| "national roll-up", "summary rows", "per-state rows", "fact rows" | national results; results by state | the `ElectionResponse` and `ElectionSummaryResponse` docstrings; the `/v1/elections/{year}`, `/v1/elections/{year}/summary`, `/v1/states/{usps}` and `/v1/candidates/{slug}` summaries and docstrings in `src/usvote/api/routes.py`; in the API's other published text, a rule until #699 (the API description and the Elections tag, `app.py`) rewrites it | "Summary" is also an API key; "per-state rows" also fits `/v1/elections/states`, which has no candidate rows. |
+| "snapshot" | data version | `components.provenance_footer` (its version line); `export.preamble`; in the API's published text, the `Coverage`, `Provenance`, `ElectionResponse` and `ElectionSummaryResponse` docstrings and the `Provenance.snapshot_version`, `SnapshotMetaResponse.schema_version` and `SnapshotMetaResponse.row_count` field descriptions in `src/usvote/api/models.py`, and the `/v1/elections`, `/v1/elections/summary`, `/v1/elections/states`, `/v1/candidates`, `/v1/elections/{year}` and `/v1/elections/{year}/summary` docstrings in `src/usvote/api/routes.py`. API text about what the data holds, rather than its version, says "this dataset" instead (the `Coverage` field descriptions, `redistributable_note`, the three 404 messages; in `src/usvote/api/routes.py`, every endpoint docstring and the `/v1/elections`, `/v1/states/{usps}`, `/v1/candidates` and `/v1/states/{usps}/per-capita` summaries; *Dataset*). A rule until #699 rewrites the rest | Engineering term (owner decision, 2026-10-10). The API's prose follows it too; the field name `snapshot_version` stays (owner decision, 2026-10-15, #374). |
+| "national roll-up", "summary rows", "per-state rows", "fact rows" | national results; results by state | the `ElectionResponse` and `ElectionSummaryResponse` docstrings; in `src/usvote/api/routes.py`, the `/v1/elections/summary`, `/v1/elections/{year}`, `/v1/elections/{year}/summary` and `/v1/candidates/{slug}` summaries, and the `/v1/elections/summary`, `/v1/elections/{year}`, `/v1/elections/{year}/summary`, `/v1/states/{usps}` and `/v1/candidates/{slug}` docstrings; in the API's other published text, a rule until #699 (the API description and the Elections tag, `app.py`) rewrites it | "Summary" is also an API key; "per-state rows" also fits `/v1/elections/states`, which has no candidate rows. |
 | "No" for a missing value | Not in this dataset | `labels.NOT_IN_DATASET` | "No" is a recorded answer. |
 | 0 for a missing figure | never | a rule; in C1, a labeled marker in the bar's place (`labels.C1_NO_FIGURE` for a missing popular-vote figure, `labels.C1_NO_SHARE` for a missing electoral share, or `labels.UNRECOGNIZED` for a value the page has no label for), never a bar of zero length; in C3, a marker with a short label looked up by T6's cell (`labels.C3_MARKER_LABELS`), the full cell in its hover, never a bar of zero length or an infinity; on `/elections`, an average with no contributing election reads *No average* (`labels.METRIC_NO_AVERAGE_FILTERS`, `labels.METRIC_NO_AVERAGE_PV_YEARS`, `labels.METRIC_NO_AVERAGE_NULL`); on `/elections/majority`, a count with no election to include, and on `/elections/over-time` and a state's People per electoral vote page, a figure with none, reads *No figure* (`labels.METRIC_NO_FIGURE_PV_YEARS`, `labels.METRIC_NO_FIGURE_NO_ELECTIONS`, `labels.METRIC_NO_FIGURE`); on a state's history page and a candidate's page, *No figure* (`labels.METRIC_NO_FIGURE_NO_ELECTORS`, `labels.METRIC_NO_FIGURE_NO_CANDIDATE_ELECTIONS`, `labels.METRIC_NO_FIGURE` for the took-office figure and both totals) | Zero is a measurement; a missing figure is not. A real zero is still a drawn, labeled bar. |
 | "the state you chose" for a filter's state | Selected state | `labels.C3_SELECTED`, `labels.C3_SELECTED_NOTE` | A shared link carries the filter; the reader who opens it chose nothing. |

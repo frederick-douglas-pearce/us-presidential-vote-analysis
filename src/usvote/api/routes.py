@@ -157,12 +157,14 @@ def get_all_election_summaries(
     `data` has one item per candidate per election year, with that candidate's national
     results, oldest year first; within a year, by `electoral_rank`, with candidates who
     share a rank ordered by `candidate_slug`. `elections` has one item per election
-    year, oldest first, including who led under each of the three methods (the Electoral
-    College, the popular vote and the hybrid), whether the popular-vote or hybrid winner
-    differs from the Electoral College's winner or leader, the three margins, whether
-    any candidate won a majority of the electors appointed, and the share of electors
-    from states that held a popular vote. Match the two on `year`. `meta.count` is the
-    number of items in `data`; items in `elections` are not included.
+    year, oldest first, including each method's winner (`ec_winner`, `pv_winner` and
+    `hybrid_winner`; in a year in which no candidate won a majority of the electors
+    appointed, `ec_winner` is the Electoral College's leader), whether the popular-vote
+    or hybrid winner differs from the Electoral College's winner or leader, the three
+    margins, whether any candidate won a majority of the electors appointed, and the
+    share of electors from states that held a popular vote. Match the two on `year`.
+    `meta.count` is the number of items in `data`; items in `elections` are not
+    included.
 
     The years are the ones `/v1/elections` lists. Years outside the popular-vote window
     (`meta.provenance.coverage.pv_year_min` to `pv_year_max`) have no popular-vote
@@ -263,14 +265,15 @@ def get_election(
     `candidate_slug`. The `state` and `candidate` filters narrow `data`, and
     `meta.count`, to one state or one candidate; a filter that matches nothing returns
     200 with an empty `data`. `summary` and `election` always cover the whole election,
-    and the filters do not narrow them. `election` is null when this data version has
-    no three-method comparison for the year.
+    and the filters do not narrow them. `election` is null when this data version has no
+    three-method comparison for the year.
 
     A year outside the popular-vote window (`meta.provenance.coverage.pv_year_min` to
-    `pv_year_max`) still returns its Electoral College results, with its popular-vote
-    fields null; `pv_status` on each row says whether the state held a popular vote. A
-    year with no election in this dataset, such as 1800, returns 404; `/v1/elections`
-    lists the years served.
+    `pv_year_max`) still returns its Electoral College results, but this dataset has no
+    popular-vote figures for it; each field's description says when it is null, and
+    `pv_status` on each row of `data` says whether the state held a popular vote. A year
+    with no election in this dataset, such as 1800, returns 404; `/v1/elections` lists
+    the years served.
     """
     # D132: the whole docstring above publishes on /docs, so notes stay here.
     # A pre-1976 election is **not** a 404 — since #139 it returns 200 with its
@@ -308,18 +311,19 @@ def get_election_summary(
     response: Response,
 ) -> models.ElectionSummaryResponse:
     """One election year's national results (`data`) and three-method comparison
-    (`election`): the same `summary` and `election` that `/v1/elections/{year}`
-    returns, without the results by state.
+    (`election`): the same `summary` and `election` that `/v1/elections/{year}` returns,
+    without the results by state.
 
-    `data` has one row per candidate, with that candidate's electoral votes, popular
-    votes, shares and hybrid score, by `electoral_rank`, then `candidate_slug`.
-    `election` is one object for the year: who led under each of the three methods (the
-    Electoral College, the popular vote and the hybrid), whether the popular-vote or
-    hybrid winner differs from the Electoral College's winner or leader, the three
-    margins, whether any candidate won a majority of the electors appointed, and the
-    share of electors from states that held a popular vote. It is null when this data
-    version has no three-method comparison for the year. `meta.count` is the number of
-    rows in `data`.
+    `data` has one row per candidate, with that candidate's national results (among them
+    electoral votes, popular votes, shares and hybrid score), by `electoral_rank`, then
+    `candidate_slug`. `election` is one object for the year, including each method's
+    winner (`ec_winner`, `pv_winner` and `hybrid_winner`; in a year in which no
+    candidate won a majority of the electors appointed, `ec_winner` is the Electoral
+    College's leader), whether the popular-vote or hybrid winner differs from the
+    Electoral College's winner or leader, the three margins, whether any candidate won a
+    majority of the electors appointed, and the share of electors from states that held
+    a popular vote. It is null when this data version has no three-method comparison for
+    the year. `meta.count` is the number of rows in `data`.
 
     Years outside the popular-vote window (`meta.provenance.coverage.pv_year_min` to
     `pv_year_max`) have no popular-vote figures in this dataset; each field's
@@ -349,8 +353,8 @@ def get_election_summary(
     response_model=models.Envelope[models.EcPvRow],
     responses=_NOT_FOUND_RESPONSE,
     summary=(
-        "One state's results in each of its elections in this dataset, candidate by "
-        "candidate."
+        "One state's results, candidate by candidate, from its first election in this "
+        "dataset to the latest."
     ),
     tags=["States"],
 )
@@ -361,16 +365,19 @@ def get_state(
     year_from: int | None = _YEAR_FROM,
     year_to: int | None = _YEAR_TO,
 ) -> models.Envelope[models.EcPvRow]:
-    """One state's results in each of its elections in this dataset: its rows of the
-    results by state that `/v1/elections/{year}` returns, one row per election year and
-    candidate, oldest year first, then by `candidate_slug`. `{usps}` is the state's
-    two-letter postal code (`state_usps`), such as 'GA'; letter case does not matter.
-    `year_from` and `year_to` narrow the years; a range that matches none of the
-    state's years returns 200 with an empty `data`. `meta.count` is the number of rows.
-    Years outside the popular-vote window (`meta.provenance.coverage.pv_year_min` to
-    `pv_year_max`) have no popular-vote figures in this dataset; `pv_status` on each row
-    says whether the state held a popular vote. A code that matches no state
-    returns 404.
+    """One state's results in every election from the state's first in this dataset to
+    the latest: its rows of the results by state that `/v1/elections/{year}` returns,
+    one row per election year and candidate, oldest year first, then by
+    `candidate_slug`. An election in which the state took no part, such as 1864 in
+    Georgia, is included: its rows have `pv_status` 'not_participating' and
+    `state_electoral_votes` 0. `{usps}` is the state's two-letter postal code
+    (`state_usps`), such as 'GA'; letter case does not matter. `year_from` and `year_to`
+    narrow the years; a range that matches none of the state's years returns 200 with an
+    empty `data`. `meta.count` is the number of rows. Years outside the popular-vote
+    window (`meta.provenance.coverage.pv_year_min` to `pv_year_max`) have no
+    popular-vote figures in this dataset; each field's description says when it is null,
+    and `pv_status` on each row says whether the state held a popular vote. A code that
+    matches no state returns 404.
     """
     _validate_year_range(year_from, year_to)
     repo = _repo(request)
@@ -435,19 +442,21 @@ def get_candidate(
     year_from: int | None = _YEAR_FROM,
     year_to: int | None = _YEAR_TO,
 ) -> models.Envelope[models.EcPvRow]:
-    """One candidate's results by state, in each election year in which they received
-    at least one electoral vote cast: their rows of the results by state that
+    """One candidate's results by state, in each election year in which they received at
+    least one electoral vote cast: their rows of the results by state that
     `/v1/elections/{year}` returns, one row per election year and state, oldest year
-    first, then by state name (`state`). Each year has a row for every state with
-    results that year, including states whose electors cast no votes for the candidate
-    (`electoral_votes` 0). `{slug}` is the candidate's public id (`candidate_slug`);
-    letter case does not matter. `/v1/candidates` lists every `candidate_slug` served,
-    with the years each appears in. `year_from` and `year_to` narrow the years; a range
-    that matches none of the candidate's years returns 200 with an empty `data`.
-    `meta.count` is the number of rows. Years outside the popular-vote window
-    (`meta.provenance.coverage.pv_year_min` to `pv_year_max`) have no popular-vote
-    figures in this dataset; each field's description says when it is null. A slug
-    that matches no candidate returns 404.
+    first, then by state name (`state`). Each year has a row for every state in that
+    year's results by state, including states whose electors cast no votes for the
+    candidate (`electoral_votes` 0) and states that took no part in the election
+    (`pv_status` 'not_participating', with `state_electoral_votes` 0). `{slug}` is the
+    candidate's public id (`candidate_slug`); letter case does not matter.
+    `/v1/candidates` lists every `candidate_slug` served, with the years each appears
+    in. `year_from` and `year_to` narrow the years; a range that matches none of the
+    candidate's years returns 200 with an empty `data`. `meta.count` is the number of
+    rows. Years outside the popular-vote window (`meta.provenance.coverage.pv_year_min`
+    to `pv_year_max`) have no popular-vote figures in this dataset; each field's
+    description says when it is null, and `pv_status` on each row says whether the state
+    held a popular vote. A slug that matches no candidate returns 404.
     """
     # D132: the whole docstring above publishes on /docs, so notes stay here.
     # The slug is the durable public candidate id (D006); ``candidate_id`` is never a
@@ -505,8 +514,8 @@ def get_election_per_capita(
     response_model=models.Envelope[models.PerCapitaRow],
     responses=_NOT_FOUND_RESPONSE,
     summary=(
-        "People per electoral vote for one state, in each of its elections in this "
-        "dataset."
+        "People per electoral vote for one state, from its first election in this "
+        "dataset to the latest."
     ),
     tags=["Per capita"],
 )
@@ -517,13 +526,13 @@ def get_state_per_capita(
     year_from: int | None = _YEAR_FROM,
     year_to: int | None = _YEAR_TO,
 ) -> models.Envelope[models.PerCapitaRow]:
-    """How many people each of one state's electoral votes stood for, in each of its
-    elections in this dataset (`persons_per_electoral_vote`): one row per election
-    year, oldest first. `{usps}` is the state's two-letter postal code (`state_usps`),
-    such as 'GA'; letter case does not matter. `year_from` and `year_to` narrow the
-    years; a range that matches none of the state's years returns 200 with an empty
-    `data`. `meta.count` is the number of rows. In a year in which the state took no
-    part in the election, its row has `state_electoral_votes` 0 and a null
+    """How many people each of one state's electoral votes stood for, in every election
+    from the state's first in this dataset to the latest (`persons_per_electoral_vote`):
+    one row per election year, oldest first. `{usps}` is the state's two-letter postal
+    code (`state_usps`), such as 'GA'; letter case does not matter. `year_from` and
+    `year_to` narrow the years; a range that matches none of the state's years returns
+    200 with an empty `data`. `meta.count` is the number of rows. In a year in which the
+    state took no part in the election, its row has `state_electoral_votes` 0 and a null
     `persons_per_electoral_vote`; each field's description says when it is null. The
     population figures come from the U.S. Census Bureau; `meta.provenance` names this
     source and its license (`census_source`, `census_license`). A code that matches no
