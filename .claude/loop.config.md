@@ -3,7 +3,7 @@
 Per-project bindings for the supervised dev loop. `loop-engine.md` (the generic engine, bundled in
 the plugin) references every value below **by parameter name**; this file is the only surface a
 porting project edits. A non-matching (non-Python / non-`src/` / non-GitHub) project revises **every
-section**, §1 to §6 (§5's examples and §6's glossary and tests are this repo's too) — never the
+section**, §1 to §7 (§5's examples and §6's glossary and tests are this repo's too) — never the
 engine.
 
 See `${CLAUDE_PLUGIN_ROOT}/skills/dev-loop/loop-engine.md` for the operating procedure and semantics.
@@ -401,3 +401,34 @@ ways the first version could fail quietly.
 **Not here:** marketing prose (posts, announcements, the dashboard's planned narrative tabs) follows
 *Who writes wording*'s `marketer` route; `ba`'s term check on a draft is not a label spec and needs no
 `## Wording spec`.
+
+## 7. Script review: the record that it ran
+
+The user-level **Scripts** rule (`~/.claude/CLAUDE.md`) binds every session, the loop's included: at
+the end of a task, review each script written during it, by the orchestrator or by a subagent it
+spawned, that encodes a check, a derivation or a procedure; call each one a one-off or reusable;
+open an issue for a reusable one instead of committing it; scrub it before posting; and weigh a
+skill instead. This section adds no rule of its own. It makes the review leave a record, so a
+skipped review and one that found nothing don't look the same (#715). It binds this repo only, not
+the engine.
+
+- **When it runs.** After the last commit on the branch and before the merge gate, so the issue
+  numbers exist for the PR body and the stop. A script written later (a fix at the merge gate) is
+  reviewed before the merge.
+- **The close record carries a `- Scripts:` line**, in exactly one of these forms:
+  - `- Scripts: none written`
+  - `- Scripts: <n> reviewed, all one-off (<one-line reason each>)`
+  - `- Scripts: <n> reviewed; reusable: <script> → #<issue>; …` (a one-off among them is listed
+    with its reason after the reusable ones)
+
+  One-line commands and throwaway probes are not counted, as the rule says. **A close record
+  without the line means the review is unknown, never "none written".** A row resumed past the
+  review writes the line from the PR body's **Script follow-ups** list and the iteration's journal;
+  if neither shows that the review ran, run it before the merge.
+- **The PR body lists reusable-script follow-ups.** Beside the Key-index follow-ups (§6), at the end
+  of the summary, a **Script follow-ups** heading lists each issue filed for a reusable script, with
+  its number and the script it carries. With none, it says "Script follow-ups: none".
+- **The merge-gate stop repeats that list**, beside any other follow-ups it names: each issue number,
+  or "Script follow-ups: none". A filed script issue doesn't force a stop by itself, unlike a
+  Key-index deferral: it records work for later and changes nothing on the branch. Where a
+  graduated route auto-merges with no stop, the PR body and the close record carry the record.
