@@ -1272,15 +1272,16 @@ class CandidateListItem(BaseModel):
 # The class docstring publishes on /docs, so maintainer notes stay here (D132). Two
 # windows, because they genuinely differ. ``year_min``/``year_max`` is everything the
 # snapshot serves; ``pv_year_min``/``pv_year_max`` is the narrower span that also
-# carries popular votes. Stating both here is what stops a reader inferring coverage
-# from a field of nulls — the mistake this whole surface is built to make impossible.
+# carries popular votes. Stating both in the docstring below is what stops a reader
+# inferring coverage from a field of nulls — the mistake this whole surface is built to
+# make impossible.
 class Coverage(BaseModel):
     """The election years this dataset covers, as two spans, because they differ.
     `year_min` to `year_max` spans the election years served, each with its Electoral
-    College results. `pv_year_min` to `pv_year_max` is the narrower span of years that
-    also have popular-vote figures. Both describe this data version, not a promise about
-    later ones. Read the years here rather than inferring them from null fields: outside
-    the popular-vote span, the popular-vote fields are null."""
+    College results. `pv_year_min` to `pv_year_max` is the popular-vote window: the
+    narrower span of years that also have popular-vote figures. Both describe this data
+    version, not a promise about later ones. Read the years here rather than inferring
+    them from null popular-vote figures, which also occur inside the window."""
 
     year_min: int = Field(description="Earliest election year in this dataset.")
     year_max: int = Field(description="Latest election year in this dataset.")
@@ -1438,17 +1439,15 @@ class Provenance(BaseModel):
 # election detail response the sibling ``summary`` list is **not** counted.
 class Meta(BaseModel):
     """The `meta` object of every successful `/v1` data response. `provenance` says
-    where the data comes from and is the same on every response from this data version.
-    `count` is the number of items in this response's `data`; it leaves out any other
-    list beside `data`, such as `summary` on `/v1/elections/{year}` or `elections` on
-    `/v1/elections/summary`."""
+    where the data comes from. `count` is the number of items in this response's
+    `data`; it leaves out any other list beside `data`, such as `summary` on
+    `/v1/elections/{year}` or `elections` on `/v1/elections/summary`."""
 
     model_config = _config(_META_EXAMPLE)
 
     provenance: Provenance = Field(
         description=(
-            "Where the data comes from, its licenses and the years it covers; the same "
-            "on every response from this data version."
+            "Where the data comes from, its licenses and the years it covers."
         )
     )
     count: int = Field(description="Number of items in this response's `data` array.")
@@ -1461,7 +1460,7 @@ class Meta(BaseModel):
 # served snapshot.
 class SnapshotMetaResponse(BaseModel):
     """What `/v1/meta` returns: where the data comes from (`provenance`), and details of
-    the data version being served: `schema_version`, `row_count`, `candidate_count` and
+    the data being served: `schema_version`, `row_count`, `candidate_count` and
     `build_timestamp`."""
 
     model_config = ConfigDict(
@@ -1470,16 +1469,17 @@ class SnapshotMetaResponse(BaseModel):
 
     provenance: Provenance = Field(
         description=(
-            "Where the data comes from, its licenses and the years it covers: the same "
-            "object every data response carries as `meta.provenance`."
+            "Where the data comes from, its licenses and the years it covers: the "
+            "object every data response also carries as `meta.provenance`."
         )
     )
     # Snapshot serving-contract schema version.
     schema_version: int = Field(
         description=(
-            "Version number of the layout the data behind this API is stored in; it "
-            "changes when that layout changes. It is not the data version "
-            "(`snapshot_version`) and not the API's version (`/v1`)."
+            "Version number of how the data behind this API is laid out and how its "
+            "national results are worked out from it. It changes when either changes, "
+            "and each change also gives a new data version (`snapshot_version`). It is "
+            "not the data version itself, and not the API's version (`/v1`)."
         )
     )
     # Number of `ec_pv` fact rows in the snapshot.
@@ -1501,9 +1501,10 @@ class SnapshotMetaResponse(BaseModel):
     )
     build_timestamp: str = Field(
         description=(
-            "When this data version was built (an ISO 8601 time). For information "
-            "only: it is not part of `snapshot_version`, which the `ETag` header of "
-            "`/v1` data responses carries, so rebuilding the same data changes neither."
+            "When the data being served was built (an ISO 8601 time). For information "
+            "only: it is not part of `snapshot_version`, which every successful `/v1` "
+            "response, `/v1/meta` included, carries as its `ETag` header, so "
+            "rebuilding the same data changes neither."
         )
     )
 
