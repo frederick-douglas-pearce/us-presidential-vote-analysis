@@ -1131,7 +1131,7 @@ class PerCapitaRow(BaseModel):
             "every row, including the one with a null `population`. The sources for "
             "these years, and the rows where this census did not set the state's "
             "electoral votes, are at "
-            "<https://github.com/frederick-douglas-pearce/us-presidential-vote-analysis/blob/main/docs/governing-census.md>."
+            f"<{provenance.REPO_URL}/blob/main/docs/governing-census.md>."
         ),
     )
     # Snapshot column ``total_electoral_votes`` (the appointed allotment).

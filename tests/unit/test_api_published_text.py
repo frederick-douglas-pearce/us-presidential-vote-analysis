@@ -4,8 +4,11 @@ Everything a docstring, ``summary=`` or ``description=`` puts into ``/openapi.js
 read by API users on ``/docs`` and ``/redoc``, so it follows ``docs/glossary.md``'s
 Wording rules for the API. This guard fails on the forms those rules ban that a pattern
 can find: project tracking references (issue numbers, decision ids, story ids and "AC
-point N"), the abbreviations "EC", "PV" and "EV" in prose, Python's ``None``, and
-internal names by three rules:
+point N"), the abbreviations "EC", "PV" and "EV" in prose, Python's ``None``,
+maintainer-note markup (reStructuredText double backticks and Sphinx roles), words the
+rules replace ("counted once", "durable", "roll-up", "fact rows", "in force",
+"footprint"; and, outside a public name, "snapshot", "persons", "rollup" and
+"apportion..."), and internal names by three rules:
 
 - a name containing an entry of ``INTERNAL_NAMES``, a hand-written list of names matched
   by containment;
@@ -19,10 +22,10 @@ never banned: a public whole name is exempt first, the last two rules exempt pub
 segments, and ``test_no_public_name_is_a_banned_internal_name`` keeps every public name
 clear of the first rule. Names outside these three rules are not checked.
 
-Text not yet rewritten is tolerated by ``ALLOW_LIST``, which can only shrink: each part
-of #379 (#694–#699) deletes the entries it rewrites, and #699 deletes the dict. The
-guard itself stays. Inside response examples, only an error ``message`` and the
-``redistributable_note`` are prose and are scanned; every other example value is data.
+The guard has no exceptions. The allow-list that tolerated text not yet rewritten while
+#379's parts landed was deleted with the last of them (#699, D135). Inside response
+examples, only an error ``message`` and the ``redistributable_note`` are prose and are
+scanned; every other example value is data.
 
 Where a maintainer note goes instead (D132): a model's in a ``#`` comment above its
 class, an endpoint's in ``#`` comments at the top of its function body (a note about the
@@ -38,6 +41,7 @@ import ast
 import copy
 import importlib
 import inspect
+import json
 import re
 from collections import Counter
 from collections.abc import Iterable, Iterator
@@ -50,7 +54,7 @@ from fastapi.testclient import TestClient
 from pydantic import AliasChoices, BaseModel, Field
 
 import usvote.api
-from usvote.api import create_app, models
+from usvote.api import create_app, models, provenance
 from usvote.api.config import ApiSettings
 
 # --- the scanner ------------------------------------------------------------
@@ -68,8 +72,38 @@ PATTERNS: tuple[str, ...] = (
     r"\bEC\b",
     r"\bPVs?\b",
     r"\bEVs?\b",
-    # Python's None; the JSON value is null. An English "None of ..." is not it.
-    r"\bNone\b(?! of)",
+    # Python's None; the JSON value is null. An English "None of ..." is not it, nor is
+    # the HTTP header name `If-None-Match`.
+    r"(?<!-)\bNone\b(?! of)(?!-)",
+    # Maintainer-note markup: reStructuredText double backticks and any Sphinx role
+    # (`:class:`, `:func:`, `:meth:`, ...). Published text is Markdown.
+    r"``",
+    r":[a-z]+:`",
+)
+
+# Words the Wording rules replace that may also be part of a public name
+# (`snapshot_version`, `persons_per_electoral_vote`), so they are matched against the
+# non-public name segments `banned_matches` already reads, one `_`-separated word part at
+# a time and ignoring case: "Snapshot" in prose is caught, `snapshot_version` is not, and
+# no public name is written into a pattern. A non-public name such as `snapshot_path` is
+# caught too.
+PROSE_WORDS: tuple[str, ...] = (
+    r"snapshots?",
+    r"persons",
+    r"rollups?",
+    r"apportion\w*",
+)
+
+# Phrases the Wording rules replace, matched in the raw text ignoring case. A phrase
+# cannot go through the name path above (a token stops at a space or a hyphen), so
+# nothing that could be part of a public name or a URL belongs here.
+PHRASES: tuple[str, ...] = (
+    r"\bcounted once\b",
+    r"\bdurable\b",
+    r"\broll-ups?\b",
+    r"\bfact rows?\b",
+    r"\bin force\b",
+    r"\bfootprints?\b",
 )
 
 # Internal names, matched by containment within an identifier token: `president_` is a
@@ -263,15 +297,19 @@ def banned_matches(text: str, public: frozenset[str]) -> Counter[str]:
     hits: Counter[str] = Counter()
     for pattern in PATTERNS:
         hits.update(re.findall(pattern, text))
+    for phrase in PHRASES:
+        hits.update(m.lower() for m in re.findall(phrase, text, flags=re.IGNORECASE))
     for raw in _TOKEN.findall(text):
         token = raw.strip(".")
         if token in public:
             continue
         segments = [s for s in token.split(".") if s not in public]
+        parts = [part.lower() for s in segments for part in s.split("_")]
         if (
             any(name in token for name in INTERNAL_NAMES)
             or any(_EC_PV_SEGMENT.fullmatch(segment) for segment in segments)
             or any(name in s for s in segments for name in RENAMED_COLUMNS)
+            or any(re.fullmatch(word, part) for word in PROSE_WORDS for part in parts)
         ):
             hits[token] += 1
     return hits
@@ -284,21 +322,6 @@ def scan(schema: dict[str, Any]) -> dict[str, Counter[str]]:
         for location, text in prose_locations(schema).items()
         if (hits := banned_matches(text, public))
     }
-
-
-# --- the allow-list ---------------------------------------------------------
-
-# Published text not yet rewritten: location -> the exact banned matches tolerated there.
-# Keys are the locations `prose_locations` reports (JSON pointers; tags and parameters
-# keyed by name). A key names a Pydantic component, so an upgrade that renames one fails
-# `test_every_tolerated_match_still_occurs` loudly, and the fix is a rename here.
-# Each part of #379 deletes its own entries when it rewrites them; #699 deletes the dict.
-_S = "/components/schemas"
-_P = "/paths"
-ALLOW_LIST: dict[str, Counter[str]] = {
-    # #699: tags.
-    "/tags/States/description": Counter({"EC": 1, "PV": 1}),
-}
 
 
 # --- the two schemas --------------------------------------------------------
@@ -340,7 +363,7 @@ def test_both_schemas_are_scanned(request: pytest.FixtureRequest) -> None:
         item.callspec.params["published_schema"]
         for item in request.session.items
         if isinstance(item, pytest.Function)
-        and item.originalname == "test_no_banned_form_beyond_the_allow_list"
+        and item.originalname == test_no_banned_form_is_published.__name__
     }
     if not kinds:
         pytest.skip("the guard test was not collected in this run")
@@ -364,68 +387,23 @@ def test_each_param_is_the_schema_it_names(
 # --- the guard --------------------------------------------------------------
 
 
-def check_no_match_beyond(
-    found: dict[str, Counter[str]], allow: dict[str, Counter[str]]
-) -> None:
-    """Fail on any banned match beyond the count tolerated at its location."""
-    extra = {}
-    for location, hits in found.items():
-        beyond = hits - allow.get(location, Counter())
-        if beyond:
-            extra[location] = dict(beyond)
-    assert not extra, (
+def check_no_banned_form(found: dict[str, Counter[str]]) -> None:
+    """Fail on any banned match anywhere: the guard has no exceptions."""
+    assert not found, (
         "Published text names a form the API Wording rules ban (docs/glossary.md); "
         "move maintainer notes to a # comment (D132) or reword on a ba spec: "
-        f"{extra}"
+        f"{ {location: dict(hits) for location, hits in found.items()} }"
     )
 
 
-def check_no_stale_entry(
-    found: dict[str, Counter[str]], allow: dict[str, Counter[str]]
-) -> None:
-    """Fail on any tolerated match that no longer occurs: the list only shrinks."""
-    stale = {}
-    for location, tolerated in allow.items():
-        missing = tolerated - found.get(location, Counter())
-        if missing:
-            stale[location] = dict(missing)
-    assert not stale, f"Allow-list entries no longer match; delete them: {stale}"
+def test_no_banned_form_is_published(published_schema: dict[str, Any]) -> None:
+    check_no_banned_form(scan(published_schema))
 
 
-def test_no_banned_form_beyond_the_allow_list(
-    published_schema: dict[str, Any],
-) -> None:
-    check_no_match_beyond(scan(published_schema), ALLOW_LIST)
-
-
-def test_every_tolerated_match_still_occurs(
-    published_schema: dict[str, Any],
-) -> None:
-    """The allow-list only shrinks: a rewritten symbol's entry must be deleted."""
-    check_no_stale_entry(scan(published_schema), ALLOW_LIST)
-
-
-def test_a_match_beyond_the_allow_list_fails() -> None:
-    allow = {"/a": Counter({"EC": 1})}
-    check_no_match_beyond({"/a": Counter({"EC": 1})}, allow)  # exactly tolerated
-    for found in (
-        {"/a": Counter({"EC": 2})},  # one more than tolerated
-        {"/a": Counter({"EC": 1, "#5": 1})},  # a new form at a listed location
-        {"/b": Counter({"PV": 1})},  # an unlisted location
-    ):
-        with pytest.raises(AssertionError, match="Wording rules ban"):
-            check_no_match_beyond(found, allow)
-
-
-def test_a_stale_allow_list_entry_fails() -> None:
-    allow = {"/a": Counter({"EC": 2}), "/b": Counter({"PV": 1})}
-    check_no_stale_entry({"/a": Counter({"EC": 2}), "/b": Counter({"PV": 1})}, allow)
-    for found in (
-        {"/a": Counter({"EC": 1}), "/b": Counter({"PV": 1})},  # a count fell
-        {"/a": Counter({"EC": 2})},  # a location was rewritten clean
-    ):
-        with pytest.raises(AssertionError, match="no longer match"):
-            check_no_stale_entry(found, allow)
+def test_a_banned_form_fails() -> None:
+    check_no_banned_form({})
+    with pytest.raises(AssertionError, match="Wording rules ban"):
+        check_no_banned_form({"/a": Counter({"EC": 1})})
 
 
 def test_no_public_name_is_a_banned_internal_name(
@@ -680,7 +658,8 @@ def test_the_error_example_is_the_served_year_message() -> None:
 
 
 def test_the_scan_reads_the_real_schema(published_schema: dict[str, Any]) -> None:
-    """A floor that outlives the allow-list: the walk finds the real schema's prose."""
+    """A floor: the walk finds the real schema's prose, so a clean scan is not an empty
+    one."""
     found = prose_locations(published_schema)
     assert "/components/schemas/ElectionResponse/description" in found
     assert any("/parameters/" in location for location in found)
@@ -688,6 +667,118 @@ def test_the_scan_reads_the_real_schema(published_schema: dict[str, Any]) -> Non
     # Example prose (D134): the 404 example's message and a provenance note.
     assert "/components/schemas/ErrorBody/examples/0/error/message" in found
     assert any(location.endswith("/redistributable_note") for location in found)
+
+
+def described_locations(schema: dict[str, Any]) -> set[str]:
+    """Where the schema itself carries prose, read without the walk under test.
+
+    The four fixed info pointers, every tag with a description, every operation's
+    summary and description, and every component schema's and top-level property's
+    description, as ``prose_locations`` keys them.
+    """
+    expected = {"/info/title", "/info/description", "/info/contact/name"}
+    expected.add("/info/license/name")
+    for tag in schema.get("tags", []):
+        if tag.get("description"):
+            expected.add(f"/tags/{tag['name']}/description")
+    for path, operations in schema.get("paths", {}).items():
+        for method, operation in operations.items():
+            for key in ("summary", "description"):
+                if operation.get(key):
+                    expected.add(f"/paths/{_escape(path)}/{method}/{key}")
+    for name, component in schema.get("components", {}).get("schemas", {}).items():
+        base = f"/components/schemas/{_escape(name)}"
+        if component.get("description"):
+            expected.add(f"{base}/description")
+        for field, spec in component.get("properties", {}).items():
+            if isinstance(spec, dict) and spec.get("description"):
+                expected.add(f"{base}/properties/{_escape(field)}/description")
+    return expected
+
+
+def test_every_described_location_is_scanned(published_schema: dict[str, Any]) -> None:
+    """A per-kind floor derived from the schema: the walk reports every place the
+    schema carries prose, so a rewritten model cannot drop out of the scan unseen."""
+    expected = described_locations(published_schema)
+    assert len(expected) > 100
+    missing = expected - set(prose_locations(published_schema))
+    assert not missing, missing
+
+
+def test_the_floor_reads_the_schema_it_is_given() -> None:
+    schema: dict[str, Any] = {
+        "info": {"title": "t", "description": "d"},
+        "tags": [{"name": "Things", "description": "d"}, {"name": "Bare"}],
+        "paths": {"/v1/x": {"get": {"summary": "s"}}},
+        "components": {
+            "schemas": {"Thing": {"description": "d", "properties": {"a": {}}}}
+        },
+    }
+    assert described_locations(schema) == {
+        "/info/title",
+        "/info/description",
+        "/info/contact/name",
+        "/info/license/name",
+        "/tags/Things/description",
+        "/paths/~1v1~1x/get/summary",
+        "/components/schemas/Thing/description",
+    }
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+_GITHUB_LINK = re.compile(r"https?://github\.com/[^\s<>\"'`)\]\\]+")
+
+
+def repository_link_problems(schema: dict[str, Any], root: Path) -> list[str]:
+    """Every GitHub link in ``schema`` that does not name a file or folder in ``root``.
+
+    The whole schema is read (``json.dumps``), not only its prose, so the contact URL
+    is checked too. A link must be the repository itself, a file under ``blob/main/`` or
+    a folder under ``tree/main/``; any other repository, branch or ref is a problem. A
+    ``#fragment`` is dropped first: anchors are not checked.
+    """
+    problems = []
+    for link in _GITHUB_LINK.findall(json.dumps(schema)):
+        url = link.split("#", 1)[0].rstrip(".,;:")
+        if url == provenance.REPO_URL:
+            continue
+        for kind, exists in (("blob", Path.is_file), ("tree", Path.is_dir)):
+            prefix = f"{provenance.REPO_URL}/{kind}/main/"
+            if url.startswith(prefix):
+                if not exists(root / url.removeprefix(prefix)):
+                    problems.append(f"{link}: no such path in the repository")
+                break
+        else:
+            problems.append(f"{link}: not this repository's main branch")
+    return problems
+
+
+def test_every_repository_link_names_a_real_path(
+    published_schema: dict[str, Any],
+) -> None:
+    assert _GITHUB_LINK.search(json.dumps(published_schema))
+    assert repository_link_problems(published_schema, REPO_ROOT) == []
+
+
+def test_a_broken_repository_link_is_found() -> None:
+    repo = provenance.REPO_URL
+    schema = {
+        "info": {
+            "contact": {"url": repo},
+            "description": (
+                f"<{repo}/blob/main/docs/glossary.md#wording>, "
+                f"<{repo}/tree/main/docs>, "
+                f"<{repo}/blob/main/docs/no-such-file.md>, "
+                f"<{repo}/blob/dev/docs/glossary.md>, "
+                "<https://github.com/someone/else/blob/main/README.md>."
+            ),
+        }
+    }
+    problems = repository_link_problems(schema, REPO_ROOT)
+    assert len(problems) == 3, problems
+    assert "no-such-file.md: no such path" in problems[0]
+    assert "blob/dev" in problems[1]
+    assert "someone/else" in problems[2]
 
 
 def test_the_reference_model_carries_no_maintainer_note(client: TestClient) -> None:
@@ -777,6 +868,22 @@ def test_the_form_feed_scan_finds_one() -> None:
         ("Several count_statuses.", "count_statuses"),
         ("The state_total_votes_sum.", "state_total_votes_sum"),
         ("See pv_status.count_status.", "pv_status.count_status"),
+        ("The ``meta block.", "``"),
+        ("See :class:`Meta`.", ":class:`"),
+        ("See :meth:`open`.", ":meth:`"),
+        ("Each state counted once.", "counted once"),
+        ("A durable link.", "durable"),
+        ("The national roll-up.", "roll-up"),
+        ("National Roll-ups.", "roll-ups"),
+        ("Its fact rows.", "fact rows"),
+        ("The census in force.", "in force"),
+        ("The state's footprint.", "footprint"),
+        ("The snapshot version.", "snapshot"),
+        ("Snapshot provenance.", "Snapshot"),
+        ("Persons per electoral vote.", "Persons"),
+        ("The national rollup.", "rollup"),
+        ("The state's apportionment.", "apportionment"),
+        ("Set snapshot_path.", "snapshot_path"),
     ],
 )
 def test_each_banned_form_is_found(text: str, expected: str) -> None:
@@ -792,10 +899,29 @@ def test_each_banned_form_is_found(text: str, expected: str) -> None:
         "A PVC pipe; an ECG; DEVS.",
         "Served at /v1/elections/{year}/per-capita.",
         "Electoral College and popular vote, spelled out.",
+        # Public names containing a word banned in prose.
+        "The data version, `snapshot_version`.",
+        "Under `meta.provenance.snapshot_version`.",
+        "The `persons_per_electoral_vote` ratio.",
+        "The census of `governing_census_year`.",
+        "At <https://github.com/o/r/blob/main/docs/governing-census.md>.",
+        "Code in `backticks`; a `:` in prose: here.",
+        "In forceful words; durably; votes counted, once each.",
+        "Send it in an `If-None-Match` header.",
     ],
 )
 def test_allowed_prose_is_not_flagged(text: str) -> None:
-    assert not banned_matches(text, frozenset({"pv_status"}))
+    public = frozenset(
+        {
+            "pv_status",
+            "meta",
+            "provenance",
+            "snapshot_version",
+            "persons_per_electoral_vote",
+            "governing_census_year",
+        }
+    )
+    assert not banned_matches(text, public)
 
 
 def test_a_public_segment_containing_a_renamed_column_is_not_flagged() -> None:

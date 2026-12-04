@@ -50,7 +50,7 @@ def test_openapi_info_has_public_metadata(client: TestClient) -> None:
     # paragraph advertising it could be deleted and every other assertion here would
     # still pass.
     assert "hybrid" in desc.lower()
-    assert "flip" in desc.lower()
+    assert "picks a different winner" in desc
 
 
 def test_openapi_contact_and_license(client: TestClient) -> None:
