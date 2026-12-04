@@ -8450,3 +8450,62 @@ body's message and the provenance note.
 **Rationale.** Scanning every example value would flag served data the rules exempt; scanning none
 leaves the two strings the API writes for users unguarded. Naming the two keys keeps the walk exact,
 and the floor turns its one blind spot into a failing test instead of a silent gap.
+
+## D135: The published-text guard has no allow-list, and bans the Wording rules' other words it can find (amends D132(d), (e))
+
+**Date:** 2026-12-04
+**Amends:** D132(d) (what the guard bans) and D132(e) (the allow-list, and the words #699 decides on);
+records D134(c)'s close-out.
+**Decided by:** the owner at #699's plan gate (2026-12-04), on the architect's review
+
+**Context.** D132(e) left #699, the last part of #379, to delete the guard's allow-list and decide
+whether `tests/unit/test_api_published_text.py` bans the Wording rules' other words ("snapshot" in
+prose, "counted once", "durable", …). Hand-offs on #699 from #694, #695 and #696 added candidates:
+"roll-up", "fact rows", "apportionment", "in force", "persons" in prose, "footprint", capitals for
+emphasis, and maintainer-note markup (double backticks, Sphinx roles); and two gaps: no check that a
+`github.com/.../blob/main/<path>` link names a real file, and no proof that a rewritten model is
+still scanned once its allow-list entries are gone. A plan-time probe of both schemas found every
+candidate absent outside `app.py`, which #699 rewrote, except capitals (served codes such as `NARA`
+and `USGOV`, and acronyms) and "governing" (the public `governing_census_year`, and the
+`governing-census.md` link).
+
+**Decision.**
+- (a) **The allow-list is deleted, mechanism and all** (`ALLOW_LIST`, `check_no_stale_entry` and
+  its tests). The guard is `check_no_banned_form`: any banned match fails. The both-schemas test
+  finds the guard's test, `test_no_banned_form_is_published`, by its `__name__`, so a rename
+  cannot turn it into a skip.
+- (b) **Added bans, by mechanism.** Words that can also be part of a public name ("snapshot…",
+  "persons", "rollup", "apportion…"; "snapshot" and "apportion" as prefixes) are matched against non-public name segments, one
+  `_`-separated part at a time, ignoring case, so `snapshot_version` and
+  `persons_per_electoral_vote` stay legal through the existing public-name exemption and no public
+  name is written into a pattern. Phrases ("counted once", "durable", "roll-up", "rolled-up",
+  "fact rows", "in force", "footprint") are matched in the raw text, ignoring case. Maintainer-note markup (double
+  backticks, any Sphinx role) joins the case-sensitive patterns. The `None` pattern exempts the
+  HTTP header `If-None-Match` and nothing else hyphenated ("non-None" still fails). The
+  "durable" rule is in the glossary's Say-instead table (owner decision, 2026-10-16, #379).
+- (c) **Declined:** "roll up" as a verb or with a space (a ban would catch ordinary English);
+  capitals for emphasis (any pattern would need an exemption list of served codes
+  and acronyms; left to review) and "governing" (the `governing-census.md` link would trip any ban,
+  and the public field name carries the word).
+- (d) **Repository links resolve.** `provenance.REPO_URL` is the one copy of the repository URL
+  (`provenance.py` is stdlib-only and imported by both `app.py` and `models.py`). A test reads the
+  whole schema and fails on a GitHub link that is not this repository, not on `main`, or names a
+  path that does not exist in the checkout under test (`blob/main/` a file, `tree/main/` a
+  folder); anchors are not checked. It requires at least one file link, since the contact URL
+  (the repository itself) is skipped. Checking the checkout rather than `main` is accepted: CI
+  tests the PR head, which becomes `main` on merge.
+- (e) **A floor derived from the schema** checks that the walk reports every described info
+  field (title, summary, description, contact name, license name), tag, operation, parameter,
+  response, component schema and top-level property, not a list of model names. Nested and
+  `items` properties and example prose are left to the walk's canary and the real-schema floor;
+  deriving them would re-implement the walk the floor checks.
+- (f) **D134(c) closes with no change:** no Example Object map exists, so the walk is not extended,
+  and the floor that fails if one appears stays.
+- (g) **Known residue, not a gap:** component names (`SnapshotMetaResponse`) appear on `/docs` but are
+  not scanned (written in prose, a name that starts with "Snapshot" fails; one with it mid-word
+  does not); renaming one changes the schema code generators read. No tag was renamed ("Per
+  capita" kept, owner, 2026-12-04).
+
+**Rationale.** With every part of #379 merged, an exception list only hides regressions. Matching on
+name segments reuses the exemption the guard already trusts instead of writing public names into
+patterns, and each declined word is one a pattern cannot tell from a legal use.

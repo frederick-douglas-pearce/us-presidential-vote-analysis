@@ -21,6 +21,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+#: The project's public repository. The API's published text builds its links from
+#: this (the contact block in ``app.py``, the docs link in ``models.py``), and
+#: ``tests/unit/test_api_published_text.py`` checks that every repository link the
+#: schema publishes names this repository, or a file (``blob/main/``) or folder
+#: (``tree/main/``) that exists in the checkout under test.
+REPO_URL = "https://github.com/frederick-douglas-pearce/us-presidential-vote-analysis"
+
 
 class UnknownProvenanceCode(Exception):
     """A source/license code has no public display mapping (fail loud, D005)."""

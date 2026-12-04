@@ -123,7 +123,8 @@ API_TITLE = "US Presidential Vote API"
 API_VERSION = "0.10.0"
 
 API_SUMMARY = (
-    "Electoral College vs. popular vote for every US presidential election from 1824."
+    "Electoral College results for every US presidential election from 1824 on, "
+    "popular votes for recent elections, and how the two compare."
 )
 
 #: Tokens filled per-schema by :func:`_render_description` — from the loaded snapshot
@@ -134,45 +135,62 @@ _NOTE_TOKEN = "{provenance_note}"
 #: A plain template, **not** an f-string: the literal ``{data, meta}`` must survive, and
 #: the two tokens above are filled by :func:`_render_description`.
 _DESCRIPTION_TEMPLATE = """\
-A read-only HTTP API over a joined **Electoral College + popular vote** dataset for US
-presidential elections, at the `(year, state, candidate)` grain plus a per-year national
-roll-up.
+Electoral College results and popular votes for US presidential elections, as results
+by state (one row per state and candidate) and national results (one row per candidate)
+for each election. The API is read-only.
 
-It exists to make one comparison easy to inspect: **who won the Electoral College
-vs. who won the national popular vote** — including the elections where those diverge,
-when a candidate loses the national popular vote yet still takes office. Each
-candidate's national electoral-vote total, finishing rank, and whether they took
-office sit alongside the popular-vote totals.
+It makes one comparison easy to check: who won the Electoral College and who won the
+popular vote across the country, including the elections in which the two differ, when
+a candidate who lost the national popular vote still took office. Each candidate's
+national results give their electoral votes, their finishing place and whether they
+took office beside their popular votes. Popular-vote figures cover fewer years than the
+Electoral College results (see the years covered, below).
 
-**Three methods, compared for you.** Each election also carries an `election` object
-giving the winner under three methods — the Electoral College, the national popular
-vote, and a **hybrid** (the average of the two shares) — with a flag for whether the
-popular vote or the hybrid would have flipped the electoral-college result, and each
-method's top-two margin in percentage points. Precomputed, so the comparison does
-not depend on a consumer re-deriving it from the raw totals.
+**Three methods, compared for you.** Each election also has a three-method comparison
+(`election`; on `/v1/elections/summary`, each item of `elections`). It names the winner
+under three methods: the Electoral College; the popular vote; and the hybrid, this
+project's proposal, which averages a candidate's electoral share and popular-vote
+share. Where no candidate won a majority of the electors appointed, it names the
+Electoral College's leader rather than a winner. It says whether the popular vote or
+the hybrid picks a different winner from the Electoral College, and gives each
+method's margin in percentage points. All of it is worked out for you, so you do not
+have to work it out from the totals. In years outside the popular-vote window (see the
+years covered, below), its popular-vote and hybrid winners, their public ids, flips and
+margins are null; everything else in it has a value in every year this dataset serves.
 
-**Persons per electoral vote.** How many residents each state's electoral votes stood
-for — the governing census's population divided by the state's allotment — by election
-(`/v1/elections/{year}/per-capita`), by state (`/v1/states/{usps}/per-capita`), or for
-every state in every election at once (`/v1/elections/states`, which also gives each
-state's total popular vote), from decennial census population (see the provenance note
-below).
+**People per electoral vote.** How many people each of a state's electoral votes stood
+for in an election (`persons_per_electoral_vote`): the state's population in the census
+used for that election (`governing_census_year`), divided by the electors the state
+appointed. Get it for every state in one election (`/v1/elections/{year}/per-capita`),
+for one state across the elections in this dataset (`/v1/states/{usps}/per-capita`), or
+for every state in every election at once (`/v1/elections/states`, which also gives each
+state's total popular vote and whether it held a popular vote). The population figures
+come from the U.S. Census Bureau (see the sources below).
 
-**Coverage:** {coverage_window} (US presidential elections).
+**Years covered:** {coverage_window}. Every election year in that span has its Electoral
+College results; popular-vote figures cover a narrower span, which the next paragraph
+gives. `meta.provenance.coverage` gives both spans as numbers.
 
-**Data provenance & licensing.** {provenance_note} Every response carries the exact
-source, license, coverage window, and snapshot version under `meta.provenance`; the same
-block, with build details, is at `GET /v1/meta`.
+**Where the data comes from, and its licenses.** {provenance_note} Every successful
+`/v1` data response carries the sources, their licenses, the years covered and the data
+version under `meta.provenance`. `/v1/meta` returns the same object as `provenance`,
+with details of the data being served.
 
 **Not an official source.** This is a derived dataset, assembled from published sources
 by an independent project. It has no official standing and is not affiliated with, or
 endorsed by, the National Archives, the MIT Election Lab, the U.S. Census Bureau, the
-UCSB American Presidency Project, or any election authority. Nothing served here is a
-canvass, a certification, or a legal record of an election.
+UCSB American Presidency Project, or any election authority. Nothing served here is an
+official count of an election, a certification of its result, or a legal record of it.
 
-**Getting started.** Browse the interactive docs at `/docs` (Swagger UI) or `/redoc`
-(ReDoc). Every response is JSON in a `{data, meta}` envelope and carries an `ETag` and
-`Cache-Control` for conditional requests.
+**Getting started.** These docs are served at `/docs` (Swagger UI) and `/redoc`
+(ReDoc), and as OpenAPI at `/openapi.json`. Every successful `/v1` data response is JSON
+in the `{data, meta}` shape: `data` holds the items, and `meta` says where they come
+from and how many there are. Some responses add a key beside them, such as `summary` on
+`/v1/elections/{year}`. A year, state or candidate not in this dataset returns a 404
+whose JSON `error` holds a `code` and a `message`. Every successful `/v1` response,
+`/v1/meta` included, carries an `ETag` header (the data version) and a `Cache-Control`
+header. Send the `ETag` back in an `If-None-Match` header and, while the data version is
+unchanged, the API answers 304 Not Modified with no body.
 """
 
 
@@ -205,41 +223,52 @@ API_DESCRIPTION = _render_description(
 _OPENAPI_TAGS: list[dict[str, Any]] = [
     {
         "name": "Elections",
-        "description": "Covered years, per-state rows, and national roll-ups.",
+        "description": (
+            "Results by election year: the years in this dataset, one year's results, "
+            "and every year's national results, or every year state by state, in one "
+            "response."
+        ),
     },
     {
         "name": "States",
-        "description": "One state's EC + PV rows across every covered year.",
+        "description": (
+            "One state's results, candidate by candidate, from its first election in "
+            "this dataset to the latest."
+        ),
     },
     {
         "name": "Candidates",
         "description": (
-            "Every candidate in this dataset, and one candidate's rows, state by "
-            "state, for every year they appear in."
+            "Every candidate in this dataset, and one candidate's results by state in "
+            "every election in which they received an electoral vote."
         ),
     },
     {
         "name": "Per capita",
         "description": (
-            "Persons per electoral vote by (year, state), from U.S. Census Bureau "
-            "population."
+            "How many people each of a state's electoral votes stood for: every state "
+            "in one election, or one state across the elections in this dataset. "
+            "Population figures come from the U.S. Census Bureau."
         ),
     },
     {
         "name": "Meta",
-        "description": "Snapshot provenance: source, license, coverage, and version.",
+        "description": (
+            "Where the data comes from, its licenses and the years it covers, with "
+            "details of the data being served."
+        ),
     },
     {
         "name": "Ops",
         "description": (
-            "Operational probes (liveness). Not part of the versioned `/v1` data API."
+            "Whether the service is running. Not one of the versioned `/v1` endpoints."
         ),
     },
 ]
 
 API_CONTACT = {
-    "name": "us_presidential_vote_analysis on GitHub",
-    "url": "https://github.com/frederick-douglas-pearce/us-presidential-vote-analysis",
+    "name": "us-presidential-vote-analysis on GitHub",
+    "url": provenance.REPO_URL,
 }
 
 #: The OpenAPI ``license`` block advertises the **data** license — this API serves
@@ -411,9 +440,15 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
         app, secret=settings.origin_secret, protected_prefix=settings.version_prefix
     )
 
-    @app.get("/health", tags=["Ops"])
+    @app.get("/health", tags=["Ops"], summary="Check that the service is running.")
     def health() -> JSONResponse:
-        """Liveness + snapshot-loaded status (uncached; an infra probe, not the API)."""
+        """Whether the service is running: it answers with `status` 'ok' once it has
+        loaded its data. It is for checking the service, not for reading data: it is not
+        one of the versioned `/v1` endpoints, and `/v1/meta` gives the details of the
+        data being served. Never cached.
+        """
+        # An infrastructure liveness probe, not part of the versioned API: uncached
+        # (no-store), and exempt from the origin guard.
         repo: SnapshotRepository = app.state.repository
         origin_guard = "enforced" if app.state.origin_guard_enforced else "open"
         return JSONResponse(
@@ -448,16 +483,21 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
         "/meta",
         tags=["Meta"],
         response_model=SnapshotMetaResponse,
-        summary="Snapshot provenance and build details.",
+        summary=(
+            "Where the data comes from, its licenses and the years it covers, and "
+            "details of the data being served."
+        ),
     )
     def meta() -> SnapshotMetaResponse:
-        """Full snapshot provenance (source/license/coverage/version) + build details.
-
-        The ``provenance`` block here is identical to the one in every data response's
-        ``meta``; the extra fields are operational (schema version, counts, build time).
-        Inherits the ETag / ``Cache-Control`` / conditional-304 behavior from the router
-        dependency.
+        """Where the data comes from (`provenance`), and details of the data being
+        served: `schema_version`, `row_count`, `candidate_count` and `build_timestamp`.
+        `provenance` is the same object every successful `/v1` data response carries as
+        `meta.provenance`. Like those responses, this one carries an `ETag` header, the
+        data version (`snapshot_version`), and answers 304 Not Modified when a request's
+        `If-None-Match` header holds it.
         """
+        # Inherits the ETag / Cache-Control / conditional-304 behavior from the v1
+        # router's cache_dependency.
         m = app.state.repository.meta()
         return SnapshotMetaResponse(
             provenance=Provenance.from_snapshot_meta(m),

@@ -31,9 +31,11 @@ what that includes. It ships from five files under `src/usvote/api/`:
   `unknown_state_message` and `unknown_candidate_message`, which `routes.py` calls.
 - `routes.py`: the data endpoints' summaries and docstrings, query-parameter descriptions, and
   the error message served for an inverted year range (422).
-- `app.py`: the API title (`API_TITLE`), summary (`API_SUMMARY`) and description; the tag names
-  and descriptions (`_OPENAPI_TAGS`); the `/health` docstring; and the `/v1/meta` summary and
-  docstring.
+- `app.py`: the API title (`API_TITLE`), summary (`API_SUMMARY`) and description
+  (`_DESCRIPTION_TEMPLATE`, filled by `_render_description`, and the coverage phrase of its static
+  fallback, `API_DESCRIPTION`); the contact name (`API_CONTACT`); the tag names and descriptions
+  (`_OPENAPI_TAGS`; the endpoints in `routes.py` carry the names too); the `/health` summary and
+  docstring; and the `/v1/meta` summary and docstring.
 - `origin_guard.py`: the 403 error message (`_FORBIDDEN_BODY`), sent in place of any `/v1`
   response when the origin lock is on and the request lacks the secret header the public
   address adds. Its wording is for a request sent straight to the API's origin server; a
@@ -88,8 +90,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   lists what that includes, and the top of this file maps where each kind ships. Its readers are
   API users. The `ba` agent writes that text as a label spec checked against this file, and the
   parent agent applies it.
-  *Source:* owner decision, 2026-10-15, #374. *Status:* settled; wording pending (#379:
-  `app.py`'s published text does not yet follow these rules; #699 rewrites it).
+  *Source:* owner decision, 2026-10-15, #374; the rewrite of the merged text: #379, parts
+  #692–#699, on `ba` specs the owner approved (#699: plan gate, 2026-12-04). *Status:* settled.
 - **In the API's published text, public names are vocabulary.** A public `/v1` field name, query
   parameter or served closed value (for example `legislature_chosen`, a `pv_status` value) is the
   word API users code against, so the API's text writes it as served, underscores included. A
@@ -107,10 +109,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   Prose spells out "Electoral College" and "popular vote"; `ec_` and `pv_` appear only inside
   field names.
   *Source:* owner decision, 2026-10-15, #374; where maintainer notes go: owner decision,
-  2026-12-01, #692, recorded as D132. *Status:* settled; wording pending (#379: `app.py`'s published
-  text does not yet follow this rule; #699 rewrites it, and `tests/unit/test_api_published_text.py`
-  checks `/openapi.json` for the banned forms, allowing the text not yet rewritten until #699
-  removes that allow-list).
+  2026-12-01, #692, recorded as D132. *Status:* settled. `tests/unit/test_api_published_text.py`
+  checks the served `/openapi.json`, the static fallback schema and the served 403 and 404
+  messages for the banned forms.
 - **Every term an API description uses can be looked up here.** Each public `/v1` field with a
   meaning beyond its name has a defining entry whose **Shown as** names its `/docs` description,
   and each domain term the API's published text uses has an entry (which need not name every
@@ -126,16 +127,14 @@ articles and announcements). Every rule binds all three unless the rule states a
   other wording. On every surface these rules bind, a total that includes each state once says
   "each state included once", not "counted once". *Source:* owner decision, 2026-10-10, #348;
   `posts/2026-08-25-it-takes-270-but-270-of-what.md` (appointed, cast, counted); "each state
-  included once": owner decision, 2026-10-15, #374. *Status:* settled; wording pending (#379:
-  `app.py`'s published text does not yet follow this rule; #699 rewrites it).
+  included once": owner decision, 2026-10-15, #374. *Status:* settled.
 - **Plain words over legal and survey terms**: "census used" rather than "census in force", no
   "governs", "borders" rather than "footprint", no "apportionment" in reader wording, and "the
   National Archives" rather than "the Archives". The precise terms stay in this file. The API's
   published text has one exception: a public field name or served value that contains one of
   these words (`governing_census_year`, `no_governing_figure`) is written as served. *Source:*
   owner decision, 2026-10-10, #348; the API exception: owner decision, 2026-10-15, #374.
-  *Status:* settled; wording pending (#379: `app.py`'s published text does not yet follow this
-  rule; #699 rewrites it).
+  *Status:* settled.
 - **A chart title describes; a caption may state a finding.** A chart title says what the chart
   shows, never what it finds. Its caption may state a finding or carry narrative. A finding is a
   historical claim: it is checked before it is published and is never critical of a source
@@ -295,7 +294,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   query-parameter description, in `src/usvote/api/routes.py`.
 - **Source:** `EcPvRow.candidate` and `candidate_slug`; D006; D007; `docs/canonical-keys.md`,
   "The two keys are two-tier"; `CandidateListItem` in `src/usvote/api/models.py`.
-- **Not:** Everyone on the ballot.
+- **Not:** Everyone on the ballot. Not a "durable" id in reader text: `candidate_slug` is the
+  candidate's public id (owner decision, 2026-10-16, #379; *Say instead*).
 - **Status:** settled.
 
 ### Candidates in the dataset (dataset-wide count)
@@ -435,7 +435,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `PerCapitaRow.governing_census_year` field description in `src/usvote/api/models.py`, which
   `ElectionStateRow` inherits; it follows this entry's Plain and Precise (not the nearest census;
   not, for 1912, the census the sitting House was elected under), and links
-  `docs/governing-census.md` by its public GitHub URL. In C3,
+  `docs/governing-census.md` by its public GitHub URL; the API description's 'People per
+  electoral vote.' paragraph in `src/usvote/api/app.py`. In C3,
   the title `labels.C3_TITLE` (the census year), the hover line "Census used"
   (`labels.C3_BAR_HOVER`), and the caption sentences `labels.C3_CENSUS` and
   `labels.C3_CENSUS_MIXED`. These, and the help text `labels.GOVERNING_CENSUS_NOTE`, follow this
@@ -656,7 +657,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `src/usvote/api/models.py`; the `Provenance` docstring and the `Provenance.snapshot_version`
   field description in `src/usvote/api/models.py`; the `/v1/elections`, `/v1/elections/summary`,
   `/v1/elections/states`, `/v1/candidates`, `/v1/elections/{year}` and
-  `/v1/elections/{year}/summary` docstrings in `src/usvote/api/routes.py`.
+  `/v1/elections/{year}/summary` docstrings in `src/usvote/api/routes.py`; the API description's
+  sources and getting-started paragraphs and the `/v1/meta` docstring in `src/usvote/api/app.py`.
 - **Source:** `Provenance.snapshot_version`; D028; D069(c); `dashboard/CLAUDE.md`, `api.py`;
   reader wording: owner decision, 2026-10-10, #348 ("data version", not "snapshot").
 - **Not:** The build date (`build_timestamp` on `/v1/meta`, which is not part of it); the schema
@@ -682,7 +684,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `src/usvote/api/models.py`, which `src/usvote/api/routes.py` sends in its 404 responses); on its
   `/docs` page, the `ErrorBody` docstring and the example message in `_ERROR_EXAMPLE` (both in
   `models.py`; `unknown_year_message` builds the example); the `/v1/elections` summary in
-  `src/usvote/api/routes.py`.
+  `src/usvote/api/routes.py`; the API description and the Elections, States, Candidates and Per
+  capita tag descriptions in `src/usvote/api/app.py`.
 - **Source:** `CLAUDE.md`, "Publishing" (editorial guardrail); `.claude/specs/backlog-dashboard.md`,
   "Carry-forward constraints"; D030; D070; `posts/2026-08-06-222-votes-away.md`, "The record the
   argument runs on top of" (the 1976 popular-vote edge described as a licensing boundary, not a
@@ -1412,7 +1415,7 @@ articles and announcements). Every rule binds all three unless the rule states a
   reader wording names the Electoral College side the same way `ec_winner` does.
 - **Shown as:** `LABELS["pv_flip"]`, `LABELS["hybrid_flip"]`; the cell `labels.flip`, given
   `ec_determinative`, which fills `labels.FLIP_YES` with the Electoral College's role by the same
-  test as `labels.ec_winner_label` (winner only on a true majority, otherwise leader). In C2 (#564), a strip series per method above the data, from the served flag: `asterisk`, `labels.C2_PV_DIFFERENT_KEY`; `pentagon`, `labels.C2_HYBRID_DIFFERENT_KEY`; their hovers and `labels.C2_PV_DIFFERENT_NOTE` / `labels.C2_HYBRID_DIFFERENT_NOTE`. On `/elections/majority`, the count *Elections with a different popular-vote winner* (`labels.METRIC_LABELS["pv_flip_count"]`). On the API's `/docs` page, also the `ElectionSummary.pv_flip` and `hybrid_flip` field descriptions in `src/usvote/api/models.py`.
+  test as `labels.ec_winner_label` (winner only on a true majority, otherwise leader). In C2 (#564), a strip series per method above the data, from the served flag: `asterisk`, `labels.C2_PV_DIFFERENT_KEY`; `pentagon`, `labels.C2_HYBRID_DIFFERENT_KEY`; their hovers and `labels.C2_PV_DIFFERENT_NOTE` / `labels.C2_HYBRID_DIFFERENT_NOTE`. On `/elections/majority`, the count *Elections with a different popular-vote winner* (`labels.METRIC_LABELS["pv_flip_count"]`). On the API's `/docs` page, also the `ElectionSummary.pv_flip` and `hybrid_flip` field descriptions in `src/usvote/api/models.py`; the API description's 'Three methods, compared for you.' paragraph in `src/usvote/api/app.py`.
 - **Source:** `ElectionSummary.pv_flip`, `hybrid_flip` and the class docstring; owner decision,
   2026-10-10, #348 (consistency with `ec_winner`).
 - **Not:** "No", which is a recorded agreement. *Outside the popular-vote window*, which is no
@@ -1436,7 +1439,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.C2_HYBRID_DIFFERENT_NOTE`), its table columns `hybrid_score` and `hybrid_winner`, and
   `labels.C2_HYBRID_TABLE_NOTE`. On the API's `/docs` page, the `NationalSummaryRow.hybrid_score`
   field description in `src/usvote/api/models.py`. On the API's `/docs` page, also the
-  `ElectionSummary.hybrid_winner` field description in `src/usvote/api/models.py`.
+  `ElectionSummary.hybrid_winner` field description in `src/usvote/api/models.py`; the API
+  description's 'Three methods, compared for you.' paragraph in `src/usvote/api/app.py`.
 - **Source:** `NationalSummaryRow.hybrid_score`; `ElectionSummary.hybrid_winner`; D037; D038;
   D108; `docs/pv-coverage.md`; "the project's proposal": owner decision at #564's plan gate,
   2026-11-19.
@@ -1469,7 +1473,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   popular-vote window reads `labels.NOT_APPLICABLE`. `labels.MARGIN_NOTE` is also the last of
   T1's notes, so it shows twice on that page (kept with the #563 spec, approved at its plan gate).
   On the API's `/docs` page, also the `ElectionSummary.ec_margin`, `pv_margin` and `hybrid_margin`
-  field descriptions in `src/usvote/api/models.py`.
+  field descriptions in `src/usvote/api/models.py`; the API description's 'Three methods, compared
+  for you.' paragraph in `src/usvote/api/app.py`.
 - **Source:** `ElectionSummary.ec_margin`, `pv_margin`, `hybrid_margin` and
   `_ELECTION_SUMMARY_EXAMPLE` in `src/usvote/api/models.py`; D037; help-text wording
   (`labels.MARGIN_NOTE`): approved by the owner in place on the #352 branch deploy, 2026-10-12.
@@ -1488,8 +1493,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   field descriptions in `src/usvote/api/models.py`, the `ElectionResponse` and
   `ElectionSummaryResponse` docstrings, and the `SnapshotMetaResponse.schema_version` field
   description; the `/v1/elections/summary`, `/v1/elections/{year}` and
-  `/v1/elections/{year}/summary` summaries and docstrings in `src/usvote/api/routes.py`. On the
-  dashboard, the "National results" section of `/election/<year>` (a literal
+  `/v1/elections/{year}/summary` summaries and docstrings in `src/usvote/api/routes.py`; the API
+  description's first two paragraphs and the Elections tag description in `src/usvote/api/app.py`.
+  On the dashboard, the "National results" section of `/election/<year>` (a literal
   in `render`, `pages/election.py`; T3) and its download, `election-{year}-national.csv`
   (`_download`).
 - **Source:** `NationalSummaryRow` and its docstring in `src/usvote/api/models.py`; #695 (owner's
@@ -1958,11 +1964,12 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.C3_TITLE_NO_CENSUS`, the axis title (`LABELS["persons_per_electoral_vote"]`), each bar's
   text (T6's cell), the hover text `labels.C3_BAR_HOVER` and `labels.C3_NO_FIGURE_HOVER`, the marker
   label `labels.C3_NO_ELECTORAL_VOTES` with `labels.NO_ELECTORAL_VOTES` in its hover, and the
-  caption sentences `labels.C3_RATIO` and `labels.C3_NO_FIGURE_NOTE`. On a state's People per electoral vote page, the figures `labels.METRIC_LABELS["state_per_capita_lowest"]` and `["state_per_capita_highest"]` (*Lowest and highest people per electoral vote*). On the API's `/docs` page, also the `PerCapitaRow.persons_per_electoral_vote` field description (also published on `ElectionStateRow`) and the `PerCapitaRow` class docstring in `src/usvote/api/models.py`; the `/v1/elections/states`, `/v1/elections/{year}/per-capita` and `/v1/states/{usps}/per-capita` summaries and the two per-capita docstrings in `src/usvote/api/routes.py`.
+  caption sentences `labels.C3_RATIO` and `labels.C3_NO_FIGURE_NOTE`. On a state's People per electoral vote page, the figures `labels.METRIC_LABELS["state_per_capita_lowest"]` and `["state_per_capita_highest"]` (*Lowest and highest people per electoral vote*). On the API's `/docs` page, also the `PerCapitaRow.persons_per_electoral_vote` field description (also published on `ElectionStateRow`) and the `PerCapitaRow` class docstring in `src/usvote/api/models.py`; the `/v1/elections/states`, `/v1/elections/{year}/per-capita` and `/v1/states/{usps}/per-capita` summaries and the two per-capita docstrings in `src/usvote/api/routes.py`; the API description's 'People per electoral vote.' paragraph and the Per capita tag's description (`_OPENAPI_TAGS`) in `src/usvote/api/app.py`.
 - **Source:** `PerCapitaRow`; `ElectionStateRow` (the same field, on `/v1/elections/states`);
   D064(c), (d); D069. `posts/2026-09-03-how-did-we-get-to-538-electors.md`
   names the same measure "persons per electoral vote"; readers see "people" (owner decision, 2026-10-11, #348).
-  The field name `persons_per_electoral_vote` stays where field names are allowed.
+  The field name `persons_per_electoral_vote` stays where field names are allowed. API description
+  and tag: `ba` spec for #699, approved at its plan gate (2026-12-04).
 - **Not:** People per elector who voted. Zero.
 - **Status:** settled
 
@@ -2220,7 +2227,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `SnapshotMetaResponse.row_count` field description in `src/usvote/api/models.py`; the
   `/v1/elections/{year}` and `/v1/candidates/{slug}` summaries and the `/v1/elections/{year}`,
   `/v1/elections/{year}/summary`, `/v1/states/{usps}` and `/v1/candidates/{slug}` docstrings in
-  `src/usvote/api/routes.py`. On the dashboard, T2 on `/election/<year>/states` (*Election pages*), whose download is named "the
+  `src/usvote/api/routes.py`; the API description's first paragraph and the Candidates tag
+  description in `src/usvote/api/app.py`. On the dashboard, T2 on `/election/<year>/states` (*Election pages*), whose download is named "the
   results by state".
 - **Source:** `EcPvRow` and its docstring in `src/usvote/api/models.py`;
   `transform.assert_rectangular_state_grain` (the dense fact); the page name: `ba` spec for #465;
@@ -2361,7 +2369,7 @@ articles and announcements). Every rule binds all three unless the rule states a
   `/docs` page, the `Provenance` docstring, all of its source, name, license and license-link
   field descriptions, and its `redistributable_note` field description, in
   `src/usvote/api/models.py`; the note built by `redistributable_note()` in the API description's
-  "Data provenance & licensing." paragraph (`_DESCRIPTION_TEMPLATE`, filled by
+  "Where the data comes from, and its licenses." paragraph (`_DESCRIPTION_TEMPLATE`, filled by
   `_render_description`, in `src/usvote/api/app.py`), and `redistributable_note` and
   `usgov_source_name` in the `Provenance` response example (`_PROVENANCE_EXAMPLE` in `models.py`,
   also the example inside `Meta` and `SnapshotMetaResponse`); in the body of every successful `/v1`
@@ -2369,7 +2377,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `redistributable_note` (built by `redistributable_note()`) and `usgov_source_name` (the `USGOV`
   entry of `_SOURCES`, which the note also names), both in `src/usvote/api/provenance.py`; on the
   API's `/docs` page, also the `Meta` and `SnapshotMetaResponse` docstrings and their `provenance`
-  field descriptions in `src/usvote/api/models.py`.
+  field descriptions in `src/usvote/api/models.py`; the Meta tag description and the `/v1/meta`
+  summary and docstring in `src/usvote/api/app.py`.
 - **Source:** `Provenance` in `src/usvote/api/models.py`; D030; D048 §6; D069(f); #275,
   carry-forward constraints; D077, Provenance.
 - **Not:** —
@@ -2512,7 +2521,7 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Shown as:** on the API's `/docs` page, the `ElectionStateRow.state_popular_total` and
   `EcPvRow.state_popular_total` field descriptions and the `ElectionStateRow` model docstring in
   `src/usvote/api/models.py`; the `/v1/elections/states` summary and docstring in
-  `src/usvote/api/routes.py`; and the API description's **Persons per electoral vote.** paragraph
+  `src/usvote/api/routes.py`; and the API description's **People per electoral vote.** paragraph
   (`_DESCRIPTION_TEMPLATE` in `src/usvote/api/app.py`). On the dashboard,
   `LABELS["state_popular_total"]` and chart C10 and the last column of the table it shares with C7 on `/state/<usps>`
   (*State's total popular vote over time*), its null-inside-the-window cell
@@ -2671,7 +2680,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   margin*), `/elections/majority` for C2 (each item's `ec_determinative`, in C2's hover and its
   companion table), and `/elections/over-time` for C4 (each item's `electoral_denominator`). On the
   API's `/docs` page, also the `ElectionSummary` class docstring, and the `ElectionResponse` and
-  `ElectionSummaryResponse` docstrings, in `src/usvote/api/models.py`.
+  `ElectionSummaryResponse` docstrings, in `src/usvote/api/models.py`; the API description's
+  'Three methods, compared for you.' paragraph in `src/usvote/api/app.py`.
 - **Source:** `ElectionSummary` and its class docstring in `src/usvote/api/models.py`;
   `_election_summary` in
   `src/usvote/api/routes.py`; D037; D053; #102; #431.
@@ -2688,7 +2698,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `took_office` picks the row whose electoral votes decide
   `labels.METRIC_LABELS["state_took_office_count"]`; the column itself is not shown there.
   On the API's `/docs` page, the `EcPvRow.took_office` and `NationalSummaryRow.took_office` field
-  descriptions in `src/usvote/api/models.py`.
+  descriptions in `src/usvote/api/models.py`; the API description's second paragraph in
+  `src/usvote/api/app.py`.
 - **Source:** `NationalSummaryRow.took_office`; owner decision, 2026-10-10, #348 (a separate term
   from the Electoral College winner); `posts/2026-08-25-it-takes-270-but-270-of-what.md`, "The one
   time it happened"; the C2 companion-table column: owner, #434 plan gate (2026-11-11).
@@ -2830,7 +2841,7 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Precise:** `meta.provenance.coverage`: `year_min` / `year_max` for every year served and
   `pv_year_min` / `pv_year_max` for the years that also carry popular votes. It describes the
   data; it is not a promise. Pages read it from the response, never from a literal.
-- **Shown as:** the coverage list (`COVERAGE_ID`) built by `render` in `pages/home.py`; the CSV preamble; `labels.BEFORE_WINDOW`; `NO_PV_SENTENCE` in `pages/election.py`; C1's caption sentence `labels.C1_NO_PV_CAPTION`, and on `/elections` `labels.METRIC_NO_AVERAGE_PV_YEARS` and `labels.METRIC_DIFFERENT_ELECTIONS`, on `/elections/majority` `labels.METRIC_PV_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, and on `/elections/over-time` `labels.METRIC_PV_TOTAL_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, each of which names the years the popular-vote figures cover; `labels.C5_BEFORE_BAND`, `labels.C5_AFTER_BAND`, `labels.C5_BEFORE_NOTE`, `labels.C5_AFTER_NOTE` and `labels.OVER_TIME_WINDOW_NOTE`. On the API's `/docs` page, the `Coverage` docstring and its `year_min`, `year_max`, `pv_year_min` and `pv_year_max` field descriptions, and the `Meta.provenance` and `SnapshotMetaResponse.provenance` field descriptions, in `src/usvote/api/models.py`; the `Provenance` docstring and `Provenance.coverage` field description; the note built by `redistributable_note()` (the popular-vote window); the example message in `_ERROR_EXAMPLE` (`models.py`). In the API's responses, the year-not-found 404 message (`unknown_year_message` in `src/usvote/api/models.py`, which `src/usvote/api/routes.py` calls; it also builds that example).
+- **Shown as:** the coverage list (`COVERAGE_ID`) built by `render` in `pages/home.py`; the CSV preamble; `labels.BEFORE_WINDOW`; `NO_PV_SENTENCE` in `pages/election.py`; C1's caption sentence `labels.C1_NO_PV_CAPTION`, and on `/elections` `labels.METRIC_NO_AVERAGE_PV_YEARS` and `labels.METRIC_DIFFERENT_ELECTIONS`, on `/elections/majority` `labels.METRIC_PV_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, and on `/elections/over-time` `labels.METRIC_PV_TOTAL_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, each of which names the years the popular-vote figures cover; `labels.C5_BEFORE_BAND`, `labels.C5_AFTER_BAND`, `labels.C5_BEFORE_NOTE`, `labels.C5_AFTER_NOTE` and `labels.OVER_TIME_WINDOW_NOTE`. On the API's `/docs` page, the `Coverage` docstring and its `year_min`, `year_max`, `pv_year_min` and `pv_year_max` field descriptions, and the `Meta.provenance` and `SnapshotMetaResponse.provenance` field descriptions, in `src/usvote/api/models.py`; the `Provenance` docstring and `Provenance.coverage` field description; the note built by `redistributable_note()` (the popular-vote window); the example message in `_ERROR_EXAMPLE` (`models.py`). In the API's responses, the year-not-found 404 message (`unknown_year_message` in `src/usvote/api/models.py`, which `src/usvote/api/routes.py` calls; it also builds that example). On the API's `/docs` page, also the API description's 'Years covered' paragraph (its `{coverage_window}` token, filled from `meta.provenance.coverage`, or with the static fallback's phrase), the Meta tag description and the `/v1/meta` summary in `src/usvote/api/app.py`.
 - **Source:** `Coverage` in `src/usvote/api/models.py`; D048 §1;
   `posts/2026-08-06-222-votes-away.md` (both windows published on every response).
 - **Not:** *Census figure* (per-capita `coverage`); *Share of electors from popular-vote states*.
@@ -2941,8 +2952,9 @@ code that carries the wording today; "a rule" marks a row that no single string 
 | "the Archives" | the National Archives | `LABELS["electoral_count_status_reason"]` | A reader may not know which archive. |
 | "the selected state" on a state's own page | this state, or the state's name | `labels.C7_TITLE_THIS_STATE`, `labels.FIRST_ELECTION_START_NOTE_THIS_STATE`, `labels.C10_TITLE_THIS_STATE` | The state comes from the page address; no one selected it. |
 | "EC", "PV" in the prose of the API's published text | Electoral College; popular vote | a rule (see Wording rules) | A reader may not know the abbreviations; `ec_` and `pv_` stay inside API field names (owner decision, 2026-10-15, #374). |
-| "snapshot" | data version | `components.provenance_footer` (its version line); `export.preamble`; in the API's published text, the `Coverage`, `Provenance`, `ElectionResponse` and `ElectionSummaryResponse` docstrings and the `Provenance.snapshot_version`, `SnapshotMetaResponse.schema_version` and `SnapshotMetaResponse.row_count` field descriptions in `src/usvote/api/models.py`, and the `/v1/elections`, `/v1/elections/summary`, `/v1/elections/states`, `/v1/candidates`, `/v1/elections/{year}` and `/v1/elections/{year}/summary` docstrings in `src/usvote/api/routes.py`. API text about what the data holds, rather than its version, says "this dataset" instead (the `Coverage` field descriptions, `redistributable_note`, the three 404 messages; in `src/usvote/api/routes.py`, every endpoint docstring and the `/v1/elections`, `/v1/states/{usps}`, `/v1/candidates` and `/v1/states/{usps}/per-capita` summaries; *Dataset*). A rule until #699 rewrites the rest | Engineering term (owner decision, 2026-10-10). The API's prose follows it too; the field name `snapshot_version` stays (owner decision, 2026-10-15, #374). |
-| "national roll-up", "summary rows", "per-state rows", "fact rows" | national results; results by state | the `ElectionResponse` and `ElectionSummaryResponse` docstrings; in `src/usvote/api/routes.py`, the `/v1/elections/summary`, `/v1/elections/{year}`, `/v1/elections/{year}/summary` and `/v1/candidates/{slug}` summaries, and the `/v1/elections/summary`, `/v1/elections/{year}`, `/v1/elections/{year}/summary`, `/v1/states/{usps}` and `/v1/candidates/{slug}` docstrings; in the API's other published text, a rule until #699 (the API description and the Elections tag, `app.py`) rewrites it | "Summary" is also an API key; "per-state rows" also fits `/v1/elections/states`, which has no candidate rows. |
+| "snapshot" | data version | `components.provenance_footer` (its version line); `export.preamble`; in the API's published text, the `Coverage`, `Provenance`, `ElectionResponse` and `ElectionSummaryResponse` docstrings and the `Provenance.snapshot_version`, `SnapshotMetaResponse.schema_version` and `SnapshotMetaResponse.row_count` field descriptions in `src/usvote/api/models.py`, and the `/v1/elections`, `/v1/elections/summary`, `/v1/elections/states`, `/v1/candidates`, `/v1/elections/{year}` and `/v1/elections/{year}/summary` docstrings in `src/usvote/api/routes.py`; in `src/usvote/api/app.py`, the API description's sources and getting-started paragraphs (`_DESCRIPTION_TEMPLATE`) and the `/v1/meta` docstring. API text about what the data holds, rather than its version, says "this dataset" instead (the `Coverage` field descriptions, `redistributable_note`, the three 404 messages; in `src/usvote/api/routes.py`, every endpoint docstring and the `/v1/elections`, `/v1/states/{usps}`, `/v1/candidates` and `/v1/states/{usps}/per-capita` summaries; in `src/usvote/api/app.py`, the API description and the Elections, States, Candidates and Per capita tag descriptions (`_OPENAPI_TAGS`); *Dataset*) | Engineering term (owner decision, 2026-10-10). The API's prose follows it too; the field name `snapshot_version` stays (owner decision, 2026-10-15, #374). |
+| "durable" for `candidate_slug` or any other id | public id ("The candidate's public id: the `{slug}` in `/v1/candidates/{slug}` …") | the `EcPvRow.candidate_slug`, `NationalSummaryRow.candidate_slug` and `CandidateListItem.candidate_slug` field descriptions and the `ElectionSummary.ec_winner_slug`, `pv_winner_slug` and `hybrid_winner_slug` field descriptions in `src/usvote/api/models.py`; `tests/unit/test_api_published_text.py` fails on the word anywhere in the API's published text. A `#` comment may still use it (`routes.py`, in `get_candidate`'s body, below its docstring). | Reader text does not call `candidate_slug` durable (owner decision, 2026-10-16, #379). |
+| "national roll-up", "summary rows", "per-state rows", "fact rows" | national results; results by state | the `ElectionResponse` and `ElectionSummaryResponse` docstrings; in `src/usvote/api/routes.py`, the `/v1/elections/summary`, `/v1/elections/{year}`, `/v1/elections/{year}/summary` and `/v1/candidates/{slug}` summaries, and the `/v1/elections/summary`, `/v1/elections/{year}`, `/v1/elections/{year}/summary`, `/v1/states/{usps}` and `/v1/candidates/{slug}` docstrings; in `src/usvote/api/app.py`, the API description's first two paragraphs (`_DESCRIPTION_TEMPLATE`) and the Elections and Candidates tag descriptions (`_OPENAPI_TAGS`); otherwise a rule | "Summary" is also an API key; "per-state rows" also fits `/v1/elections/states`, which has no candidate rows. |
 | "No" for a missing value | Not in this dataset | `labels.NOT_IN_DATASET` | "No" is a recorded answer. |
 | 0 for a missing figure | never | a rule; in C1, a labeled marker in the bar's place (`labels.C1_NO_FIGURE` for a missing popular-vote figure, `labels.C1_NO_SHARE` for a missing electoral share, or `labels.UNRECOGNIZED` for a value the page has no label for), never a bar of zero length; in C3, a marker with a short label looked up by T6's cell (`labels.C3_MARKER_LABELS`), the full cell in its hover, never a bar of zero length or an infinity; on `/elections`, an average with no contributing election reads *No average* (`labels.METRIC_NO_AVERAGE_FILTERS`, `labels.METRIC_NO_AVERAGE_PV_YEARS`, `labels.METRIC_NO_AVERAGE_NULL`); on `/elections/majority`, a count with no election to include, and on `/elections/over-time` and a state's People per electoral vote page, a figure with none, reads *No figure* (`labels.METRIC_NO_FIGURE_PV_YEARS`, `labels.METRIC_NO_FIGURE_NO_ELECTIONS`, `labels.METRIC_NO_FIGURE`); on a state's history page and a candidate's page, *No figure* (`labels.METRIC_NO_FIGURE_NO_ELECTORS`, `labels.METRIC_NO_FIGURE_NO_CANDIDATE_ELECTIONS`, `labels.METRIC_NO_FIGURE` for the took-office figure and both totals) | Zero is a measurement; a missing figure is not. A real zero is still a drawn, labeled bar. |
 | "the state you chose" for a filter's state | Selected state | `labels.C3_SELECTED`, `labels.C3_SELECTED_NOTE` | A shared link carries the filter; the reader who opens it chose nothing. |
@@ -2982,11 +2994,6 @@ decision and who makes it.
 
 - **Not in this dataset**: whether the CSV preamble's last line, `export.NULL_LINE`, keeps the
   word "null" (#375). The owner decides, on a label spec from `ba`.
-- **The API's published text**: the API description, tag descriptions and the `/v1/meta` and
-  `/health` text in `src/usvote/api/app.py` do not yet follow these rules (#699 rewrites them):
-  *The API's published text is reader wording*; *In the API's published text, public names are
-  vocabulary*; *"Counted" is reserved for vote counts*; and *Plain words over legal and survey
-  terms*. The owner approves the rewrite, on a label spec from `ba`.
 - **Popular-vote reliability tag**: what `exact` tells an API user, and whether the published
   text names the values no served row carries (`estimated`, `unreliable`). The owner decides, on
   a label spec from `ba`.
