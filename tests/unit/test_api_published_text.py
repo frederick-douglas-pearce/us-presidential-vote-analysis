@@ -74,7 +74,7 @@ PATTERNS: tuple[str, ...] = (
     r"\bEVs?\b",
     # Python's None; the JSON value is null. An English "None of ..." is not it, nor is
     # the HTTP header name `If-None-Match`; "non-None" and "None-valued" are.
-    r"(?<!If-)\bNone\b(?! of)(?!-Match)",
+    r"\bNone\b(?! of)(?!(?<=\bIf-None)-Match)",
     # Maintainer-note markup: reStructuredText double backticks and any Sphinx role
     # (`:class:`, `:func:`, `:meth:`, ...). Published text is Markdown.
     r"``",
@@ -942,6 +942,8 @@ def test_the_form_feed_scan_finds_one() -> None:
         ("The seats apportioned.", "apportioned"),
         ("Returns a non-None value.", "None"),
         ("A None-valued field.", "None"),
+        ("An If-None header.", "None"),
+        ("An X-None-Match header.", "None"),
     ],
 )
 def test_each_banned_form_is_found(text: str, expected: str) -> None:
