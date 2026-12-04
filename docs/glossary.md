@@ -1470,9 +1470,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   `ElectionSummary` docstring and its `electoral_denominator`, `ec_winner` and `pv_coverage`
   field descriptions in `src/usvote/api/models.py`, the `ElectionResponse` and
   `ElectionSummaryResponse` docstrings, and the `SnapshotMetaResponse.schema_version` field
-  description. On the dashboard, the "National results"
-  section of `/election/<year>` (a literal in `render`, `pages/election.py`; T3) and its download,
-  `election-{year}-national.csv` (`_download`).
+  description. On the dashboard, the "National results" section of `/election/<year>` (a literal
+  in `render`, `pages/election.py`; T3) and its download, `election-{year}-national.csv`
+  (`_download`).
 - **Source:** `NationalSummaryRow` and its docstring in `src/usvote/api/models.py`; #695 (owner's
   choice of this term over "national summary rows").
 - **Not:** *Three-method comparison* (`election`, one object per year). *Results by state* (the `data`
@@ -2188,7 +2188,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `/v1/elections/{year}`, and, across years, of `/v1/states/{usps}` and `/v1/candidates/{slug}`.
   The rows are dense: every candidate who received electoral votes cast anywhere that year has a
   row in every state with results that year, with 0 electoral votes where that state's electors
-  cast none for them (mostly states they lost). `row_count` on `/v1/meta` is the number of these rows across every year served.
+  cast none for them (mostly states they lost).
+  `row_count` on `/v1/meta` is the number of these rows across every year served.
 - **Shown as:** on the API's `/docs` page, the `ElectionResponse` docstring and the
   `SnapshotMetaResponse.row_count` field description in `src/usvote/api/models.py`. On the
   dashboard, T2 on `/election/<year>/states` (*Election pages*), whose download is named "the
