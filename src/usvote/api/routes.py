@@ -300,8 +300,7 @@ def get_state(
     if not repo.state_exists(usps):
         raise ResourceNotFound(
             "state_not_found",
-            f"No state with the code {usps.upper()!r} in this dataset. Use a "
-            f"two-letter USPS code, such as 'GA'; letter case does not matter.",
+            models.unknown_state_message(usps),
         )
     cache_dependency(request, response)
     rows = repo.rows_by_state(usps, year_from=year_from, year_to=year_to)
@@ -366,8 +365,7 @@ def get_candidate(
     if not repo.candidate_exists(slug):
         raise ResourceNotFound(
             "candidate_not_found",
-            f"No candidate with `candidate_slug` {slug.lower()!r} in this dataset. "
-            f"`/v1/candidates` lists every `candidate_slug` served.",
+            models.unknown_candidate_message(slug),
         )
     cache_dependency(request, response)
     rows = repo.rows_by_candidate(slug, year_from=year_from, year_to=year_to)
@@ -423,8 +421,7 @@ def get_state_per_capita(
     if not repo.state_exists(usps):
         raise ResourceNotFound(
             "state_not_found",
-            f"No state with the code {usps.upper()!r} in this dataset. Use a "
-            f"two-letter USPS code, such as 'GA'; letter case does not matter.",
+            models.unknown_state_message(usps),
         )
     cache_dependency(request, response)
     rows = repo.per_capita_by_state(usps, year_from=year_from, year_to=year_to)
@@ -455,9 +452,6 @@ def _unknown_year_message(repo: SnapshotRepository, year: int) -> str:
     1860 is served — the coverage confusion the widening exists to remove.
     """
     m = repo.meta()
-    return (
-        f"No election for year {year} in this dataset, which covers the elections of "
-        f"{m.year_min}–{m.year_max}, with popular-vote figures for "
-        f"{m.pv_year_min}–{m.pv_year_max}. `/v1/elections` lists every election year "
-        f"served."
+    return models.unknown_year_message(
+        year, m.year_min, m.year_max, m.pv_year_min, m.pv_year_max
     )

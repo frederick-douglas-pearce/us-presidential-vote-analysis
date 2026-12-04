@@ -372,8 +372,9 @@ holding the old version revalidate and get the fresh data automatically.
 or text fix) leaves `snapshot_version`, and so the ETag, as it was, but the deploy still purges
 the edge (`purge_everything`). The edge and new visitors therefore get the new response text at
 once, under the unchanged ETag. A client that already holds a response keeps its old text: it
-serves it for up to `max-age`, then revalidates with the unchanged ETag, receives a `304`, and
-keeps the old text until the next data version (D132(f)). Text that only `/docs`, `/redoc` and
+serves it for up to `max-age` (and, under `stale-while-revalidate`, while it revalidates in the
+background), then revalidates with the unchanged ETag, receives a `304`, and keeps the old text
+until the next data version (D132(f)). Text that only `/docs`, `/redoc` and
 `/openapi.json` show changes at once, since the Worker does not cache them.
 
 ## 9. Budget kill-switch (recommended — Cloud Run has no native hard cost cap)

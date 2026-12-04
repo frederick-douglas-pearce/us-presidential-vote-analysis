@@ -309,14 +309,42 @@ _SNAPSHOT_META_RESPONSE_EXAMPLE: dict[str, Any] = {
     "build_timestamp": "2026-08-10T01:05:05.969957+00:00",
 }
 
+# The 404 messages the API serves, as pure functions so `routes.py` and the example
+# below share one wording (#697 review, cr.5). They live here rather than in routes.py
+# because routes.py imports this module, so the example could not import from there.
+# Reader-facing (ba spec keys 27–29); `test_api_error_messages.py` pins each one.
+def unknown_year_message(
+    year: int, year_min: int, year_max: int, pv_year_min: int, pv_year_max: int
+) -> str:
+    """The 404 message for a year this data version does not contain."""
+    return (
+        f"No election for year {year} in this dataset, which covers the elections of "
+        f"{year_min}–{year_max}, with popular-vote figures for "
+        f"{pv_year_min}–{pv_year_max}. `/v1/elections` lists every election year "
+        f"served."
+    )
+
+
+def unknown_state_message(usps: str) -> str:
+    """The 404 message for a state code this data version does not contain."""
+    return (
+        f"No state with the code {usps.upper()!r} in this dataset. Use a two-letter "
+        f"USPS code, such as 'GA'; letter case does not matter."
+    )
+
+
+def unknown_candidate_message(slug: str) -> str:
+    """The 404 message for a candidate slug this data version does not contain."""
+    return (
+        f"No candidate with `candidate_slug` {slug.lower()!r} in this dataset. "
+        f"`/v1/candidates` lists every `candidate_slug` served."
+    )
+
+
 _ERROR_EXAMPLE: dict[str, Any] = {
     "error": {
         "code": "year_not_found",
-        "message": (
-            "No election for year 1800 in this dataset, which covers the elections of "
-            "1824–2024, with popular-vote figures for 1976–2024. `/v1/elections` lists "
-            "every election year served."
-        ),
+        "message": unknown_year_message(1800, **_COVERAGE_EXAMPLE),
     }
 }
 
@@ -1670,11 +1698,15 @@ class ErrorDetail(BaseModel):
 
 # The class docstring publishes on /docs (D132). Maintainer note: the typed 404 body,
 # never a stack trace; the 403 from origin_guard.py mirrors its shape but is not built
-# from it, and only the raw origin ever returns that.
+# from it. That 403 is meant for requests sent straight to the origin, but the public
+# address gets it too when the Worker's secret does not match (deploy-cloud-run.md §4).
 class ErrorBody(BaseModel):
-    """The body of a 404 response when the year, state or candidate named in the path is
+    """The body of a 404 response when the path names a year, state or candidate that is
     not in this dataset: an `error` object with a `code` and a `message`. A 422
-    response, for a query value that is not valid, has a `detail` field instead."""
+    response, for a path or query value that is not valid (such as a year that is not a
+    number, or a `year_from` later than `year_to`), has a `detail` field instead, and so
+    does a 404 response for a path the API does not serve, such as one ending in a
+    slash."""
 
     model_config = ConfigDict(json_schema_extra={"examples": [_ERROR_EXAMPLE]})
 

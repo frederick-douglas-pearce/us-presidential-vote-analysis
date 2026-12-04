@@ -124,3 +124,11 @@ def test_redistributable_note_states_where_nominating_parties_come_from() -> Non
         "`nominating_party_source` is `USGOV`, from U.S. Government "
         "publications — Public domain"
     ) in _note()
+
+
+def test_redistributable_note_states_the_ucsb_exclusion() -> None:
+    """The D030 firewall's sentence, pinned whole: a token check would pass a note that
+    said the dataset *includes* UCSB data."""
+    assert (
+        "This dataset includes no data from the UCSB American Presidency Project."
+    ) in _note()

@@ -153,7 +153,7 @@ RENAMED_COLUMNS: frozenset[str] = renamed_columns(api_modules())
 
 _PROSE_KEYS = frozenset({"description", "summary"})
 _SKIPPED_KEYS = frozenset({"example", "examples"})
-# Inside an example, only these keys hold prose an API user reads (D132(e)): an error
+# Inside an example, only these keys hold prose an API user reads (D134): an error
 # body's `message` and the provenance block's `redistributable_note`. Every other example
 # value is data, which the Wording rules leave alone.
 _EXAMPLE_PROSE_KEYS = frozenset({"message", "redistributable_note"})
@@ -574,6 +574,124 @@ def test_a_serialization_alias_fails_loud() -> None:
 
     with pytest.raises(TypeError, match="serialization_alias"):
         renamed_columns([_fake_module(Model)])
+
+
+def _dict_valued_examples(node: Any, pointer: str = "") -> list[str]:
+    found: list[str] = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{pointer}/{_escape(key)}"
+            if key == "examples" and isinstance(value, dict):
+                found.append(here)
+            found.extend(_dict_valued_examples(value, here))
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            found.extend(_dict_valued_examples(item, f"{pointer}/{i}"))
+    return found
+
+
+def test_the_schema_has_no_example_object_map(published_schema: dict[str, Any]) -> None:
+    """A floor for the walk's one known limit (D134).
+
+    The walk reads an ``examples`` subtree as data apart from ``message`` and
+    ``redistributable_note``. That is right for the JSON Schema ``examples`` arrays the
+    models emit, but an OpenAPI Example Object map (``openapi_examples=`` on a parameter,
+    or ``examples`` under a response's media type) carries a ``summary`` and a
+    ``description`` that ``/docs`` shows as prose, which the walk would skip. None exists
+    today; the first one fails here, and the walk must learn to read it.
+    """
+    assert _dict_valued_examples(published_schema) == []
+
+
+def test_the_example_object_floor_finds_one() -> None:
+    schema = {
+        "paths": {
+            "/v1/x": {
+                "get": {
+                    "parameters": [
+                        {"name": "year", "examples": {"a": {"summary": "s", "value": 1}}}
+                    ]
+                }
+            }
+        },
+        "components": {"schemas": {"Thing": {"examples": [{"summary": "data"}]}}},
+    }
+    assert _dict_valued_examples(schema) == [
+        "/paths/~1v1~1x/get/parameters/0/examples"
+    ]
+
+
+# --- the error messages the API serves ----------------------------------------------
+#
+# The schema scan sees the example error message, not the messages the routes build when
+# a request runs, so these call the real routes and pin each served message to the
+# owner-approved wording (ba spec keys 27-30), written out by hand as the oracle, and run
+# the scanner over it. The synthetic snapshot covers 1860-2020, with popular-vote figures
+# for 2016-2020 (tests/unit/conftest.py).
+_YEAR_1800 = (
+    "No election for year 1800 in this dataset, which covers the elections of "
+    "1860–2020, with popular-vote figures for 2016–2020. `/v1/elections` lists every "
+    "election year served."
+)
+_STATE_ZZ = (
+    "No state with the code 'ZZ' in this dataset. Use a two-letter USPS code, such as "
+    "'GA'; letter case does not matter."
+)
+_CANDIDATE = (
+    "No candidate with `candidate_slug` 'no-such-candidate' in this dataset. "
+    "`/v1/candidates` lists every `candidate_slug` served."
+)
+_FORBIDDEN = (
+    "This address does not accept `/v1` requests directly. Send them to the public API "
+    "at https://api.us-presidential-election-center.org."
+)
+
+
+@pytest.mark.parametrize(
+    ("path", "code", "message"),
+    [
+        ("/v1/elections/1800", "year_not_found", _YEAR_1800),
+        ("/v1/elections/1800/summary", "year_not_found", _YEAR_1800),
+        ("/v1/elections/1800/per-capita", "year_not_found", _YEAR_1800),
+        ("/v1/states/zz", "state_not_found", _STATE_ZZ),
+        ("/v1/states/zz/per-capita", "state_not_found", _STATE_ZZ),
+        ("/v1/candidates/No-Such-Candidate", "candidate_not_found", _CANDIDATE),
+    ],
+)
+def test_each_served_404_message_is_the_approved_wording(
+    client: TestClient,
+    served_schema: dict[str, Any],
+    path: str,
+    code: str,
+    message: str,
+) -> None:
+    resp = client.get(path)
+    assert resp.status_code == 404
+    error = resp.json()["error"]
+    assert error["code"] == code
+    assert error["message"] == message
+    assert not banned_matches(error["message"], public_names(served_schema))
+
+
+def test_the_served_403_message_is_the_approved_wording(
+    settings: ApiSettings, served_schema: dict[str, Any]
+) -> None:
+    enforced = ApiSettings(snapshot_path=settings.snapshot_path, origin_secret="s3cret")
+    with TestClient(create_app(enforced)) as c:
+        resp = c.get("/v1/meta")
+    assert resp.status_code == 403
+    message = resp.json()["error"]["message"]
+    assert message == _FORBIDDEN
+    assert not banned_matches(message, public_names(served_schema))
+
+
+def test_the_error_example_is_the_served_year_message() -> None:
+    """The /docs example is built by the function the year 404 calls, so they agree."""
+    assert models._ERROR_EXAMPLE["error"]["message"] == (
+        "No election for year 1800 in this dataset, which covers the elections of "
+        "1824–2024, with popular-vote figures for 1976–2024. `/v1/elections` lists "
+        "every election year served."
+    )
 
 
 def test_the_scan_reads_the_real_schema(published_schema: dict[str, Any]) -> None:

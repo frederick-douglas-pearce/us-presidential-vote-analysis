@@ -8417,3 +8417,36 @@ is #706; the second alias walk in `tests/unit/test_dashboard_elections.py` is #7
 **Rationale.** The models already decide which columns are renamed, so deriving the ban from them
 keeps it complete as renames are added, while the pinned literal makes each new rename a
 conscious edit.
+
+## D134: The published-text guard reads the prose inside response examples (amends D132(d))
+
+**Date:** 2026-12-04
+**Amends:** D132(d) · D132(e)
+**Decided by:** the owner at #697's implementation (extend the walk) and at PR #719's code-review
+stop (2026-12-04), on the architect's scope ruling
+
+**Context.** D132(d)'s walk skipped example subtrees ("not examples"), and D132(e) left #697 to
+extend it to example prose without saying what counts as prose there. An example is mostly data:
+served values such as an Electoral College count-status reason or a nominating-party note, which
+the Wording rules leave alone. Two example strings are text the API writes for its users: an error
+body's message and the provenance note.
+
+**Decision.**
+- (a) **Inside an `example` or `examples` subtree, only a `message` string and a
+  `redistributable_note` string are prose**, at any depth, and the guard scans them like any other
+  published text. Every other example value is data and is not scanned. `_EXAMPLE_PROSE_KEYS` in
+  `tests/unit/test_api_published_text.py` holds the two keys, and the walk canary plants one of
+  each beside data values that must not be reported.
+- (b) **The messages the API serves are pinned where they are built.** The year, state and
+  candidate 404 messages are pure functions in `src/usvote/api/models.py` that `routes.py` calls
+  and the 404 example is built from, and a test calls each real route (and the 403) and compares
+  the served message with the approved wording, written out by hand, and scans it. The schema scan
+  sees only the example; the served bodies are built at request time.
+- (c) **Known limit, held by a floor.** An OpenAPI Example Object map (a dict-valued `examples`,
+  from `openapi_examples=` or a response's media type) carries a `summary` and `description` that
+  `/docs` shows as prose, which (a) would skip. None exists; a test fails on the first one, and
+  the walk is extended then (or at #699's close-out).
+
+**Rationale.** Scanning every example value would flag served data the rules exempt; scanning none
+leaves the two strings the API writes for users unguarded. Naming the two keys keeps the walk exact,
+and the floor turns its one blind spot into a failing test instead of a silent gap.
