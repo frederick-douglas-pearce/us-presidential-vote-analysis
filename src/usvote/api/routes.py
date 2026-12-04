@@ -77,14 +77,41 @@ def _validate_year_range(year_from: int | None, year_to: int | None) -> None:
         )
 
 
-_YEAR_FROM = Query(None, description="Only include years >= this value.")
-_YEAR_TO = Query(None, description="Only include years <= this value.")
+_YEAR_FROM = Query(
+    None,
+    description=(
+        "Only election years from this year on, including this year. If it is later "
+        "than `year_to`, the response is a 422."
+    ),
+)
+_YEAR_TO = Query(
+    None,
+    description=(
+        "Only election years up to this year, including this year. If it is earlier "
+        "than `year_from`, the response is a 422."
+    ),
+)
+_STATE = Query(
+    None,
+    description=(
+        "Narrows `data` to one state, by its two-letter postal code (`state_usps`), "
+        "such as 'GA'; letter case does not matter."
+    ),
+)
+_CANDIDATE = Query(
+    None,
+    description=(
+        "Narrows `data` to one candidate, by their public id (`candidate_slug`), such "
+        "as 'george-w-bush'; letter case does not matter. `/v1/candidates` lists every "
+        "`candidate_slug`."
+    ),
+)
 
 
 @router.get(
     "/elections",
     response_model=models.Envelope[models.YearListItem],
-    summary="List the election years the snapshot covers.",
+    summary="List the election years in this dataset.",
     tags=["Elections"],
 )
 def list_elections(
@@ -93,7 +120,12 @@ def list_elections(
     year_from: int | None = _YEAR_FROM,
     year_to: int | None = _YEAR_TO,
 ) -> models.Envelope[models.YearListItem]:
-    """Every covered year with its candidate count and a popular-vote flag."""
+    """Every election year in this dataset, oldest first, one item per year: the year
+    (`year`), how many candidates received electoral votes in it (`candidate_count`),
+    and whether this dataset has popular-vote figures for it (`has_popular_vote`).
+    `year_from` and `year_to` narrow the list. `meta.count` is the number of items. The
+    list changes only when the data version does.
+    """
     _validate_year_range(year_from, year_to)
     repo = _repo(request)
     cache_dependency(request, response)
@@ -125,12 +157,14 @@ def get_all_election_summaries(
     `data` has one item per candidate per election year, with that candidate's national
     results, oldest year first; within a year, by `electoral_rank`, with candidates who
     share a rank ordered by `candidate_slug`. `elections` has one item per election
-    year, oldest first, including who led under each of the three methods (the Electoral
-    College, the popular vote and the hybrid), whether the popular-vote or hybrid winner
-    differs from the Electoral College's winner or leader, the three margins, whether
-    any candidate won a majority of the electors appointed, and the share of electors
-    from states that held a popular vote. Match the two on `year`. `meta.count` is the
-    number of items in `data`; items in `elections` are not included.
+    year, oldest first, including each method's winner (`ec_winner`, `pv_winner` and
+    `hybrid_winner`; in a year in which no candidate won a majority of the electors
+    appointed, `ec_winner` is the Electoral College's leader), whether the popular-vote
+    or hybrid winner differs from the Electoral College's winner or leader, the three
+    margins, whether any candidate won a majority of the electors appointed, and the
+    share of electors from states that held a popular vote. Match the two on `year`.
+    `meta.count` is the number of items in `data`; items in `elections` are not
+    included.
 
     The years are the ones `/v1/elections` lists. Years outside the popular-vote window
     (`meta.provenance.coverage.pv_year_min` to `pv_year_max`) have no popular-vote
@@ -161,7 +195,7 @@ def get_all_election_summaries(
     "/elections/states",
     response_model=models.Envelope[models.ElectionStateRow],
     summary=(
-        "Every election year, state by state: electors appointed, population, persons "
+        "Every election year, state by state: electors appointed, population, people "
         "per electoral vote and total popular vote, in one response."
     ),
     tags=["Elections"],
@@ -211,27 +245,44 @@ def get_all_election_states(
     "/elections/{year}",
     response_model=models.ElectionResponse,
     responses=_NOT_FOUND_RESPONSE,
-    summary="One election: per-state rows plus the national roll-up.",
+    summary=(
+        "One election's results by state, national results and three-method comparison."
+    ),
     tags=["Elections"],
 )
 def get_election(
     year: int,
     request: Request,
     response: Response,
-    state: str | None = Query(None, description="Narrow to one USPS state code."),
-    candidate: str | None = Query(None, description="Narrow to one candidate slug."),
+    state: str | None = _STATE,
+    candidate: str | None = _CANDIDATE,
 ) -> models.ElectionResponse:
-    """The state fact rows for a year (``data``) plus its roll-up (``summary``).
+    """One election's results by state (`data`), national results (`summary`) and
+    three-method comparison (`election`).
 
-    A year that was never an election in scope (1800, 1837) is a 404. A pre-1976
-    election is **not** — since #139 it returns 200 with its electoral-college facts and
-    null popular votes, each row carrying a ``pv_status`` that says why. The
-    optional ``state`` / ``candidate`` filters narrow ``data`` (and ``meta.count``); a
-    filter that matches nothing is a 200 with an empty ``data`` (a filter, not a missing
-    resource). ``summary`` is the **national** roll-up for the whole year and is
-    deliberately *not* narrowed by those filters — national totals are the flip context,
-    unchanged by a per-state/candidate view of the rows.
+    `data` has one row per state and candidate, by state name (`state`), then
+    `candidate_slug`. `summary` has one row per candidate, by `electoral_rank`, then
+    `candidate_slug`. The `state` and `candidate` filters narrow `data`, and
+    `meta.count`, to one state or one candidate; a filter that matches nothing returns
+    200 with an empty `data`. `summary` and `election` always cover the whole election,
+    and the filters do not narrow them. `election` is null when this data version has no
+    three-method comparison for the year.
+
+    A year outside the popular-vote window (`meta.provenance.coverage.pv_year_min` to
+    `pv_year_max`) still returns its Electoral College results, but this dataset has no
+    popular-vote figures for it; each field's description says when it is null, and
+    `pv_status` on each row of `data` says whether the state held a popular vote. A year
+    with no election in this dataset, such as 1800, returns 404; `/v1/elections` lists
+    the years served.
     """
+    # D132: the whole docstring above publishes on /docs, so notes stay here.
+    # A pre-1976 election is **not** a 404 — since #139 it returns 200 with its
+    # electoral-college facts and null popular votes. The nulls come from the
+    # popular-vote window; each row's ``pv_status`` says whether the state held a
+    # popular vote, not why a figure is missing.
+    # ``summary`` is the **national** roll-up for the whole year and is deliberately
+    # *not* narrowed by the ``state`` and ``candidate`` filters — national totals are
+    # the flip context, unchanged by a per-state/candidate view of the rows.
     repo = _repo(request)
     if not repo.year_exists(year):
         raise ResourceNotFound("year_not_found", _unknown_year_message(repo, year))
@@ -251,7 +302,7 @@ def get_election(
     "/elections/{year}/summary",
     response_model=models.ElectionSummaryResponse,
     responses=_NOT_FOUND_RESPONSE,
-    summary="The national roll-up and three-method comparison for one election year.",
+    summary="One election year's national results and three-method comparison.",
     tags=["Elections"],
 )
 def get_election_summary(
@@ -259,13 +310,30 @@ def get_election_summary(
     request: Request,
     response: Response,
 ) -> models.ElectionSummaryResponse:
-    """Per-candidate national EC + PV totals, plus the per-election comparison.
+    """One election year's national results (`data`) and three-method comparison
+    (`election`): the same `summary` and `election` that `/v1/elections/{year}` returns,
+    without the results by state.
 
-    Reads the precomputed ``national_rollup`` and ``hybrid_summary`` — no aggregation
-    in the handler. ``data`` is per candidate (totals, shares and the hybrid score);
-    ``election`` is the single per-year object carrying the three winners, the two
-    flips and the three margins (#102).
+    `data` has one row per candidate, with that candidate's national results (among them
+    electoral votes, popular votes, shares and hybrid score), by `electoral_rank`, then
+    `candidate_slug`. `election` is one object for the year, including each method's
+    winner (`ec_winner`, `pv_winner` and `hybrid_winner`; in a year in which no
+    candidate won a majority of the electors appointed, `ec_winner` is the Electoral
+    College's leader), whether the popular-vote or hybrid winner differs from the
+    Electoral College's winner or leader, the three margins, whether any candidate won a
+    majority of the electors appointed, and the share of electors from states that held
+    a popular vote. It is null when this data version has no three-method comparison for
+    the year. `meta.count` is the number of rows in `data`.
+
+    Years outside the popular-vote window (`meta.provenance.coverage.pv_year_min` to
+    `pv_year_max`) have no popular-vote figures in this dataset; each field's
+    description says when it is null. A year with no election in this dataset returns
+    404; `/v1/elections` lists the years served. For every year in one response, use
+    `/v1/elections/summary`.
     """
+    # D132: the whole docstring above publishes on /docs, so notes stay here.
+    # Reads the precomputed ``national_rollup`` and ``hybrid_summary`` — no aggregation
+    # in the handler. `election` from #102.
     repo = _repo(request)
     # Gate on the roll-up itself (not ``ec_pv`` via ``year_exists``): existence and the
     # data served are then the *same* source, so this can't 200-with-empty on a
@@ -284,7 +352,10 @@ def get_election_summary(
     "/states/{usps}",
     response_model=models.Envelope[models.EcPvRow],
     responses=_NOT_FOUND_RESPONSE,
-    summary="One state's rows across every covered year.",
+    summary=(
+        "One state's results, candidate by candidate, from its first election in this "
+        "dataset to the latest."
+    ),
     tags=["States"],
 )
 def get_state(
@@ -294,7 +365,20 @@ def get_state(
     year_from: int | None = _YEAR_FROM,
     year_to: int | None = _YEAR_TO,
 ) -> models.Envelope[models.EcPvRow]:
-    """All EC+PV rows for one state (by USPS code) across the covered window."""
+    """One state's results in every election from the state's first in this dataset to
+    the latest: its rows of the results by state that `/v1/elections/{year}` returns,
+    one row per election year and candidate, oldest year first, then by
+    `candidate_slug`. An election in which the state took no part, such as 1864 in
+    Georgia, is included: its rows have `pv_status` 'not_participating' and
+    `state_electoral_votes` 0. `{usps}` is the state's two-letter postal code
+    (`state_usps`), such as 'GA'; letter case does not matter. `year_from` and `year_to`
+    narrow the years; a range that matches none of the state's years returns 200 with an
+    empty `data`. `meta.count` is the number of rows. Years outside the popular-vote
+    window (`meta.provenance.coverage.pv_year_min` to `pv_year_max`) have no
+    popular-vote figures in this dataset; each field's description says when it is null,
+    and `pv_status` on each row says whether the state held a popular vote. A code that
+    matches no state returns 404.
+    """
     _validate_year_range(year_from, year_to)
     repo = _repo(request)
     if not repo.state_exists(usps):
@@ -345,7 +429,10 @@ def list_candidates(
     "/candidates/{slug}",
     response_model=models.Envelope[models.EcPvRow],
     responses=_NOT_FOUND_RESPONSE,
-    summary="One candidate's rows across every covered year.",
+    summary=(
+        "One candidate's results by state, in every election in which they received an "
+        "electoral vote."
+    ),
     tags=["Candidates"],
 )
 def get_candidate(
@@ -355,11 +442,25 @@ def get_candidate(
     year_from: int | None = _YEAR_FROM,
     year_to: int | None = _YEAR_TO,
 ) -> models.Envelope[models.EcPvRow]:
-    """All EC+PV rows for one candidate (by public slug) across the covered window.
-
-    The slug is the durable public candidate id (D006); ``candidate_id`` is never a path
-    key or a response field.
+    """One candidate's results by state, in each election year in which they received at
+    least one electoral vote cast: their rows of the results by state that
+    `/v1/elections/{year}` returns, one row per election year and state, oldest year
+    first, then by state name (`state`). Each year has a row for every state in that
+    year's results by state, including states whose electors cast no votes for the
+    candidate (`electoral_votes` 0) and states that took no part in the election
+    (`pv_status` 'not_participating', with `state_electoral_votes` 0). `{slug}` is the
+    candidate's public id (`candidate_slug`); letter case does not matter.
+    `/v1/candidates` lists every `candidate_slug` served, with the years each appears
+    in. `year_from` and `year_to` narrow the years; a range that matches none of the
+    candidate's years returns 200 with an empty `data`. `meta.count` is the number of
+    rows. Years outside the popular-vote window (`meta.provenance.coverage.pv_year_min`
+    to `pv_year_max`) have no popular-vote figures in this dataset; each field's
+    description says when it is null, and `pv_status` on each row says whether the state
+    held a popular vote. A slug that matches no candidate returns 404.
     """
+    # D132: the whole docstring above publishes on /docs, so notes stay here.
+    # The slug is the durable public candidate id (D006); ``candidate_id`` is never a
+    # path key or a response field.
     _validate_year_range(year_from, year_to)
     repo = _repo(request)
     if not repo.candidate_exists(slug):
@@ -377,21 +478,28 @@ def get_candidate(
     "/elections/{year}/per-capita",
     response_model=models.Envelope[models.PerCapitaRow],
     responses=_NOT_FOUND_RESPONSE,
-    summary="Persons per electoral vote for every state in one election.",
+    summary="People per electoral vote for every state in one election.",
     tags=["Per capita"],
 )
 def get_election_per_capita(
     year: int,
     request: Request,
     response: Response,
-    state: str | None = Query(None, description="Narrow to one USPS state code."),
+    state: str | None = _STATE,
 ) -> models.Envelope[models.PerCapitaRow]:
-    """How many residents each state's electoral votes stood for in one election (#245).
-
-    One row per participating state. A year that was never an election in scope is a
-    404; a ``state`` filter that matches nothing is a 200 with an empty ``data``. The
-    population figures come from the Census Bureau (``meta.provenance.census_*``).
+    """How many people each state's electoral votes stood for in one election
+    (`persons_per_electoral_vote`): one row per state, by state name (`state`),
+    including a state that took no part in the election ('not_participating' on
+    `/v1/elections/states`), whose `state_electoral_votes` is 0 and whose
+    `persons_per_electoral_vote` is null. The `state` filter narrows the rows to one
+    state; a code that matches no row returns 200 with an empty `data`. `meta.count` is
+    the number of rows. The population figures come from the U.S. Census Bureau;
+    `meta.provenance` names this source and its license (`census_source`,
+    `census_license`). A year with no election in this dataset returns 404;
+    `/v1/elections` lists the years served. For every election in one response, with
+    each state's total popular vote, use `/v1/elections/states`.
     """
+    # #245.
     repo = _repo(request)
     if not repo.year_exists(year):
         raise ResourceNotFound("year_not_found", _unknown_year_message(repo, year))
@@ -405,7 +513,10 @@ def get_election_per_capita(
     "/states/{usps}/per-capita",
     response_model=models.Envelope[models.PerCapitaRow],
     responses=_NOT_FOUND_RESPONSE,
-    summary="Persons per electoral vote for one state across every covered year.",
+    summary=(
+        "People per electoral vote for one state, from its first election in this "
+        "dataset to the latest."
+    ),
     tags=["Per capita"],
 )
 def get_state_per_capita(
@@ -415,7 +526,19 @@ def get_state_per_capita(
     year_from: int | None = _YEAR_FROM,
     year_to: int | None = _YEAR_TO,
 ) -> models.Envelope[models.PerCapitaRow]:
-    """One state's persons per electoral vote across the covered window (#245)."""
+    """How many people each of one state's electoral votes stood for, in every election
+    from the state's first in this dataset to the latest (`persons_per_electoral_vote`):
+    one row per election year, oldest first. `{usps}` is the state's two-letter postal
+    code (`state_usps`), such as 'GA'; letter case does not matter. `year_from` and
+    `year_to` narrow the years; a range that matches none of the state's years returns
+    200 with an empty `data`. `meta.count` is the number of rows. In a year in which the
+    state took no part in the election, its row has `state_electoral_votes` 0 and a null
+    `persons_per_electoral_vote`; each field's description says when it is null. The
+    population figures come from the U.S. Census Bureau; `meta.provenance` names this
+    source and its license (`census_source`, `census_license`). A code that matches no
+    state returns 404.
+    """
+    # #245.
     _validate_year_range(year_from, year_to)
     repo = _repo(request)
     if not repo.state_exists(usps):

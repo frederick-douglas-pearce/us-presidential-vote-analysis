@@ -296,21 +296,6 @@ def scan(schema: dict[str, Any]) -> dict[str, Counter[str]]:
 _S = "/components/schemas"
 _P = "/paths"
 ALLOW_LIST: dict[str, Counter[str]] = {
-    # #698: endpoint docstrings.
-    f"{_P}/~1v1~1candidates~1{{slug}}/get/description": Counter(
-        {"D006": 1, "EC": 1, "PV": 1, "candidate_id": 1}
-    ),
-    f"{_P}/~1v1~1elections~1{{year}}/get/description": Counter({"#139": 1}),
-    f"{_P}/~1v1~1elections~1{{year}}~1per-capita/get/description": Counter(
-        {"#245": 1}
-    ),
-    f"{_P}/~1v1~1elections~1{{year}}~1summary/get/description": Counter(
-        {"#102": 1, "EC": 1, "PV": 1, "national_rollup": 1, "hybrid_summary": 1}
-    ),
-    f"{_P}/~1v1~1states~1{{usps}}/get/description": Counter({"EC": 1, "PV": 1}),
-    f"{_P}/~1v1~1states~1{{usps}}~1per-capita/get/description": Counter(
-        {"#245": 1}
-    ),
     # #699: tags.
     "/tags/States/description": Counter({"EC": 1, "PV": 1}),
 }
