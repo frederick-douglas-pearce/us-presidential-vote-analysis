@@ -300,7 +300,7 @@ def get_state(
     if not repo.state_exists(usps):
         raise ResourceNotFound(
             "state_not_found",
-            f"No state with USPS code {usps.upper()!r} in the snapshot.",
+            models.unknown_state_message(usps),
         )
     cache_dependency(request, response)
     rows = repo.rows_by_state(usps, year_from=year_from, year_to=year_to)
@@ -365,7 +365,7 @@ def get_candidate(
     if not repo.candidate_exists(slug):
         raise ResourceNotFound(
             "candidate_not_found",
-            f"No candidate with slug {slug.lower()!r} in the snapshot.",
+            models.unknown_candidate_message(slug),
         )
     cache_dependency(request, response)
     rows = repo.rows_by_candidate(slug, year_from=year_from, year_to=year_to)
@@ -421,7 +421,7 @@ def get_state_per_capita(
     if not repo.state_exists(usps):
         raise ResourceNotFound(
             "state_not_found",
-            f"No state with USPS code {usps.upper()!r} in the snapshot.",
+            models.unknown_state_message(usps),
         )
     cache_dependency(request, response)
     rows = repo.per_capita_by_state(usps, year_from=year_from, year_to=year_to)
@@ -452,7 +452,6 @@ def _unknown_year_message(repo: SnapshotRepository, year: int) -> str:
     1860 is served — the coverage confusion the widening exists to remove.
     """
     m = repo.meta()
-    return (
-        f"No election data for year {year}; the snapshot covers "
-        f"{m.year_min}–{m.year_max} (popular vote {m.pv_year_min}–{m.pv_year_max})."
+    return models.unknown_year_message(
+        year, m.year_min, m.year_max, m.pv_year_min, m.pv_year_max
     )

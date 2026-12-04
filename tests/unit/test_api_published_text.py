@@ -21,7 +21,8 @@ clear of the first rule. Names outside these three rules are not checked.
 
 Text not yet rewritten is tolerated by ``ALLOW_LIST``, which can only shrink: each part
 of #379 (#694–#699) deletes the entries it rewrites, and #699 deletes the dict. The
-guard itself stays. Response examples are out of scope here (#697 extends the walk).
+guard itself stays. Inside response examples, only an error ``message`` and the
+``redistributable_note`` are prose and are scanned; every other example value is data.
 
 Where a maintainer note goes instead (D132): a model's in a ``#`` comment above its
 class, an endpoint's in ``#`` comments at the top of its function body (a note about the
@@ -152,6 +153,10 @@ RENAMED_COLUMNS: frozenset[str] = renamed_columns(api_modules())
 
 _PROSE_KEYS = frozenset({"description", "summary"})
 _SKIPPED_KEYS = frozenset({"example", "examples"})
+# Inside an example, only these keys hold prose an API user reads (D134): an error
+# body's `message` and the provenance block's `redistributable_note`. Every other example
+# value is data, which the Wording rules leave alone.
+_EXAMPLE_PROSE_KEYS = frozenset({"message", "redistributable_note"})
 
 
 def _escape(key: str) -> str:
@@ -167,8 +172,9 @@ def prose_locations(schema: dict[str, Any]) -> dict[str, str]:
     ``summary`` at any depth is prose, plus ``info.title``, ``info.contact.name`` and
     ``info.license.name`` (the live schema rewrites the license from the data's
     provenance); the keys of a ``properties`` map are field names, never prose keys
-    (``ElectionResponse`` has a field named ``summary``). Example subtrees are skipped,
-    and so are generated ``title``s.
+    (``ElectionResponse`` has a field named ``summary``). Inside an example subtree only
+    the ``_EXAMPLE_PROSE_KEYS`` strings are prose, at any depth; everything else there
+    is a data value and is skipped, as are generated ``title``s.
     """
     found: dict[str, str] = {}
     info = schema.get("info", {})
@@ -184,6 +190,7 @@ def prose_locations(schema: dict[str, Any]) -> dict[str, str]:
         if isinstance(node, dict):
             for key, value in node.items():
                 if key in _SKIPPED_KEYS and not in_properties:
+                    walk_example(value, f"{pointer}/{_escape(key)}")
                     continue
                 here = f"{pointer}/{_escape(key)}"
                 if not in_properties and key in _PROSE_KEYS and isinstance(value, str):
@@ -195,6 +202,18 @@ def prose_locations(schema: dict[str, Any]) -> dict[str, str]:
         elif isinstance(node, list):
             for i, item in enumerate(node):
                 walk(item, f"{pointer}/{i}", False)
+
+    def walk_example(node: Any, pointer: str) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                here = f"{pointer}/{_escape(key)}"
+                if key in _EXAMPLE_PROSE_KEYS and isinstance(value, str):
+                    found[here] = value
+                else:
+                    walk_example(value, here)
+        elif isinstance(node, list):
+            for i, item in enumerate(node):
+                walk_example(item, f"{pointer}/{i}")
 
     def _walk_named(items: Any, pointer: str) -> None:
         if not isinstance(items, list):
@@ -277,12 +296,6 @@ def scan(schema: dict[str, Any]) -> dict[str, Counter[str]]:
 _S = "/components/schemas"
 _P = "/paths"
 ALLOW_LIST: dict[str, Counter[str]] = {
-    # #697: the Provenance model.
-    f"{_S}/Provenance/description": Counter(
-        {"D030": 1, "D048": 1, "D069": 1, "#139": 1, "#245": 1, "E8-S1": 1}
-    ),
-    f"{_S}/Provenance/properties/ec_license_url/description": Counter({"EC": 1}),
-    f"{_S}/Provenance/properties/ec_source_name/description": Counter({"EC": 1}),
     # #698: endpoint docstrings.
     f"{_P}/~1v1~1candidates~1{{slug}}/get/description": Counter(
         {"D006": 1, "EC": 1, "PV": 1, "candidate_id": 1}
@@ -563,12 +576,133 @@ def test_a_serialization_alias_fails_loud() -> None:
         renamed_columns([_fake_module(Model)])
 
 
+def _dict_valued_examples(node: Any, pointer: str = "") -> list[str]:
+    found: list[str] = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{pointer}/{_escape(key)}"
+            if key == "examples" and isinstance(value, dict):
+                found.append(here)
+            found.extend(_dict_valued_examples(value, here))
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            found.extend(_dict_valued_examples(item, f"{pointer}/{i}"))
+    return found
+
+
+def test_the_schema_has_no_example_object_map(published_schema: dict[str, Any]) -> None:
+    """A floor for the walk's one known limit (D134).
+
+    The walk reads an ``examples`` subtree as data apart from ``message`` and
+    ``redistributable_note``. That is right for the JSON Schema ``examples`` arrays the
+    models emit, but an OpenAPI Example Object map (``openapi_examples=`` on a parameter,
+    or ``examples`` under a response's media type) carries a ``summary`` and a
+    ``description`` that ``/docs`` shows as prose, which the walk would skip. None exists
+    today; the first one fails here, and the walk must learn to read it.
+    """
+    assert _dict_valued_examples(published_schema) == []
+
+
+def test_the_example_object_floor_finds_one() -> None:
+    schema = {
+        "paths": {
+            "/v1/x": {
+                "get": {
+                    "parameters": [
+                        {"name": "year", "examples": {"a": {"summary": "s", "value": 1}}}
+                    ]
+                }
+            }
+        },
+        "components": {"schemas": {"Thing": {"examples": [{"summary": "data"}]}}},
+    }
+    assert _dict_valued_examples(schema) == [
+        "/paths/~1v1~1x/get/parameters/0/examples"
+    ]
+
+
+# --- the error messages the API serves ----------------------------------------------
+#
+# The schema scan sees the example error message, not the messages the routes build when
+# a request runs, so these call the real routes and pin each served message to the
+# owner-approved wording (ba spec keys 27-30), written out by hand as the oracle, and run
+# the scanner over it. The synthetic snapshot covers 1860-2020, with popular-vote figures
+# for 2016-2020 (tests/unit/conftest.py).
+_YEAR_1800 = (
+    "No election for year 1800 in this dataset, which covers the elections of "
+    "1860–2020, with popular-vote figures for 2016–2020. `/v1/elections` lists every "
+    "election year served."
+)
+_STATE_ZZ = (
+    "No state with the code 'ZZ' in this dataset. Use a two-letter USPS code, such as "
+    "'GA'; letter case does not matter."
+)
+_CANDIDATE = (
+    "No candidate with `candidate_slug` 'no-such-candidate' in this dataset. "
+    "`/v1/candidates` lists every `candidate_slug` served."
+)
+_FORBIDDEN = (
+    "This address does not accept `/v1` requests directly. Send them to the public API "
+    "at https://api.us-presidential-election-center.org."
+)
+
+
+@pytest.mark.parametrize(
+    ("path", "code", "message"),
+    [
+        ("/v1/elections/1800", "year_not_found", _YEAR_1800),
+        ("/v1/elections/1800/summary", "year_not_found", _YEAR_1800),
+        ("/v1/elections/1800/per-capita", "year_not_found", _YEAR_1800),
+        ("/v1/states/zz", "state_not_found", _STATE_ZZ),
+        ("/v1/states/zz/per-capita", "state_not_found", _STATE_ZZ),
+        ("/v1/candidates/No-Such-Candidate", "candidate_not_found", _CANDIDATE),
+    ],
+)
+def test_each_served_404_message_is_the_approved_wording(
+    client: TestClient,
+    served_schema: dict[str, Any],
+    path: str,
+    code: str,
+    message: str,
+) -> None:
+    resp = client.get(path)
+    assert resp.status_code == 404
+    error = resp.json()["error"]
+    assert error["code"] == code
+    assert error["message"] == message
+    assert not banned_matches(error["message"], public_names(served_schema))
+
+
+def test_the_served_403_message_is_the_approved_wording(
+    settings: ApiSettings, served_schema: dict[str, Any]
+) -> None:
+    enforced = ApiSettings(snapshot_path=settings.snapshot_path, origin_secret="s3cret")
+    with TestClient(create_app(enforced)) as c:
+        resp = c.get("/v1/meta")
+    assert resp.status_code == 403
+    message = resp.json()["error"]["message"]
+    assert message == _FORBIDDEN
+    assert not banned_matches(message, public_names(served_schema))
+
+
+def test_the_error_example_is_the_served_year_message() -> None:
+    """The /docs example is built by the function the year 404 calls, so they agree."""
+    assert models._ERROR_EXAMPLE["error"]["message"] == (
+        "No election for year 1800 in this dataset, which covers the elections of "
+        "1824–2024, with popular-vote figures for 1976–2024. `/v1/elections` lists "
+        "every election year served."
+    )
+
+
 def test_the_scan_reads_the_real_schema(published_schema: dict[str, Any]) -> None:
     """A floor that outlives the allow-list: the walk finds the real schema's prose."""
     found = prose_locations(published_schema)
     assert "/components/schemas/ElectionResponse/description" in found
     assert any("/parameters/" in location for location in found)
     assert any(location.startswith("/tags/") for location in found)
+    # Example prose (D134): the 404 example's message and a provenance note.
+    assert "/components/schemas/ErrorBody/examples/0/error/message" in found
+    assert any(location.endswith("/redistributable_note") for location in found)
 
 
 def test_the_reference_model_carries_no_maintainer_note(client: TestClient) -> None:
@@ -737,7 +871,18 @@ def test_the_walk_reaches_every_location_kind_it_recognizes() -> None:
                         # A field named like a skipped key is still a field.
                         "examples": {"type": "string", "description": t},
                     },
-                    "examples": [{"summary": t, "description": t}],
+                    # Inside an example only an error `message` and a
+                    # `redistributable_note` are prose, at any depth; every other
+                    # value, a `summary` or `description` key included, is data.
+                    "examples": [
+                        {
+                            "summary": t,
+                            "description": t,
+                            "reason": t,
+                            "error": {"code": "x", "message": t},
+                            "meta": {"provenance": {"redistributable_note": t}},
+                        }
+                    ],
                     "$defs": {"Inner": {"description": t}},
                 }
             }
@@ -762,4 +907,6 @@ def test_the_walk_reaches_every_location_kind_it_recognizes() -> None:
         f"{thing}/properties/choice/oneOf/0/description",
         f"{thing}/properties/examples/description",
         f"{thing}/$defs/Inner/description",
+        f"{thing}/examples/0/error/message",
+        f"{thing}/examples/0/meta/provenance/redistributable_note",
     }

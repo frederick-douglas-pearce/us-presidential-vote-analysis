@@ -37,14 +37,16 @@ _LOG = logging.getLogger("usvote.api.origin_guard")
 #: to collide with a real client header.
 ORIGIN_SECRET_HEADER = "X-Usvote-Origin-Secret"
 
-#: The 403 body a rejected direct-origin request receives. Mirrors the ``{error: {code,
-#: message}}`` shape the ``/v1`` 404 handler uses, and is never cached.
+#: The 403 body a rejected request receives: meant for a direct-origin request, but a
+#: request through the public address gets it too when the Worker's secret does not
+#: match (docs/deploy-cloud-run.md §4). Mirrors the ``{error: {code, message}}`` shape
+#: the ``/v1`` 404 handler uses, and is never cached.
 _FORBIDDEN_BODY = {
     "error": {
         "code": "forbidden_origin",
         "message": (
-            "Direct origin access is not permitted; requests must go through the "
-            "public endpoint."
+            "This address does not accept `/v1` requests directly. Send them to the "
+            "public API at https://api.us-presidential-election-center.org."
         ),
     }
 }
