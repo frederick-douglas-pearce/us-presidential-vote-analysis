@@ -273,12 +273,13 @@ def get_election(
     lists the years served.
     """
     # D132: the whole docstring above publishes on /docs, so notes stay here.
-    # A pre-1976 election is **not** — since #139 it returns 200 with its
-    # electoral-college facts and null popular votes, each row carrying a ``pv_status``
-    # that says why.
+    # A pre-1976 election is **not** a 404 — since #139 it returns 200 with its
+    # electoral-college facts and null popular votes. The nulls come from the
+    # popular-vote window; each row's ``pv_status`` says whether the state held a
+    # popular vote, not why a figure is missing.
     # ``summary`` is the **national** roll-up for the whole year and is deliberately
-    # *not* narrowed by those filters — national totals are the flip context, unchanged
-    # by a per-state/candidate view of the rows.
+    # *not* narrowed by the ``state`` and ``candidate`` filters — national totals are
+    # the flip context, unchanged by a per-state/candidate view of the rows.
     repo = _repo(request)
     if not repo.year_exists(year):
         raise ResourceNotFound("year_not_found", _unknown_year_message(repo, year))
@@ -368,8 +369,8 @@ def get_state(
     state's years returns 200 with an empty `data`. `meta.count` is the number of rows.
     Years outside the popular-vote window (`meta.provenance.coverage.pv_year_min` to
     `pv_year_max`) have no popular-vote figures in this dataset; `pv_status` on each row
-    says whether the state held a popular vote. A code that matches no state returns
-    404.
+    says whether the state held a popular vote. A code that matches no state
+    returns 404.
     """
     _validate_year_range(year_from, year_to)
     repo = _repo(request)
@@ -489,7 +490,7 @@ def get_election_per_capita(
     `/v1/elections` lists the years served. For every election in one response, with
     each state's total popular vote, use `/v1/elections/states`.
     """
-    # #245 / D069: the whole docstring above publishes on /docs, so notes stay here.
+    # #245.
     repo = _repo(request)
     if not repo.year_exists(year):
         raise ResourceNotFound("year_not_found", _unknown_year_message(repo, year))
@@ -528,7 +529,7 @@ def get_state_per_capita(
     source and its license (`census_source`, `census_license`). A code that matches no
     state returns 404.
     """
-    # #245 / D069: the whole docstring above publishes on /docs, so notes stay here.
+    # #245.
     _validate_year_range(year_from, year_to)
     repo = _repo(request)
     if not repo.state_exists(usps):
