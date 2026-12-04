@@ -33,7 +33,8 @@ what that includes. It ships from five files under `src/usvote/api/`:
 - `app.py`: the API title (`API_TITLE`), summary (`API_SUMMARY`) and description; the tag names
   and descriptions (`_OPENAPI_TAGS`); the `/health` docstring; and the `/v1/meta` summary and
   docstring.
-- `origin_guard.py`: the 403 error message (`_FORBIDDEN_BODY`).
+- `origin_guard.py`: the 403 error message (`_FORBIDDEN_BODY`), which only a request sent to the
+  API's origin server, rather than its public address, receives.
 - `provenance.py`: the `redistributable_note` text.
 
 Each entry points at that code under **Shown as**; an API description reads "on the API's
@@ -647,12 +648,15 @@ articles and announcements). Every rule binds all three unless the rule states a
   preamble (`export.preamble`). On the API's `/docs` page, the `Coverage`, `ElectionResponse` and
   `ElectionSummaryResponse` docstrings and the
   `SnapshotMetaResponse.build_timestamp` and `schema_version` field descriptions in
-  `src/usvote/api/models.py`.
+  `src/usvote/api/models.py`; the `Provenance` docstring and the `Provenance.snapshot_version`
+  field description in `src/usvote/api/models.py`.
 - **Source:** `Provenance.snapshot_version`; D028; D069(c); `dashboard/CLAUDE.md`, `api.py`;
   reader wording: owner decision, 2026-10-10, #348 ("data version", not "snapshot").
 - **Not:** The build date (`build_timestamp` on `/v1/meta`, which is not part of it); the schema
   version (`schema_version`, which numbers how the data is laid out and how national results
-  are worked out from it; a change to it also moves the data version).
+  are worked out from it; a change to it also moves the data version). The names, license links
+  and `redistributable_note` in `meta.provenance`, which are not part of it and can change under
+  the same version after a code-only deploy (D132(f)).
 - **Status:** settled
 
 ### Dataset ("this dataset")
@@ -665,7 +669,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   `labels.HAS_POPULAR_VOTE_NOTE` and the page ledes, among them the election overview's `LEDE` in
   `pages/election.py`, which names that page's sections in the order they appear (the election panel
   before National results). `LEDE` and `FILTER_SENTENCE` in `pages/elections.py`; the `LEDE`s of
-  `pages/elections_majority.py` and `pages/elections_over_time.py`.
+  `pages/elections_majority.py` and `pages/elections_over_time.py`. In the API's responses, the
+  three not-found messages (`src/usvote/api/routes.py`) and the `ErrorBody` docstring
+  (`src/usvote/api/models.py`).
 - **Source:** `CLAUDE.md`, "Publishing" (editorial guardrail); `.claude/specs/backlog-dashboard.md`,
   "Carry-forward constraints"; D030; D070; `posts/2026-08-06-222-votes-away.md`, "The record the
   argument runs on top of" (the 1976 popular-vote edge described as a licensing boundary, not a
@@ -1743,7 +1749,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   their reader wording: owner decision, 2026-11-01, #325; the state pages' shared sentence: #559.
 - **Not:** *Degraded state*; *Page not found*, a link that matches no page at all; an empty filter
   result (`components.NO_ROWS`; on the three elections pages, `labels.NO_ELECTIONS_MATCH`; *No
-  elections match*).
+  elections match*). The API's 404 for a year, state or candidate not in this dataset
+  (`ErrorBody`), which does say the dataset lacks it; it is true there because the API answers
+  404 only when the data holds no such year, state or candidate.
 - **Status:** settled
 
 ### Outside the popular-vote window
@@ -2325,12 +2333,13 @@ articles and announcements). Every rule binds all three unless the rule states a
   the dashboard, a table carrying the party credits the U.S. Government publications source in its
   download's preamble, and the footer always lists it, both labeled by what it supplies (parties the
   National Archives does not print). Parties the National Archives prints share the electoral-vote
-  line.
+  line. The license code `US-PD` means public domain, as a work of the U.S. Government (`_LICENSES`
+  in `src/usvote/api/provenance.py`); the API serves license codes and links, not license names,
+  so the `Provenance` docstring explains it.
 - **Shown as:** `components.provenance_footer`; `export.preamble`; `export.EC_SOURCE`, `PV_SOURCE`,
   `CENSUS_SOURCE`, `USGOV_SOURCE` (the footer's fourth line, `components.SOURCES`); on the API's
-  `/docs` page, the `Provenance.ec_source`, `Provenance.ec_license`, `Provenance.usgov_source`,
-  `Provenance.usgov_source_name` and `Provenance.usgov_license` field descriptions in
-  `src/usvote/api/models.py`, the note built by `redistributable_note()` in the API description's
+  `/docs` page, the `Provenance` docstring and all of its source, name, license and license-link
+  field descriptions in `src/usvote/api/models.py`, the note built by `redistributable_note()` in the API description's
   "Data provenance & licensing." paragraph (`_DESCRIPTION_TEMPLATE`, filled by
   `_render_description`, in `src/usvote/api/app.py`), and `redistributable_note` and
   `usgov_source_name` in the `Provenance` response example (`_PROVENANCE_EXAMPLE` in `models.py`,
@@ -2797,7 +2806,7 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Precise:** `meta.provenance.coverage`: `year_min` / `year_max` for every year served and
   `pv_year_min` / `pv_year_max` for the years that also carry popular votes. It describes the
   data; it is not a promise. Pages read it from the response, never from a literal.
-- **Shown as:** the coverage list (`COVERAGE_ID`) built by `render` in `pages/home.py`; the CSV preamble; `labels.BEFORE_WINDOW`; `NO_PV_SENTENCE` in `pages/election.py`; C1's caption sentence `labels.C1_NO_PV_CAPTION`, and on `/elections` `labels.METRIC_NO_AVERAGE_PV_YEARS` and `labels.METRIC_DIFFERENT_ELECTIONS`, on `/elections/majority` `labels.METRIC_PV_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, and on `/elections/over-time` `labels.METRIC_PV_TOTAL_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, each of which names the years the popular-vote figures cover; `labels.C5_BEFORE_BAND`, `labels.C5_AFTER_BAND`, `labels.C5_BEFORE_NOTE`, `labels.C5_AFTER_NOTE` and `labels.OVER_TIME_WINDOW_NOTE`. On the API's `/docs` page, the `Coverage` docstring and its `year_min`, `year_max`, `pv_year_min` and `pv_year_max` field descriptions, and the `Meta.provenance` and `SnapshotMetaResponse.provenance` field descriptions, in `src/usvote/api/models.py`.
+- **Shown as:** the coverage list (`COVERAGE_ID`) built by `render` in `pages/home.py`; the CSV preamble; `labels.BEFORE_WINDOW`; `NO_PV_SENTENCE` in `pages/election.py`; C1's caption sentence `labels.C1_NO_PV_CAPTION`, and on `/elections` `labels.METRIC_NO_AVERAGE_PV_YEARS` and `labels.METRIC_DIFFERENT_ELECTIONS`, on `/elections/majority` `labels.METRIC_PV_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, and on `/elections/over-time` `labels.METRIC_PV_TOTAL_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, each of which names the years the popular-vote figures cover; `labels.C5_BEFORE_BAND`, `labels.C5_AFTER_BAND`, `labels.C5_BEFORE_NOTE`, `labels.C5_AFTER_NOTE` and `labels.OVER_TIME_WINDOW_NOTE`. On the API's `/docs` page, the `Coverage` docstring and its `year_min`, `year_max`, `pv_year_min` and `pv_year_max` field descriptions, and the `Meta.provenance` and `SnapshotMetaResponse.provenance` field descriptions, in `src/usvote/api/models.py`; the `Provenance` docstring and `Provenance.coverage` field description; the note built by `redistributable_note()` (the popular-vote window); the year-not-found 404 message (`_unknown_year_message` in `src/usvote/api/routes.py`) and its example in `_ERROR_EXAMPLE` (`models.py`).
 - **Source:** `Coverage` in `src/usvote/api/models.py`; D048 §1;
   `posts/2026-08-06-222-votes-away.md` (both windows published on every response).
 - **Not:** *Census figure* (per-capita `coverage`); *Share of electors from popular-vote states*.
@@ -2908,7 +2917,7 @@ code that carries the wording today; "a rule" marks a row that no single string 
 | "the Archives" | the National Archives | `LABELS["electoral_count_status_reason"]` | A reader may not know which archive. |
 | "the selected state" on a state's own page | this state, or the state's name | `labels.C7_TITLE_THIS_STATE`, `labels.FIRST_ELECTION_START_NOTE_THIS_STATE`, `labels.C10_TITLE_THIS_STATE` | The state comes from the page address; no one selected it. |
 | "EC", "PV" in the prose of the API's published text | Electoral College; popular vote | a rule (see Wording rules) | A reader may not know the abbreviations; `ec_` and `pv_` stay inside API field names (owner decision, 2026-10-15, #374). |
-| "snapshot" | data version | `components.provenance_footer` (its version line); `export.preamble`; in the API's published text, a rule until #697, #698 and #699 rewrite the rest | Engineering term (owner decision, 2026-10-10). The API's prose follows it too; the field name `snapshot_version` stays (owner decision, 2026-10-15, #374). |
+| "snapshot" | data version | `components.provenance_footer` (its version line); `export.preamble`; in the API's published text, the `Provenance` docstring and field descriptions, `redistributable_note`, and the 404 messages (#697), and a rule until #698 and #699 rewrite the rest | Engineering term (owner decision, 2026-10-10). The API's prose follows it too; the field name `snapshot_version` stays (owner decision, 2026-10-15, #374). |
 | "national roll-up", "summary rows", "per-state rows", "fact rows" | national results; results by state | the `ElectionResponse` and `ElectionSummaryResponse` docstrings; in the API's other published text, a rule until #698 (route summaries and endpoint docstrings, `routes.py`) and #699 (the API description and the Elections tag, `app.py`) rewrite it | "Summary" is also an API key; "per-state rows" also fits `/v1/elections/states`, which has no candidate rows. |
 | "No" for a missing value | Not in this dataset | `labels.NOT_IN_DATASET` | "No" is a recorded answer. |
 | 0 for a missing figure | never | a rule; in C1, a labeled marker in the bar's place (`labels.C1_NO_FIGURE` for a missing popular-vote figure, `labels.C1_NO_SHARE` for a missing electoral share, or `labels.UNRECOGNIZED` for a value the page has no label for), never a bar of zero length; in C3, a marker with a short label looked up by T6's cell (`labels.C3_MARKER_LABELS`), the full cell in its hover, never a bar of zero length or an infinity; on `/elections`, an average with no contributing election reads *No average* (`labels.METRIC_NO_AVERAGE_FILTERS`, `labels.METRIC_NO_AVERAGE_PV_YEARS`, `labels.METRIC_NO_AVERAGE_NULL`); on `/elections/majority`, a count with no election to include, and on `/elections/over-time` and a state's People per electoral vote page, a figure with none, reads *No figure* (`labels.METRIC_NO_FIGURE_PV_YEARS`, `labels.METRIC_NO_FIGURE_NO_ELECTIONS`, `labels.METRIC_NO_FIGURE`); on a state's history page and a candidate's page, *No figure* (`labels.METRIC_NO_FIGURE_NO_ELECTORS`, `labels.METRIC_NO_FIGURE_NO_CANDIDATE_ELECTIONS`, `labels.METRIC_NO_FIGURE` for the took-office figure and both totals) | Zero is a measurement; a missing figure is not. A real zero is still a drawn, labeled bar. |
@@ -2938,6 +2947,8 @@ code that carries the wording today; "a rule" marks a row that no single string 
 | "missing from the map" | shown only in outline; no number to show on this map | `labels.C11_NO_FIGURE_KEY` | "Missing" suggests the map is broken, or that the state has no history. |
 | "darker" or "lighter" for a higher number on a shaded map | the more the color stands out from the page's background | `labels.C11_CAPTION` | The high end is darkest in Light and lightest in Dark. |
 | "events" for the four actions on the privacy page | actions | `labels.PRIVACY_EVENTS_INTRO` | Umami's "event" also counts pageviews and properties (its usage count); "action" is what the reader did. |
+| "source code" for a provenance code | code for the source | the `Provenance` field descriptions | "Source code" reads as a program's source code. |
+| "canonical URL" | link to a page describing that license | the `Provenance` license-link descriptions | Jargon, and the `US-PD` link is a page about government works, not a license text. |
 
 ## Open decisions
 

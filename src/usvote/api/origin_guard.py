@@ -43,8 +43,8 @@ _FORBIDDEN_BODY = {
     "error": {
         "code": "forbidden_origin",
         "message": (
-            "Direct origin access is not permitted; requests must go through the "
-            "public endpoint."
+            "This address does not accept `/v1` requests directly. Send them to the "
+            "public API at https://api.us-presidential-election-center.org."
         ),
     }
 }

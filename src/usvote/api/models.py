@@ -313,8 +313,9 @@ _ERROR_EXAMPLE: dict[str, Any] = {
     "error": {
         "code": "year_not_found",
         "message": (
-            "No election data for year 1800; the snapshot covers 1824–2024 "
-            "(popular vote 1976–2024)."
+            "No election for year 1800 in this dataset, which covers the elections of "
+            "1824–2024, with popular-vote figures for 1976–2024. `/v1/elections` lists "
+            "every election year served."
         ),
     }
 }
@@ -1293,89 +1294,145 @@ class Coverage(BaseModel):
     )
 
 
+# The class docstring publishes on /docs as this schema's description, so it is written
+# for API users only (D132); notes for maintainers stay in this comment.
+# - The raw codes and ``coverage`` / ``snapshot_version`` are read straight from the
+#   snapshot metadata (E8-S1) so they can't drift from what was actually built; the
+#   human ``*_name`` / ``*_url`` / ``redistributable_note`` are the presentation of
+#   those codes (:mod:`usvote.api.provenance`), built from code at serve time, so a
+#   code-only deploy can change them under an unchanged ``snapshot_version``
+#   (D132(f)). The note makes the D030 redistributable boundary explicit: MIT (CC0),
+#   the National Archives, the Census Bureau and other U.S. Government publications
+#   (all public domain), UCSB excluded.
+# - Four provenances, because the surface has four. The first two arrived with #139
+#   (D048): ``source`` / ``license`` describe the popular-vote data and keep their
+#   original unprefixed names for backward compatibility; ``ec_source`` / ``ec_license``
+#   describe the electoral-college data. Before the window widened the distinction was
+#   invisible (every served row had MIT popular vote attached); now most of the table is
+#   pre-1976, where the only data is the Archives'.
+# - A third since #245 (D069): ``census_*`` describe the per-capita population figures,
+#   which come from the Census Bureau and appear only on the per-capita routes. Carried
+#   on every response, as ``ec_*`` is on popular-vote-only ones, so the block describes
+#   the whole snapshot rather than varying by route.
+# - A fourth, ``usgov_*``: the source and license of nominating-party values cited from
+#   U.S. Government publications other than the National Archives; their rows carry
+#   ``nominating_party_source`` 'USGOV'. A value the National Archives prints carries
+#   'NARA' and is described by ``ec_*``.
 class Provenance(BaseModel):
-    """Where every response's data came from — identical across the whole snapshot.
+    """Where the data comes from, its licenses and the years it covers. Every successful
+    `/v1` data response carries it as `meta.provenance`, and `/v1/meta` returns it as
+    `provenance`.
 
-    The raw codes and ``coverage`` / ``snapshot_version`` are read **straight from the
-    snapshot metadata** (E8-S1) so they can't drift from what was actually built; the
-    human ``*_name`` / ``*_url`` / ``redistributable_note`` are the presentation of
-    those codes (:mod:`usvote.api.provenance`). The note makes the D030 redistributable
-    boundary explicit: MIT (CC0), the National Archives, the Census Bureau and other
-    U.S. Government publications (all public domain), UCSB excluded.
-
-    **Four provenances, because the surface has four.** The first two arrived with
-    #139 (D048): ``source`` /
-    ``license`` describe the **popular-vote** data and keep their original unprefixed
-    names for backward compatibility; ``ec_source`` / ``ec_license`` describe the
-    **electoral-college** data. Before the window widened the distinction was invisible
-    — every served row had MIT popular vote attached. It is not invisible now: most of
-    the table is pre-1976, where the only data is the Archives'.
-
-    **A third since #245** (D069): ``census_*`` describe the per-capita population
-    figures, which come from the Census Bureau and appear only on the per-capita
-    routes. Carried on every response, as ``ec_*`` is on popular-vote-only ones, so the
-    block describes the whole snapshot rather than varying by route.
-
-    **A fourth, `usgov_*`**: the source and license of nominating-party values cited
-    from U.S. Government publications other than the National Archives; their rows
-    carry `nominating_party_source` 'USGOV'. A value the National Archives prints
-    carries 'NARA' and is described by `ec_*`.
+    It names four sources, each with a code, a name, a license code and a link to that
+    license: the Electoral College results (`ec_source`, `ec_source_name`, `ec_license`,
+    `ec_license_url`); the popular-vote figures (`source`, `source_name`, `license`,
+    `license_url`); the population figures behind people per electoral vote
+    (`census_source`, `census_source_name`, `census_license`, `census_license_url`); and
+    nominating parties cited from U.S. Government publications other than the National
+    Archives (`usgov_source`, `usgov_source_name`, `usgov_license`,
+    `usgov_license_url`). A row's `nominating_party_source` says which source its
+    `nominating_party` comes from: `NARA`, the Electoral College source, or `USGOV`. The
+    license code `US-PD` means public domain, as a work of the U.S. Government.
+    `coverage` gives the years covered, `redistributable_note` describes the sources in
+    words, and `snapshot_version` is the data version.
     """
 
     model_config = _config(_PROVENANCE_EXAMPLE)
 
-    snapshot_version: str = Field(description="Content-hash snapshot version (ETag).")
-    source: str = Field(description="Popular-vote data source code, e.g. 'MIT'.")
-    source_name: str = Field(description="Spelled-out source, e.g. 'MIT Election Lab'.")
-    license: str = Field(description="Popular-vote data license code, e.g. 'CC0-1.0'.")
-    license_url: str = Field(description="Canonical URL for the license.")
+    # Content-hash snapshot version; cache.py serves it, quoted, as the ETag.
+    snapshot_version: str = Field(
+        description=(
+            "The data version: an identifier computed from the data served, so serving "
+            "the same data keeps the same version. It is also the value of the `ETag` "
+            "header on every successful `/v1` response, inside its quotes. The names, "
+            "license links and `redistributable_note` in this object are not part of "
+            "it, and can change while it stays the same."
+        )
+    )
+    source: str = Field(
+        description=(
+            "Code for the source of the popular-vote figures, for example `MIT`."
+        )
+    )
+    source_name: str = Field(
+        description="The name of that source, for example `MIT Election Lab`."
+    )
+    license: str = Field(
+        description=(
+            "Code for the license the popular-vote figures are published under, for "
+            "example `CC0-1.0`."
+        )
+    )
+    license_url: str = Field(description="Link to a page describing that license.")
     ec_source: str = Field(
         description=(
-            "Source code for the Electoral College data, and for nominating-party "
-            "values the National Archives prints, e.g. 'NARA'."
+            "Code for the source of the Electoral College results, which also supplies "
+            "the nominating parties marked `NARA` in `nominating_party_source`; for "
+            "example `NARA`."
         )
     )
     ec_source_name: str = Field(
-        description="Spelled-out EC source, e.g. 'U.S. National Archives …'."
+        description=(
+            "The name of that source, for example `U.S. National Archives and Records "
+            "Administration`."
+        )
     )
     ec_license: str = Field(
         description=(
-            "License code for the Electoral College data, and for nominating-party "
-            "values the National Archives prints, e.g. 'US-PD'."
+            "Code for the license of the Electoral College results and of the "
+            "nominating parties marked `NARA`, for example `US-PD`."
         )
     )
-    ec_license_url: str = Field(description="Canonical URL for the EC license.")
+    ec_license_url: str = Field(description="Link to a page describing that license.")
     census_source: str = Field(
-        description="Per-capita population source code, e.g. 'USCB'."
+        description=(
+            "Code for the source of the population figures behind people per electoral "
+            "vote, for example `USCB`."
+        )
     )
     census_source_name: str = Field(
-        description="Spelled-out census source, e.g. 'U.S. Census Bureau'."
+        description="The name of that source, for example `U.S. Census Bureau`."
     )
     census_license: str = Field(
-        description="Per-capita population license code, e.g. 'US-PD'."
+        description=(
+            "Code for the license of those population figures, for example `US-PD`."
+        )
     )
     census_license_url: str = Field(
-        description="Canonical URL for the census license."
+        description="Link to a page describing that license."
     )
     usgov_source: str = Field(
         description=(
-            "Source code for nominating-party values cited from U.S. Government "
-            "publications other than the National Archives: 'USGOV', the value "
-            "nominating_party_source carries for them."
+            "Code for the source of the nominating parties cited from U.S. Government "
+            "publications other than the National Archives: `USGOV`, the value "
+            "`nominating_party_source` carries for them."
         )
     )
     usgov_source_name: str = Field(
         description=(
-            "Spelled-out name of that source, e.g. 'U.S. Government publications'."
+            "The name of that source, for example `U.S. Government publications`."
         )
     )
     usgov_license: str = Field(
-        description="License code for those values, e.g. 'US-PD'."
+        description=(
+            "Code for the license of those nominating parties, for example `US-PD`."
+        )
     )
-    usgov_license_url: str = Field(description="Canonical URL for that license.")
-    coverage: Coverage = Field(description="The year windows the snapshot contains.")
+    usgov_license_url: str = Field(
+        description="Link to a page describing that license."
+    )
+    coverage: Coverage = Field(
+        description=(
+            "The election years this dataset covers: every year served, and the "
+            "narrower span with popular-vote figures."
+        )
+    )
     redistributable_note: str = Field(
-        description="Plain-language statement of the redistributable data boundary."
+        description=(
+            "Where each kind of figure comes from and under which license, in "
+            "sentences for people to read, including which years have popular-vote "
+            "figures and what this dataset does not include."
+        )
     )
 
     @classmethod
@@ -1595,12 +1652,29 @@ class AllElectionsSummaryResponse(BaseModel):
 
 
 class ErrorDetail(BaseModel):
-    code: str = Field(description="Stable machine-readable error code.")
-    message: str = Field(description="Human-readable explanation.")
+    """What went wrong: `code` for programs, `message` for people."""
+
+    code: str = Field(
+        description=(
+            "A code naming the kind of error, for a program to test: `year_not_found`, "
+            "`state_not_found` or `candidate_not_found`."
+        )
+    )
+    message: str = Field(
+        description=(
+            "An explanation for a person to read. Its wording can change, so test "
+            "`code`, not the message."
+        )
+    )
 
 
+# The class docstring publishes on /docs (D132). Maintainer note: the typed 404 body,
+# never a stack trace; the 403 from origin_guard.py mirrors its shape but is not built
+# from it, and only the raw origin ever returns that.
 class ErrorBody(BaseModel):
-    """The typed body returned on a 404 (never a stack trace)."""
+    """The body of a 404 response when the year, state or candidate named in the path is
+    not in this dataset: an `error` object with a `code` and a `message`. A 422
+    response, for a query value that is not valid, has a `detail` field instead."""
 
     model_config = ConfigDict(json_schema_extra={"examples": [_ERROR_EXAMPLE]})
 

@@ -21,7 +21,8 @@ clear of the first rule. Names outside these three rules are not checked.
 
 Text not yet rewritten is tolerated by ``ALLOW_LIST``, which can only shrink: each part
 of #379 (#694–#699) deletes the entries it rewrites, and #699 deletes the dict. The
-guard itself stays. Response examples are out of scope here (#697 extends the walk).
+guard itself stays. Inside response examples, only an error ``message`` and the
+``redistributable_note`` are prose and are scanned; every other example value is data.
 
 Where a maintainer note goes instead (D132): a model's in a ``#`` comment above its
 class, an endpoint's in ``#`` comments at the top of its function body (a note about the
@@ -152,6 +153,10 @@ RENAMED_COLUMNS: frozenset[str] = renamed_columns(api_modules())
 
 _PROSE_KEYS = frozenset({"description", "summary"})
 _SKIPPED_KEYS = frozenset({"example", "examples"})
+# Inside an example, only these keys hold prose an API user reads (D132(e)): an error
+# body's `message` and the provenance block's `redistributable_note`. Every other example
+# value is data, which the Wording rules leave alone.
+_EXAMPLE_PROSE_KEYS = frozenset({"message", "redistributable_note"})
 
 
 def _escape(key: str) -> str:
@@ -167,8 +172,9 @@ def prose_locations(schema: dict[str, Any]) -> dict[str, str]:
     ``summary`` at any depth is prose, plus ``info.title``, ``info.contact.name`` and
     ``info.license.name`` (the live schema rewrites the license from the data's
     provenance); the keys of a ``properties`` map are field names, never prose keys
-    (``ElectionResponse`` has a field named ``summary``). Example subtrees are skipped,
-    and so are generated ``title``s.
+    (``ElectionResponse`` has a field named ``summary``). Inside an example subtree only
+    the ``_EXAMPLE_PROSE_KEYS`` strings are prose, at any depth; everything else there
+    is a data value and is skipped, as are generated ``title``s.
     """
     found: dict[str, str] = {}
     info = schema.get("info", {})
@@ -184,6 +190,7 @@ def prose_locations(schema: dict[str, Any]) -> dict[str, str]:
         if isinstance(node, dict):
             for key, value in node.items():
                 if key in _SKIPPED_KEYS and not in_properties:
+                    walk_example(value, f"{pointer}/{_escape(key)}")
                     continue
                 here = f"{pointer}/{_escape(key)}"
                 if not in_properties and key in _PROSE_KEYS and isinstance(value, str):
@@ -195,6 +202,18 @@ def prose_locations(schema: dict[str, Any]) -> dict[str, str]:
         elif isinstance(node, list):
             for i, item in enumerate(node):
                 walk(item, f"{pointer}/{i}", False)
+
+    def walk_example(node: Any, pointer: str) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                here = f"{pointer}/{_escape(key)}"
+                if key in _EXAMPLE_PROSE_KEYS and isinstance(value, str):
+                    found[here] = value
+                else:
+                    walk_example(value, here)
+        elif isinstance(node, list):
+            for i, item in enumerate(node):
+                walk_example(item, f"{pointer}/{i}")
 
     def _walk_named(items: Any, pointer: str) -> None:
         if not isinstance(items, list):
@@ -277,12 +296,6 @@ def scan(schema: dict[str, Any]) -> dict[str, Counter[str]]:
 _S = "/components/schemas"
 _P = "/paths"
 ALLOW_LIST: dict[str, Counter[str]] = {
-    # #697: the Provenance model.
-    f"{_S}/Provenance/description": Counter(
-        {"D030": 1, "D048": 1, "D069": 1, "#139": 1, "#245": 1, "E8-S1": 1}
-    ),
-    f"{_S}/Provenance/properties/ec_license_url/description": Counter({"EC": 1}),
-    f"{_S}/Provenance/properties/ec_source_name/description": Counter({"EC": 1}),
     # #698: endpoint docstrings.
     f"{_P}/~1v1~1candidates~1{{slug}}/get/description": Counter(
         {"D006": 1, "EC": 1, "PV": 1, "candidate_id": 1}
@@ -569,6 +582,9 @@ def test_the_scan_reads_the_real_schema(published_schema: dict[str, Any]) -> Non
     assert "/components/schemas/ElectionResponse/description" in found
     assert any("/parameters/" in location for location in found)
     assert any(location.startswith("/tags/") for location in found)
+    # Example prose (D132(e)): the 404 example's message and a provenance note.
+    assert "/components/schemas/ErrorBody/examples/0/error/message" in found
+    assert any(location.endswith("/redistributable_note") for location in found)
 
 
 def test_the_reference_model_carries_no_maintainer_note(client: TestClient) -> None:
@@ -737,7 +753,18 @@ def test_the_walk_reaches_every_location_kind_it_recognizes() -> None:
                         # A field named like a skipped key is still a field.
                         "examples": {"type": "string", "description": t},
                     },
-                    "examples": [{"summary": t, "description": t}],
+                    # Inside an example only an error `message` and a
+                    # `redistributable_note` are prose, at any depth; every other
+                    # value, a `summary` or `description` key included, is data.
+                    "examples": [
+                        {
+                            "summary": t,
+                            "description": t,
+                            "reason": t,
+                            "error": {"code": "x", "message": t},
+                            "meta": {"provenance": {"redistributable_note": t}},
+                        }
+                    ],
                     "$defs": {"Inner": {"description": t}},
                 }
             }
@@ -762,4 +789,6 @@ def test_the_walk_reaches_every_location_kind_it_recognizes() -> None:
         f"{thing}/properties/choice/oneOf/0/description",
         f"{thing}/properties/examples/description",
         f"{thing}/$defs/Inner/description",
+        f"{thing}/examples/0/error/message",
+        f"{thing}/examples/0/meta/provenance/redistributable_note",
     }

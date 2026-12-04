@@ -96,7 +96,10 @@ def test_redistributable_note_names_the_census_source() -> None:
     """#245: the note enumerates where every served figure comes from, so the census
     source — which produced the per-capita figures — must be in it (D069)."""
     note = _note()
-    assert "Per-capita population figures come from the U.S. Census Bureau" in note
+    assert (
+        "Population figures, used for people per electoral vote, come from the "
+        "U.S. Census Bureau"
+    ) in note
 
 
 def test_the_curated_party_codes_are_mapped() -> None:
@@ -116,7 +119,8 @@ def test_redistributable_note_states_where_nominating_parties_come_from() -> Non
     Electoral College source, or the curated one where a row says ``USGOV``), so it
     stays true before any curated row exists."""
     assert (
-        "Nominating parties come from the same Electoral College source, or, where a "
-        "row's `nominating_party_source` is `USGOV`, from U.S. Government "
+        "Nominating parties (`nominating_party`) come from the U.S. National "
+        "Archives and Records Administration, or, where a row's "
+        "`nominating_party_source` is `USGOV`, from U.S. Government "
         "publications — Public domain"
     ) in _note()

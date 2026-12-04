@@ -368,6 +368,14 @@ Then **Actions → Deploy (Cloud Run) → Run workflow**. The image is tagged wi
 so the edge refills from the new revision. Because the ETag is the content hash, clients
 holding the old version revalidate and get the fresh data automatically.
 
+**A code-only deploy keeps the ETag.** Running the workflow with an unchanged snapshot (a code
+or text fix) leaves `snapshot_version`, and so the ETag, as it was, but the deploy still purges
+the edge (`purge_everything`). The edge and new visitors therefore get the new response text at
+once, under the unchanged ETag. A client that already holds a response keeps its old text: it
+serves it for up to `max-age`, then revalidates with the unchanged ETag, receives a `304`, and
+keeps the old text until the next data version (D132(f)). Text that only `/docs`, `/redoc` and
+`/openapi.json` show changes at once, since the Worker does not cache them.
+
 ## 9. Budget kill-switch (recommended — Cloud Run has no native hard cost cap)
 
 See [`deploy/killswitch/`](../deploy/killswitch/): a tiny Cloud Function that, on a Billing
