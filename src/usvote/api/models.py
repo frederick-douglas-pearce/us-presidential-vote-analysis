@@ -1210,25 +1210,30 @@ class ElectionStateRow(PerCapitaRow):
 
 
 class YearListItem(BaseModel):
-    """One entry in the list-years index: a covered year and its candidate count."""
+    """One item of `/v1/elections`: an election year in this dataset, how many
+    candidates received electoral votes in it, and whether this dataset has popular-vote
+    figures for it."""
 
     model_config = _config(_YEAR_LIST_EXAMPLE)
 
     year: int = Field(description="An election year in the data.")
     candidate_count: int = Field(
         description=(
-            "Number of candidates who received at least one electoral vote this year, "
-            "judged on votes cast (electoral_votes), so it includes a candidate whose "
-            "votes Congress did not count (1872). Candidates who received popular "
-            "votes only are not in the dataset."
+            "Number of candidates who received at least one electoral vote cast in "
+            "this election, including any whose electoral votes Congress did not "
+            "count, such as Horace Greeley in 1872. Candidates who received popular "
+            "votes only are not in this dataset."
         )
     )
     has_popular_vote: bool = Field(
         description=(
-            "Whether this year carries popular-vote figures on this surface. False for "
-            "every election before the popular-vote window — the electoral-college "
-            "data is still complete. Answers 'which years can I compare PV for' "
-            "without a second call."
+            "Whether this dataset has popular-vote figures for this election year. "
+            "False for every year outside the popular-vote window "
+            "(`meta.provenance.coverage.pv_year_min` to `pv_year_max`); that year's "
+            "Electoral College results are still served. It does not say whether a "
+            "popular vote was held: `pv_status` on each row of `/v1/elections/{year}` "
+            "says that. Use it to find the years with popular-vote figures without "
+            "requesting each year."
         )
     )
 
@@ -1264,22 +1269,27 @@ class CandidateListItem(BaseModel):
     )
 
 
+# The class docstring publishes on /docs, so maintainer notes stay here (D132). Two
+# windows, because they genuinely differ. ``year_min``/``year_max`` is everything the
+# snapshot serves; ``pv_year_min``/``pv_year_max`` is the narrower span that also
+# carries popular votes. Stating both here is what stops a reader inferring coverage
+# from a field of nulls — the mistake this whole surface is built to make impossible.
 class Coverage(BaseModel):
-    """The year windows the snapshot contains (descriptive, not a promise).
+    """The election years this dataset covers, as two spans, because they differ.
+    `year_min` to `year_max` spans the election years served, each with its Electoral
+    College results. `pv_year_min` to `pv_year_max` is the narrower span of years that
+    also have popular-vote figures. Both describe this data version, not a promise about
+    later ones. Read the years here rather than inferring them from null fields: outside
+    the popular-vote span, the popular-vote fields are null."""
 
-    **Two windows, because they genuinely differ.** ``year_min``/``year_max`` is
-    everything the snapshot serves; ``pv_year_min``/``pv_year_max`` is the narrower
-    span that also carries popular votes. Stating both here is what stops a reader
-    inferring coverage from a field of nulls — the mistake this whole surface is built
-    to make impossible.
-    """
-
-    year_min: int = Field(description="Earliest election year in the snapshot.")
-    year_max: int = Field(description="Latest election year in the snapshot.")
+    year_min: int = Field(description="Earliest election year in this dataset.")
+    year_max: int = Field(description="Latest election year in this dataset.")
     pv_year_min: int = Field(
-        description="Earliest election year with popular-vote data."
+        description="Earliest election year with popular-vote figures in this dataset."
     )
-    pv_year_max: int = Field(description="Latest election year with popular-vote data.")
+    pv_year_max: int = Field(
+        description="Latest election year with popular-vote figures in this dataset."
+    )
 
 
 class Provenance(BaseModel):
@@ -1422,35 +1432,65 @@ class Provenance(BaseModel):
         )
 
 
+# The class docstring publishes on /docs, so maintainer notes stay here (D132).
+# ``provenance`` is snapshot-scoped (the same on every response); ``count`` is
+# response-scoped and is always ``len(data)`` for the response it accompanies — for an
+# election detail response the sibling ``summary`` list is **not** counted.
 class Meta(BaseModel):
-    """The response envelope's ``meta`` block: provenance + this response's count.
-
-    ``provenance`` is snapshot-scoped (the same on every response); ``count`` is
-    response-scoped and is always ``len(data)`` for the response it accompanies — for an
-    election detail response the sibling ``summary`` list is **not** counted.
-    """
+    """The `meta` object of every successful `/v1` data response. `provenance` says
+    where the data comes from and is the same on every response from this data version.
+    `count` is the number of items in this response's `data`; it leaves out any other
+    list beside `data`, such as `summary` on `/v1/elections/{year}` or `elections` on
+    `/v1/elections/summary`."""
 
     model_config = _config(_META_EXAMPLE)
 
-    provenance: Provenance = Field(description="Data source, license, and coverage.")
+    provenance: Provenance = Field(
+        description=(
+            "Where the data comes from, its licenses and the years it covers; the same "
+            "on every response from this data version."
+        )
+    )
     count: int = Field(description="Number of items in this response's `data` array.")
 
 
+# The class docstring publishes on /docs, so maintainer notes stay here (D132). The
+# ``GET /v1/meta`` payload: ``provenance`` is the same block that rides in every
+# response envelope's ``meta``; the remaining fields are operational (schema version,
+# row/candidate counts, the informational build timestamp) — useful when inspecting the
+# served snapshot.
 class SnapshotMetaResponse(BaseModel):
-    """The ``GET /v1/meta`` payload: full snapshot provenance plus build/ops details.
-
-    ``provenance`` is the same block that rides in every response envelope's ``meta``;
-    the remaining fields are operational (schema version, row/candidate counts, the
-    informational build timestamp) — useful when inspecting the served snapshot.
-    """
+    """What `/v1/meta` returns: where the data comes from (`provenance`), and details of
+    the data version being served: `schema_version`, `row_count`, `candidate_count` and
+    `build_timestamp`."""
 
     model_config = ConfigDict(
         json_schema_extra={"examples": [_SNAPSHOT_META_RESPONSE_EXAMPLE]}
     )
 
-    provenance: Provenance = Field(description="Data source, license, and coverage.")
-    schema_version: int = Field(description="Snapshot serving-contract schema version.")
-    row_count: int = Field(description="Number of `ec_pv` fact rows in the snapshot.")
+    provenance: Provenance = Field(
+        description=(
+            "Where the data comes from, its licenses and the years it covers: the same "
+            "object every data response carries as `meta.provenance`."
+        )
+    )
+    # Snapshot serving-contract schema version.
+    schema_version: int = Field(
+        description=(
+            "Version number of the layout the data behind this API is stored in; it "
+            "changes when that layout changes. It is not the data version "
+            "(`snapshot_version`) and not the API's version (`/v1`)."
+        )
+    )
+    # Number of `ec_pv` fact rows in the snapshot.
+    row_count: int = Field(
+        description=(
+            "Number of rows of results by state in this data version, across every "
+            "year served: one per `year`, `state` and `candidate_slug`, the rows "
+            "`/v1/elections/{year}`, `/v1/states/{usps}` and `/v1/candidates/{slug}` "
+            "return as `data`."
+        )
+    )
     candidate_count: int = Field(
         description=(
             "Number of distinct candidates across every year served, each listed once "
@@ -1460,15 +1500,23 @@ class SnapshotMetaResponse(BaseModel):
         )
     )
     build_timestamp: str = Field(
-        description="When the snapshot was built (informational; not part of the ETag)."
+        description=(
+            "When this data version was built (an ISO 8601 time). For information "
+            "only: it is not part of `snapshot_version`, which the `ETag` header of "
+            "`/v1` data responses carries, so rebuilding the same data changes neither."
+        )
     )
 
 
 T = TypeVar("T")
 
 
+# The standard ``{data, meta}`` response wrapper for a list payload. Its docstring does
+# not publish today (the generic subclasses carry no description), but it is written for
+# API users in case a later Pydantic version publishes it.
 class Envelope(BaseModel, Generic[T]):
-    """The standard ``{data, meta}`` response wrapper for a list payload."""
+    """A list response: `data`, the items, and `meta`, which says where they come from
+    and how many there are."""
 
     data: list[T]
     meta: Meta
@@ -1479,16 +1527,17 @@ class Envelope(BaseModel, Generic[T]):
 # (AC point 2); `election` from #102. `election` is a sibling key rather than a new
 # endpoint, and rather than a field repeated on every `summary` row: its grain is the
 # year, so hanging it off each candidate would repeat one answer N times and invite
-# grouping by the wrong key.
+# grouping by the wrong key. ``election`` is nullable so a snapshot missing the summary
+# for a year still serves its fact rows instead of failing the whole response.
 class ElectionResponse(BaseModel):
-    """One election: its per-state fact rows plus the national roll-up.
+    """One election: its results by state and its national results.
 
-    ``data`` carries the state rows; ``summary`` carries the per-candidate national
-    roll-up; ``election`` carries the per-election three-method comparison.
-    ``meta.count`` counts ``data`` only.
+    `data` carries the results by state, one row per state and candidate; `summary`
+    carries the national results, one row per candidate; `election` carries the
+    three-method comparison. `meta.count` is the number of rows in `data` only.
 
-    ``election`` is nullable so a snapshot missing the summary for a year still serves
-    its fact rows instead of failing the whole response.
+    `election` is null when this data version has no three-method comparison for the
+    year; `data` and `summary` are still served.
     """
 
     data: list[EcPvRow]
@@ -1497,14 +1546,17 @@ class ElectionResponse(BaseModel):
     meta: Meta
 
 
+# The class docstring publishes on /docs, so maintainer notes stay here (D132). The
+# year-summary endpoint's envelope: roll-up rows + the per-election object. A dedicated
+# model rather than :class:`Envelope`, because the generic envelope is ``{data, meta}``
+# and has no home for a singleton — and widening ``Envelope`` itself would put an
+# ``election`` key on the state and candidate responses, where there is no single
+# election to summarize.
 class ElectionSummaryResponse(BaseModel):
-    """The year-summary endpoint's envelope: roll-up rows + the per-election object.
-
-    A dedicated model rather than :class:`Envelope`, because the generic envelope is
-    ``{data, meta}`` and has no home for a singleton — and widening ``Envelope`` itself
-    would put an ``election`` key on the state and candidate responses, where there is
-    no single election to summarize.
-    """
+    """One election year's national results (`data`) and three-method comparison
+    (`election`), as `/v1/elections/{year}/summary` returns them. `meta.count` is the
+    number of rows in `data`. `election` is null when this data version has no
+    three-method comparison for the year; `data` is still served."""
 
     data: list[NationalSummaryRow]
     election: ElectionSummary | None = None

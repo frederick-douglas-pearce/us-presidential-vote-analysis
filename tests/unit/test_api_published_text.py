@@ -277,11 +277,6 @@ def scan(schema: dict[str, Any]) -> dict[str, Counter[str]]:
 _S = "/components/schemas"
 _P = "/paths"
 ALLOW_LIST: dict[str, Counter[str]] = {
-    # #696: lists, coverage and response envelopes.
-    f"{_S}/SnapshotMetaResponse/properties/row_count/description": Counter(
-        {"ec_pv": 1}
-    ),
-    f"{_S}/YearListItem/properties/has_popular_vote/description": Counter({"PV": 1}),
     # #697: the Provenance model.
     f"{_S}/Provenance/description": Counter(
         {"D030": 1, "D048": 1, "D069": 1, "#139": 1, "#245": 1, "E8-S1": 1}
@@ -582,10 +577,16 @@ def test_the_reference_model_carries_no_maintainer_note(client: TestClient) -> N
     description = schema["components"]["schemas"]["ElectionResponse"]["description"]
     assert not banned_matches(description, public_names(schema))
     assert "sibling key" not in description
-    assert "``election`` is nullable" in description
+    assert "is nullable so" not in description
+    assert (
+        "`election` is null when this data version has no three-method comparison"
+        in description
+    )
     doc = models.ElectionResponse.__doc__ or ""
     assert "sibling key" not in doc and "\f" not in doc
-    assert "sibling key" in (inspect.getcomments(models.ElectionResponse) or "")
+    comments = inspect.getcomments(models.ElectionResponse) or ""
+    assert "sibling key" in comments
+    assert "is nullable so a snapshot missing" in comments
 
 
 def form_feeds(source: str) -> list[int]:

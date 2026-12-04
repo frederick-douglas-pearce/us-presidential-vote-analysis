@@ -362,7 +362,8 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Shown as:** `LABELS["candidate_count"]` (T1); in C9 (*Candidates with electoral votes chart
   (C9)*), each bar's height, `labels.C9_TITLE`, the value-axis title `labels.C9_VALUE_AXIS` and
   the count line of `labels.C9_HOVER`; on the API's `/docs` page, the
-  `YearListItem.candidate_count` field description in `src/usvote/api/models.py`.
+  `YearListItem.candidate_count` field description in `src/usvote/api/models.py`, and the
+  `YearListItem` docstring.
 - **Source:** `YearListItem.candidate_count` in `src/usvote/api/models.py`;
   `SnapshotRepository.list_years` in `src/usvote/api/repository.py` (per-year count over
   `national_rollup`), which counts distinct candidates because `national_rollup` is keyed
@@ -640,10 +641,14 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Precise:** `snapshot_version`, a content hash of the served snapshot (also the response
   `ETag`). A page reads one version for its whole render.
 - **Shown as:** the version line of `components.provenance_footer` (`SNAPSHOT_ID`); the CSV
-  preamble (`export.preamble`).
+  preamble (`export.preamble`). On the API's `/docs` page, the `SnapshotMetaResponse`, `Coverage`,
+  `Meta`, `ElectionResponse` and `ElectionSummaryResponse` docstrings and the
+  `SnapshotMetaResponse.build_timestamp` and `schema_version` field descriptions in
+  `src/usvote/api/models.py`.
 - **Source:** `Provenance.snapshot_version`; D028; D069(c); `dashboard/CLAUDE.md`, `api.py`;
   reader wording: owner decision, 2026-10-10, #348 ("data version", not "snapshot").
-- **Not:** The build date; the schema version.
+- **Not:** The build date (`build_timestamp` on `/v1/meta`, which is not part of it); the schema
+  version (`schema_version`, the version of the stored layout).
 - **Status:** settled
 
 ### Dataset ("this dataset")
@@ -811,7 +816,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   heading, the earlier link at the left and the later at the right, each with a chevron pointing its
   way (before the earlier link's text, after the later's). The chevrons are drawn shapes with no
   text: they are not part of either link's name and are never read aloud, so the words "Earlier" and
-  "Later" carry the direction.
+  "Later" carry the direction. On the API's `/docs` page, the `YearListItem` docstring and
+  `YearListItem.year` field description.
 - **Source:** `EcPvRow.year`, `YearListItem.year`; `Coverage.year_min` and `year_max`; the
   earlier and later links: #324; their reader wording: owner decision, 2026-10-30, #324; the bar
   above the heading and its decorative chevrons: #464; the links keeping the page on the
@@ -1458,14 +1464,15 @@ articles and announcements). Every rule binds all three unless the rule states a
   `/v1/elections/summary`.
 - **Shown as:** on the API's `/docs` page, the `NationalSummaryRow` docstring and the
   `ElectionSummary` docstring and its `electoral_denominator`, `ec_winner` and `pv_coverage`
-  field descriptions in `src/usvote/api/models.py`. On the dashboard, the "National results"
+  field descriptions in `src/usvote/api/models.py`, and the `ElectionResponse` and
+  `ElectionSummaryResponse` docstrings. On the dashboard, the "National results"
   section of `/election/<year>` (a literal in `render`, `pages/election.py`; T3) and its download,
   `election-{year}-national.csv` (`_download`).
 - **Source:** `NationalSummaryRow` and its docstring in `src/usvote/api/models.py`; #695 (owner's
   choice of this term over "national summary rows").
 - **Not:** *Three-method comparison* (`election`, one object per year). The per-state rows of
   `/v1/elections/{year}` (`data`). Not "summary rows" in reader text, although the API's key is
-  `summary`.
+  `summary`. Not "national roll-up" in reader text.
 - **Status:** settled
 
 ### Nominating party
@@ -2019,7 +2026,8 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Shown as:** `LABELS["has_popular_vote"]`; `labels.has_popular_vote`;
   `labels.HAS_POPULAR_VOTE_NOTE`; the popular-vote checkbox on the three elections pages,
   `labels.PV_ONLY_FILTER`, which `labels.METRIC_SAME_ELECTIONS` names by its text. On the API's
-  `/docs` page, the `NationalSummaryRow` description in `src/usvote/api/models.py`.
+  `/docs` page, the `NationalSummaryRow` docstring and the `YearListItem.has_popular_vote` field
+  description in `src/usvote/api/models.py`.
 - **Source:** `YearListItem.has_popular_vote`; `NationalSummaryRow` docstring.
 - **Not:** *Popular vote held in this state.*
 - **Status:** settled
@@ -2168,6 +2176,25 @@ articles and announcements). Every rule binds all three unless the rule states a
   whose votes Congress counted. The winners.
 - **Status:** settled
 
+### Results by state (`data` of `/v1/elections/{year}`)
+- **Plain:** Each candidate's electoral votes and popular votes in each state in one election: one
+  row per state and candidate.
+- **Precise:** One `EcPvRow` per `year`, `state` and `candidate_slug`: the `data` of
+  `/v1/elections/{year}`, and, across years, of `/v1/states/{usps}` and `/v1/candidates/{slug}`.
+  A candidate whose electors in a state did not vote for them still has that state's row, with 0
+  electoral votes. `row_count` on `/v1/meta` is the number of these rows across every year served.
+- **Shown as:** on the API's `/docs` page, the `ElectionResponse` docstring and the
+  `SnapshotMetaResponse.row_count` field description in `src/usvote/api/models.py`. On the
+  dashboard, T2 on `/election/<year>/states` (*Election pages*), whose download is named "the
+  results by state".
+- **Source:** `EcPvRow` and its docstring in `src/usvote/api/models.py`;
+  `transform.assert_rectangular_state_grain` (the dense fact); the page name: `ba` spec for #465;
+  API use: `ba` spec for #696.
+- **Not:** *National results* (one row per candidate). The items of `/v1/elections/states`
+  (`ElectionStateRow`), one per state per election, with no candidate rows. Not "per-state rows"
+  or "fact rows" in reader text.
+- **Status:** settled
+
 ### Rows shown (count line)
 - **Plain:** The line above a table that says how many of its rows the table shows under the
   filters in effect, out of all the rows it has, for example "Showing 3 of 12 rows".
@@ -2303,7 +2330,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   also the example inside `Meta` and `SnapshotMetaResponse`); in the body of every successful `/v1`
   data response, under `meta.provenance`, and of `/v1/meta`, under `provenance`:
   `redistributable_note` (built by `redistributable_note()`) and `usgov_source_name` (the `USGOV`
-  entry of `_SOURCES`, which the note also names), both in `src/usvote/api/provenance.py`.
+  entry of `_SOURCES`, which the note also names), both in `src/usvote/api/provenance.py`; on the
+  API's `/docs` page, also the `Meta` and `SnapshotMetaResponse` docstrings and their `provenance`
+  field descriptions in `src/usvote/api/models.py`.
 - **Source:** `Provenance` in `src/usvote/api/models.py`; D030; D048 §6; D069(f); #275,
   carry-forward constraints; D077, Provenance.
 - **Not:** —
@@ -2601,7 +2630,8 @@ articles and announcements). Every rule binds all three unless the rule states a
   `/v1/elections/summary` for the averages (each item's `ec_margin` and `pv_margin`, *Average
   margin*), `/elections/majority` for C2 (each item's `ec_determinative`, in C2's hover and its
   companion table), and `/elections/over-time` for C4 (each item's `electoral_denominator`). On the
-  API's `/docs` page, also the `ElectionSummary` class docstring in `src/usvote/api/models.py`.
+  API's `/docs` page, also the `ElectionSummary` class docstring, and the `ElectionResponse` and
+  `ElectionSummaryResponse` docstrings, in `src/usvote/api/models.py`.
 - **Source:** `ElectionSummary` and its class docstring in `src/usvote/api/models.py`;
   `_election_summary` in
   `src/usvote/api/routes.py`; D037; D053; #102; #431.
@@ -2760,7 +2790,7 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Precise:** `meta.provenance.coverage`: `year_min` / `year_max` for every year served and
   `pv_year_min` / `pv_year_max` for the years that also carry popular votes. It describes the
   data; it is not a promise. Pages read it from the response, never from a literal.
-- **Shown as:** the coverage list (`COVERAGE_ID`) built by `render` in `pages/home.py`; the CSV preamble; `labels.BEFORE_WINDOW`; `NO_PV_SENTENCE` in `pages/election.py`; C1's caption sentence `labels.C1_NO_PV_CAPTION`, and on `/elections` `labels.METRIC_NO_AVERAGE_PV_YEARS` and `labels.METRIC_DIFFERENT_ELECTIONS`, on `/elections/majority` `labels.METRIC_PV_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, and on `/elections/over-time` `labels.METRIC_PV_TOTAL_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, each of which names the years the popular-vote figures cover; `labels.C5_BEFORE_BAND`, `labels.C5_AFTER_BAND`, `labels.C5_BEFORE_NOTE`, `labels.C5_AFTER_NOTE` and `labels.OVER_TIME_WINDOW_NOTE`.
+- **Shown as:** the coverage list (`COVERAGE_ID`) built by `render` in `pages/home.py`; the CSV preamble; `labels.BEFORE_WINDOW`; `NO_PV_SENTENCE` in `pages/election.py`; C1's caption sentence `labels.C1_NO_PV_CAPTION`, and on `/elections` `labels.METRIC_NO_AVERAGE_PV_YEARS` and `labels.METRIC_DIFFERENT_ELECTIONS`, on `/elections/majority` `labels.METRIC_PV_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, and on `/elections/over-time` `labels.METRIC_PV_TOTAL_WINDOW_NOTE` and `labels.METRIC_NO_FIGURE_PV_YEARS`, each of which names the years the popular-vote figures cover; `labels.C5_BEFORE_BAND`, `labels.C5_AFTER_BAND`, `labels.C5_BEFORE_NOTE`, `labels.C5_AFTER_NOTE` and `labels.OVER_TIME_WINDOW_NOTE`. On the API's `/docs` page, the `Coverage` docstring and its `year_min`, `year_max`, `pv_year_min` and `pv_year_max` field descriptions, and the `Meta.provenance` and `SnapshotMetaResponse.provenance` field descriptions, in `src/usvote/api/models.py`.
 - **Source:** `Coverage` in `src/usvote/api/models.py`; D048 §1;
   `posts/2026-08-06-222-votes-away.md` (both windows published on every response).
 - **Not:** *Census figure* (per-capita `coverage`); *Share of electors from popular-vote states*.
@@ -2871,7 +2901,8 @@ code that carries the wording today; "a rule" marks a row that no single string 
 | "the Archives" | the National Archives | `LABELS["electoral_count_status_reason"]` | A reader may not know which archive. |
 | "the selected state" on a state's own page | this state, or the state's name | `labels.C7_TITLE_THIS_STATE`, `labels.FIRST_ELECTION_START_NOTE_THIS_STATE`, `labels.C10_TITLE_THIS_STATE` | The state comes from the page address; no one selected it. |
 | "EC", "PV" in the prose of the API's published text | Electoral College; popular vote | a rule (see Wording rules) | A reader may not know the abbreviations; `ec_` and `pv_` stay inside API field names (owner decision, 2026-10-15, #374). |
-| "snapshot" | data version | `components.provenance_footer` (its version line); `export.preamble`; in the API's published text, a rule until #379 rewrites it | Engineering term (owner decision, 2026-10-10). The API's prose follows it too; the field name `snapshot_version` stays (owner decision, 2026-10-15, #374). |
+| "snapshot" | data version | `components.provenance_footer` (its version line); `export.preamble`; in the API's published text, a rule until #697 and #698 rewrite the rest | Engineering term (owner decision, 2026-10-10). The API's prose follows it too; the field name `snapshot_version` stays (owner decision, 2026-10-15, #374). |
+| "national roll-up", "summary rows", "per-state rows", "fact rows" | national results; results by state | the `ElectionResponse` and `ElectionSummaryResponse` docstrings; in the route summaries, a rule until #698 | "Summary" is also an API key; "per-state rows" also fits `/v1/elections/states`, which has no candidate rows. |
 | "No" for a missing value | Not in this dataset | `labels.NOT_IN_DATASET` | "No" is a recorded answer. |
 | 0 for a missing figure | never | a rule; in C1, a labeled marker in the bar's place (`labels.C1_NO_FIGURE` for a missing popular-vote figure, `labels.C1_NO_SHARE` for a missing electoral share, or `labels.UNRECOGNIZED` for a value the page has no label for), never a bar of zero length; in C3, a marker with a short label looked up by T6's cell (`labels.C3_MARKER_LABELS`), the full cell in its hover, never a bar of zero length or an infinity; on `/elections`, an average with no contributing election reads *No average* (`labels.METRIC_NO_AVERAGE_FILTERS`, `labels.METRIC_NO_AVERAGE_PV_YEARS`, `labels.METRIC_NO_AVERAGE_NULL`); on `/elections/majority`, a count with no election to include, and on `/elections/over-time` and a state's People per electoral vote page, a figure with none, reads *No figure* (`labels.METRIC_NO_FIGURE_PV_YEARS`, `labels.METRIC_NO_FIGURE_NO_ELECTIONS`, `labels.METRIC_NO_FIGURE`); on a state's history page and a candidate's page, *No figure* (`labels.METRIC_NO_FIGURE_NO_ELECTORS`, `labels.METRIC_NO_FIGURE_NO_CANDIDATE_ELECTIONS`, `labels.METRIC_NO_FIGURE` for the took-office figure and both totals) | Zero is a measurement; a missing figure is not. A real zero is still a drawn, labeled bar. |
 | "the state you chose" for a filter's state | Selected state | `labels.C3_SELECTED`, `labels.C3_SELECTED_NOTE` | A shared link carries the filter; the reader who opens it chose nothing. |
