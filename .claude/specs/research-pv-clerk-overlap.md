@@ -26,7 +26,7 @@
   against the table's printed column totals.
 - **Page citations** are PDF page numbers in the edition file named under each year: the state
   page first, then "table" and the national-table page. For 1976 and 1992 the compared figures come
-  from the table; the state page is cited for reference, and §11.5 of the research file says which
+  from the table; the state page is cited for reference, and `research-pv-source.md` §11.5 says which
   rows were also read there.
 - **Δ** is Clerk minus MIT. A ⚑ marks a jurisdiction with any difference; each one is explained
   under its year, by what each figure holds. Where FEC's *Federal Elections* gives a third figure,
@@ -98,9 +98,9 @@ Edition: *Statistics of the Presidential and Congressional Election* of 1976 (`1
 
 ### 1976 discrepancies
 
-- **Colorado** — *the edition's two printings differ.* The Colorado page (PDF p. 7) prints lines (Democratic 460,801, Republican 584,278, Independent 26,047, U.S. Labor 565, Socialist Workers 1,122, Communist 403, Libertarian 5,338, Prohibition 2,886) that sum to 1,081,440, MIT's total; the national table (p. 56) prints a Total of 1,081,439. Nominee figures agree. No FEC figure exists for 1976.
+- **Colorado** — *the edition's two printings differ.* The Colorado page (PDF p. 7) prints lines (Democratic 460,801, Republican 584,278, Independent 26,047, U.S. Labor 565, Socialist Workers 1,122, Communist 403, Libertarian 5,338, Prohibition 2,886) that sum to 1,081,440, MIT's total; the state recapitulation (p. 8) and the national table (p. 56) print a Total of 1,081,439. Nominee figures agree. No FEC figure exists for 1976.
 - **Indiana** — *the edition's two printings differ.* The Indiana page's candidate list (PDF p. 15) prints Republican 1,183,958, MIT's figure (its lines sum to 2,220,362, MIT's total); the state recapitulation (p. 16) and the national table (p. 56) print 1,185,958 and a Total of 2,222,362. Under the comparison rule (all three figures from the national table) Indiana differs; the candidate list's Republican figure equals MIT's, but the table's Total still differs from MIT's by 2,000. No FEC figure exists for 1976.
-- **Iowa** — *the edition's two printings differ.* The Iowa page (PDF p. 16) prints Democratic 619,937 and Republican 632,864; the national table (p. 56) prints 619,931 and 632,863 and a Total of 1,279,306. MIT has 619,931 (the table's Democratic figure), 632,864 (the page's Republican figure) and a total of 1,279,303 (neither printing's). MIT follows the table for one figure and the page for another. No FEC figure exists for 1976.
+- **Iowa** — *the edition's two printings differ.* The Iowa candidate list (PDF p. 16) prints Democratic 619,937 and Republican 632,864; the state recapitulation (p. 17) and the national table (p. 56) print 619,931 and 632,863 and a Total of 1,279,306. MIT has 619,931 (the table's Democratic figure), 632,864 (the page's Republican figure) and a total of 1,279,303 (neither printing's). MIT follows the table for one figure and the candidate list for another. No FEC figure exists for 1976.
 
 ## 1992
 

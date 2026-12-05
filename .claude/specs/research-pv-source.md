@@ -387,17 +387,24 @@ and with MIT in others, and in Florida 1992 all three figures differ.
 ### 11.5 What the comparison shows
 
 - **1976–2016.** MIT reproduces the Clerk with up to four differences a year. Six come from the
-  Clerk edition printing two figures for the same thing, one on the state page and one in the
-  national table: Colorado, Indiana and Iowa 1976, Nebraska 2000, and New York and North Carolina
-  2008. MIT follows the state page in Colorado 1976 and New York and North Carolina 2008, and the
-  page's candidate list in Indiana 1976 (whose recapitulation prints the table's figure). It
-  follows the table in Nebraska 2000, whose page has no Republican line. In Iowa 1976 it follows
-  the table for one figure and the page for another. Indiana 2008 also prints two figures, without
-  changing the result: the page prints Write-in 11,201 (PDF p. 23) and the table 1,201 (p. 72),
-  and MIT's total equals the table's, which is the one compared. Most of the rest are write-in or grouping choices.
+  Clerk edition printing different figures for the same thing in the state's candidate list and
+  in the national table: Colorado, Indiana and Iowa 1976, Nebraska 2000, and New York and North
+  Carolina 2008. That count compares those two printings only. MIT follows the candidate list in
+  Colorado and Indiana 1976 and New York and North Carolina 2008, and the table in Nebraska 2000,
+  whose candidate list has no Republican line. In Iowa 1976 it follows the table for one figure
+  and the candidate list for another. Indiana 2008 also prints two figures, without changing the
+  result: the candidate list prints Write-in 11,201 (PDF p. 23) and the table 1,201 (p. 72), and
+  MIT's total equals the table's, which is the one compared.
+
+  Each state section also ends with a recapitulation table, which can carry a further figure. The
+  Colorado (p. 8) and Indiana (p. 16) 1976 recapitulations print the national table's figure. The
+  New York 2008 recapitulation (p. 50) prints Democratic 4,645,322 and a total of 7,722,009, and
+  North Carolina 2008's (p. 52) a total of 4,310,789: in those two states the edition prints three
+  figures. Most of the rest of the differences are write-in or grouping choices.
 - **2020 and 2024.** In 2020 MIT took its returns from state canvasses; for 2024 it states no
-  source. The two sources differ more (13 and 9 states). Most of the differences are which minor candidates, write-ins, blank votes and
-  over votes each source prints and counts in the state total. The nominee figures differ in six
+  source. The two sources differ more (13 and 9 states). Most of the differences are which minor
+  candidates, write-ins, blank votes and over votes each source prints and counts in the state
+  total. The nominee figures differ in six
   states: Georgia, Mississippi, North Carolina and Wisconsin in 2020, and Maine and Virginia in
   2024. FEC's figure equals MIT's in five of them and the Clerk's in North Carolina.
 - **The extraction, text editions.** In every year, the state Totals sum to the national Total.
@@ -418,8 +425,8 @@ and with MIT in others, and in Florida 1992 all three figures differ.
     images. In 1992, four states (Florida, New York, Virginia and Wisconsin) were read on their
     state pages, by eye. Every differing row in both years was checked by eye against its state
     page.
-  - **Why MIT is an independent check here.** For 1976 and 1992, MIT compiled its returns from the same
-    editions (from the state page or the national table; see the two-printing cases above), so
+  - **Why MIT is an independent check here.** For 1976 and 1992, MIT compiled its returns from the
+    same editions (from the candidate list or the national table; see the two-printing cases above), so
     the comparison is an independent second reading of every row. A row shift in the
     transcription would show as at least two mismatched states, unless MIT had made the identical
     shift. That argument holds only because the transcription was finished first.
