@@ -270,7 +270,7 @@ The Clerk's figures may carry `redistributable=true`.
   | 1996 | Robin H. Carle, Clerk | Washington 1997 (corrected to July 29, 1997) |
   | 2000 | Jeff Trandahl, Clerk | Washington 2001 (corrected to June 21, 2001) |
   | 2004 | Jeff Trandahl, Clerk | Washington 2005 (corrected to June 7, 2005) |
-  | 2008 | Lorraine C. Miller, Clerk | corrected to July 10, 2009 |
+  | 2008 | Lorraine C. Miller, Clerk | Washington 2009 (corrected to July 10, 2009) |
   | 2012 | Karen L. Haas, Clerk | Washington 2013 (corrected to February 28, 2013) |
   | 2016 | Office of the Clerk, Karen L. Haas | Washington 2017 (published February 22, 2017) |
   | 2020 | Office of the Clerk, Cheryl L. Johnson | Washington 2021 (published February 26, 2021) |
@@ -281,8 +281,10 @@ The Clerk's figures may carry `redistributable=true`.
 - **Copyright notices and third-party content.** No edition carries a copyright notice. The text
   of the seven text editions, and OCR of every page of the six scanned ones, were searched for
   copyright, ©, "all rights", reprint, courtesy, permission, "provided by" and "source:". (Every
-  "©" hit was OCR noise. The scans' sideways table pages OCR poorly; the 1976 and 1992 table pages
-  and footnotes were read from the images; those of 1980, 1984, 1988 and 1996 were not.) The only
+  "©" hit was OCR noise.) The scans' sideways table pages OCR poorly, so their footnotes were read
+  from the page images for all six scanned editions: 1976 pp. 56–57, 1980 pp. 73–74, 1984 pp.
+  69–70, 1988 pp. 57–58, 1992 pp. 83–84 and 1996 pp. 79–80. They describe parties, ballot lines
+  and fusion-line breakdowns, and credit no outside source. The only
   credit to another body is footnote 18 of the 2008 national table (PDF p. 73), "[SOURCE: Office of
   the Federal Register, U.S. National Archives and Records Administration]". That office is federal,
   so its content is also a §105 work. The vote figures themselves are each state's official
@@ -310,8 +312,8 @@ repeats it) says: "The data source is the document 'Statistics of the Congressio
 biennially by the Clerk of the U.S. House of Representatives." Its column notes (lines 45 and 51)
 say candidate names and parties are as they appear in the House Clerk report.
 
-- **1976–2016:** MIT compiled its returns from these same reports. Agreement in these years shows
-  that the extraction is faithful, not that the figures are independently right.
+- **1976–2016:** MIT compiled its returns from these same reports. Agreement in these years tests
+  MIT's copy of the Clerk's figures, not the figures themselves.
 - **2020:** MIT's Dataverse sources file (`sources-president.tab`) lists each state's official
   canvass, so 2020 is an independent comparison.
 - **2024:** the Dataverse record (version 10.1, released 2026-09-04) states no source for 2024.
@@ -343,7 +345,8 @@ Frozen with the owner before any MIT figure was read:
   candidates in four cases (Maryland 2004, Arizona 2016, Colorado 2024, Maryland 2024), and the
   nominees in one (Maryland 2016). The Clerk's label never names the candidate.
 - **The change.** These lines are now left out of the Clerk's nominee figure. The first run showed
-  five such differences; this one shows one, Maryland 2016. Either way they fall in the same
+  four such differences (Maryland 2004, Arizona 2016, Colorado 2024, Maryland 2024); this one shows
+  one, Maryland 2016. Either way they fall in the same
   category, "candidate grouped differently".
 
 ### 11.4 Results
@@ -367,8 +370,7 @@ Across the 35 differing state-years, the causes (one state-year can have two, so
 | What each figure holds | Count |
 |---|--:|
 | Includes write-ins one source prints and the other does not | 9 |
-| Figures differ, origin not settled | 7 |
-| Transcription difference, origin not settled | 6 |
+| Figures differ, origin not settled (each note says which figure FEC prints, where it gives one) | 13 |
 | The edition's own two printings differ (state page vs. national table) | 5 |
 | A candidate printed by one source only | 4 |
 | Includes blank and over votes | 2 |
@@ -376,40 +378,73 @@ Across the 35 differing state-years, the causes (one state-year can have two, so
 | A candidate's votes placed in a different state | 2 |
 
 Each one is described, with the figures and the evidence, under its year in the companion file.
+The categories say what each figure holds. None says which source is right: where two figures
+differ and no line explains it, the category is "figures differ, origin not settled".
 Where both sources print the same line with different numbers, FEC's *Federal Elections* series
 (1992, 2004, 2020 and 2024 editions) gave a third figure. It agrees with the Clerk in some cases
 and with MIT in others, and in Florida 1992 all three figures differ.
 
 ### 11.5 What the comparison shows
 
-- **1976–2016.** MIT reproduces the Clerk with up to four differences a year. Several come from
-  the Clerk edition printing two figures for the same thing, one on the state page and one in the
-  national table, with MIT following one of them: Colorado, Indiana and Iowa 1976, Nebraska 2000,
-  and New York and North Carolina 2008. (Indiana 2008 prints two figures as well, but MIT matches
-  the one compared here.) Most of the rest are write-in or grouping choices.
-- **2020 and 2024.** Here MIT took its returns from other sources, and the sources differ more
-  (13 and 9 states). Most of the differences are which minor candidates, write-ins, blank votes and
+- **1976–2016.** MIT reproduces the Clerk with up to four differences a year. Five come from the
+  Clerk edition printing two figures for the same thing, one on the state page and one in the
+  national table: Colorado, Indiana and Iowa 1976, Nebraska 2000 and New York 2008. MIT follows
+  the state page in Colorado and Indiana 1976 and New York 2008, and the table in Nebraska 2000,
+  whose page has no Republican line. In Iowa 1976 it follows the table for one figure and the page
+  for another. Two more editions print two
+  figures without changing the result:
+  - North Carolina 2008: the national table leaves out the page's write-in line, counted under
+    write-ins.
+  - Indiana 2008: the page prints Write-in 11,201 (PDF p. 23) and the table 1,201 (p. 72). MIT's
+    total equals the table's, which is the one compared.
+
+  Most of the rest are write-in or grouping choices.
+- **2020 and 2024.** In 2020 MIT took its returns from state canvasses; for 2024 it states no
+  source. The two sources differ more (13 and 9 states). Most of the differences are which minor candidates, write-ins, blank votes and
   over votes each source prints and counts in the state total. The nominee figures differ in six
   states: Georgia, Mississippi, North Carolina and Wisconsin in 2020, and Maine and Virginia in
   2024. FEC's figure equals MIT's in five of them and the Clerk's in North Carolina.
-- **The extraction.** The text editions parse cleanly: in every year, each state's lines sum to
-  the national table's Total, and the state Totals sum to the national Total. The scanned editions
-  need hand transcription. The column-total check catches a single misread digit, but not two
-  errors that cancel within one column.
+- **The extraction, text editions.** In every year, the state Totals sum to the national Total.
+  Each state page's lines sum to that state's table Total except in Nebraska 2000 and Indiana, New
+  York and North Carolina 2008, the two-printing cases above. That check shows no line was dropped
+  or duplicated. It does not show which nominee a line was credited to; attribution was checked
+  only against MIT, and against FEC where consulted.
+- **The extraction, scanned editions (1976, 1992).**
+  - **Order.** The Democratic, Republican and Total columns were transcribed by hand from the
+    national table. Each column tied exactly to the table's printed column total on the first pass,
+    and all of this was finished before any MIT figure for those years was read.
+  - **What the column check misses.** A column total does not catch a correct figure entered on
+    the wrong state's row, or any set of errors that sum to zero within a column. No row-wise check
+    (each state's columns summing to its Total) was done.
+  - **Second readings.** In 1976, all three figures for 36 states were also found in OCR of the
+    state pages. New York, Pennsylvania and Wisconsin were confirmed from their pages' OCR text,
+    and the District of Columbia, Oklahoma, Colorado, Indiana and Iowa by eye from the page
+    images. In 1992, four states (Florida, New York, Virginia and Wisconsin) were read on their
+    state pages, by eye. Every differing row in both years was checked by eye against its state
+    page.
+  - **Why MIT is an independent check here.** For 1976–2016, MIT compiled its returns from the same
+    table, so the comparison is an independent second reading of every row. A row shift in the
+    transcription would show as at least two mismatched states, unless MIT had made the identical
+    shift. That argument holds only because the transcription was finished first.
 
 ### 11.6 Limits
 
 - 1980, 1984, 1988 and 1996 are not compared (#732).
 - For 1976 there was no third figure; FEC's *Federal Elections* series begins in the 1980s.
 - Page citations are PDF page numbers, not printed folios.
+- The 1976 and 1992 transcriptions were checked by column totals, the state pages and MIT, not by
+  a row-wise check; a row shift that MIT reproduced would go unseen (§11.5).
 - The plan's spot-check that an edition held on both hosts is the same file was not done. No
   edition was fetched from both.
 
 ### 11.7 For #727
 
 - **Licensing.** The verdict above covers 1976–2024; #727 extends it to the 1920–1972 editions.
-- **Circularity.** Agreement with MIT only tests the extraction through 2016. The independent
+- **Circularity.** Through 2016, agreement with MIT tests MIT's copy of the Clerk, not the
+  figures. The independent
   checks on the Clerk's figures are 2020's state canvasses and FEC's series. #727's local UCSB
   sample (4b) should be sized with that in mind.
 - **The Clerk's own two printings.** They can differ inside one edition, so a pipeline taking the
-  Clerk as its source has to choose the state page or the national table, and say which.
+  Clerk as its source has to choose the state page or the national table, and say which. If #727
+  uses scanned editions as a source rather than a check, its plan should include a row-wise check
+  or a second reading.

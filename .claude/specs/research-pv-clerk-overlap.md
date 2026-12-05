@@ -25,9 +25,11 @@
   1992 (scanned editions), all three come from the national table, transcribed by hand and checked
   against the table's printed column totals.
 - **Page citations** are PDF page numbers in the edition file named under each year: the state
-  page first, then "table" and the national-table page. 1992 cites the national table only.
+  page first, then "table" and the national-table page. For 1976 and 1992 the compared figures come
+  from the table; the state page is the second reading.
 - **Δ** is Clerk minus MIT. A ⚑ marks a jurisdiction with any difference; each one is explained
-  under its year.
+  under its year, by what each figure holds. Where FEC's *Federal Elections* gives a third figure,
+  the note says which figure FEC prints.
 - **Editions and where they were obtained:** 1976–2012 from
   `https://history.house.gov/Institution/Election-Statistics/<year>election/`; 2016–2024 from
   `https://clerk.house.gov/member_info/electionInfo/<year>/statistics<year>.pdf`. All accessed
@@ -51,15 +53,15 @@ Edition: *Statistics of the Presidential and Congressional Election* of 1976 (`1
 | Delaware | 235,642 | 235,642 | 0 | 109,780 | 109,780 | 0 | 122,461 | 122,461 | 0 | 9; table 56 |
 | Florida | 3,150,631 | 3,150,631 | 0 | 1,469,531 | 1,469,531 | 0 | 1,636,000 | 1,636,000 | 0 | 10; table 56 |
 | Georgia | 1,463,152 | 1,463,152 | 0 | 483,743 | 483,743 | 0 | 979,409 | 979,409 | 0 | 11; table 56 |
-| Hawaii | 291,301 | 291,301 | 0 | 140,003 | 140,003 | 0 | 147,375 | 147,375 | 0 | ; table 56 |
+| Hawaii | 291,301 | 291,301 | 0 | 140,003 | 140,003 | 0 | 147,375 | 147,375 | 0 | 12; table 56 |
 | Idaho | 340,932 | 340,932 | 0 | 204,151 | 204,151 | 0 | 126,549 | 126,549 | 0 | 13; table 56 |
 | Illinois | 4,721,282 | 4,721,282 | 0 | 2,364,269 | 2,364,269 | 0 | 2,271,295 | 2,271,295 | 0 | 13; table 56 |
-| Indiana ⚑ | 2,222,362 | 2,220,362 | +2,000 | 1,185,958 | 1,183,958 | +2,000 | 1,014,714 | 1,014,714 | 0 | ; table 56 |
+| Indiana ⚑ | 2,222,362 | 2,220,362 | +2,000 | 1,185,958 | 1,183,958 | +2,000 | 1,014,714 | 1,014,714 | 0 | 15; table 56 |
 | Iowa ⚑ | 1,279,306 | 1,279,303 | +3 | 632,863 | 632,864 | -1 | 619,931 | 619,931 | 0 | 16; table 56 |
-| Kansas | 957,845 | 957,845 | 0 | 502,752 | 502,752 | 0 | 430,421 | 430,421 | 0 | ; table 56 |
+| Kansas | 957,845 | 957,845 | 0 | 502,752 | 502,752 | 0 | 430,421 | 430,421 | 0 | 17; table 56 |
 | Kentucky | 1,167,142 | 1,167,142 | 0 | 531,852 | 531,852 | 0 | 615,717 | 615,717 | 0 | 18; table 56 |
 | Louisiana | 1,277,383 | 1,277,383 | 0 | 587,446 | 587,446 | 0 | 661,365 | 661,365 | 0 | 18; table 56 |
-| Maine | 482,968 | 482,968 | 0 | 236,320 | 236,320 | 0 | 232,279 | 232,279 | 0 | ; table 56 |
+| Maine | 482,968 | 482,968 | 0 | 236,320 | 236,320 | 0 | 232,279 | 232,279 | 0 | 19; table 56 |
 | Maryland | 1,432,273 | 1,432,273 | 0 | 672,661 | 672,661 | 0 | 759,612 | 759,612 | 0 | 20; table 56 |
 | Massachusetts | 2,547,558 | 2,547,558 | 0 | 1,030,276 | 1,030,276 | 0 | 1,429,475 | 1,429,475 | 0 | 21; table 56 |
 | Michigan | 3,651,590 | 3,651,590 | 0 | 1,893,742 | 1,893,742 | 0 | 1,696,714 | 1,696,714 | 0 | 22; table 56 |
@@ -73,12 +75,12 @@ Edition: *Statistics of the Presidential and Congressional Election* of 1976 (`1
 | New Jersey | 3,014,472 | 3,014,472 | 0 | 1,509,688 | 1,509,688 | 0 | 1,444,653 | 1,444,653 | 0 | 30; table 57 |
 | New Mexico | 416,590 | 416,590 | 0 | 211,419 | 211,419 | 0 | 201,148 | 201,148 | 0 | 32; table 57 |
 | New York | 6,668,262 | 6,668,262 | 0 | 3,100,791 | 3,100,791 | 0 | 3,389,558 | 3,389,558 | 0 | 32; table 57 |
-| North Carolina | 1,677,906 | 1,677,906 | 0 | 741,960 | 741,960 | 0 | 927,365 | 927,365 | 0 | ; table 57 |
+| North Carolina | 1,677,906 | 1,677,906 | 0 | 741,960 | 741,960 | 0 | 927,365 | 927,365 | 0 | 36; table 57 |
 | North Dakota | 297,308 | 297,308 | 0 | 153,684 | 153,684 | 0 | 136,078 | 136,078 | 0 | 37; table 57 |
 | Ohio | 4,110,456 | 4,110,456 | 0 | 2,000,626 | 2,000,626 | 0 | 2,009,959 | 2,009,959 | 0 | 38; table 57 |
 | Oklahoma | 1,092,251 | 1,092,251 | 0 | 545,708 | 545,708 | 0 | 532,442 | 532,442 | 0 | 40; table 57 |
-| Oregon | 1,029,876 | 1,029,876 | 0 | 492,120 | 492,120 | 0 | 490,407 | 490,407 | 0 | ; table 57 |
-| Pennsylvania | 4,620,787 | 4,620,787 | 0 | 2,205,604 | 2,205,604 | 0 | 2,328,677 | 2,328,677 | 0 | ; table 57 |
+| Oregon | 1,029,876 | 1,029,876 | 0 | 492,120 | 492,120 | 0 | 490,407 | 490,407 | 0 | 41; table 57 |
+| Pennsylvania | 4,620,787 | 4,620,787 | 0 | 2,205,604 | 2,205,604 | 0 | 2,328,677 | 2,328,677 | 0 | 41; table 57 |
 | Rhode Island | 410,584 | 410,584 | 0 | 181,249 | 181,249 | 0 | 227,636 | 227,636 | 0 | 45; table 57 |
 | South Carolina | 802,583 | 802,583 | 0 | 346,149 | 346,149 | 0 | 450,807 | 450,807 | 0 | 45; table 57 |
 | South Dakota | 300,678 | 300,678 | 0 | 151,505 | 151,505 | 0 | 147,068 | 147,068 | 0 | 46; table 57 |
@@ -89,15 +91,15 @@ Edition: *Statistics of the Presidential and Congressional Election* of 1976 (`1
 | Virginia | 1,697,094 | 1,697,094 | 0 | 836,554 | 836,554 | 0 | 813,896 | 813,896 | 0 | 50; table 57 |
 | Washington | 1,555,534 | 1,555,534 | 0 | 777,732 | 777,732 | 0 | 717,323 | 717,323 | 0 | 51; table 57 |
 | West Virginia | 750,590 | 750,590 | 0 | 314,726 | 314,726 | 0 | 435,864 | 435,864 | 0 | 53; table 57 |
-| Wisconsin | 2,101,336 | 2,101,336 | 0 | 1,004,987 | 1,004,987 | 0 | 1,040,232 | 1,040,232 | 0 | ; table 57 |
-| Wyoming | 156,343 | 156,343 | 0 | 92,717 | 92,717 | 0 | 62,239 | 62,239 | 0 | ; table 57 |
+| Wisconsin | 2,101,336 | 2,101,336 | 0 | 1,004,987 | 1,004,987 | 0 | 1,040,232 | 1,040,232 | 0 | 53; table 57 |
+| Wyoming | 156,343 | 156,343 | 0 | 92,717 | 92,717 | 0 | 62,239 | 62,239 | 0 | 54; table 57 |
 | District of Columbia | 168,830 | 168,830 | 0 | 27,873 | 27,873 | 0 | 137,818 | 137,818 | 0 | 55; table 57 |
 
 ### 1976 discrepancies
 
-- **Colorado** — *the edition's two printings differ.* The Colorado page's lines (Democratic 460,801, Republican 584,278, Independent 26,047, U.S. Labor 565, Socialist Workers 1,122, Communist 403, Libertarian 5,338, Prohibition 2,886) sum to 1,081,440, MIT's total; the national table prints a Total of 1,081,439. Nominee figures agree.
-- **Indiana** — *the edition's two printings differ.* The Indiana page prints Republican 1,183,958, MIT's figure; the national table (and, as OCR'd, the state recapitulation row) prints 1,185,958, and its Total (2,222,362) carries the same 2,000. Compared on the page's figure, Indiana matches.
-- **Iowa** — *the edition's two printings differ.* The Iowa page prints Democratic 619,937 and Republican 632,864; the national table prints 619,931 and 632,863 and a Total of 1,279,306. MIT has 619,931 (the table's Democratic figure), 632,864 (the page's Republican figure) and a total of 1,279,303. No third figure for 1976 was consulted (FEC's Federal Elections series starts later).
+- **Colorado** — *the edition's two printings differ.* The Colorado page (PDF p. 7) prints lines (Democratic 460,801, Republican 584,278, Independent 26,047, U.S. Labor 565, Socialist Workers 1,122, Communist 403, Libertarian 5,338, Prohibition 2,886) that sum to 1,081,440, MIT's total; the national table (p. 56) prints a Total of 1,081,439. Nominee figures agree. No FEC figure exists for 1976.
+- **Indiana** — *the edition's two printings differ.* The Indiana page (PDF p. 15) prints Republican 1,183,958, MIT's figure; the national table (p. 56) prints 1,185,958, and its Total (2,222,362) carries the same 2,000. Under the comparison rule (all three figures from the national table) Indiana differs; the page's Republican figure equals MIT's, but the table's Total still differs from MIT's by 2,000. No FEC figure exists for 1976.
+- **Iowa** — *the edition's two printings differ.* The Iowa page (PDF p. 16) prints Democratic 619,937 and Republican 632,864; the national table (p. 56) prints 619,931 and 632,863 and a Total of 1,279,306. MIT has 619,931 (the table's Democratic figure), 632,864 (the page's Republican figure) and a total of 1,279,303 (neither printing's). MIT follows the table for one figure and the page for another. No FEC figure exists for 1976.
 
 ## 1992
 
@@ -105,64 +107,64 @@ Edition: *Statistics of the Presidential and Congressional Election* of 1992 (`1
 
 | State | Clerk total | MIT total | Δ | Clerk R | MIT R | Δ | Clerk D | MIT D | Δ | Clerk PDF page(s) |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
-| Alabama | 1,688,060 | 1,688,060 | 0 | 804,283 | 804,283 | 0 | 690,080 | 690,080 | 0 | ; table 83 |
-| Alaska | 258,506 | 258,506 | 0 | 102,000 | 102,000 | 0 | 78,294 | 78,294 | 0 | ; table 83 |
-| Arizona | 1,486,975 | 1,486,975 | 0 | 572,086 | 572,086 | 0 | 543,050 | 543,050 | 0 | ; table 83 |
-| Arkansas | 950,653 | 950,653 | 0 | 337,324 | 337,324 | 0 | 505,823 | 505,823 | 0 | ; table 83 |
-| California | 11,131,721 | 11,131,721 | 0 | 3,630,574 | 3,630,574 | 0 | 5,121,325 | 5,121,325 | 0 | ; table 83 |
-| Colorado | 1,569,180 | 1,569,180 | 0 | 562,850 | 562,850 | 0 | 629,681 | 629,681 | 0 | ; table 83 |
-| Connecticut | 1,616,156 | 1,616,156 | 0 | 578,313 | 578,313 | 0 | 682,318 | 682,318 | 0 | ; table 83 |
-| Delaware | 289,620 | 289,620 | 0 | 102,313 | 102,313 | 0 | 126,054 | 126,054 | 0 | ; table 83 |
-| Florida ⚑ | 5,314,392 | 5,313,392 | +1,000 | 2,173,310 | 2,173,310 | 0 | 2,072,698 | 2,071,698 | +1,000 | ; table 83 |
-| Georgia | 2,321,133 | 2,321,133 | 0 | 995,252 | 995,252 | 0 | 1,008,966 | 1,008,966 | 0 | ; table 83 |
-| Hawaii | 372,842 | 372,842 | 0 | 136,822 | 136,822 | 0 | 179,310 | 179,310 | 0 | ; table 83 |
-| Idaho | 482,114 | 482,114 | 0 | 202,645 | 202,645 | 0 | 137,013 | 137,013 | 0 | ; table 83 |
-| Illinois | 5,050,157 | 5,050,157 | 0 | 1,734,096 | 1,734,096 | 0 | 2,453,350 | 2,453,350 | 0 | ; table 83 |
-| Indiana | 2,305,871 | 2,305,871 | 0 | 989,375 | 989,375 | 0 | 848,420 | 848,420 | 0 | ; table 83 |
-| Iowa | 1,354,607 | 1,354,607 | 0 | 504,891 | 504,891 | 0 | 586,353 | 586,353 | 0 | ; table 83 |
-| Kansas | 1,157,236 | 1,157,236 | 0 | 449,951 | 449,951 | 0 | 390,434 | 390,434 | 0 | ; table 83 |
-| Kentucky | 1,492,900 | 1,492,900 | 0 | 617,178 | 617,178 | 0 | 665,104 | 665,104 | 0 | ; table 83 |
-| Louisiana | 1,790,017 | 1,790,017 | 0 | 733,386 | 733,386 | 0 | 815,971 | 815,971 | 0 | ; table 83 |
-| Maine | 679,499 | 679,499 | 0 | 206,504 | 206,504 | 0 | 263,420 | 263,420 | 0 | ; table 83 |
-| Maryland | 1,984,580 | 1,984,580 | 0 | 707,094 | 707,094 | 0 | 988,571 | 988,571 | 0 | ; table 83 |
-| Massachusetts | 2,773,664 | 2,773,664 | 0 | 805,039 | 805,039 | 0 | 1,318,639 | 1,318,639 | 0 | ; table 83 |
-| Michigan | 4,274,673 | 4,274,673 | 0 | 1,554,940 | 1,554,940 | 0 | 1,871,182 | 1,871,182 | 0 | ; table 83 |
-| Minnesota | 2,347,948 | 2,347,948 | 0 | 747,841 | 747,841 | 0 | 1,020,997 | 1,020,997 | 0 | ; table 83 |
-| Mississippi | 981,793 | 981,793 | 0 | 487,793 | 487,793 | 0 | 400,258 | 400,258 | 0 | ; table 83 |
-| Missouri | 2,391,270 | 2,391,270 | 0 | 811,159 | 811,159 | 0 | 1,053,873 | 1,053,873 | 0 | ; table 83 |
-| Montana | 410,583 | 410,583 | 0 | 144,207 | 144,207 | 0 | 154,507 | 154,507 | 0 | ; table 83 |
-| Nebraska | 737,546 | 737,546 | 0 | 343,678 | 343,678 | 0 | 216,864 | 216,864 | 0 | ; table 83 |
-| Nevada | 506,318 | 506,318 | 0 | 175,828 | 175,828 | 0 | 189,148 | 189,148 | 0 | ; table 83 |
-| New Hampshire | 537,215 | 537,215 | 0 | 202,484 | 202,484 | 0 | 209,040 | 209,040 | 0 | ; table 83 |
-| New Jersey | 3,343,594 | 3,343,594 | 0 | 1,356,865 | 1,356,865 | 0 | 1,436,206 | 1,436,206 | 0 | ; table 83 |
-| New Mexico | 569,986 | 569,986 | 0 | 212,824 | 212,824 | 0 | 261,617 | 261,617 | 0 | ; table 83 |
-| New York ⚑ | 7,079,432 | 7,079,432 | 0 | 2,041,690 | 2,346,649 | -304,959 | 3,346,894 | 3,444,450 | -97,556 | ; table 83 |
-| North Carolina | 2,611,850 | 2,611,850 | 0 | 1,134,661 | 1,134,661 | 0 | 1,114,042 | 1,114,042 | 0 | ; table 83 |
-| North Dakota | 308,133 | 308,133 | 0 | 136,244 | 136,244 | 0 | 99,168 | 99,168 | 0 | ; table 83 |
-| Ohio | 4,939,967 | 4,939,967 | 0 | 1,894,310 | 1,894,310 | 0 | 1,984,942 | 1,984,942 | 0 | ; table 83 |
-| Oklahoma | 1,390,359 | 1,390,359 | 0 | 592,929 | 592,929 | 0 | 473,066 | 473,066 | 0 | ; table 83 |
-| Oregon | 1,462,643 | 1,462,643 | 0 | 475,757 | 475,757 | 0 | 621,314 | 621,314 | 0 | ; table 83 |
-| Pennsylvania | 4,959,810 | 4,959,810 | 0 | 1,791,841 | 1,791,841 | 0 | 2,239,164 | 2,239,164 | 0 | ; table 83 |
-| Rhode Island | 453,365 | 453,365 | 0 | 131,601 | 131,601 | 0 | 213,299 | 213,299 | 0 | ; table 84 |
-| South Carolina | 1,228,912 | 1,228,912 | 0 | 577,507 | 577,507 | 0 | 525,514 | 525,514 | 0 | ; table 84 |
-| South Dakota | 336,254 | 336,254 | 0 | 136,718 | 136,718 | 0 | 124,888 | 124,888 | 0 | ; table 84 |
-| Tennessee | 1,982,638 | 1,982,638 | 0 | 841,300 | 841,300 | 0 | 933,521 | 933,521 | 0 | ; table 84 |
-| Texas | 6,154,018 | 6,154,018 | 0 | 2,496,071 | 2,496,071 | 0 | 2,281,815 | 2,281,815 | 0 | ; table 84 |
-| Utah | 743,998 | 743,998 | 0 | 322,632 | 322,632 | 0 | 183,429 | 183,429 | 0 | ; table 84 |
-| Vermont | 289,701 | 289,701 | 0 | 88,122 | 88,122 | 0 | 133,592 | 133,592 | 0 | ; table 84 |
-| Virginia ⚑ | 2,558,665 | 2,559,129 | -464 | 1,150,517 | 1,150,517 | 0 | 1,038,650 | 1,038,650 | 0 | ; table 84 |
-| Washington | 2,287,565 | 2,287,565 | 0 | 731,234 | 731,234 | 0 | 993,037 | 993,037 | 0 | ; table 84 |
-| West Virginia | 683,677 | 683,677 | 0 | 241,974 | 241,974 | 0 | 331,001 | 331,001 | 0 | ; table 84 |
-| Wisconsin ⚑ | 2,531,114 | 2,531,064 | +50 | 930,855 | 930,855 | 0 | 1,041,066 | 1,041,066 | 0 | ; table 84 |
-| Wyoming | 199,884 | 199,884 | 0 | 79,347 | 79,347 | 0 | 68,160 | 68,160 | 0 | ; table 84 |
-| District of Columbia | 227,572 | 227,572 | 0 | 20,698 | 20,698 | 0 | 192,619 | 192,619 | 0 | ; table 84 |
+| Alabama | 1,688,060 | 1,688,060 | 0 | 804,283 | 804,283 | 0 | 690,080 | 690,080 | 0 | 2; table 83 |
+| Alaska | 258,506 | 258,506 | 0 | 102,000 | 102,000 | 0 | 78,294 | 78,294 | 0 | 3; table 83 |
+| Arizona | 1,486,975 | 1,486,975 | 0 | 572,086 | 572,086 | 0 | 543,050 | 543,050 | 0 | 5; table 83 |
+| Arkansas | 950,653 | 950,653 | 0 | 337,324 | 337,324 | 0 | 505,823 | 505,823 | 0 | 6; table 83 |
+| California | 11,131,721 | 11,131,721 | 0 | 3,630,574 | 3,630,574 | 0 | 5,121,325 | 5,121,325 | 0 | 6; table 83 |
+| Colorado | 1,569,180 | 1,569,180 | 0 | 562,850 | 562,850 | 0 | 629,681 | 629,681 | 0 | 13; table 83 |
+| Connecticut | 1,616,156 | 1,616,156 | 0 | 578,313 | 578,313 | 0 | 682,318 | 682,318 | 0 | 15; table 83 |
+| Delaware | 289,620 | 289,620 | 0 | 102,313 | 102,313 | 0 | 126,054 | 126,054 | 0 | 17; table 83 |
+| Florida ⚑ | 5,314,392 | 5,313,392 | +1,000 | 2,173,310 | 2,173,310 | 0 | 2,072,698 | 2,071,698 | +1,000 | 17; table 83 |
+| Georgia | 2,321,133 | 2,321,133 | 0 | 995,252 | 995,252 | 0 | 1,008,966 | 1,008,966 | 0 | 19; table 83 |
+| Hawaii | 372,842 | 372,842 | 0 | 136,822 | 136,822 | 0 | 179,310 | 179,310 | 0 | 20; table 83 |
+| Idaho | 482,114 | 482,114 | 0 | 202,645 | 202,645 | 0 | 137,013 | 137,013 | 0 | 21; table 83 |
+| Illinois | 5,050,157 | 5,050,157 | 0 | 1,734,096 | 1,734,096 | 0 | 2,453,350 | 2,453,350 | 0 | 22; table 83 |
+| Indiana | 2,305,871 | 2,305,871 | 0 | 989,375 | 989,375 | 0 | 848,420 | 848,420 | 0 | 25; table 83 |
+| Iowa | 1,354,607 | 1,354,607 | 0 | 504,891 | 504,891 | 0 | 586,353 | 586,353 | 0 | 26; table 83 |
+| Kansas | 1,157,236 | 1,157,236 | 0 | 449,951 | 449,951 | 0 | 390,434 | 390,434 | 0 | 28; table 83 |
+| Kentucky | 1,492,900 | 1,492,900 | 0 | 617,178 | 617,178 | 0 | 665,104 | 665,104 | 0 | 28; table 83 |
+| Louisiana | 1,790,017 | 1,790,017 | 0 | 733,386 | 733,386 | 0 | 815,971 | 815,971 | 0 | 29; table 83 |
+| Maine | 679,499 | 679,499 | 0 | 206,504 | 206,504 | 0 | 263,420 | 263,420 | 0 | 32; table 83 |
+| Maryland | 1,984,580 | 1,984,580 | 0 | 707,094 | 707,094 | 0 | 988,571 | 988,571 | 0 | 32; table 83 |
+| Massachusetts | 2,773,664 | 2,773,664 | 0 | 805,039 | 805,039 | 0 | 1,318,639 | 1,318,639 | 0 | 33; table 83 |
+| Michigan | 4,274,673 | 4,274,673 | 0 | 1,554,940 | 1,554,940 | 0 | 1,871,182 | 1,871,182 | 0 | 36; table 83 |
+| Minnesota | 2,347,948 | 2,347,948 | 0 | 747,841 | 747,841 | 0 | 1,020,997 | 1,020,997 | 0 | 39; table 83 |
+| Mississippi | 981,793 | 981,793 | 0 | 487,793 | 487,793 | 0 | 400,258 | 400,258 | 0 | 41; table 83 |
+| Missouri | 2,391,270 | 2,391,270 | 0 | 811,159 | 811,159 | 0 | 1,053,873 | 1,053,873 | 0 | 41; table 83 |
+| Montana | 410,583 | 410,583 | 0 | 144,207 | 144,207 | 0 | 154,507 | 154,507 | 0 | 42; table 83 |
+| Nebraska | 737,546 | 737,546 | 0 | 343,678 | 343,678 | 0 | 216,864 | 216,864 | 0 | 43; table 83 |
+| Nevada | 506,318 | 506,318 | 0 | 175,828 | 175,828 | 0 | 189,148 | 189,148 | 0 | 43; table 83 |
+| New Hampshire | 537,215 | 537,215 | 0 | 202,484 | 202,484 | 0 | 209,040 | 209,040 | 0 | 44; table 83 |
+| New Jersey | 3,343,594 | 3,343,594 | 0 | 1,356,865 | 1,356,865 | 0 | 1,436,206 | 1,436,206 | 0 | 45; table 83 |
+| New Mexico | 569,986 | 569,986 | 0 | 212,824 | 212,824 | 0 | 261,617 | 261,617 | 0 | 50; table 83 |
+| New York ⚑ | 7,079,432 | 7,079,432 | 0 | 2,041,690 | 2,346,649 | -304,959 | 3,346,894 | 3,444,450 | -97,556 | 52; table 83 |
+| North Carolina | 2,611,850 | 2,611,850 | 0 | 1,134,661 | 1,134,661 | 0 | 1,114,042 | 1,114,042 | 0 | 57; table 83 |
+| North Dakota | 308,133 | 308,133 | 0 | 136,244 | 136,244 | 0 | 99,168 | 99,168 | 0 | 58; table 83 |
+| Ohio | 4,939,967 | 4,939,967 | 0 | 1,894,310 | 1,894,310 | 0 | 1,984,942 | 1,984,942 | 0 | 58; table 83 |
+| Oklahoma | 1,390,359 | 1,390,359 | 0 | 592,929 | 592,929 | 0 | 473,066 | 473,066 | 0 | 60; table 83 |
+| Oregon | 1,462,643 | 1,462,643 | 0 | 475,757 | 475,757 | 0 | 621,314 | 621,314 | 0 | 61; table 83 |
+| Pennsylvania | 4,959,810 | 4,959,810 | 0 | 1,791,841 | 1,791,841 | 0 | 2,239,164 | 2,239,164 | 0 | 62; table 83 |
+| Rhode Island | 453,365 | 453,365 | 0 | 131,601 | 131,601 | 0 | 213,299 | 213,299 | 0 | 65; table 84 |
+| South Carolina | 1,228,912 | 1,228,912 | 0 | 577,507 | 577,507 | 0 | 525,514 | 525,514 | 0 | 67; table 84 |
+| South Dakota | 336,254 | 336,254 | 0 | 136,718 | 136,718 | 0 | 124,888 | 124,888 | 0 | 68; table 84 |
+| Tennessee | 1,982,638 | 1,982,638 | 0 | 841,300 | 841,300 | 0 | 933,521 | 933,521 | 0 | 68; table 84 |
+| Texas | 6,154,018 | 6,154,018 | 0 | 2,496,071 | 2,496,071 | 0 | 2,281,815 | 2,281,815 | 0 | 69; table 84 |
+| Utah | 743,998 | 743,998 | 0 | 322,632 | 322,632 | 0 | 183,429 | 183,429 | 0 | 72; table 84 |
+| Vermont | 289,701 | 289,701 | 0 | 88,122 | 88,122 | 0 | 133,592 | 133,592 | 0 | 74; table 84 |
+| Virginia ⚑ | 2,558,665 | 2,559,129 | -464 | 1,150,517 | 1,150,517 | 0 | 1,038,650 | 1,038,650 | 0 | 76; table 84 |
+| Washington | 2,287,565 | 2,287,565 | 0 | 731,234 | 731,234 | 0 | 993,037 | 993,037 | 0 | 77; table 84 |
+| West Virginia | 683,677 | 683,677 | 0 | 241,974 | 241,974 | 0 | 331,001 | 331,001 | 0 | 79; table 84 |
+| Wisconsin ⚑ | 2,531,114 | 2,531,064 | +50 | 930,855 | 930,855 | 0 | 1,041,066 | 1,041,066 | 0 | 79; table 84 |
+| Wyoming | 199,884 | 199,884 | 0 | 79,347 | 79,347 | 0 | 68,160 | 68,160 | 0 | 80; table 84 |
+| District of Columbia | 227,572 | 227,572 | 0 | 20,698 | 20,698 | 0 | 192,619 | 192,619 | 0 | 81; table 84 |
 
 ### 1992 discrepancies
 
-- **Florida** — *figures differ, origin not settled.* Democratic: the Clerk's Florida page and national table both print 2,072,698 (state Total 5,314,392); MIT has 2,071,698 (total 5,313,392); FEC Federal Elections 92 prints 2,072,798 (total 5,314,492). Three figures, each 100 or 1,000 apart.
-- **New York** — *candidate grouped differently.* The Clerk's New York page prints Conservative 177,000, Right-To-Life 127,959 and Liberal 97,556 as their own lines without naming a candidate (on the scan the figures sit one line below their labels). MIT and FEC add the first two to Bush (2,041,690 + 177,000 + 127,959 = 2,346,649) and Liberal to Clinton (3,346,894 + 97,556 = 3,444,450). Totals agree.
-- **Virginia** — *includes write-ins.* MIT counts a write-in row of 464 that neither the Clerk's Virginia page nor FEC prints; the Clerk's lines sum to 2,558,665, FEC's total.
-- **Wisconsin** — *transcription difference, origin not settled.* Labor-Farm-Laborista-Agrario (Daniels): Clerk 1,883 (page and table footnote), FEC 1,883, MIT 1,833. The 50 is the whole total difference.
+- **Florida** — *figures differ, origin not settled.* Democratic: the Clerk's Florida page (PDF p. 17) and national table (p. 83) both print 2,072,698 (state Total 5,314,392); MIT has 2,071,698 (total 5,313,392); FEC Federal Elections 92 (PDF p. 15) prints 2,072,798 (total 5,314,492). The Clerk's figure is 1,000 above MIT's and 100 below FEC's (FEC minus MIT is 1,100).
+- **New York** — *candidate grouped differently.* The Clerk's New York page (PDF p. 52) prints Conservative 177,000, Right-To-Life 127,959 and Liberal 97,556 as their own lines without naming a candidate (on the scan the figures sit one line below their labels); the national table (p. 83) counts them in Other Parties (footnote 11, p. 84). MIT and FEC add the first two to Bush (2,041,690 + 177,000 + 127,959 = 2,346,649) and Liberal to Clinton (3,346,894 + 97,556 = 3,444,450). Totals agree.
+- **Virginia** — *includes write-ins.* MIT counts a write-in row of 464 that neither the Clerk's Virginia page (PDF p. 76) nor FEC prints; the Clerk's lines sum to 2,558,665, FEC's total.
+- **Wisconsin** — *figures differ, origin not settled.* Labor-Farm-Laborista-Agrario (Daniels): Clerk 1,883 (Wisconsin page, PDF p. 79, and national-table footnote 16, p. 84), MIT 1,833. FEC prints 1,883, the Clerk's figure. The 50 is the whole total difference.
 
 ## 2000
 
@@ -225,7 +227,7 @@ Edition: *Statistics of the Presidential and Congressional Election* of 2000 (`2
 ### 2000 discrepancies
 
 - **Massachusetts** — *includes write-ins.* The Clerk's total includes a line "Write-in (Socialist Party candidate) 42"; MIT has no row for it. The difference is exactly that line.
-- **Nebraska** — *candidate printed in one place only.* The edition's Nebraska page prints no Republican line; its national table prints Republican 433,862 and a state Total of 697,019, both equal to MIT. Inside the edition the two printings differ.
+- **Nebraska** — *the edition's two printings differ.* The edition's Nebraska page prints no Republican line; its national table prints Republican 433,862 and a state Total of 697,019, both equal to MIT. Inside the edition the two printings differ.
 
 ## 2004
 
@@ -287,7 +289,7 @@ Edition: *Statistics of the Presidential and Congressional Election* of 2004 (`2
 
 ### 2004 discrepancies
 
-- **South Carolina** — *transcription difference, origin not settled.* Democratic: Clerk 661,699, MIT 661,669. FEC Federal Elections 2004 prints 661,699 for Kerry, the same as the Clerk.
+- **South Carolina** — *figures differ, origin not settled.* Democratic: Clerk 661,699, MIT 661,669. FEC Federal Elections 2004 prints 661,699 for Kerry, the same as the Clerk.
 
 ## 2008
 
@@ -470,7 +472,7 @@ Edition: *Statistics of the Presidential and Congressional Election* of 2016 (`s
 
 ### 2016 discrepancies
 
-- **Maryland** — *candidate grouped differently.* The Clerk prints "Write-in (Republican) 259" and "Write-in (Democratic) 78" as separate lines without naming a candidate; MIT records them as write-in rows for Trump and Clinton and they are counted in the nominee figures here. The differences equal those two lines.
+- **Maryland** — *candidate grouped differently.* The Clerk prints "Write-in (Republican) 259" and "Write-in (Democratic) 78" as separate lines without naming a candidate. MIT records them as write-in rows for Trump and Clinton and counts them in its nominee figures; under §11.3 the Clerk's figures leave them out. The differences equal those two lines.
 
 ## 2020
 
@@ -532,19 +534,19 @@ Edition: *Statistics of the Presidential and Congressional Election* of 2020 (`s
 
 ### 2020 discrepancies
 
-- **Colorado** — *transcription difference, origin not settled; includes write-ins.* American Solidarity (Carroll): Clerk 2,515, MIT 25,515; FEC Federal Elections 2020 prints 2,515. MIT also counts 28 write-ins (Hoefling 24, Cella 4) that FEC lists as write-ins and the Clerk does not print. The Clerk's "Unaffiliated 11,956" equals MIT's six other independent rows. 23,000 + 28 = 23,028.
+- **Colorado** — *figures differ, origin not settled; includes write-ins.* American Solidarity (Carroll): Clerk 2,515, MIT 25,515; FEC Federal Elections 2020 prints 2,515. MIT also counts 28 write-ins (Hoefling 24, Cella 4) that FEC lists as write-ins and the Clerk does not print. The Clerk's "Unaffiliated 11,956" equals MIT's six other independent rows. 23,000 + 28 = 23,028.
 - **District of Columbia** — *candidate printed by one source only.* MIT carries La Riva 855 (write-in) and Pierce 693; FEC prints both figures. The Clerk's District page prints neither.
 - **Georgia** — *figures differ, origin not settled.* Clerk: Democratic 2,474,507, Republican 2,461,837, Libertarian 62,138. MIT: 2,473,633, 2,461,854, 62,229. FEC Federal Elections 2020 prints MIT's figures. Georgia certified a recount after its first certification, which may account for it; not verified here.
 - **Hawaii** — *includes blank and over votes; candidate printed by one source only.* MIT's total counts Blank Votes 4,927 and Overvotes 388, and MIT carries Hawkins (Green) 3,822, which FEC also prints; the Clerk's Hawaii page prints none of the three. 4,927 + 388 + 3,822 = 9,137.
 - **Illinois** — *includes write-ins.* Clerk Write-in 306; MIT's itemized write-ins sum to 305. FEC itemizes 306, including Ball 1, which MIT has no row for.
-- **Indiana** — *transcription difference, origin not settled.* Write-in (Green): Clerk 989, MIT 988; Write-in (American Solidarity): Clerk 895, MIT 893. FEC prints 989 and 895, the Clerk's figures.
+- **Indiana** — *figures differ, origin not settled.* Write-in (Green): Clerk 989, MIT 988; Write-in (American Solidarity): Clerk 895, MIT 893. FEC prints 989 and 895, the Clerk's figures.
 - **Mississippi** — *figures differ, origin not settled.* Clerk: Republican 756,789, Democratic 539,508. MIT: 756,764, 539,398. FEC Federal Elections 2020 prints MIT's figures. The Clerk's "Independent 5,633" equals MIT's West 3,657 + Collins 1,317 + Pierce 659.
 - **Montana** — *includes write-ins.* MIT counts 34 write-ins (Charles 23, Simmons 6, Hoefling 3, Bellar 2), which FEC also lists; the Clerk's Montana page prints no write-in line.
-- **North Carolina** — *transcription difference, origin not settled.* Republican: Clerk 2,758,775, MIT 2,758,773. FEC prints 2,758,775, the Clerk's figure.
+- **North Carolina** — *figures differ, origin not settled.* Republican: Clerk 2,758,775, MIT 2,758,773. FEC prints 2,758,775, the Clerk's figure.
 - **Rhode Island** — *candidate placed in a different state.* The Clerk's Rhode Island page prints American Solidarity 767, and FEC prints Carroll 767 for Rhode Island. MIT has no Rhode Island row for Carroll and carries Carroll 767 for South Carolina, where FEC lists no Carroll figure. The same 767 is the South Carolina difference.
 - **South Carolina** — *candidate placed in a different state.* See Rhode Island 2020: MIT's South Carolina row for Carroll (767) is the figure the Clerk and FEC print for Rhode Island.
 - **West Virginia** — *candidate printed by one source only.* The Clerk's West Virginia page prints only the Democratic and Republican lines. MIT carries Jorgensen 10,687 and Hawkins 2,599; FEC prints both. 10,687 + 2,599 = 13,286.
-- **Wisconsin** — *figures differ, origin not settled.* Clerk: Democratic 1,630,673, Republican 1,610,065. MIT: 1,630,866, 1,610,184. FEC prints MIT's figures. Wisconsin held a recount in two counties after its first canvass, which may account for it; not verified here.
+- **Wisconsin** — *figures differ, origin not settled.* Clerk: Democratic 1,630,673, Republican 1,610,065, Constitution 5,144. MIT: 1,630,866, 1,610,184, 5,146. FEC prints MIT's figures for all three. The rest of the total difference (−375) is grouping: the Clerk's Independent 45,477 and Scattering 5,993 (51,470) against MIT's Jorgensen 38,491, Carroll 5,259 and write-in rows 8,095 (51,845). Wisconsin held a recount in two counties after its first canvass, which may account for the nominee figures; not verified here.
 
 ## 2024
 
@@ -610,8 +612,8 @@ Edition: *Statistics of the Presidential and Congressional Election* of 2024 (`s
 - **Delaware** — *includes write-ins.* Clerk Write-in 1,215; MIT's itemized write-ins sum to 1,216. FEC's Delaware total is 512,912, the Clerk's.
 - **District of Columbia** — *includes blank and over votes.* The Clerk's total counts Under Votes 2,075 and Over Votes 460. MIT carries the same two rows but its totalvotes leaves them out; FEC's total is 325,869, MIT's.
 - **Georgia** — *includes write-ins.* MIT counts 858 write-ins (Sonski 730 and eight others); FEC lists Sonski 730, Ayyadurai 37 and Bowman 30 among them. The Clerk's Georgia page prints no write-in line.
-- **Maine** — *figures differ, origin not settled.* Clerk: Republican 377,837, Democratic 435,351, Blank 11,458. MIT: 377,977, 435,652, undervotes 11,072. FEC prints MIT's candidate figures. Totals agree (842,447).
-- **New York** — *figures differ, origin not settled.* MIT's totalvotes (8,381,429) is 874 more than the sum of its own New York rows (8,380,555). Against the Clerk's lines: MIT's write-ins sum to 64,506 (Clerk Write-in 64,401), undervotes 71,560 (Blank 71,559), void 46,395 (Void 46,404). FEC's total (8,262,495) excludes blank and void ballots.
-- **Rhode Island** — *transcription difference, origin not settled.* "The Party" (Wells): Clerk 359, MIT 59. FEC prints 359, the Clerk's figure.
+- **Maine** — *figures differ, origin not settled.* Clerk: Republican 377,837, Democratic 435,351, Green Independent 8,973, Libertarian 5,304, Justice for All 2,943, Blank 11,458. MIT: 377,977, 435,652, 8,967, 5,286, 2,912, undervotes 11,072. FEC prints MIT's candidate figures. Write-ins agree (581), and so do the totals (842,447).
+- **New York** — *figures differ, origin not settled.* MIT's totalvotes (8,381,429) is 874 more than the sum of its own New York rows (8,380,555). Against the Clerk's lines: MIT's write-ins sum to 64,506 (Clerk Write-in 64,401), undervotes 71,560 (Blank 71,559), void 46,395 (Void 46,404). FEC's total (8,262,495) excludes blank and void ballots. FEC prints neither total.
+- **Rhode Island** — *figures differ, origin not settled.* "The Party" (Wells): Clerk 359, MIT 59. FEC prints 359, the Clerk's figure.
 - **South Carolina** — *candidate printed by one source only.* MIT carries Terry (Constitution) 5,352; FEC prints the same figure and a total of 2,548,140, MIT's. The Clerk's South Carolina page prints no Constitution line.
-- **Virginia** — *figures differ, origin not settled.* Clerk: Republican 2,075,085, Democratic 2,335,395, Write-in 23,365. MIT: 2,074,097, 2,333,778, 23,348. FEC prints MIT's figures and a total of 4,503,288.
+- **Virginia** — *figures differ, origin not settled.* Clerk: Republican 2,075,085, Democratic 2,335,395, Green 34,888, Libertarian 19,814, Independent 17,394, Write-in 23,365. MIT: 2,074,097, 2,333,778, 34,880, 19,802, De La Cruz 8,408 + West 8,975 (17,383), 23,348. FEC prints MIT's figures and a total of 4,503,288.
