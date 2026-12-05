@@ -369,9 +369,9 @@ Across the 35 differing state-years, the causes (one state-year can have two, so
 
 | What each figure holds | Count |
 |---|--:|
-| Includes write-ins one source prints and the other does not | 9 |
+| Includes write-ins one source prints and the other does not | 8 |
 | Figures differ, origin not settled (each note says which figure FEC prints, where it gives one) | 13 |
-| The edition's own two printings differ (state page vs. national table) | 5 |
+| The edition's own two printings differ (state page vs. national table) | 6 |
 | A candidate printed by one source only | 4 |
 | Includes blank and over votes | 2 |
 | A candidate grouped differently (fusion or party-labeled write-in lines) | 2 |
@@ -386,19 +386,15 @@ and with MIT in others, and in Florida 1992 all three figures differ.
 
 ### 11.5 What the comparison shows
 
-- **1976–2016.** MIT reproduces the Clerk with up to four differences a year. Five come from the
+- **1976–2016.** MIT reproduces the Clerk with up to four differences a year. Six come from the
   Clerk edition printing two figures for the same thing, one on the state page and one in the
-  national table: Colorado, Indiana and Iowa 1976, Nebraska 2000 and New York 2008. MIT follows
-  the state page in Colorado and Indiana 1976 and New York 2008, and the table in Nebraska 2000,
-  whose page has no Republican line. In Iowa 1976 it follows the table for one figure and the page
-  for another. Two more editions print two
-  figures without changing the result:
-  - North Carolina 2008: the national table leaves out the page's write-in line, counted under
-    write-ins.
-  - Indiana 2008: the page prints Write-in 11,201 (PDF p. 23) and the table 1,201 (p. 72). MIT's
-    total equals the table's, which is the one compared.
-
-  Most of the rest are write-in or grouping choices.
+  national table: Colorado, Indiana and Iowa 1976, Nebraska 2000, and New York and North Carolina
+  2008. MIT follows the state page in Colorado 1976 and New York and North Carolina 2008, and the
+  page's candidate list in Indiana 1976 (whose recapitulation prints the table's figure). It
+  follows the table in Nebraska 2000, whose page has no Republican line. In Iowa 1976 it follows
+  the table for one figure and the page for another. Indiana 2008 also prints two figures, without
+  changing the result: the page prints Write-in 11,201 (PDF p. 23) and the table 1,201 (p. 72),
+  and MIT's total equals the table's, which is the one compared. Most of the rest are write-in or grouping choices.
 - **2020 and 2024.** In 2020 MIT took its returns from state canvasses; for 2024 it states no
   source. The two sources differ more (13 and 9 states). Most of the differences are which minor candidates, write-ins, blank votes and
   over votes each source prints and counts in the state total. The nominee figures differ in six
@@ -422,8 +418,9 @@ and with MIT in others, and in Florida 1992 all three figures differ.
     images. In 1992, four states (Florida, New York, Virginia and Wisconsin) were read on their
     state pages, by eye. Every differing row in both years was checked by eye against its state
     page.
-  - **Why MIT is an independent check here.** For 1976–2016, MIT compiled its returns from the same
-    table, so the comparison is an independent second reading of every row. A row shift in the
+  - **Why MIT is an independent check here.** For 1976 and 1992, MIT compiled its returns from the same
+    editions (from the state page or the national table; see the two-printing cases above), so
+    the comparison is an independent second reading of every row. A row shift in the
     transcription would show as at least two mismatched states, unless MIT had made the identical
     shift. That argument holds only because the transcription was finished first.
 

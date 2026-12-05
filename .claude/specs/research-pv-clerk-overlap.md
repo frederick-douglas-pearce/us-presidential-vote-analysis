@@ -26,7 +26,8 @@
   against the table's printed column totals.
 - **Page citations** are PDF page numbers in the edition file named under each year: the state
   page first, then "table" and the national-table page. For 1976 and 1992 the compared figures come
-  from the table; the state page is the second reading.
+  from the table; the state page is cited for reference, and §11.5 of the research file says which
+  rows were also read there.
 - **Δ** is Clerk minus MIT. A ⚑ marks a jurisdiction with any difference; each one is explained
   under its year, by what each figure holds. Where FEC's *Federal Elections* gives a third figure,
   the note says which figure FEC prints.
@@ -98,7 +99,7 @@ Edition: *Statistics of the Presidential and Congressional Election* of 1976 (`1
 ### 1976 discrepancies
 
 - **Colorado** — *the edition's two printings differ.* The Colorado page (PDF p. 7) prints lines (Democratic 460,801, Republican 584,278, Independent 26,047, U.S. Labor 565, Socialist Workers 1,122, Communist 403, Libertarian 5,338, Prohibition 2,886) that sum to 1,081,440, MIT's total; the national table (p. 56) prints a Total of 1,081,439. Nominee figures agree. No FEC figure exists for 1976.
-- **Indiana** — *the edition's two printings differ.* The Indiana page (PDF p. 15) prints Republican 1,183,958, MIT's figure; the national table (p. 56) prints 1,185,958, and its Total (2,222,362) carries the same 2,000. Under the comparison rule (all three figures from the national table) Indiana differs; the page's Republican figure equals MIT's, but the table's Total still differs from MIT's by 2,000. No FEC figure exists for 1976.
+- **Indiana** — *the edition's two printings differ.* The Indiana page's candidate list (PDF p. 15) prints Republican 1,183,958, MIT's figure (its lines sum to 2,220,362, MIT's total); the state recapitulation (p. 16) and the national table (p. 56) print 1,185,958 and a Total of 2,222,362. Under the comparison rule (all three figures from the national table) Indiana differs; the candidate list's Republican figure equals MIT's, but the table's Total still differs from MIT's by 2,000. No FEC figure exists for 1976.
 - **Iowa** — *the edition's two printings differ.* The Iowa page (PDF p. 16) prints Democratic 619,937 and Republican 632,864; the national table (p. 56) prints 619,931 and 632,863 and a Total of 1,279,306. MIT has 619,931 (the table's Democratic figure), 632,864 (the page's Republican figure) and a total of 1,279,303 (neither printing's). MIT follows the table for one figure and the page for another. No FEC figure exists for 1976.
 
 ## 1992
@@ -352,7 +353,7 @@ Edition: *Statistics of the Presidential and Congressional Election* of 2008 (`2
 ### 2008 discrepancies
 
 - **New York** — *the edition's two printings differ.* The national table's Total (7,722,155) is 136 more than the sum of the New York page's lines (7,722,019), which equals MIT's total. The table's other-votes cell is 85,539; the page prints Blank/Scattering 84,701 and Write-in 702 (85,403).
-- **North Carolina** — *includes write-ins.* The North Carolina page prints Write-in 12,494; the national table's Total (4,298,357) leaves it out. MIT's total (4,310,851) includes it, equal to the sum of the page's lines.
+- **North Carolina** — *the edition's two printings differ.* The North Carolina page (PDF p. 51) prints Write-in 12,494; the national table's Total (4,298,357, p. 72) leaves it out. MIT's total (4,310,851) includes it, equal to the sum of the page's lines.
 
 ## 2012
 
@@ -613,7 +614,7 @@ Edition: *Statistics of the Presidential and Congressional Election* of 2024 (`s
 - **District of Columbia** — *includes blank and over votes.* The Clerk's total counts Under Votes 2,075 and Over Votes 460. MIT carries the same two rows but its totalvotes leaves them out; FEC's total is 325,869, MIT's.
 - **Georgia** — *includes write-ins.* MIT counts 858 write-ins (Sonski 730 and eight others); FEC lists Sonski 730, Ayyadurai 37 and Bowman 30 among them. The Clerk's Georgia page prints no write-in line.
 - **Maine** — *figures differ, origin not settled.* Clerk: Republican 377,837, Democratic 435,351, Green Independent 8,973, Libertarian 5,304, Justice for All 2,943, Blank 11,458. MIT: 377,977, 435,652, 8,967, 5,286, 2,912, undervotes 11,072. FEC prints MIT's candidate figures. Write-ins agree (581), and so do the totals (842,447).
-- **New York** — *figures differ, origin not settled.* MIT's totalvotes (8,381,429) is 874 more than the sum of its own New York rows (8,380,555). Against the Clerk's lines: MIT's write-ins sum to 64,506 (Clerk Write-in 64,401), undervotes 71,560 (Blank 71,559), void 46,395 (Void 46,404). FEC's total (8,262,495) excludes blank and void ballots. FEC prints neither total.
+- **New York** — *figures differ, origin not settled.* MIT's totalvotes (8,381,429) is 874 more than the sum of its own New York rows (8,380,555). Against the Clerk's lines: MIT's write-ins sum to 64,506 (Clerk Write-in 64,401), undervotes 71,560 (Blank 71,559), void 46,395 (Void 46,404). FEC's total (8,262,495) excludes blank and void ballots. FEC's total equals neither the Clerk's nor MIT's.
 - **Rhode Island** — *figures differ, origin not settled.* "The Party" (Wells): Clerk 359, MIT 59. FEC prints 359, the Clerk's figure.
 - **South Carolina** — *candidate printed by one source only.* MIT carries Terry (Constitution) 5,352; FEC prints the same figure and a total of 2,548,140, MIT's. The Clerk's South Carolina page prints no Constitution line.
 - **Virginia** — *figures differ, origin not settled.* Clerk: Republican 2,075,085, Democratic 2,335,395, Green 34,888, Libertarian 19,814, Independent 17,394, Write-in 23,365. MIT: 2,074,097, 2,333,778, 34,880, 19,802, De La Cruz 8,408 + West 8,975 (17,383), 23,348. FEC prints MIT's figures and a total of 4,503,288.
