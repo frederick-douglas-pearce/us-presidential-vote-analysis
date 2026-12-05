@@ -255,6 +255,16 @@ jobs:
               echo "::error::the canonical /v1/meta is not serving this deploy's snapshot (last: HTTP ${code}, ETag '${etag:-none}') — the purge did not take, or the endpoint is failing"
               exit 1
             fi
+            # Search engines index /docs and nothing else on this host (#509, D136): the
+            # same response must carry `X-Robots-Tag: noindex` through the Worker. The
+            # value is untrusted response bytes, defused inline as safe() below does
+            # (safe() is defined after this point).
+            robots=$(tr -d '\r' < "$edge_hdr" | awk 'tolower($1)=="x-robots-tag:"{$1=""; sub(/^ /,""); print}')
+            if [ "$robots" != "noindex" ]; then
+              echo "::error::the canonical /v1/meta carries X-Robots-Tag '$(printf '%s' "$robots" | tr -d '\r\n' | sed 's/##*\[/# [/g' | head -c 200)', want 'noindex'"
+              exit 1
+            fi
+            echo "  ✓ /v1/meta carries X-Robots-Tag: noindex"
 
             # The Location rule (D090): the Worker rewrites Host to the raw run.app origin
             # (D035), so every Location the API emits must be relative. Two checks prove

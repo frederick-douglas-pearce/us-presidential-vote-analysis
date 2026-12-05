@@ -8509,3 +8509,59 @@ and `USGOV`, and acronyms) and "governing" (the public `governing_census_year`, 
 **Rationale.** With every part of #379 merged, an exception list only hides regressions. Matching on
 name segments reuses the exemption the guard already trusts instead of writing public names into
 patterns, and each declined word is one a pattern cannot tell from a legal use.
+
+## D136: The API sends `X-Robots-Tag: noindex` on every response except the docs page
+
+**Date:** 2026-12-04
+**Decided by:** the owner at #509's plan gate (2026-12-04), on the architect's review (#509, "Architect Review" comment)
+
+**Context.** The owner's direction for #509: search engines should index the API's `/docs` page and
+keep raw `/v1` JSON out of their results. A probe of the live API on 2026-12-04 found no
+`X-Robots-Tag` on any response, and the host's `/robots.txt` was Cloudflare's managed
+content-signals file: comment lines only, no `User-agent`, `Allow` or `Disallow` directive. So
+every API address a crawler found could be indexed. `/docs` is FastAPI's Swagger UI page, whose only
+server-rendered text is its `<title>`.
+
+**Decision.**
+- (a) **What is sent.** `X-Robots-Tag: noindex` (the value alone, as the dashboard's 404 sends,
+  D073) on **every response except the docs page and the `/` that redirects to it**. Covered:
+  every `/v1` response class (200, 304, the two kinds of 404, 422, the origin guard's 403, 405),
+  `/openapi.json`, `/health`, `/redoc` (it repeats `/docs`), `/docs/oauth2-redirect`, and any route
+  added later, which inherits it. `nofollow`/`none` add nothing on JSON.
+- (b) **Where it is set.** One HTTP middleware in `usvote/api/app.py` (`_install_robots_header`),
+  registered **after** `install_origin_guard`, so it is the outer of the two and the guard's 403
+  carries the header. The exempt paths are built from `app.docs_url` and `/`, never a retyped
+  `"/docs"`; an app built without docs exempts nothing. Pinned by `tests/unit/test_api_robots.py`.
+- (c) **Not the Worker, not a Transform Rule.** Either would be a Cloudflare dashboard edit no test
+  covers, and the Worker's code is not in this repository. The documented Worker builds
+  `new Response(resp.body, resp)` and overrides only `Cache-Control`, so the header stays in the
+  `/v1` 200s it caches. Every deploy's `purge_everything` runs after cutover, so edge copies stored
+  before the header existed are cleared by the first deploy of this change. Whether the deployed
+  Worker matches the documented one is not visible from here (the live `/v1/meta` serves
+  `max-age=14400`, the runbook's code sets 3600; follow-up filed), so the public-host checks are
+  the evidence: the canary reads the header on `/v1/meta` twice (the second answer most likely the
+  edge's copy, its `cf-cache-status` logged) and its absence on `/docs`, and the deploy smoke step
+  reads it on the canonical `/v1/meta`.
+- (d) **robots.txt is left as it is.** A `Disallow: /v1` would stop crawlers fetching `/v1` and so
+  stop them seeing `noindex`, leaving bare addresses indexable from links. No app-served
+  `/robots.txt` either: the managed file has no directives, and Cloudflare may merge its content
+  into an origin file rather than replace it (inferred). The managed robots.txt is a **zone**
+  setting (inferred), so it will also cover the apex once #510 puts it behind Cloudflare.
+  `explore.` is not proxied by Cloudflare and serves its own (#508).
+- (e) **Known gaps, accepted.** An unhandled 500 is answered by Starlette's
+  `ServerErrorMiddleware`, outside user middleware, and carries no header. The edge may answer an
+  `If-None-Match` itself with a 304 that lacks it (inferred); search engines do not index a 304.
+- (f) **No `/docs` meta description now.** It would need a custom docs route that forks Swagger
+  UI's HTML and a second description that can drift from the OpenAPI text. Trigger to revisit: a
+  poor search snippet for `/docs` once it is indexed. If built, its text comes from `API_SUMMARY`,
+  `ba` writes it, and it must pass `tests/unit/test_api_published_text.py`.
+- (g) **No other change to the public surface.** No `API_VERSION` bump, no snapshot or schema
+  change, the ETag is unchanged (D132(f)), and nothing is added to the OpenAPI description, so no
+  published text changes and no `ba` wording item arises.
+
+**Rationale.** A header set by default in the app is tested offline, travels with every response
+including the edge's cached copies, and covers routes not yet written; robots.txt cannot express
+"crawl but do not index". The docs page is the one page written for people to find.
+
+**Action required.** Deploy right after merging (a code-only `workflow_dispatch` run): the canary
+checks `main`'s workflow against the live service, so it is red until the header is live.
