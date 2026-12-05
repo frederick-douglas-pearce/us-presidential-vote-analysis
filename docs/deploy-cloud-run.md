@@ -377,6 +377,19 @@ background), then revalidates with the unchanged ETag, receives a `304`, and kee
 until the next data version (D132(f)). Text that only `/docs`, `/redoc` and
 `/openapi.json` show changes at once, since the Worker does not cache them.
 
+**The API asks search engines to index only `/docs` (D136, #509).** The app sends
+`X-Robots-Tag: noindex` on every response except `/docs` (whatever its status) and the `/`
+redirect to it, and except an unhandled `500`, which Starlette answers outside the app's
+middleware. The header is a request to search engines, not a lock. The Worker needs no change
+for this: the code above copies the origin's headers into the `/v1` 200s it caches, and the
+deploy's purge clears copies stored before a header change. The zone's managed `robots.txt`
+(Cloudflare's content-signals file, which has no `Disallow` lines) is left as it is: a
+`Disallow: /v1` would stop crawlers reading the `noindex`. The post-deploy smoke step checks the
+header on the canonical `/v1/meta`. The canary checks it on `/v1/meta` and logs
+`cf-cache-status`; when that answer was not an edge `HIT` it asks once more, and warns if no
+cached copy was read. It also checks that `/docs` carries no header. The canary is red until the
+deploy that introduced the header has run.
+
 ## 9. Budget kill-switch (recommended — Cloud Run has no native hard cost cap)
 
 See [`deploy/killswitch/`](../deploy/killswitch/): a tiny Cloud Function that, on a Billing

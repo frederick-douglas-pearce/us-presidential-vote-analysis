@@ -36,12 +36,12 @@ jobs:
   canary:
     runs-on: ubuntu-latest
     # Worst cases: each expect_status is 3 tries × 20 s + 2 × 10 s of sleeps (80 s). The
-    # API checks through Cloudflare and direct are 5 of them (400 s). The dashboard path
+    # API checks through Cloudflare and direct are 7 of them (560 s). The dashboard path
     # is three expect_status calls (240 s) + 12 content tries × 20 s + 11 × 60 s + the
-    # 20 s redirect (1160 s). Total ≈ 1560 s = 26 min; the dead-man's-switch step adds at
-    # most ≈ 87 s (4 tries × 20 s + 7 s of retry backoff), ≈ 27.5 min in all, under 30. Add
+    # 20 s redirect (1160 s). Total ≈ 1720 s ≈ 28.7 min; the dead-man's-switch step adds at
+    # most ≈ 87 s (4 tries × 20 s + 7 s of retry backoff), ≈ 30.1 min in all, under 33. Add
     # a check's 80 s when adding one, and keep the total under the limit.
-    timeout-minutes: 30
+    timeout-minutes: 33
     # Never checks out, never calls the API — no token needed at all.
     permissions: {}
     # No hostname, no public surface to check (a fresh clone, a fork).
@@ -68,6 +68,7 @@ jobs:
           FAILURES=0
           HDR=$(mktemp); BODY=$(mktemp)
           origin_version=""
+          meta_ok=0
 
           fail() { echo "::error::$1"; FAILURES=$((FAILURES + 1)); }
 
@@ -114,6 +115,11 @@ jobs:
               fail "$1: a response header names the raw run.app origin — $(safe "$(grep -i 'run\.app' "$HDR" | head -1)")"
             fi
           }
+
+          # X-Robots-Tag and cf-cache-status from the last response's headers.
+          # Twin: the X-Robots-Tag parse in deploy.yml's post-deploy smoke step.
+          robots_tag() { tr -d '\r' < "$HDR" | awk 'tolower($1)=="x-robots-tag:"{$1=""; sub(/^ /,""); print}'; }
+          cache_status() { tr -d '\r' < "$HDR" | awk 'tolower($1)=="cf-cache-status:"{print $2}'; }
 
           echo "=== through Cloudflare (datacenter IP, curl UA — the #148 client) ==="
 
@@ -182,9 +188,47 @@ jobs:
               if [ -n "$origin_version" ] && [ "$edge_version" != "$origin_version" ]; then
                 fail "the edge is serving snapshot '${edge_version:-none}' but the origin has '${origin_version}' — stale edge cache"
               fi
+
+              meta_ok=1
             fi
           fi
           no_origin_leak "/v1/meta"
+
+          # The API asks search engines to index only /docs on this host (#509, D136):
+          # every other response carries `X-Robots-Tag: noindex`. The check reads what
+          # the public host serves; cf-cache-status says whether that was the edge's
+          # cached copy. A daily run normally gets a HIT (the edge holds /v1 for 30
+          # days); after a MISS, ask once more so the edge's copy is the one read, and
+          # warn, not fail, if no HIT came back (a fresh purge, a cold colo).
+          # Run only on a real API answer (meta_ok, set above), so a failed request is
+          # reported once, by its own check. After the leak check above: a re-request
+          # replaces $HDR.
+          if [ "$meta_ok" = 1 ]; then
+            tag=$(robots_tag); hit=$(cache_status)
+            echo "    cf-cache-status: $(safe "${hit:-none}")"
+            [ "$tag" = "noindex" ] \
+              || fail "/v1/meta (cf-cache-status $(safe "${hit:-none}")) carries X-Robots-Tag '$(safe "$tag")', want 'noindex' — raw API responses can enter search results"
+            if [ "$hit" != "HIT" ]; then
+              if expect_status "/v1/meta (again, for the edge copy)" "https://${CF_HOST}/v1/meta" 200; then
+                tag=$(robots_tag); hit=$(cache_status)
+                echo "    cf-cache-status: $(safe "${hit:-none}")"
+                [ "$tag" = "noindex" ] \
+                  || fail "/v1/meta (cf-cache-status $(safe "${hit:-none}")) carries X-Robots-Tag '$(safe "$tag")', want 'noindex' — raw API responses can enter search results"
+                [ "$hit" = "HIT" ] \
+                  || echo "::warning::no edge-cached /v1/meta was read this run (cf-cache-status $(safe "${hit:-none}")), so X-Robots-Tag was checked on the origin's answer only"
+              fi
+              no_origin_leak "/v1/meta (again)"
+            fi
+          fi
+
+          # /docs is the one page search engines are asked to index, so it carries no
+          # X-Robots-Tag.
+          if expect_status "/docs" "https://${CF_HOST}/docs" 200; then
+            tag=$(robots_tag)
+            [ -z "$tag" ] \
+              || fail "/docs carries X-Robots-Tag '$(safe "$tag")' — the docs page must stay indexable"
+          fi
+          no_origin_leak "/docs"
 
           # A real data route, so a reachable API serving a broken snapshot is caught too.
           # 2000 is deliberate and must not be bumped to "the latest election": a historical

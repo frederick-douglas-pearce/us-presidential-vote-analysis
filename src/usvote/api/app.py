@@ -15,11 +15,11 @@ or pandas.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
@@ -50,6 +50,13 @@ _HEALTH_CACHE_CONTROL = "no-store"
 #: ``Cache-Control`` for a 404: a not-found body must never be cached as if it were the
 #: resource (the #97 architect note — a 404 is not a representation of the URL).
 _ERROR_CACHE_CONTROL = "no-store"
+
+#: The search-engine instruction sent on every response except the docs page and the
+#: ``/`` redirect to it (#509, D136): it asks search engines to index ``/docs`` and to
+#: keep the JSON and the other pages out of their results. ``noindex`` alone, the same
+#: value the dashboard's 404 puts in its robots meta tag (D073).
+_ROBOTS_HEADER = "X-Robots-Tag"
+_ROBOTS_NOINDEX = "noindex"
 
 # --- OpenAPI metadata (E8-S4, #98) --------------------------------------------
 # The "advertising surface" the epic (#94/D031) chose REST+OpenAPI for. Titles, a
@@ -352,6 +359,29 @@ def resource_not_found_handler(request: Request, exc: Exception) -> JSONResponse
     )
 
 
+def _install_robots_header(app: FastAPI) -> None:
+    """Send ``X-Robots-Tag: noindex`` on every response except the docs page (#509).
+
+    The default is noindex, so a route added later inherits it. The exempt paths are
+    built from ``app.docs_url`` (and the ``/`` that redirects there), never a retyped
+    ``"/docs"``; an app built without docs exempts nothing. The app sets the header
+    rather than the Cloudflare Worker so it is tested here; the documented Worker
+    copies the origin's headers into the ``/v1`` 200s it caches (D136). An unhandled
+    500 is answered by Starlette's ``ServerErrorMiddleware``, outside this one, and
+    carries no header.
+    """
+    exempt = frozenset({app.docs_url, "/"}) if app.docs_url is not None else frozenset()
+
+    @app.middleware("http")
+    async def robots_header(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        if request.url.path not in exempt:
+            response.headers[_ROBOTS_HEADER] = _ROBOTS_NOINDEX
+        return response
+
+
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Open the snapshot repository at startup; expose it on ``app.state``.
@@ -439,6 +469,9 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
     app.state.origin_guard_enforced = install_origin_guard(
         app, secret=settings.origin_secret, protected_prefix=settings.version_prefix
     )
+    # Registered after the origin guard so it is the outer of the two (Starlette runs
+    # the last-added middleware first) and the guard's 403 carries the header too.
+    _install_robots_header(app)
 
     @app.get("/health", tags=["Ops"], summary="Check that the service is running.")
     def health() -> JSONResponse:
