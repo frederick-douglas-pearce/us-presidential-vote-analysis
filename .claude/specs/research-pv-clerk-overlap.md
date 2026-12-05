@@ -30,7 +30,7 @@
 - **Page citations** are PDF page numbers in the edition file named under each year: the
   candidate list's page first, then "table" and the national table's page. For 1976 and 1992 the
   candidate list is cited for reference; `research-pv-source.md` §11.5 says which rows were also
-  read there.
+  read in the state sections.
 - **Δ** is Clerk minus MIT. A ⚑ marks a jurisdiction with any difference; each one is explained
   under its year, by what each figure holds. Where FEC's *Federal Elections* gives a third figure,
   the note says which figure FEC prints.
@@ -103,7 +103,7 @@ Edition: *Statistics of the Presidential and Congressional Election* of 1976 (`1
 
 - **Colorado** — *the candidate list and the national table differ.* The Colorado candidate list (PDF p. 7) prints lines (Democratic 460,801, Republican 584,278, Independent 26,047, U.S. Labor 565, Socialist Workers 1,122, Communist 403, Libertarian 5,338, Prohibition 2,886) that sum to 1,081,440, MIT's total; the state recapitulation (p. 8) and the national table (p. 56) print a Total of 1,081,439. Nominee figures agree. No FEC figure exists for 1976.
 - **Indiana** — *the candidate list and the national table differ.* The Indiana candidate list (PDF p. 15) prints Republican 1,183,958, MIT's figure (its lines sum to 2,220,362, MIT's total); the state recapitulation (p. 16) and the national table (p. 56) print 1,185,958 and a Total of 2,222,362. Under the comparison rule (all three figures from the national table) Indiana differs; the candidate list's Republican figure equals MIT's, but the table's Total still differs from MIT's by 2,000. No FEC figure exists for 1976.
-- **Iowa** — *the candidate list and the national table differ.* The Iowa candidate list (PDF p. 16) prints Democratic 619,937 and Republican 632,864; the state recapitulation (p. 17) and the national table (p. 56) print 619,931 and 632,863 and a Total of 1,279,306. MIT has 619,931 (the table's Democratic figure), 632,864 (the candidate list's Republican figure) and a total of 1,279,303 (neither the candidate list's nor the table's). MIT follows the table for one figure and the candidate list for another. No FEC figure exists for 1976.
+- **Iowa** — *the candidate list and the national table differ.* The Iowa candidate list (PDF p. 16) prints Democratic 619,937 and Republican 632,864; the state recapitulation (p. 17) and the national table (p. 56) print 619,931 and 632,863 and a Total of 1,279,306. MIT has 619,931 (the table's Democratic figure), 632,864 (the candidate list's Republican figure) and a total of 1,279,303 (neither the sum of the candidate list's lines, 1,279,309, nor the table's Total). MIT follows the table for one figure and the candidate list for another. No FEC figure exists for 1976.
 
 ## 1992
 
@@ -550,7 +550,7 @@ Edition: *Statistics of the Presidential and Congressional Election* of 2020 (`s
 - **Rhode Island** — *candidate placed in a different state.* The Clerk's Rhode Island candidate list prints American Solidarity 767, and FEC prints Carroll 767 for Rhode Island. MIT has no Rhode Island row for Carroll and carries Carroll 767 for South Carolina, where FEC lists no Carroll figure. The same 767 is the South Carolina difference.
 - **South Carolina** — *candidate placed in a different state.* See Rhode Island 2020: MIT's South Carolina row for Carroll (767) is the figure the Clerk and FEC print for Rhode Island.
 - **West Virginia** — *candidate printed by one source only.* The Clerk's West Virginia candidate list prints only the Democratic and Republican lines. MIT carries Jorgensen 10,687 and Hawkins 2,599; FEC prints both. 10,687 + 2,599 = 13,286.
-- **Wisconsin** — *figures differ, origin not settled.* Clerk: Democratic 1,630,673, Republican 1,610,065, Constitution 5,144. MIT: 1,630,866, 1,610,184, 5,146. FEC prints MIT's figures for all three. The rest of the total difference (−375) is grouping: the Clerk's Independent 45,477 and Scattering 5,993 (51,470) against MIT's Jorgensen 38,491, Carroll 5,259 and write-in rows 8,095 (51,845). Wisconsin held a recount in two counties after its first canvass, which may account for the nominee figures; not verified here.
+- **Wisconsin** — *figures differ, origin not settled.* Clerk: Democratic 1,630,673, Republican 1,610,065, Constitution 5,144. MIT: 1,630,866, 1,610,184, 5,146. FEC prints MIT's figures for all three. The rest of the total difference (−375) is in lines the two sources group differently, so it cannot be traced line by line: the Clerk's Independent 45,477 and Scattering 5,993 (51,470) against MIT's Jorgensen 38,491, Carroll 5,259 and write-in rows 8,095 (51,845). Wisconsin held a recount in two counties after its first canvass, which may account for the nominee figures; not verified here.
 
 ## 2024
 
@@ -613,7 +613,7 @@ Edition: *Statistics of the Presidential and Congressional Election* of 2024 (`s
 ### 2024 discrepancies
 
 - **Arizona** — *includes write-ins.* The Clerk prints write-in lines for Party for Socialism and Liberation 689, Independent 96, Constitution 53 and None 4 (842 in all); FEC lists De La Cruz 689 and Skousen 53 among Arizona's figures. MIT has no Arizona write-in rows.
-- **Delaware** — *includes write-ins.* Clerk Write-in 1,215; MIT's itemized write-ins sum to 1,216. FEC's Delaware total is 512,912, the Clerk's.
+- **Delaware** — *figures differ, origin not settled.* Clerk Write-in 1,215; MIT's itemized write-ins sum to 1,216. FEC's Delaware total is 512,912, the Clerk's.
 - **District of Columbia** — *includes blank and over votes.* The Clerk's total counts Under Votes 2,075 and Over Votes 460. MIT carries the same two rows but its totalvotes leaves them out; FEC's total is 325,869, MIT's.
 - **Georgia** — *includes write-ins.* MIT counts 858 write-ins (Sonski 730 and eight others); FEC lists Sonski 730, Ayyadurai 37 and Bowman 30 among them. The Clerk's Georgia candidate list prints no write-in line.
 - **Maine** — *figures differ, origin not settled.* Clerk: Republican 377,837, Democratic 435,351, Green Independent 8,973, Libertarian 5,304, Justice for All 2,943, Blank 11,458. MIT: 377,977, 435,652, 8,967, 5,286, 2,912, undervotes 11,072. FEC prints MIT's candidate figures. Write-ins agree (581), and so do the totals (842,447).

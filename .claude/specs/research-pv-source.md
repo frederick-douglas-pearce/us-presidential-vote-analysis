@@ -369,8 +369,8 @@ Across the 35 differing state-years, the causes (one state-year can have two, so
 
 | What each figure holds | Count |
 |---|--:|
-| Includes write-ins one source prints and the other does not | 8 |
-| Figures differ, origin not settled (each note says which figure FEC prints, where it gives one) | 13 |
+| Includes write-ins one source prints and the other does not | 7 |
+| Figures differ, origin not settled (each note says which figure FEC prints, where it gives one) | 14 |
 | The candidate list and the national table differ (§11.5) | 6 |
 | A candidate printed by one source only | 4 |
 | Includes blank and over votes | 2 |
@@ -382,7 +382,8 @@ The categories say what each figure holds. None says which source is right: wher
 differ and no line explains it, the category is "figures differ, origin not settled".
 Where both sources print the same line with different numbers, FEC's *Federal Elections* series
 (1992, 2004, 2020 and 2024 editions) gave a third figure. It agrees with the Clerk in some cases
-and with MIT in others, and in Florida 1992 all three figures differ.
+and with MIT in others, and in Florida 1992 all three figures differ. (In New York 2024 FEC's total differs from both
+because it leaves out blank and void ballots.)
 
 ### 11.5 What the comparison shows
 
@@ -409,7 +410,7 @@ the national table (§11.3).
     lines, the recapitulation and the national table give three different state totals.
   - Most of the rest of the differences are write-in or grouping choices.
 - **2020 and 2024.** In 2020 MIT took its returns from state canvasses; for 2024 it states no
-  source. The two sources differ more (13 and 9 states). Most of the differences are which minor
+  source. The two sources differ more (13 and 9 states). Many of the differences are which minor
   candidates, write-ins, blank votes and over votes each source prints and counts in the state
   total. The nominee figures differ in six states: Georgia, Mississippi, North Carolina and
   Wisconsin in 2020, and Maine and Virginia in 2024. FEC's figure equals MIT's in five of them and
@@ -427,9 +428,11 @@ the national table (§11.3).
     the wrong state's row, or any set of errors that sum to zero within a column. No row-wise check
     (each state's columns summing to its Total) was done.
   - **Second readings.** In 1976, all three figures for 36 states were also found in OCR of the
-    state sections (candidate list and recapitulation). New York, Pennsylvania and Wisconsin were
-    confirmed from their candidate lists' OCR text, and the District of Columbia, Oklahoma,
-    Colorado, Indiana and Iowa by eye from the candidate-list images. In 1992, four states
+    state sections (candidate list and recapitulation). New York, Pennsylvania and Wisconsin's nominee
+    figures were confirmed from their candidate lists' OCR text, and the District of Columbia and
+    Oklahoma's by eye from the candidate-list images. Colorado, Indiana and Iowa were confirmed
+    from the OCR of their recapitulations, which print the transcribed figures; their candidate
+    lists, read by eye, differ (above). In 1992, four states
     (Florida, New York, Virginia and Wisconsin) were read by eye on their candidate lists. Every
     differing row in both years was checked by eye against its candidate list.
   - **Why MIT is an independent check here.** For 1976 and 1992, MIT compiled its returns from the
@@ -443,7 +446,7 @@ the national table (§11.3).
 - 1980, 1984, 1988 and 1996 are not compared (#732).
 - For 1976 there was no third figure; FEC's *Federal Elections* series begins in the 1980s.
 - Page citations are PDF page numbers, not printed folios.
-- The 1976 and 1992 transcriptions were checked by column totals, the candidate lists and MIT, not
+- The 1976 and 1992 transcriptions were checked by column totals, the state sections and MIT, not
   by a row-wise check; a row shift that MIT reproduced would go unseen (§11.5).
 - The recapitulation tables were read only where cited; they were not compared for every state.
 - The plan's spot-check that an edition held on both hosts is the same file was not done. No
