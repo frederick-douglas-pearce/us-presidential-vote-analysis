@@ -326,11 +326,11 @@ Frozen with the owner before any MIT figure was read:
   across every line that is theirs. MIT's candidate rows are summed across party lines, write-in
   rows included.
 - **Clerk side:**
-  - A nominee's figure is the party line, plus any line the state page labels as that party's
+  - A nominee's figure is the party line, plus any line the candidate list labels as that party's
     candidate, such as "Conservative (Republican Party Candidate)".
   - The 1976 national table's candidate columns already include fusion lines. The 1992 table has
-    party columns, and its New York page names no candidate for the fusion lines, so they are not
-    added.
+    party columns, and its New York candidate list names no candidate for the fusion lines, so
+    they are not added.
   - The state total is the national table's printed Total.
 - **Other Electoral College candidates:** in the compared years, none has a popular-vote line in
   either source. They are 1976's Reagan, 2004's Edwards, and 2016's Kasich, Paul, Sanders, Powell
@@ -371,7 +371,7 @@ Across the 35 differing state-years, the causes (one state-year can have two, so
 |---|--:|
 | Includes write-ins one source prints and the other does not | 8 |
 | Figures differ, origin not settled (each note says which figure FEC prints, where it gives one) | 13 |
-| The edition's own two printings differ (state page vs. national table) | 6 |
+| The candidate list and the national table differ (§11.5) | 6 |
 | A candidate printed by one source only | 4 |
 | Includes blank and over votes | 2 |
 | A candidate grouped differently (fusion or party-labeled write-in lines) | 2 |
@@ -386,58 +386,66 @@ and with MIT in others, and in Florida 1992 all three figures differ.
 
 ### 11.5 What the comparison shows
 
-- **1976–2016.** MIT reproduces the Clerk with up to four differences a year. Six come from the
-  Clerk edition printing different figures for the same thing in the state's candidate list and
-  in the national table: Colorado, Indiana and Iowa 1976, Nebraska 2000, and New York and North
-  Carolina 2008. That count compares those two printings only. MIT follows the candidate list in
-  Colorado and Indiana 1976 and New York and North Carolina 2008, and the table in Nebraska 2000,
-  whose candidate list has no Republican line. In Iowa 1976 it follows the table for one figure
-  and the candidate list for another. Indiana 2008 also prints two figures, without changing the
-  result: the candidate list prints Write-in 11,201 (PDF p. 23) and the table 1,201 (p. 72), and
-  MIT's total equals the table's, which is the one compared.
+**Three printings.** Each edition prints a state's presidential vote in up to three places: the
+state's *candidate list* (its "For Presidential Electors" lines, which print no state total), the
+state's *recapitulation* table, and the edition's *national table*. The comparison takes nominee
+figures from the candidate list (2000–2024) or the national table (1976, 1992), and totals from
+the national table (§11.3).
 
-  Each state section also ends with a recapitulation table, which can carry a further figure. The
-  Colorado (p. 8) and Indiana (p. 16) 1976 recapitulations print the national table's figure. The
-  New York 2008 recapitulation (p. 50) prints Democratic 4,645,322 and a total of 7,722,009, and
-  North Carolina 2008's (p. 52) a total of 4,310,789: in those two states the edition prints three
-  figures. Most of the rest of the differences are write-in or grouping choices.
+- **1976–2016.** MIT reproduces the Clerk with up to four differences a year.
+  - **Candidate list against national table.** Six differences come from those two printings
+    differing: Colorado, Indiana and Iowa 1976, Nebraska 2000, and New York and North Carolina
+    2008. MIT follows the candidate list in Colorado and Indiana 1976 and New York and North
+    Carolina 2008. It follows the national table in Nebraska 2000, whose candidate list has no
+    Republican line. In Iowa 1976 it follows the national table for one figure and the candidate
+    list for another. Indiana 2008's two printings also differ, without changing the result: the
+    candidate list prints Write-in 11,201 (PDF p. 23) and the national table 1,201 (p. 72), and
+    MIT's total equals the table's, which is the one compared.
+  - **Recapitulations.** These were not compared systematically; where read, they can add a
+    further figure. The Colorado (p. 8), Indiana (p. 16) and Iowa (p. 17) 1976 recapitulations
+    print the national table's figures. The New York 2008 recapitulation (p. 50) prints
+    Democratic 4,645,322 and a total of 7,722,009. North Carolina 2008's (p. 52) prints a total of
+    4,310,789, though its own row sums to 4,310,851. In those two states the candidate list's
+    lines, the recapitulation and the national table give three different state totals.
+  - Most of the rest of the differences are write-in or grouping choices.
 - **2020 and 2024.** In 2020 MIT took its returns from state canvasses; for 2024 it states no
   source. The two sources differ more (13 and 9 states). Most of the differences are which minor
   candidates, write-ins, blank votes and over votes each source prints and counts in the state
-  total. The nominee figures differ in six
-  states: Georgia, Mississippi, North Carolina and Wisconsin in 2020, and Maine and Virginia in
-  2024. FEC's figure equals MIT's in five of them and the Clerk's in North Carolina.
-- **The extraction, text editions.** In every year, the state Totals sum to the national Total.
-  Each state page's lines sum to that state's table Total except in Nebraska 2000 and Indiana, New
-  York and North Carolina 2008, the two-printing cases above. That check shows no line was dropped
-  or duplicated. It does not show which nominee a line was credited to; attribution was checked
-  only against MIT, and against FEC where consulted.
+  total. The nominee figures differ in six states: Georgia, Mississippi, North Carolina and
+  Wisconsin in 2020, and Maine and Virginia in 2024. FEC's figure equals MIT's in five of them and
+  the Clerk's in North Carolina.
+- **The extraction, text editions.** In every year, the state totals in the national table sum to
+  its national Total. Each state's candidate-list lines sum to that state's national-table Total
+  except in Nebraska 2000 and Indiana, New York and North Carolina 2008, the cases above. That
+  check shows no line was dropped or duplicated. It does not show which nominee a line was
+  credited to; attribution was checked only against MIT, and against FEC where consulted.
 - **The extraction, scanned editions (1976, 1992).**
   - **Order.** The Democratic, Republican and Total columns were transcribed by hand from the
-    national table. Each column tied exactly to the table's printed column total on the first pass,
-    and all of this was finished before any MIT figure for those years was read.
+    national table. Each column tied exactly to the table's printed column total on the first
+    pass, and all of this was finished before any MIT figure for those years was read.
   - **What the column check misses.** A column total does not catch a correct figure entered on
     the wrong state's row, or any set of errors that sum to zero within a column. No row-wise check
     (each state's columns summing to its Total) was done.
   - **Second readings.** In 1976, all three figures for 36 states were also found in OCR of the
-    state pages. New York, Pennsylvania and Wisconsin were confirmed from their pages' OCR text,
-    and the District of Columbia, Oklahoma, Colorado, Indiana and Iowa by eye from the page
-    images. In 1992, four states (Florida, New York, Virginia and Wisconsin) were read on their
-    state pages, by eye. Every differing row in both years was checked by eye against its state
-    page.
+    state sections (candidate list and recapitulation). New York, Pennsylvania and Wisconsin were
+    confirmed from their candidate lists' OCR text, and the District of Columbia, Oklahoma,
+    Colorado, Indiana and Iowa by eye from the candidate-list images. In 1992, four states
+    (Florida, New York, Virginia and Wisconsin) were read by eye on their candidate lists. Every
+    differing row in both years was checked by eye against its candidate list.
   - **Why MIT is an independent check here.** For 1976 and 1992, MIT compiled its returns from the
-    same editions (from the candidate list or the national table; see the two-printing cases above), so
-    the comparison is an independent second reading of every row. A row shift in the
-    transcription would show as at least two mismatched states, unless MIT had made the identical
-    shift. That argument holds only because the transcription was finished first.
+    same editions (from the candidate list or the national table; see the cases above), so the
+    comparison is an independent second reading of every row. A row shift in the transcription
+    would show as at least two mismatched states, unless MIT had made the identical shift. That
+    argument holds only because the transcription was finished first.
 
 ### 11.6 Limits
 
 - 1980, 1984, 1988 and 1996 are not compared (#732).
 - For 1976 there was no third figure; FEC's *Federal Elections* series begins in the 1980s.
 - Page citations are PDF page numbers, not printed folios.
-- The 1976 and 1992 transcriptions were checked by column totals, the state pages and MIT, not by
-  a row-wise check; a row shift that MIT reproduced would go unseen (§11.5).
+- The 1976 and 1992 transcriptions were checked by column totals, the candidate lists and MIT, not
+  by a row-wise check; a row shift that MIT reproduced would go unseen (§11.5).
+- The recapitulation tables were read only where cited; they were not compared for every state.
 - The plan's spot-check that an edition held on both hosts is the same file was not done. No
   edition was fetched from both.
 
@@ -445,10 +453,9 @@ and with MIT in others, and in Florida 1992 all three figures differ.
 
 - **Licensing.** The verdict above covers 1976–2024; #727 extends it to the 1920–1972 editions.
 - **Circularity.** Through 2016, agreement with MIT tests MIT's copy of the Clerk, not the
-  figures. The independent
-  checks on the Clerk's figures are 2020's state canvasses and FEC's series. #727's local UCSB
-  sample (4b) should be sized with that in mind.
-- **The Clerk's own two printings.** They can differ inside one edition, so a pipeline taking the
-  Clerk as its source has to choose the state page or the national table, and say which. If #727
-  uses scanned editions as a source rather than a check, its plan should include a row-wise check
-  or a second reading.
+  figures. The independent checks on the Clerk's figures are 2020's state canvasses and FEC's
+  series. #727's local UCSB sample (4b) should be sized with that in mind.
+- **The Clerk's own printings.** The candidate list, the recapitulation and the national table can
+  differ inside one edition, so a pipeline taking the Clerk as its source has to choose among them
+  and say which. If #727 uses scanned editions as a source rather than a check, its plan should
+  include a row-wise check or a second reading.
