@@ -214,7 +214,7 @@ jobs:
             # `##[cmd]` anywhere in a line. Stripping CR/LF keeps the value on its caller's
             # line, which never starts with it; rewriting every run of `#` before `[` to
             # `# [` defuses the legacy form and cannot leave a `##[` behind.
-            # Twin: safe() and the Location parse in api-canary.yml.
+            # Twin: safe() in api-canary.yml.
             safe() { printf '%s' "$1" | tr -d '\r\n' | sed 's/##*\[/# [/g' | head -c 200; }
             # This assertion failed on all three deploys that ran it and never once
             # passed (#148). The cause was NOT a cutover race: Cloud Run's request log
@@ -288,6 +288,7 @@ jobs:
               hdr=$(mktemp)
               for i in $(seq 1 5); do
                 code=$(curl -s -o /dev/null -D "$hdr" -w '%{http_code}' --max-time 20 "https://${CF_HOST}${path}") || code=000
+                # Twin: the Location parse in api-canary.yml's / → /docs check.
                 loc=$(tr -d '\r' < "$hdr" | awk 'tolower($1)=="location:"{print $2}')
                 if [ "$code" = "$want" ] && [ "$loc" = "$want_loc" ]; then
                   echo "  ✓ ${path}: ${code}, location '${loc:-none}' (try ${i})"; return 0

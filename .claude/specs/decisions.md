@@ -8563,8 +8563,9 @@ server-rendered text is its `<title>`.
   change, the ETag is unchanged (D132(f)), and nothing is added to the OpenAPI description, so no
   published text changes and no `ba` wording item arises.
 
-**Rationale.** A header set by default in the app is tested offline, travels with every response
-including the edge's cached copies, and covers routes not yet written; robots.txt cannot express
+**Rationale.** A header set by default in the app is tested offline, is copied into the edge's
+cached `/v1` copies by the documented Worker (the public-host checks read what is actually
+served), and covers routes not yet written; robots.txt cannot express
 "crawl but do not index". The docs page is the one page written for people to find.
 
 **Action required.** Deploy right after merging (a code-only `workflow_dispatch` run): the canary
