@@ -8523,8 +8523,8 @@ every API address a crawler found could be indexed. `/docs` is FastAPI's Swagger
 server-rendered text is its `<title>`.
 
 **Decision.**
-- (a) **What is sent.** `X-Robots-Tag: noindex` (the value alone, as the dashboard's 404 sends,
-  D073) on **every response except the docs page and the `/` that redirects to it**. Covered:
+- (a) **What is sent.** `X-Robots-Tag: noindex` (the value alone, the same value the
+  dashboard's 404 puts in its robots meta tag, D073) on **every response except the docs page and the `/` that redirects to it**. Covered:
   every `/v1` response class (200, 304, the two kinds of 404, 422, the origin guard's 403, 405),
   `/openapi.json`, `/health`, `/redoc` (it repeats `/docs`), `/docs/oauth2-redirect`, and any route
   added later, which inherits it. `nofollow`/`none` add nothing on JSON.
@@ -8534,21 +8534,25 @@ server-rendered text is its `<title>`.
   `"/docs"`; an app built without docs exempts nothing. Pinned by `tests/unit/test_api_robots.py`.
 - (c) **Not the Worker, not a Transform Rule.** Either would be a Cloudflare dashboard edit no test
   covers, and the Worker's code is not in this repository. The documented Worker builds
-  `new Response(resp.body, resp)` and overrides only `Cache-Control`, so the header stays in the
-  `/v1` 200s it caches. Every deploy's `purge_everything` runs after cutover, so edge copies stored
-  before the header existed are cleared by the first deploy of this change. Whether the deployed
-  Worker matches the documented one is not visible from here (the live `/v1/meta` serves
-  `max-age=14400`, the runbook's code sets 3600; follow-up filed), so the public-host checks are
-  the evidence: the canary reads the header on `/v1/meta` twice (the second answer most likely the
-  edge's copy, its `cf-cache-status` logged) and its absence on `/docs`, and the deploy smoke step
-  reads it on the canonical `/v1/meta`.
+  `new Response(resp.body, resp)` and overrides only `Cache-Control`, so it copies the origin's
+  headers into the `/v1` 200s it caches. Every deploy's `purge_everything` runs after cutover, so
+  edge copies stored before the header existed are cleared by the first deploy of this change.
+  Whether the deployed Worker matches the documented one is not visible from here. The live
+  `/v1/meta` serves `max-age=14400` where the runbook's code sets 3600, which has two possible
+  causes: a Worker that differs from the runbook, or the zone's Browser Cache TTL (Cloudflare's
+  default is 4 hours, 14400 s, and it raises a lower origin `max-age`; inferred). #725 checks the
+  Browser Cache TTL first. So the public-host checks are the evidence. The canary reads the header
+  on `/v1/meta` and logs `cf-cache-status`; when that answer was not an edge `HIT` it asks once
+  more, and warns if no cached copy was read. It also checks the header's absence on `/docs`. The
+  deploy smoke step reads it on the canonical `/v1/meta`.
 - (d) **robots.txt is left as it is.** A `Disallow: /v1` would stop crawlers fetching `/v1` and so
   stop them seeing `noindex`, leaving bare addresses indexable from links. No app-served
   `/robots.txt` either: the managed file has no directives, and Cloudflare may merge its content
   into an origin file rather than replace it (inferred). The managed robots.txt is a **zone**
   setting (inferred), so it will also cover the apex once #510 puts it behind Cloudflare.
   `explore.` is not proxied by Cloudflare and serves its own (#508).
-- (e) **Known gaps, accepted.** An unhandled 500 is answered by Starlette's
+- (e) **Known gaps, accepted.** Any response at `/docs` carries no header, whatever its status
+  (a `POST /docs` answers 405 without it). An unhandled 500 is answered by Starlette's
   `ServerErrorMiddleware`, outside user middleware, and carries no header. The edge may answer an
   `If-None-Match` itself with a 304 that lacks it (inferred); search engines do not index a 304.
 - (f) **No `/docs` meta description now.** It would need a custom docs route that forks Swagger

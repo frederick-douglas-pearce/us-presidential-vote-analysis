@@ -209,6 +209,13 @@ jobs:
             wait_for "${RAW_URL}/v1/meta" 403 "raw /v1 origin-lock" || exit 1
           fi
           if [ -n "${CF_HOST}" ]; then
+            # A header value is untrusted, and the runner parses two workflow-command forms:
+            # `::cmd::` at the start of a line (after leading whitespace) and the legacy
+            # `##[cmd]` anywhere in a line. Stripping CR/LF keeps the value on its caller's
+            # line, which never starts with it; rewriting every run of `#` before `[` to
+            # `# [` defuses the legacy form and cannot leave a `##[` behind.
+            # Twin: safe() and the Location parse in api-canary.yml.
+            safe() { printf '%s' "$1" | tr -d '\r\n' | sed 's/##*\[/# [/g' | head -c 200; }
             # This assertion failed on all three deploys that ran it and never once
             # passed (#148). The cause was NOT a cutover race: Cloud Run's request log
             # shows ZERO origin arrivals across both failure windows, and Cloudflare
@@ -255,13 +262,12 @@ jobs:
               echo "::error::the canonical /v1/meta is not serving this deploy's snapshot (last: HTTP ${code}, ETag '${etag:-none}') — the purge did not take, or the endpoint is failing"
               exit 1
             fi
-            # Search engines index /docs and nothing else on this host (#509, D136): the
-            # same response must carry `X-Robots-Tag: noindex` through the Worker. The
-            # value is untrusted response bytes, defused inline as safe() below does
-            # (safe() is defined after this point).
+            # The API asks search engines to index only /docs on this host (#509, D136):
+            # the same response must carry `X-Robots-Tag: noindex` through the Worker.
+            # Twin: the X-Robots-Tag parse (robots_tag) in api-canary.yml.
             robots=$(tr -d '\r' < "$edge_hdr" | awk 'tolower($1)=="x-robots-tag:"{$1=""; sub(/^ /,""); print}')
             if [ "$robots" != "noindex" ]; then
-              echo "::error::the canonical /v1/meta carries X-Robots-Tag '$(printf '%s' "$robots" | tr -d '\r\n' | sed 's/##*\[/# [/g' | head -c 200)', want 'noindex'"
+              echo "::error::the canonical /v1/meta carries X-Robots-Tag '$(safe "$robots")', want 'noindex'"
               exit 1
             fi
             echo "  ✓ /v1/meta carries X-Robots-Tag: noindex"
@@ -273,13 +279,6 @@ jobs:
             # trailing-slash path 404s with no Location (redirect_slashes off), where it
             # used to redirect to http://<run.app host>/<path>. Raw headers, never curl's
             # %{redirect_url} (it resolves a relative Location to absolute) and never -L.
-            # A header value is untrusted, and the runner parses two workflow-command forms:
-            # `::cmd::` at the start of a line (after leading whitespace) and the legacy
-            # `##[cmd]` anywhere in a line. Stripping CR/LF keeps the value on its caller's
-            # line, which never starts with it; rewriting every run of `#` before `[` to
-            # `# [` defuses the legacy form and cannot leave a `##[` behind.
-            # Twin: safe() and the Location parse in api-canary.yml.
-            safe() { printf '%s' "$1" | tr -d '\r\n' | sed 's/##*\[/# [/g' | head -c 200; }
             # expect_location <path> <want-code> <want-location; empty = none>
             # 5 tries, unlike wait_for's 15: the edge already answered for /v1/meta above,
             # so the origin is warm. Each try is capped at 20 s + 4 s, so a check takes at

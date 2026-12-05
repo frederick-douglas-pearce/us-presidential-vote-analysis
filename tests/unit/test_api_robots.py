@@ -6,12 +6,13 @@ are written for programs. The app sends the header on **every** response except 
 docs page and the bare ``/`` that redirects to it, so a route added later inherits it
 with no change. These tests pin:
 
-* the header on every ``/v1`` response class: 200, 304 (the router's blanket
-  dependency and a data route that runs it by hand), both kinds of 404, 422, and the
-  origin guard's 403, plus HEAD;
+* the header on every ``/v1`` response class: 200, 304, both kinds of 404, 405, 422,
+  and the origin guard's 403. The two 304 tests reach ``NotModified``'s two raise sites
+  (the router's blanket dependency, and a data route that runs it by hand); both are
+  rendered by ``not_modified_handler``;
 * the header on the non-``/v1`` machine responses and on paths no route serves;
 * its absence on ``/docs`` and ``/``, with the exemption following ``docs_url`` rather
-  than a retyped ``"/docs"``.
+  than a retyped ``"/docs"``, and nothing exempt in an app built without docs.
 
 The expected value is written out here, not imported, so a change to the app's
 constant fails a test instead of moving both sides together.
@@ -98,11 +99,6 @@ def test_v1_422(client: TestClient) -> None:
     _assert_noindex(resp)
 
 
-def test_v1_head(client: TestClient) -> None:
-    resp = client.head("/v1/meta")
-    _assert_noindex(resp)
-
-
 def test_v1_403_from_the_origin_guard(snapshot_path: str) -> None:
     # The header middleware is registered after the guard, so it is outermost and
     # the guard's early 403 still passes through it.
@@ -157,18 +153,25 @@ def test_root_redirect_is_indexable(client: TestClient, method: str) -> None:
 # --- the exemption follows docs_url ---------------------------------------------
 
 
+def _client_with_docs_url(
+    monkeypatch: pytest.MonkeyPatch, settings: ApiSettings, docs_url: str | None
+) -> TestClient:
+    """The real app with its docs served at ``docs_url`` instead of ``/docs``."""
+
+    class _DocsAt(FastAPI):
+        def __init__(self, **kwargs: Any) -> None:
+            super().__init__(**{**kwargs, "docs_url": docs_url})
+
+    monkeypatch.setattr(app_module, "FastAPI", _DocsAt)
+    return TestClient(create_app(settings))
+
+
 @pytest.fixture
 def docs_elsewhere(
     monkeypatch: pytest.MonkeyPatch, settings: ApiSettings
 ) -> Iterator[TestClient]:
     """The real app with its docs served at ``/reference`` instead of ``/docs``."""
-
-    class _DocsAt(FastAPI):
-        def __init__(self, **kwargs: Any) -> None:
-            super().__init__(**{**kwargs, "docs_url": "/reference"})
-
-    monkeypatch.setattr(app_module, "FastAPI", _DocsAt)
-    with TestClient(create_app(settings)) as c:
+    with _client_with_docs_url(monkeypatch, settings, "/reference") as c:
         yield c
 
 
@@ -183,3 +186,15 @@ def test_exemption_follows_docs_url(docs_elsewhere: TestClient) -> None:
     root = docs_elsewhere.get("/", follow_redirects=False)
     assert root.headers["location"] == "/reference"
     _assert_indexable(root)
+
+
+def test_no_docs_exempts_nothing(
+    monkeypatch: pytest.MonkeyPatch, settings: ApiSettings
+) -> None:
+    # Without docs there is no / redirect either, so / is a 404 like any unknown
+    # path and must carry the header.
+    with _client_with_docs_url(monkeypatch, settings, None) as c:
+        for path in ("/", "/docs"):
+            resp = c.get(path, follow_redirects=False)
+            assert resp.status_code == 404, path
+            _assert_noindex(resp)

@@ -52,10 +52,11 @@ _HEALTH_CACHE_CONTROL = "no-store"
 _ERROR_CACHE_CONTROL = "no-store"
 
 #: The search-engine instruction sent on every response except the docs page and the
-#: ``/`` redirect to it (#509, D136): index ``/docs``, keep the JSON and the other pages
-#: out of search results. ``noindex`` alone, as the dashboard's 404 sends (D073).
-ROBOTS_HEADER = "X-Robots-Tag"
-ROBOTS_NOINDEX = "noindex"
+#: ``/`` redirect to it (#509, D136): it asks search engines to index ``/docs`` and to
+#: keep the JSON and the other pages out of their results. ``noindex`` alone, the same
+#: value the dashboard's 404 puts in its robots meta tag (D073).
+_ROBOTS_HEADER = "X-Robots-Tag"
+_ROBOTS_NOINDEX = "noindex"
 
 # --- OpenAPI metadata (E8-S4, #98) --------------------------------------------
 # The "advertising surface" the epic (#94/D031) chose REST+OpenAPI for. Titles, a
@@ -364,9 +365,10 @@ def _install_robots_header(app: FastAPI) -> None:
     The default is noindex, so a route added later inherits it. The exempt paths are
     built from ``app.docs_url`` (and the ``/`` that redirects there), never a retyped
     ``"/docs"``; an app built without docs exempts nothing. The app sets the header
-    rather than the Cloudflare Worker so it is tested here, and the Worker's cached
-    ``/v1`` 200s keep it (D136). An unhandled 500 is answered by Starlette's
-    ``ServerErrorMiddleware``, outside this one, and carries no header.
+    rather than the Cloudflare Worker so it is tested here; the documented Worker
+    copies the origin's headers into the ``/v1`` 200s it caches (D136). An unhandled
+    500 is answered by Starlette's ``ServerErrorMiddleware``, outside this one, and
+    carries no header.
     """
     exempt = frozenset({app.docs_url, "/"}) if app.docs_url is not None else frozenset()
 
@@ -376,7 +378,7 @@ def _install_robots_header(app: FastAPI) -> None:
     ) -> Response:
         response = await call_next(request)
         if request.url.path not in exempt:
-            response.headers[ROBOTS_HEADER] = ROBOTS_NOINDEX
+            response.headers[_ROBOTS_HEADER] = _ROBOTS_NOINDEX
         return response
 
 
