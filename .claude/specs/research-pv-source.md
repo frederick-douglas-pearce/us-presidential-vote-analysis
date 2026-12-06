@@ -524,21 +524,25 @@ PDF page numbers.
   table, "Electoral and popular vote for President and Vice President", which ends with a national
   total. National tables: 1920 p. 21; 1924 p. 23; 1928 pp. 37–38; 1932 pp. 42–43; 1936 pp. 42–43;
   1940 pp. 37–38; 1944 pp. 51–52; 1948 pp. 49–50; 1952 pp. 53–54; 1956 pp. 51–52; 1960 pp. 51–52;
-  1964 pp. 52–53; 1968 pp. 53–54; 1972 pp. 52–53.
+  1964 pp. 53–54; 1968 pp. 53–54; 1972 pp. 52–53.
 - **What the figure is.** Every edition's heading says it shows the highest vote for presidential
   elector(s) of each party ("Showing the Highest Vote for Presidential Elector of Each Political
   Party", 1920–1940; "Showing the highest vote for presidential electors", 1944–1972).
-- **By candidate or by party.** The national table's columns are candidates in 1920, 1932, 1948
-  and 1952, and parties in 1960, 1968 and 1972 (the editions read in full). A party column holds
+- **By candidate or by party.** The national table's columns are candidates from 1920 to 1952
+  (1920, 1924, 1928, 1932, 1936, 1940, 1944, 1948, 1952) and parties from 1956 to 1972 (1956, 1960,
+  1964, 1968, 1972); for the seven editions not read in full this is from their table headings,
+  read on 2026-12-06. A party column holds
   that party's line in each state, so one candidate can appear under different labels in different
   states (below).
-- **State totals.** The national table has no state-total column in 1920; it has one in 1932 (and,
-  from a thumbnail only, in 1936), and in every edition read in full from 1948. Whether the 1924,
-  1928, 1940, 1944, 1956 and 1964 national tables carry one was not read. From 1944, each state section also
-  ends with a recapitulation whose "Presidential electors" row carries a total; the state sections
-  before 1944 print party lines without a total.
-- **District of Columbia** is in the national table from 1964 (1964 p. 53, 1968 p. 54, 1972
-  p. 53). Alaska and Hawaii are in from 1960.
+- **State totals.** Every national table except 1920's has a state-total column (the seven
+  editions not read in full: from their table headings). 1920 prints no state total anywhere: its
+  national table has none, and the state sections before 1944 print party lines without one. From
+  1944, each state section also
+  ends with a recapitulation whose "Presidential electors" row carries a total.
+- **District of Columbia.** The 1964 national table lists the District with its 3 electoral votes
+  but prints no popular-vote figure for it (p. 53, every popular-vote cell empty), and OCR of the
+  1964 edition finds no District section. The District's popular vote is printed from 1968 (1968
+  p. 54, 1972 p. 53). Alaska and Hawaii are in from 1960.
 - **Irregular state-years**, as the Clerk prints them:
   - **1920–1932, split Republican lines.** Some state sections print more than one Republican
     line. 1920 Florida (p. 3) prints "Republican and White Republican (one candidate)" 44,853,
@@ -709,7 +713,7 @@ count against it.
 ### 12.6 Limits
 
 - Seven of fourteen editions were read in full; for the other seven, §12.2's statements come from
-  their headings, state sections (OCR) and the location of their national tables.
+  their headings, their national tables' column headings, and their state sections (OCR).
 - The comparison is with one source whose provenance is unstated, so agreement or difference says
   nothing about which figure is right.
 - 1920's national table prints no state total, and 1920 is compared on the two nominees only.

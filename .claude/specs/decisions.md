@@ -8593,6 +8593,21 @@ project adopts: they are the federal compilation of the states' returns, and the
 reported as disclosures of agreement with the other available sources, not as tests for adoption
 (§12.4).
 
+**How each amended decision changes.**
+- **D014** (dual sources: MIT modern and redistributable, UCSB historical and analysis-only): the
+  redistributable source becomes the Clerk for 1920–2024; MIT stays as a warehouse cross-check; UCSB
+  stays analysis-only, and is the only popular vote before 1920.
+- **D016** (MIT is the popular-vote source for 1976–2024): superseded on the public path by the
+  Clerk; MIT is still loaded, with its provenance.
+- **D017** (MIT preferred over UCSB, per candidate): the order becomes Clerk, then MIT, then UCSB,
+  resolved per (year, state) (1).
+- **D030** (the public surface is redistributable-only): unchanged in principle; what it carries
+  becomes the Clerk's U.S.-public-domain figures for 1920–2024 instead of MIT's CC0 figures for
+  1976–2024, and UCSB still never reaches it.
+- **D048** (the pre-window popular-vote guard at a hand-set 1976): the floor becomes a hand-set 1920
+  (5).
+- **D051** (the overlap gates, MIT against UCSB): re-pointed as (4) sets out.
+
 **Decision (proposed).**
 - **(1) Source and precedence.** The Clerk becomes the public popular-vote source for 1920–2024.
   MIT stays in the warehouse with its provenance, for continuing cross-checks; it is not dropped.
@@ -8615,9 +8630,8 @@ reported as disclosures of agreement with the other available sources, not as te
   different label by state (§12.2). That is not the same measure as D018's `candidate_votes`; the
   follow-on carries it as a qualified measure (wording via `ba`). Where an edition prints a state
   total, that total, as printed, is D017's denominator, with its definition (which ballots it
-  counts) recorded per edition. 1920 prints no state total in any printing (§12.2); for the editions
-  not read in full, whether and where a total is printed is recorded at transcription. Where an
-  edition prints none, the denominator is open question D-c.
+  counts) recorded per edition. Every edition's national table carries a state total except 1920's,
+  and 1920 prints none in any printing (§12.2); its denominator is open question D-c.
 - **(4) D051's overlap gates.** Clerk against MIT (1976–2024) keeps all three D051 gates, at D051's
   thresholds, **failing the build**: for 1976–2016 MIT copied the Clerk, so a difference there
   measures ingestion fidelity, which is what a broken Clerk parser would break, and the gates keep
