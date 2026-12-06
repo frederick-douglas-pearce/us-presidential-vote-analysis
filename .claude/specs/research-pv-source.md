@@ -534,7 +534,7 @@ PDF page numbers.
   states (below).
 - **State totals.** The national table has no state-total column in 1920; it has one in 1932 (and,
   from a thumbnail only, in 1936), and in every edition read in full from 1948. Whether the 1924,
-  1928, 1940 and 1944 national tables carry one was not read. From 1944, each state section also
+  1928, 1940, 1944, 1956 and 1964 national tables carry one was not read. From 1944, each state section also
   ends with a recapitulation whose "Presidential electors" row carries a total; the state sections
   before 1944 print party lines without a total.
 - **District of Columbia** is in the national table from 1964 (1964 p. 53, 1968 p. 54, 1972
@@ -659,8 +659,8 @@ count against it.
   Every other sampled state-year agrees on every compared line (agreement with a public figure,
   `research-pv-overlap.md` §2). Descriptions stay at this level because a more specific one,
   read against the public Clerk edition, could let a reader reconstruct a UCSB figure.
-- **Causes.** The Clerk's figures are stated as of each edition's "Corrected to" date, and the
-  1924–1932 editions say they were reconciled to the governors' certificates; a later official
+- **Causes.** Where an edition states a "Corrected to" date (1928, and every edition from 1936),
+  its figures are stated as of that date, and the 1924–1932 editions say they were reconciled to the governors' certificates; a later official
   revision is one possible cause of a difference, and conventions are another (fusion lines,
   slates, which ballots a total counts, and the highest-elector figure each edition prints). No
   public third figure for these years was found to settle individual cases (§12.3), so beyond the

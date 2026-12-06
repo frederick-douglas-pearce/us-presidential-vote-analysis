@@ -8641,8 +8641,10 @@ reported as disclosures of agreement with the other available sources, not as te
   on `MIT_PV_YEAR_MIN` (1976) as MIT-scoped: `party_check.py` (MIT's party labels), and the
   Clerk-against-MIT overlap window in `pv/overlap.py` (gates 1 and 2) and `hybrid.py`
   (`assert_margin_agreement`, gate 3). `assert_mit_year_floor` (`pv/source.py`) does two jobs,
-  which split: a check that MIT's own rows start at 1976 (stays) and a check that no
-  non-redistributable source leaked into the redistributable years (moves to the new floor). The
+  which split: a check that no MIT row predates 1976 (one-directional; today it runs only in
+  `build_snapshot`, on the redistributable view's years, so after the split it gains a call on
+  MIT's own rows) and a check that no non-redistributable source leaked into the redistributable
+  years (moves to the new floor). The
   test that pins `MIT_PV_YEAR_MIN == 1976` (`tests/unit/test_snapshot.py`) is re-pointed to the
   new floor where it guards the window. `pv/source.py`'s note that a per-source `year_min` column
   is the upgrade for a second redistributable source predating 1976 is the alternative to this
@@ -8652,7 +8654,11 @@ reported as disclosures of agreement with the other available sources, not as te
   popular-vote source and license pair changes value from MIT and CC0 to the Clerk and U.S.
   public domain (the Clerk's code is the epic's, with `ba`), and carries a pair per source only if
   the window is ever mixed; `pv_year_min` becomes 1920; the API's hard-coded fallback window
-  (`_FALLBACK_PV_WINDOW` in `api/app.py`, scanned by the published-text test) moves with it;
+  (`_FALLBACK_PV_WINDOW` in `api/app.py`, scanned by the published-text test) moves with it, as
+  do the `/docs` examples in `api/models.py` (`_COVERAGE_EXAMPLE`, which also builds
+  `_ERROR_EXAMPLE`'s message pinned in `test_api_published_text.py`, and `_PROVENANCE_EXAMPLE`'s
+  source and license pair and its `pv_year_min`), which are example data values outside `ba`'s
+  remit;
   `redistributable_note` and the API text change through `ba`; `SNAPSHOT_SCHEMA_VERSION` is bumped
   with a joint cutover of the API and dashboard (D034). The glossary entries that name MIT or a
   1976 floor change through `ba` in the same epic.
