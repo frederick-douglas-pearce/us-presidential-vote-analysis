@@ -475,8 +475,11 @@ evidence for D137.
 
 **Corpus.** All fourteen editions, from history.house.gov
 (`/Institution/Election-Statistics/<year>election/`), saved by the owner through a browser on
-2026-12-05: the site's `robots.txt` disallows all but named search crawlers, and clerk.house.gov
-holds only 2016 onward. Every edition is an image scan with no text layer. Page citations below are
+2026-12-05 (the site's `robots.txt` disallows all but named search crawlers). clerk.house.gov also
+hosts the editions, at `/member_info/electionInfo/<year>election.pdf` (HTTP 200 for 1920 and 1972,
+2026-12-06; the repo already cites the 1960 edition there, `src/usvote/party_catalog.py`). The two
+copies were not compared byte for byte; each saved edition's title or heading was read and names
+the right election. Every edition is an image scan with no text layer. Page citations below are
 PDF page numbers.
 
 ### 12.1 Licensing: yes, extended to 1920–1972
@@ -507,7 +510,8 @@ PDF page numbers.
   that the discrepancies "in this, the final edition, have been reconciled" (1924, p. 1).
 - **Site terms.** As §11.1: clerk.house.gov's "Rights & Reproductions" (re-read 2026-12-06): "The
   information on this site is considered public information and may be distributed or copied
-  unless otherwise specified, using the citation information provided on each page." The
+  unless otherwise specified, using the citation information provided on each page." Since
+  clerk.house.gov hosts these editions, that statement applies to them directly. The
   history.house.gov pages §11.1 cites reach the House Collection's images, not these PDFs.
 - **Conclusion.** Works of the U.S. Government under 17 U.S.C. §105, compiled from official state
   returns, with no copyright notice and no non-federal content. Under D014 and D030 they may carry
@@ -529,11 +533,23 @@ PDF page numbers.
   that party's line in each state, so one candidate can appear under different labels in different
   states (below).
 - **State totals.** The national table has no state-total column in 1920; it has one in 1932 (and,
-  from a thumbnail only, in 1936), and in every edition read from 1948. From 1944, each state section also ends with a
-  recapitulation whose "Presidential electors" row carries a total.
+  from a thumbnail only, in 1936), and in every edition read in full from 1948. Whether the 1924,
+  1928, 1940 and 1944 national tables carry one was not read. From 1944, each state section also
+  ends with a recapitulation whose "Presidential electors" row carries a total; the state sections
+  before 1944 print party lines without a total.
 - **District of Columbia** is in the national table from 1964 (1964 p. 53, 1968 p. 54, 1972
   p. 53). Alaska and Hawaii are in from 1960.
 - **Irregular state-years**, as the Clerk prints them:
+  - **1920–1932, split Republican lines.** Some state sections print more than one Republican
+    line. 1920 Florida (p. 3) prints "Republican and White Republican (one candidate)" 44,853,
+    "Republican" 37,409 and "Republican (White)" 10,118, and the national table carries 44,853 for
+    Harding. OCR finds "White" Republican lines on further pages of the 1920 (pp. 6, 7, 13), 1924
+    (pp. 7–9, 13, 14, 21), 1928 (pp. 3, 11, 18, 26, 33) and 1932 (pp. 2, 4, 8, 16–18, 26, 28)
+    editions; those were not read state by state.
+  - **1920 Florida, minor parties.** The state section prints Socialist 5,189 and Prohibitionist
+    5,124; the national table's Debs and Watkins cells for Florida are empty.
+  - **1920 p. 3, an open footnote:** "Statistics not furnished by State authorities", whose
+    referent was not identified (#735).
   - **1944 Texas:** a "Texas Regulars" line (p. 43).
   - **1948:** in Alabama the line is "States' Rights Democrats (Democratic)" and the national table
     prints no Truman figure for the state (p. 2; national table p. 49). Mississippi prints
@@ -592,19 +608,26 @@ PDF page numbers.
 checked against its own printed totals before any figure from the American Presidency Project
 (UCSB) was opened. A second reading of each figure from the edition's state sections confirmed
 1,598 of the 1,721 figures long enough to test (all of 1920's); the other 123 pass every checksum
-that covers them and are listed for a manual check (follow-up issue). The UCSB corpus is local only (D022, D030): no UCSB
-figure, and no value derived from one, is in this section.
+that covers them and are listed for a manual check (#735). The UCSB corpus is local only (D022,
+D030). What is published here follows `research-pv-overlap.md` §2's test (*does this figure let a
+reader reconstruct an individual record they would otherwise have to get from UCSB?*): rates,
+margins and kind codes. A kind code can show that a UCSB figure equals a Clerk figure, or a sum or
+difference of Clerk figures; the owner ruled on 2026-12-06 that §2's carve-out for equality with a
+public value covers those, since every Clerk figure is public.
 
-**The rule**, frozen before the comparison, is in the ledger and summarized here: a state-year's
+**The rule**, frozen before the comparison, is in full in §12.7; in short: a state-year's
 lines are the candidates both sources print as columns that year (UCSB prints two or three), plus
 the state total where the Clerk prints one; "differs" means unequal integers; each difference
 carries a kind from a closed list (`total_differs`, `candidate_differs`,
 `candidate_absent_one_side`, `grouping_differs`, `state_absent_one_side`). Two amendments were made
 after the freeze and before any UCSB figure was opened, both from reading the editions or UCSB's
 column names: compare the total wherever the Clerk prints one (1932 does), and do not score a
-Clerk candidate UCSB prints no column for.
+Clerk candidate UCSB prints no column for. The table's third column counts state-years where the
+Republican and Democratic nominees' lines, and the state total where the Clerk prints one, are
+equal (the rule's primary tier); a difference only on a third candidate (1968 Kansas) does not
+count against it.
 
-| year | state-years | nominees and total agree | every compared line agrees | leader differs |
+| year | state-years | R and D nominees (and total) agree | every compared line agrees | state popular-vote leader differs |
 |---|---|---|---|---|
 | 1920 | 48 | 32 | 76.0% of 96 | 0 |
 | 1932 | 48 | 34 | 86.8% of 144 | 0 |
@@ -615,10 +638,9 @@ Clerk candidate UCSB prints no column for.
 | 1972 | 51 | 38 | 85.6% of 153 | 0 |
 
 - **Pooled:** the nominees (and total) agree in 253 of 344 state-years (73.5%); 87.2% of 1,083
-  compared lines agree. In no state-year do the two sources differ on which candidate leads. The
-  two-party margin over the sampled states differs by less than 0.05 percentage points in six
-  years and by 0.49 in 1968, most of it New York, where the Clerk prints Humphrey's Liberal line as
-  a separate column.
+  compared lines agree. In no state-year do the two sources differ on which candidate leads the
+  state's popular vote. The two-party margin over the sampled states differs by less than 0.05
+  percentage points in six years and by 0.49 in 1968.
 - **Where they differ.** Most differences are in the state total: 74 state-years in the six years
   where the Clerk prints one. A mechanical test accounts for 4 of them (the two totals differ by
   exactly the Clerk's non-candidate lines, or one equals a subset of candidate lines); the rest are
@@ -643,16 +665,22 @@ Clerk candidate UCSB prints no column for.
   slates, which ballots a total counts, and the highest-elector figure each edition prints). No
   public third figure for these years was found to settle individual cases (§12.3), so beyond the
   four mechanical cases the causes are reported as not settled. UCSB states no source for its
-  figures; differences this widespread suggest it was not copied from these editions.
+  figures.
 - **Inside the Clerk's editions.** In 1960 New York's row total includes its blank-and-void
   figure, 88,996, although the table's note excludes blank and void ballots from all totals, and
   the printed national total does exclude it; Florida's row total is 4 more than its two printed
   figures (p. 51). For the states that differ from UCSB in 1948–1972, the national-table total also
   appears in 41 of the 62 states' own recapitulations; the other 21 could not be read by OCR and
   are on the manual-check list.
-- **The threshold.** The rule set an agreement threshold in advance, aligned with D051: at least
-  90% pooled and 80% in every year. These results are below it (only 1952 reaches it on the
-  nominees and total). The owner decided on 2026-12-06 that the Clerk's figures are the source the
+- **The threshold.** The rule set three bars in advance, aligned with D051 (§12.7, rule 13–14):
+  - (a′) R and D nominees (and total) agree in ≥ 90% of state-years pooled and ≥ 80% in each year:
+    **not met** pooled (73.5%); per year only 1952 (83.3%) meets it.
+  - (a″) every compared line, ≥ 90% pooled and ≥ 80% in each year: **not met** pooled (87.2%);
+    per year met in every year but 1920 (76.0%).
+  - (b) no state-year where the leader differs, and the two-party margin over the sampled states
+    within 0.25 percentage points each year: **met** in every year but 1968 (0.49).
+
+  The owner decided on 2026-12-06 that the Clerk's figures are the source the
   project adopts regardless, as the federal compilation of the states' returns, and that this
   comparison is reported as what it shows about agreement with the other available source, not as
   a test for adoption.
@@ -687,8 +715,73 @@ Clerk candidate UCSB prints no column for.
 - 1920's national table prints no state total, and 1920 is compared on the two nominees only.
 - 123 figures have a single reading (48 of them 1932's state totals, which its state sections do
   not print), and 21 state recapitulations could not be read by OCR; both are on the manual-check
-  list (follow-up issue).
+  list (#735).
 - No public third figure was obtained; the Census *Congressional District Data Book* (1963), the
   one federal candidate for 1952–1956, was not found in an online full-view copy.
 - Order of work: the 1920 and 1948 national tables were transcribed before the comparison rule was
   frozen. No UCSB figure had been opened.
+
+### 12.7 The comparison rule, as frozen
+
+Frozen on 2026-12-05 before any UCSB figure was opened, from a draft the architect reviewed;
+copied here from the working ledger, where the freeze is recorded (the ledger is not in the
+repository, so the freeze is attested there, not by git history). The 1920 and 1948 national
+tables had been transcribed before the freeze, Clerk side only.
+
+**A. The Clerk reading.**
+1. The compared printing is the edition's national table, every column as printed. The second
+   reading is the state section or recapitulation.
+2. Column labels are candidates in some editions and parties in others; a party column maps to
+   that party's nominee.
+3. Clerk-side checks: every column sums to its printed total; every row sums to its printed Total
+   where one is printed. A failure is re-read from the image, never adjusted. A figure with neither
+   a second reading nor an eye check goes to the manual-check list.
+4. A disagreement inside an edition (national table against state section) is a Clerk-side
+   finding, never a kind code; the national table is what is compared.
+
+**B. What is compared.**
+5. Scored lines: each column for a candidate both sources print that year. Not scored: Others,
+   Write-in, Blank-and-void and Scattering columns (the Total covers them); a candidate either
+   source prints no column for that year (reported once per year as a coverage difference).
+6. The state total is compared wherever the Clerk prints one.
+7. Names map from the Clerk side (surname and year, through the spine for Electoral College
+   recipients); a name that does not map goes to the manual-check list, never to a code.
+8. "Differs" means unequal integers. A state-year agrees on the primary tier when the Republican
+   and Democratic nominee lines (and the total where compared) are equal, and on every line when
+   all scored lines and the total are equal.
+
+**C. Kind codes** (closed; no magnitude, no direction).
+9. `total_differs`; `candidate_differs` (both print the candidate, unequal);
+   `candidate_absent_one_side` (a candidate both print as a column, one side has no figure for the
+   state); `grouping_differs`, by a mechanical test only: the UCSB figure equals a Clerk figure, or
+   an exact sum of Clerk figures, in another column; `state_absent_one_side`.
+10. A state-year carries all its codes, unordered.
+11. Conventions named in advance (1948 Alabama, nominee not on the ballot; 1948 Louisiana,
+    Mississippi and South Carolina, States' Rights on the Democratic line; 1960 Alabama, a mixed
+    slate; 1960 Mississippi, an unpledged slate; fusion; a total that counts blank or void
+    ballots) take whatever code rule 9 gives, with the convention attached.
+12. Everything published passes `research-pv-overlap.md` §2's test; a convention that would pin a
+    UCSB figure is reported only in aggregate.
+
+**D. Bars** (aligned with D051; set before any comparison).
+13. (a′) primary tier ≥ 90% of state-years pooled and ≥ 80% in each year; (a″) every scored line ≥
+    90% pooled and ≥ 80% in each year.
+14. (b) no state-year where the state's popular-vote leader differs, and per year the two-party
+    margin over the sampled states within 0.25 percentage points (D051 gate 3).
+15. Causes, a closed list: extraction or transcription; later official revision (with a public
+    revision document cited); total definition; fusion or grouping; nominee not on the ballot,
+    unpledged or mixed slate; unexplained. Unexplained is reported, not gated.
+16. As frozen: a year failing a bar is left out of the adoption recommendation or needs correction
+    constants, and a pooled failure means recommending against adoption for the window.
+
+**E. Sample.** 1920 and 1932 (the editions before 1944); 1948, 1952, 1960, 1968, 1972. 1952
+rather than 1956 because it is an ordinary year with a possible federal third figure.
+
+**Amendments, both before any UCSB figure was opened.** (v2.1) Rule 6 originally compared totals
+from 1944 only; the 1932 national table prints one, so totals are compared wherever printed.
+(v2.2) After reading UCSB's column *names* (no figures): UCSB prints two or three candidate
+columns a year, so a Clerk candidate it prints no column for is not scored (rule 5's last clause).
+
+**Owner decisions after the comparison (2026-12-06).** Rule 16's consequence is set aside: the
+Clerk's figures are adopted regardless, and the bars are reported as a disclosure (§12.4). §2's
+carve-out covers a UCSB figure equal to a sum or difference of public Clerk figures (§12.4).

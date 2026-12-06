@@ -8577,52 +8577,69 @@ checks `main`'s workflow against the live service, so it is red until the header
 **Status:** Proposed — awaiting owner acceptance. Acceptance or rejection is recorded in a later,
 separate entry; this one is not edited.
 **Proposed by:** #727, on the evidence in `research-pv-source.md` §11 (#730) and §12 (#727).
-**Amends (if accepted):** D014, D016, D030.
-**Affected, not amended:** D017, D018, D048, D051, D053, D077.
+**Amends (if accepted):** D014, D016, D017, D030, D048, D051.
+**Affected, not amended:** D018, D047, D053, D077.
 
-**Context.** The public path serves popular vote for 1976–2024 from MIT's CC0 returns (D016);
-earlier popular vote is UCSB's and never reaches the public path (D022, D030). MIT will not extend
-before 1976 (#565). The Clerk of the House has published *Statistics of the Presidential and
-Congressional Election* for every election since 1920. §11.1 and §12.1 find every edition from
-1920 to 2024 a work of the U.S. Government under 17 U.S.C. §105, compiled from official state
-returns, with no copyright notice or non-federal content: redistributable. §11 compares the
-Clerk with MIT for 1976–2024 (and finds MIT compiled 1976–2016 from these same reports); §12
-compares seven editions from 1920–1972 with UCSB, locally. The owner decided on 2026-12-06 that the
-Clerk's figures are the source the project adopts: they are the federal compilation of the states'
-returns, and the comparisons are reported as disclosures of agreement with the other available
-sources, not as tests for adoption (§12.4).
+**Context.** The public path serves popular vote for 1976–2024 from MIT's CC0 returns (D016), with
+MIT preferred wherever it exists (D017); earlier popular vote is UCSB's and never reaches the public
+path (D022, D030). MIT will not extend before 1976 (#565). The Clerk of the House has published
+*Statistics of the Presidential and Congressional Election* for every election since 1920, and
+clerk.house.gov hosts the editions. §11.1 and §12.1 find every edition from 1920 to 2024 a work of
+the U.S. Government under 17 U.S.C. §105, compiled from official state returns, with no copyright
+notice or non-federal content: redistributable. §11 compares the Clerk with MIT for 1976–2024 (and
+finds MIT compiled 1976–2016 from these same reports); §12 compares seven editions from 1920–1972
+with UCSB, locally. The owner decided on 2026-12-06 that the Clerk's figures are the source the
+project adopts: they are the federal compilation of the states' returns, and the comparisons are
+reported as disclosures of agreement with the other available sources, not as tests for adoption
+(§12.4).
 
 **Decision (proposed).**
 - **(1) Source and precedence.** The Clerk becomes the public popular-vote source for 1920–2024.
   MIT stays in the warehouse with its provenance, for continuing cross-checks; it is not dropped.
-  The change is a one-row `pv_source` rank change for both `pv_preferred` and
-  `pv_redistributable`. For 2020 and 2024, the years where §11.4 finds the Clerk and MIT differ
-  most (MIT's 2020 figures come from state canvasses), the public path serves the Clerk's figures
-  and the difference is disclosed, as for every other year.
-- **(2) Which printing.** Each edition prints the vote three ways (§11.7, §12.2): the state
-  section, the state's recapitulation, and the national table. The source is the **national
-  table**, read in full and checked against its printed column and row totals; the state section
-  is the second reading. A disagreement between them is recorded as a finding with a correction
-  constant, never resolved silently.
-- **(3) What the figure means.** Every edition shows "the highest vote for presidential electors"
-  of each party, and a party column can hold a fusion line, a slate or a different label by state
-  (§12.2). That is not the same measure as D018's `candidate_votes`; the follow-on epic carries it
-  as a qualified measure (wording via `ba`) and keeps the Clerk's state total, as printed, as D017's
-  denominator, with its definition (which ballots it counts) recorded per edition.
-- **(4) D051's overlap gates.** They compare MIT with UCSB today. With the Clerk preferred, they
-  are re-pointed to Clerk vs MIT (1976–2024) and Clerk vs UCSB (the UCSB years), with the §12.4
-  thresholds reported rather than gating, per the owner's decision.
-- **(5) The 1976 floor.** The public window's floor, today `MIT_PV_YEAR_MIN` (1976) with D048's
-  pre-window popular-vote guard, becomes a source-neutral floor of 1920; `hybrid.py` follows.
-  `MIT_PV_YEAR_MIN` itself stays 1976 for MIT-scoped checks: `party_check.py` checks MIT's party
-  labels from that year.
+  Precedence is resolved per **(year, state)**: one source supplies a state-year's candidate figures
+  and its total, so sources never mix inside a state-year (D017's denominator rule needs that). A
+  candidate the Clerk prints no figure for in that state is left absent, an honest gap (D005), not
+  filled from another source (1948 Alabama's Truman line is the case in point). The current views resolve per
+  `(year, state, candidate)` (`pv/views.py`), and `precedence_rank` is UNIQUE (`pv/source.py`), so
+  adding the Clerk is a new source row and a re-ranking, plus a view change; the mechanism is the
+  ingestion epic's (open question D-a). For 2020 and 2024, where §11.4 finds the Clerk and MIT
+  differ in 13 and 9 states (MIT's 2020 figures come from state canvasses), the public path serves
+  the Clerk's figures and the differences are disclosed.
+- **(2) Which printing.** The source is each edition's **national table**, read in full, checked
+  against its printed column totals and against its row totals where it prints them; the state
+  section (and, from 1944, the state's recapitulation) is the second reading. A disagreement
+  between printings is recorded as a Clerk-side finding with a correction constant that names
+  which printing it follows, never resolved silently.
+- **(3) What the figure means, and the denominator.** Every edition shows "the highest vote for
+  presidential electors" of each party, and a party column can hold a fusion line, a slate or a
+  different label by state (§12.2). That is not the same measure as D018's `candidate_votes`; the
+  follow-on carries it as a qualified measure (wording via `ba`). Where an edition prints a state
+  total, that total, as printed, is D017's denominator, with its definition (which ballots it
+  counts) recorded per edition. Where an edition prints none (1920; 1924, 1928, 1940 and 1944 are
+  not yet read on this point), the denominator is open question D-c.
+- **(4) D051's overlap gates.** Clerk against MIT (1976–2024) keeps all three D051 gates, at D051's
+  thresholds, **failing the build**: for 1976–2016 MIT copied the Clerk, so a difference there
+  measures ingestion fidelity, which is what a broken Clerk parser would break, and the gates keep
+  catching a coverage hole on either side. Clerk against UCSB is **reported** at D051's thresholds,
+  not gated: UCSB is local only, and the measured agreement is already below them (§12.4). Whether
+  a non-regression ratchet guards the UCSB comparison is open question D-b. The Clerk side has its
+  own regression guard in the column and row checksums.
+- **(5) The 1976 floor.** The popular-vote window's floor, today `MIT_PV_YEAR_MIN` (1976) with
+  D048's pre-window popular-vote guard, becomes a **hand-set constant** of 1920, never a value
+  observed from the rows (D048: an observed floor is vacuous under the failure it exists to
+  catch). It is read by the snapshot's pre-window guards, `assert_mit_year_floor` and the era split
+  (`snapshot.py`, `pv/source.py`) and by `hybrid.py`, which follow the new floor. `MIT_PV_YEAR_MIN`
+  itself stays 1976 for MIT-scoped readers: `party_check.py` (MIT's party labels) and the
+  Clerk-against-MIT overlap window in `pv/overlap.py` (4).
 - **(6) The API boundary.** `EC_PV_COLUMNS` takes any new column at the end (append-only);
-  `snapshot_schema.DATA_COLUMNS` stays an explicit list (D047 §3, D053 §6); `snapshot_meta` carries
-  a source and license pair per source if the window is mixed; `pv_year_min` becomes 1920;
+  `snapshot_schema.DATA_COLUMNS` stays an explicit list (D047 §3); `snapshot_meta` carries a source
+  and license pair per source if the window is mixed; `pv_year_min` becomes 1920;
   `redistributable_note` and the API text change through `ba`; `SNAPSHOT_SCHEMA_VERSION` is bumped
-  with a joint cutover of the API and dashboard (D034).
-- **(7) The 1976 seam.** If the Clerk replaces MIT for every year there is no seam. If MIT were
-  kept for any year, that edge is disclosed on every surface that shows both.
+  with a joint cutover of the API and dashboard (D034). The glossary entries that name MIT or a
+  1976 floor change through `ba` in the same epic.
+- **(7) The 1976 seam.** With the Clerk preferred for every year and precedence per state-year (1),
+  no state-year mixes sources. If MIT were kept for any year, that edge is disclosed on every
+  surface that shows both.
 - **(8) `pv_status`** stays derived from the in-repo catalog (D048 §3). No 1920–1972 entry is
   needed (§12.5); candidate-level facts (a nominee missing from a ballot, a divided slate) are
   carried as notes, not as statuses.
@@ -8630,22 +8647,29 @@ sources, not as tests for adoption (§12.4).
   the edition and page.
 
 **Preconditions for acceptance.**
-- #732 (the four unread scanned MIT-overlap editions, 1980, 1984, 1988, 1996) is done, reported
-  against the same thresholds (§12.4; for those years it measures transcription fidelity, since
-  MIT copied the Clerk).
-- The manual-check list from #727 (single-reading figures and unread recapitulations) is resolved
-  for every year the public path serves.
-- Every scanned edition used as a source has been transcribed with column and row checksums and a
-  second reading (§11.7).
+- **#732 is done**, and every difference it finds between the Clerk and MIT (1980, 1984, 1988,
+  1996) is attributed: a project transcription error (corrected), an MIT figure, a later official
+  revision, or unexplained (listed). No project transcription error is left uncorrected.
+- **#735 is done**: every figure it lists has a recorded second reading or eye check, every
+  recapitulation it lists is read, and its open items (the 1920 p. 3 footnote) are resolved or
+  disclosed.
+- **Every scanned edition used as a source** has column checksums, row checksums where the edition
+  prints row totals, and a second reading of every figure from another printing where the edition
+  has one (§11.7); a figure no second printing carries (1932's state totals) is named a single
+  reading.
+- **The open questions are settled:** D-a (the view mechanism and rank encoding for per-state-year
+  precedence), D-b (whether a ratchet guards the UCSB comparison), D-c (the denominator for
+  editions that print no state total), D-d (how the ingestion fetches the corpus: clerk.house.gov
+  serves it, and its robots and crawl-delay terms are checked at the epic's plan gate).
 
 **Follow-on (filed only after acceptance).** An ingestion epic: a `usvote/clerk/` subpackage
-(D015) with scrape (manual-download corpus plus manifest; history.house.gov's `robots.txt` bars
-crawlers), a transcription-and-checksum tool rather than an OCR parser, correction constants for
-the editions' internal inconsistencies (e.g. 1960 New York and Florida, §12.4), load through
-`usvote/pv/load.py`, the D077 `USGOV` registration, and the API and dashboard changes in (6)
-through `ba`.
+(D015) with a corpus and manifest (fetch settled under D-d), a transcription-and-checksum tool
+rather than an OCR parser, correction constants for the editions' internal inconsistencies (e.g.
+1960 New York and Florida, 1920 Florida, §12.2 and §12.4), load through `usvote/pv/load.py`, the
+D077 `USGOV` registration, and the API, dashboard and glossary changes in (6) through `ba`.
 
-**Rationale.** The Clerk's series is the one public-domain, U.S.-government, state-by-state
-record that spans 1920–2024. Against the other available sources it agrees on which candidate
-leads in every state-year compared, and its own tables add up; where the figures differ, the
-differences are disclosed rather than resolved, because no public third figure settles them.
+**Rationale.** The Clerk's series is the one public-domain, U.S.-government, state-by-state record
+that spans 1920–2024. Against the other available sources it agrees, in every state-year compared,
+on which candidate leads the state's popular vote; its tables add up, except where §12.2 and §12.4
+list otherwise (1920 Florida, 1960 New York and Florida). Where the figures differ, the differences
+are disclosed rather than resolved, because no public third figure settles them.
