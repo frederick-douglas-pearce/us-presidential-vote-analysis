@@ -462,3 +462,233 @@ the national table (§11.3).
   differ inside one edition, so a pipeline taking the Clerk as its source has to choose among them
   and say which. If #727 uses scanned editions as a source rather than a check, its plan should
   include a row-wise check or a second reading.
+
+## 12. House Clerk "Statistics" — 1920–1972, and the proposed decision (#727)
+
+**Date:** 2026-12-06 · **Issue:** #727 (scope as amended on #727, 2026-12-05: the MIT overlap is §11
+and #732) · **Decision proposed:** D137
+
+**Question.** May the Clerk's editions for the fourteen elections from 1920 to 1972 carry
+`redistributable=true`, what do they print, how hard are they to extract, and how do they compare
+with the only other state-level source the project holds for those years? With §11, this is the
+evidence for D137.
+
+**Corpus.** All fourteen editions, from history.house.gov
+(`/Institution/Election-Statistics/<year>election/`), saved by the owner through a browser on
+2026-12-05: the site's `robots.txt` disallows all but named search crawlers, and clerk.house.gov
+holds only 2016 onward. Every edition is an image scan with no text layer. Page citations below are
+PDF page numbers.
+
+### 12.1 Licensing: yes, extended to 1920–1972
+
+- **Author and publisher.** Every edition says it was compiled "from official sources" by, or under
+  the direction of, the Clerk of the House:
+  - 1920, 1924, 1928: William Tyler Page, Clerk (heading on p. 1; there is no title page before
+    1944).
+  - 1932: George D. Ellis under the direction of South Trimble, Clerk. 1936 and 1940: Leroy D.
+    Brandon under the direction of South Trimble. 1940 adds "from Information Furnished by the
+    Secretaries of State of the Several States".
+  - From 1944, a title page: 1944 William Graf under the direction of South Trimble; 1948 William
+    Graf under the direction of Ralph R. Roberts; 1952 Earl Rockwood under the direction of Lyle O.
+    Snader; 1956 under the direction of Ralph R. Roberts; 1960 and 1964 Benjamin J. Guthrie under
+    the direction of Ralph R. Roberts; 1968 and 1972 Benjamin J. Guthrie under the direction of W.
+    Pat Jennings.
+  - Imprints: Government Printing Office, Washington, 1921 (1920 edition), 1925, 1929, 1936, 1945,
+    1949, 1958 (1956 edition), 1961, 1965, 1969 and 1973, read from the title page or the foot of
+    the last page. The 1952 title page names the Government Printing Office; no imprint was found
+    in the 1932 and 1940 editions.
+  - The 1928 edition and every edition from 1936 state the date they are corrected to, e.g. "Corrected to March 1, 1949"
+    (1948) and "Corrected to September 15, 1958" (1956).
+- **Copyright and third-party content.** A text search of all 653 pages (OCR) found no copyright
+  notice, no reprint or courtesy credit, and no content credited to a non-federal body. The only
+  sources named are official ones: the 1940 heading above, and a notice in the 1924, 1928 and 1932
+  editions that earlier printings' figures were compared with "the certificates of such vote
+  transmitted by the governors of each State to the Secretary of State of the United States" and
+  that the discrepancies "in this, the final edition, have been reconciled" (1924, p. 1).
+- **Site terms.** As §11.1: clerk.house.gov's "Rights & Reproductions" (re-read 2026-12-06): "The
+  information on this site is considered public information and may be distributed or copied
+  unless otherwise specified, using the citation information provided on each page." The
+  history.house.gov pages §11.1 cites reach the House Collection's images, not these PDFs.
+- **Conclusion.** Works of the U.S. Government under 17 U.S.C. §105, compiled from official state
+  returns, with no copyright notice and no non-federal content. Under D014 and D030 they may carry
+  `redistributable=true`, cited to the edition and page.
+
+### 12.2 Coverage
+
+- **Every presidential year from 1920 to 1972 has an edition.** Each prints the vote state by state
+  twice: in the state's section ("For Presidential Electors", by party line), and in a national
+  table, "Electoral and popular vote for President and Vice President", which ends with a national
+  total. National tables: 1920 p. 21; 1924 p. 23; 1928 pp. 37–38; 1932 pp. 42–43; 1936 pp. 42–43;
+  1940 pp. 37–38; 1944 pp. 51–52; 1948 pp. 49–50; 1952 pp. 53–54; 1956 pp. 51–52; 1960 pp. 51–52;
+  1964 pp. 52–53; 1968 pp. 53–54; 1972 pp. 52–53.
+- **What the figure is.** Every edition's heading says it shows the highest vote for presidential
+  elector(s) of each party ("Showing the Highest Vote for Presidential Elector of Each Political
+  Party", 1920–1940; "Showing the highest vote for presidential electors", 1944–1972).
+- **By candidate or by party.** The national table's columns are candidates in 1920, 1932, 1948
+  and 1952, and parties in 1960, 1968 and 1972 (the editions read in full). A party column holds
+  that party's line in each state, so one candidate can appear under different labels in different
+  states (below).
+- **State totals.** The national table has no state-total column in 1920; it has one in 1932 (and,
+  from a thumbnail only, in 1936), and in every edition read from 1948. From 1944, each state section also ends with a
+  recapitulation whose "Presidential electors" row carries a total.
+- **District of Columbia** is in the national table from 1964 (1964 p. 53, 1968 p. 54, 1972
+  p. 53). Alaska and Hawaii are in from 1960.
+- **Irregular state-years**, as the Clerk prints them:
+  - **1944 Texas:** a "Texas Regulars" line (p. 43).
+  - **1948:** in Alabama the line is "States' Rights Democrats (Democratic)" and the national table
+    prints no Truman figure for the state (p. 2; national table p. 49). Mississippi prints
+    "Mississippi Democratic (States' Rights)" (p. 22). Louisiana and South Carolina print a States'
+    Rights line beside the Democratic one.
+  - **1956 Alabama:** an "Independent" line (p. 2).
+  - **1960:** Alabama prints a single "Democratic" figure, 324,050, for a slate whose electors voted
+    5 for Kennedy and 6 for Byrd; the edition does not divide it (p. 2; national table p. 51).
+    Mississippi's unpledged slate, 116,248, is in the Others column: "Unpledged Democratic elector
+    vote, who later agreed to support Senator Byrd" (p. 52, note 4). Louisiana's 169,572 is also in
+    Others.
+  - **1964 Alabama:** the section prints "Democratic" and "Republican" lines only (p. 2).
+  - **1968:** Alabama's Democratic figure is the "Total vote for the Democratic and National
+    Democratic Parties" (p. 54, note 1). In Kansas the third-party figure is under Conservative and
+    in New York under Others (note 9, "Courage Party"), not under American Independent.
+  - **1972:** the American Independent cell is empty for New York and Pennsylvania (Pennsylvania's
+    Others: note 7, "Constitutional Party").
+  - **Fusion:** some editions fold a second party's line into a nominee's figure (1948 New York,
+    Truman "Includes 222,562 Liberal Party votes", p. 50, note 7; 1952 New York, Stevenson
+    "Includes 416,711 Liberal Party votes", p. 54); others print it as its own column (1968 New York,
+    Liberal 311,622). 1952 South Carolina prints Eisenhower's petition slate under Others:
+    "Separate set of electors, by petition, for Republican candidates" (p. 54, note 16).
+- **Write-ins and scattering.** Earlier tables fold them into Others or a Scattering column; from
+  1960 there are separate Write-in, Scattering and Blank-and-void columns. The 1952 and 1960 tables
+  note that blank and void ballots are "excluded from all totals"; the 1932 New York figure is
+  "Void and scattering" and is counted.
+
+### 12.3 Format and effort
+
+- **Every edition 1920–1972 is a scan** ("HP Network ScanJet 5", no text layer). National tables
+  are portrait in 1920 and landscape from 1928, set in small type; from 1968 in a smaller sans
+  face, with rows that do not always align across columns.
+- **OCR trial.** Automated OCR of the national tables failed: columns bled into each other and
+  digits were misread. Hand transcription from 300-dpi crops, checked against the table's printed
+  column totals and, where printed, each row's total, worked: seven editions read in full (§12.4)
+  came out exact on every column total and on every row total, apart from two places where the
+  edition's own figures do not add up (1960, below).
+- **Effort: large.** Fourteen editions, about 48–51 rows by 4–14 columns each; footnotes that
+  change what a cell means; party columns whose meaning differs by state. The checksums make the
+  work verifiable rather than fast: a parser here is a transcription-and-checksum tool, not an
+  OCR pipeline.
+- **Machine-readable derivatives from an authoritative public body: none found.** The Census
+  Bureau's *Statistical Abstract* prints state tables for recent elections only, as scans, and its
+  sources are the Clerk (1960–1972), a copyrighted commercial title (1948) and the Census
+  *Congressional District Data Book* (1952–56) (1973 edition, Table 592's source line). *Historical
+  Statistics of the United States* (Millennial edition, Eb208–259) is Cambridge University Press
+  copyright and draws on academic ICPSR data. The ICPSR studies (1, 8611, 19) are academic and
+  member-access. The National Archives publishes electoral votes only. Commercial titles (CQ's
+  *Guide to U.S. Elections*, *America Votes*) and single-researcher sources are excluded by the
+  criterion.
+
+### 12.4 Comparison with the other available source (local only)
+
+**What was compared.** The Clerk's national tables for seven years, one or more per layout era:
+1920, 1932, 1948, 1952, 1960, 1968, 1972 — every state, 344 state-years. Each was transcribed and
+checked against its own printed totals before any figure from the American Presidency Project
+(UCSB) was opened. A second reading of each figure from the edition's state sections confirmed
+1,598 of the 1,721 figures long enough to test (all of 1920's); the other 123 pass every checksum
+that covers them and are listed for a manual check (follow-up issue). The UCSB corpus is local only (D022, D030): no UCSB
+figure, and no value derived from one, is in this section.
+
+**The rule**, frozen before the comparison, is in the ledger and summarized here: a state-year's
+lines are the candidates both sources print as columns that year (UCSB prints two or three), plus
+the state total where the Clerk prints one; "differs" means unequal integers; each difference
+carries a kind from a closed list (`total_differs`, `candidate_differs`,
+`candidate_absent_one_side`, `grouping_differs`, `state_absent_one_side`). Two amendments were made
+after the freeze and before any UCSB figure was opened, both from reading the editions or UCSB's
+column names: compare the total wherever the Clerk prints one (1932 does), and do not score a
+Clerk candidate UCSB prints no column for.
+
+| year | state-years | nominees and total agree | every compared line agrees | leader differs |
+|---|---|---|---|---|
+| 1920 | 48 | 32 | 76.0% of 96 | 0 |
+| 1932 | 48 | 34 | 86.8% of 144 | 0 |
+| 1948 | 48 | 36 | 90.6% of 192 | 0 |
+| 1952 | 48 | 40 | 91.7% of 144 | 0 |
+| 1960 | 50 | 39 | 90.7% of 150 | 0 |
+| 1968 | 51 | 34 | 84.8% of 204 | 0 |
+| 1972 | 51 | 38 | 85.6% of 153 | 0 |
+
+- **Pooled:** the nominees (and total) agree in 253 of 344 state-years (73.5%); 87.2% of 1,083
+  compared lines agree. In no state-year do the two sources differ on which candidate leads. The
+  two-party margin over the sampled states differs by less than 0.05 percentage points in six
+  years and by 0.49 in 1968, most of it New York, where the Clerk prints Humphrey's Liberal line as
+  a separate column.
+- **Where they differ.** Most differences are in the state total: 74 state-years in the six years
+  where the Clerk prints one. A mechanical test accounts for 4 of them (the two totals differ by
+  exactly the Clerk's non-candidate lines, or one equals a subset of candidate lines); the rest are
+  not explained by a test that uses the Clerk's figures alone. In 1920, where no total is
+  compared, 16 states differ on a candidate figure; in every one the Clerk's national table and its
+  state section agree with each other.
+- **States that differ**, by year (kinds in parentheses: T total, C candidate, G grouping):
+  - 1920: AL, AZ, GA, ID, IA, LA, MS, MO, MT, NC, ND, OK, SC, TN, TX, WV (C).
+  - 1932: AL, CT, FL, KY, MI, NY, NC, PA, TX, UT, WI (T); AR, OH, TN (C, T).
+  - 1948: LA, MA, NE, NM, NY, PA, UT (T); GA, IN, MD, RI, WA (C, T).
+  - 1952: ID, IN, PA, VT (T); GA, NJ, NY, WY (C, T).
+  - 1960: CO, CT, DE, FL, MD, NY, OR, RI, VT (T); TX, WY (C, T).
+  - 1968: AL, IN, MI, MN, NH, NM, OR, RI, TX, VT (T); AR, CA, CO, GA, PA, VA (C, T); KS (G); NY
+    (G, T).
+  - 1972: AZ, IL, MO, NM, PA, RI (T); AR, CA, MN, VT (C, T); AL, NY (G, T); SC (G).
+  Every other sampled state-year agrees on every compared line (agreement with a public figure,
+  `research-pv-overlap.md` §2). Descriptions stay at this level because a more specific one,
+  read against the public Clerk edition, could let a reader reconstruct a UCSB figure.
+- **Causes.** The Clerk's figures are stated as of each edition's "Corrected to" date, and the
+  1924–1932 editions say they were reconciled to the governors' certificates; a later official
+  revision is one possible cause of a difference, and conventions are another (fusion lines,
+  slates, which ballots a total counts, and the highest-elector figure each edition prints). No
+  public third figure for these years was found to settle individual cases (§12.3), so beyond the
+  four mechanical cases the causes are reported as not settled. UCSB states no source for its
+  figures; differences this widespread suggest it was not copied from these editions.
+- **Inside the Clerk's editions.** In 1960 New York's row total includes its blank-and-void
+  figure, 88,996, although the table's note excludes blank and void ballots from all totals, and
+  the printed national total does exclude it; Florida's row total is 4 more than its two printed
+  figures (p. 51). For the states that differ from UCSB in 1948–1972, the national-table total also
+  appears in 41 of the 62 states' own recapitulations; the other 21 could not be read by OCR and
+  are on the manual-check list.
+- **The threshold.** The rule set an agreement threshold in advance, aligned with D051: at least
+  90% pooled and 80% in every year. These results are below it (only 1952 reaches it on the
+  nominees and total). The owner decided on 2026-12-06 that the Clerk's figures are the source the
+  project adopts regardless, as the federal compilation of the states' returns, and that this
+  comparison is reported as what it shows about agreement with the other available source, not as
+  a test for adoption.
+
+### 12.5 Reconciliation fit
+
+- **Candidates to the spine (D006).** Candidate-column editions name each candidate in the column
+  heading ("Harding (Rep.)" and "Cox (Dem.)" in 1920; "Thurmond (States' Rights Democrat)" in
+  1948); the surname and year match the spine's candidate for every Electoral College recipient
+  read. Party-column editions (1960–1972) name candidates only in the electoral-vote columns
+  (1960: "John F. Kennedy (Democrat)", "Richard M. Nixon (Republican)", "Harry F. Byrd of
+  Virginia"; 1968: "George C. Wallace", whose party column is American Independent), so a party column maps to its nominee through that
+  heading, state by state where the label differs (1968 Kansas, New York).
+- **Parties to the vocabulary (`usvote/party.py`).** Every spine candidate of 1920–1972 has a code
+  in the closed vocabulary: `republican`, `democratic`, `progressive_1924`,
+  `states_rights_democratic`, `american_independent`, `libertarian` (John Hospers, 1972), and
+  `no_nomination` for Walter B. Jones (1956) and Harry F. Byrd (1960). There is no code for an unpledged slate; its figure belongs to no spine
+  candidate. The editions are a cited U.S.-government work and print each candidate's party, so
+  they could serve as a D077 `USGOV` source, with the state-level labels above noted.
+- **States and absences.** States are named in full and map to the state dimension. The absence
+  catalog (`usvote/pv/absences.py`) has no entry after 1900, and every state in every edition has a
+  popular vote, so the two agree. The catalog's grain is the state-year; a nominee missing from one
+  state's ballot (1948 Alabama) or a divided slate (1960 Alabama) is a candidate-level fact the
+  catalog does not model.
+
+### 12.6 Limits
+
+- Seven of fourteen editions were read in full; for the other seven, §12.2's statements come from
+  their headings, state sections (OCR) and the location of their national tables.
+- The comparison is with one source whose provenance is unstated, so agreement or difference says
+  nothing about which figure is right.
+- 1920's national table prints no state total, and 1920 is compared on the two nominees only.
+- 123 figures have a single reading (48 of them 1932's state totals, which its state sections do
+  not print), and 21 state recapitulations could not be read by OCR; both are on the manual-check
+  list (follow-up issue).
+- No public third figure was obtained; the Census *Congressional District Data Book* (1963), the
+  one federal candidate for 1952–1956, was not found in an online full-view copy.
+- Order of work: the 1920 and 1948 national tables were transcribed before the comparison rule was
+  frozen. No UCSB figure had been opened.

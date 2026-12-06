@@ -8570,3 +8570,82 @@ served), and covers routes not yet written; robots.txt cannot express
 
 **Action required.** Deploy right after merging (a code-only `workflow_dispatch` run): the canary
 checks `main`'s workflow against the live service, so it is red until the header is live.
+
+## D137: The House Clerk's "Statistics" become the public popular-vote source for 1920–2024 (proposed)
+
+**Date:** 2026-12-06
+**Status:** Proposed — awaiting owner acceptance. Acceptance or rejection is recorded in a later,
+separate entry; this one is not edited.
+**Proposed by:** #727, on the evidence in `research-pv-source.md` §11 (#730) and §12 (#727).
+**Amends (if accepted):** D014, D016, D030.
+**Affected, not amended:** D017, D018, D048, D051, D053, D077.
+
+**Context.** The public path serves popular vote for 1976–2024 from MIT's CC0 returns (D016);
+earlier popular vote is UCSB's and never reaches the public path (D022, D030). MIT will not extend
+before 1976 (#565). The Clerk of the House has published *Statistics of the Presidential and
+Congressional Election* for every election since 1920. §11.1 and §12.1 find every edition from
+1920 to 2024 a work of the U.S. Government under 17 U.S.C. §105, compiled from official state
+returns, with no copyright notice or non-federal content: redistributable. §11 compares the
+Clerk with MIT for 1976–2024 (and finds MIT compiled 1976–2016 from these same reports); §12
+compares seven editions from 1920–1972 with UCSB, locally. The owner decided on 2026-12-06 that the
+Clerk's figures are the source the project adopts: they are the federal compilation of the states'
+returns, and the comparisons are reported as disclosures of agreement with the other available
+sources, not as tests for adoption (§12.4).
+
+**Decision (proposed).**
+- **(1) Source and precedence.** The Clerk becomes the public popular-vote source for 1920–2024.
+  MIT stays in the warehouse with its provenance, for continuing cross-checks; it is not dropped.
+  The change is a one-row `pv_source` rank change for both `pv_preferred` and
+  `pv_redistributable`. For 2020 and 2024, the years where §11.4 finds the Clerk and MIT differ
+  most (MIT's 2020 figures come from state canvasses), the public path serves the Clerk's figures
+  and the difference is disclosed, as for every other year.
+- **(2) Which printing.** Each edition prints the vote three ways (§11.7, §12.2): the state
+  section, the state's recapitulation, and the national table. The source is the **national
+  table**, read in full and checked against its printed column and row totals; the state section
+  is the second reading. A disagreement between them is recorded as a finding with a correction
+  constant, never resolved silently.
+- **(3) What the figure means.** Every edition shows "the highest vote for presidential electors"
+  of each party, and a party column can hold a fusion line, a slate or a different label by state
+  (§12.2). That is not the same measure as D018's `candidate_votes`; the follow-on epic carries it
+  as a qualified measure (wording via `ba`) and keeps the Clerk's state total, as printed, as D017's
+  denominator, with its definition (which ballots it counts) recorded per edition.
+- **(4) D051's overlap gates.** They compare MIT with UCSB today. With the Clerk preferred, they
+  are re-pointed to Clerk vs MIT (1976–2024) and Clerk vs UCSB (the UCSB years), with the §12.4
+  thresholds reported rather than gating, per the owner's decision.
+- **(5) The 1976 floor.** The public window's floor, today `MIT_PV_YEAR_MIN` (1976) with D048's
+  pre-window popular-vote guard, becomes a source-neutral floor of 1920; `hybrid.py` follows.
+  `MIT_PV_YEAR_MIN` itself stays 1976 for MIT-scoped checks: `party_check.py` checks MIT's party
+  labels from that year.
+- **(6) The API boundary.** `EC_PV_COLUMNS` takes any new column at the end (append-only);
+  `snapshot_schema.DATA_COLUMNS` stays an explicit list (D047 §3, D053 §6); `snapshot_meta` carries
+  a source and license pair per source if the window is mixed; `pv_year_min` becomes 1920;
+  `redistributable_note` and the API text change through `ba`; `SNAPSHOT_SCHEMA_VERSION` is bumped
+  with a joint cutover of the API and dashboard (D034).
+- **(7) The 1976 seam.** If the Clerk replaces MIT for every year there is no seam. If MIT were
+  kept for any year, that edge is disclosed on every surface that shows both.
+- **(8) `pv_status`** stays derived from the in-repo catalog (D048 §3). No 1920–1972 entry is
+  needed (§12.5); candidate-level facts (a nominee missing from a ballot, a divided slate) are
+  carried as notes, not as statuses.
+- **(9) Parties.** The Clerk can serve as a D077 `USGOV` source for nominating parties, cited to
+  the edition and page.
+
+**Preconditions for acceptance.**
+- #732 (the four unread scanned MIT-overlap editions, 1980, 1984, 1988, 1996) is done, reported
+  against the same thresholds (§12.4; for those years it measures transcription fidelity, since
+  MIT copied the Clerk).
+- The manual-check list from #727 (single-reading figures and unread recapitulations) is resolved
+  for every year the public path serves.
+- Every scanned edition used as a source has been transcribed with column and row checksums and a
+  second reading (§11.7).
+
+**Follow-on (filed only after acceptance).** An ingestion epic: a `usvote/clerk/` subpackage
+(D015) with scrape (manual-download corpus plus manifest; history.house.gov's `robots.txt` bars
+crawlers), a transcription-and-checksum tool rather than an OCR parser, correction constants for
+the editions' internal inconsistencies (e.g. 1960 New York and Florida, §12.4), load through
+`usvote/pv/load.py`, the D077 `USGOV` registration, and the API and dashboard changes in (6)
+through `ba`.
+
+**Rationale.** The Clerk's series is the one public-domain, U.S.-government, state-by-state
+record that spans 1920–2024. Against the other available sources it agrees on which candidate
+leads in every state-year compared, and its own tables add up; where the figures differ, the
+differences are disclosed rather than resolved, because no public third figure settles them.
