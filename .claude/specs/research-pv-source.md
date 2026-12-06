@@ -677,7 +677,7 @@ count against it.
     **not met** pooled (73.5%); per year only 1952 (83.3%) meets it.
   - (a″) every compared line, ≥ 90% pooled and ≥ 80% in each year: **not met** pooled (87.2%);
     per year met in every year but 1920 (76.0%).
-  - (b) no state-year where the leader differs, and the two-party margin over the sampled states
+  - (b) no state-year where the state's popular-vote leader differs, and the two-party margin over the sampled states
     within 0.25 percentage points each year: **met** in every year but 1968 (0.49).
 
   The owner decided on 2026-12-06 that the Clerk's figures are the source the
