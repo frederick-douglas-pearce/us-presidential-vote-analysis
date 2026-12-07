@@ -1,4 +1,5 @@
-"""The privacy page and the site footer (#505).
+"""The privacy page and the site footer (#505), and the index template's ``lang``
+(#683, ``TestIndexTemplate``).
 
 The page reads no data (``app.is_static_page``); the D070(b) guard's static branch and
 source lint (``test_dashboard_guards.py``) hold it to that, and the sitemap's exact list
@@ -21,7 +22,13 @@ from explore.config import (
     UMAMI_COLLECT_HOST,
     UMAMI_SCRIPT_HOST,
 )
-from tests.unit.test_dashboard_app import get, offline_client, route, url
+from tests.unit.test_dashboard_app import (
+    cached_client,
+    get,
+    offline_client,
+    route,
+    url,
+)
 from tests.unit.test_dashboard_nav import nodes, text
 
 PRIVACY = dash.page_registry["pages.privacy"]
@@ -246,20 +253,26 @@ class TestIndexTemplate:
     (#683, WCAG 3.1.1)."""
 
     @pytest.mark.parametrize(
-        ("path", "status"),
+        ("path", "cached", "status"),
         [
-            ("/", 200),
-            ("/privacy", 200),
-            ("/election/1825", None),  # a validated page; 200 or 404 by cache state
-            ("/no-such-page", 404),  # the custom-404 page
+            ("/", False, 200),
+            ("/privacy", False, 200),  # the static page
+            ("/election/1825", False, 200),  # a validated page, its source cold
+            ("/election/1825", True, 404),  # its source cached: refused, not found
+            ("/election/2016", True, 200),  # its source cached: accepted
+            ("/no-such-page", False, 404),  # the custom-404 page
         ],
     )
     def test_every_served_index_names_its_language(
-        self, path: str, status: int | None
+        self, monkeypatch: pytest.MonkeyPatch, path: str, cached: bool, status: int
     ) -> None:
+        """Each branch ``ExploreDash.index`` answers by serves the one template. The
+        degraded state has no index of its own: it renders in the routing callback,
+        inside a page whose index is one of these."""
+        if cached:
+            cached_client(monkeypatch)
         code, _, body = get(path)
-        if status is not None:
-            assert code == status
+        assert code == status
         start = body.index("<html")
         assert body[start : body.index(">", start) + 1] == '<html lang="en">'
         assert body.count("<html") == 1
@@ -271,10 +284,14 @@ class TestIndexTemplate:
         rewritten = appmod.index_with_language(template)
         assert '<html lang="en">' in rewritten and "<html>" not in rewritten
         assert appmod.HTML_LANG == "en"
-        with pytest.raises(RuntimeError):
+        with pytest.raises(RuntimeError):  # no bare <html>
             appmod.index_with_language(rewritten)
-        with pytest.raises(RuntimeError):
+        with pytest.raises(RuntimeError):  # two bare <html>
             appmod.index_with_language(template.replace("<html>", "<html>" * 2))
+        with pytest.raises(RuntimeError):  # one bare <html> beside another <html
+            appmod.index_with_language(
+                template.replace("<html>", '<html><html lang="fr">')
+            )
 
     def test_the_served_index_has_no_footer_element(self) -> None:
         _, _, body = get("/")

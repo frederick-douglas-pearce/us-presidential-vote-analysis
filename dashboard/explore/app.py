@@ -1103,8 +1103,9 @@ def index_with_language(template: str) -> str:
     """Dash's index template with its ``<html>`` naming the page's language (#683).
 
     Dash 4.5.0's default template opens with a bare ``<html>``, so a screen reader has
-    to guess the language. Anything but exactly one ``<html`` tag, and that one bare,
-    fails the import, so a Dash upgrade that changes the tag cannot ship without it.
+    to guess the language. Anything but exactly one occurrence of ``<html``, and that
+    one a bare ``<html>``, fails the import, so a Dash upgrade that changes the tag
+    cannot ship without it (a ``<html`` in a comment or script fails it too: safe).
     """
     if template.count("<html") != 1 or template.count("<html>") != 1:
         raise RuntimeError("Dash's index template no longer has one bare <html> (#683)")
