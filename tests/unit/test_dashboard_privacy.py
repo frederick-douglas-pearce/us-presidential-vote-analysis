@@ -241,7 +241,40 @@ class TestSiteFooter:
 
 
 class TestIndexTemplate:
-    """Dash's scripts wrapper is a ``div``, so the site footer is the one footer (#505)."""
+    """The index template's two rewrites: Dash's scripts wrapper is a ``div``, so the
+    site footer is the one footer (#505); and ``<html>`` names the page's language
+    (#683, WCAG 3.1.1)."""
+
+    @pytest.mark.parametrize(
+        ("path", "status"),
+        [
+            ("/", 200),
+            ("/privacy", 200),
+            ("/election/1825", None),  # a validated page; 200 or 404 by cache state
+            ("/no-such-page", 404),  # the custom-404 page
+        ],
+    )
+    def test_every_served_index_names_its_language(
+        self, path: str, status: int | None
+    ) -> None:
+        code, _, body = get(path)
+        if status is not None:
+            assert code == status
+        start = body.index("<html")
+        assert body[start : body.index(">", start) + 1] == '<html lang="en">'
+        assert body.count("<html") == 1
+
+    def test_dashs_default_template_has_one_bare_html_tag(self) -> None:
+        """The premise (Dash 4.5.0): a template without it fails the import."""
+        template = dash.dash._default_index
+        assert template.count("<html") == 1 and template.count("<html>") == 1
+        rewritten = appmod.index_with_language(template)
+        assert '<html lang="en">' in rewritten and "<html>" not in rewritten
+        assert appmod.HTML_LANG == "en"
+        with pytest.raises(RuntimeError):
+            appmod.index_with_language(rewritten)
+        with pytest.raises(RuntimeError):
+            appmod.index_with_language(template.replace("<html>", "<html>" * 2))
 
     def test_the_served_index_has_no_footer_element(self) -> None:
         _, _, body = get("/")

@@ -1095,6 +1095,22 @@ def index_without_a_footer(template: str) -> str:
     return template.replace(start, new_start).replace(end, new_end)
 
 
+#: The language every page is written in, named on ``<html>`` (#683, WCAG 3.1.1).
+HTML_LANG = "en"
+
+
+def index_with_language(template: str) -> str:
+    """Dash's index template with its ``<html>`` naming the page's language (#683).
+
+    Dash 4.5.0's default template opens with a bare ``<html>``, so a screen reader has
+    to guess the language. Anything but exactly one ``<html`` tag, and that one bare,
+    fails the import, so a Dash upgrade that changes the tag cannot ship without it.
+    """
+    if template.count("<html") != 1 or template.count("<html>") != 1:
+        raise RuntimeError("Dash's index template no longer has one bare <html> (#683)")
+    return template.replace("<html>", f'<html lang="{HTML_LANG}">')
+
+
 app = ExploreDash(
     __name__,
     use_pages=True,
@@ -1107,7 +1123,7 @@ app = ExploreDash(
     title=SITE_TITLE,
     update_title=None,  # type: ignore[arg-type]  # Dash documents None: no "Updating…"
 )
-app.index_string = index_without_a_footer(app.index_string)
+app.index_string = index_with_language(index_without_a_footer(app.index_string))
 server = app.server
 # The site navigation's marker matches a pathname as Dash's router does only with the
 # app at the root, where ``strip_relative_path`` strips nothing but slashes (#448's
