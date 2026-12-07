@@ -1,0 +1,1055 @@
+# US Presidential Vote Analysis — House Clerk Popular-Vote Ingestion Backlog (E17)
+
+> **Status: Phase 0 FILED (2026-12-06); Phases 1–4 NOT FILED.** This file is the durable record
+> of all 22 stories: once E17-S6 records D137's acceptance, Phases 1–4 are filed from it as written
+> (updated with the D-entry numbers Phase 0 produces). Issue numbers for filed stories are in the
+> Story map.
+>
+> **Original status: DRAFT (2026-12-06).** Scoped by the `pm` agent from D137 (proposed),
+> `research-pv-source.md` §11–§12, and #727/#730/#732/#733/#735. **D137 is proposed, not
+> accepted**, and its own text says its follow-on is filed only after acceptance. The owner
+> asked for the breakdown now, so this file makes the acceptance gate **explicit stories (Phase
+> 0) that block every build story (Phases 1–4)**. Phase 0 can be filed now; Phases 1–4 are
+> ready-to-file bodies to be filed after E17-S6 records the acceptance (or discarded if it records
+> a rejection). Decisions referenced as D0NN/D1NN live in [`decisions.md`](decisions.md). New
+> decisions are written as "the next free D-slot", not a hard-coded number: slots drift.
+
+## Why
+
+The public path serves popular vote for 1976–2024 only (MIT, CC0; D016). MIT will not extend
+before 1976 (#565). The Clerk of the House has published *Statistics of the Presidential and
+Congressional Election* for every election since 1920; §11.1 and §12.1 find every edition a U.S.
+Government work, redistributable. D137 proposes the Clerk as the public popular-vote source for
+**1920–2024**: fourteen more elections with a public popular vote, and therefore fourteen more
+elections with a public PV share, hybrid score and flips. That is the project's thesis reaching
+back across the New Deal, 1948, 1960 and 1968.
+
+## Product frame
+
+1. **The acceptance gate is work, not a formality.** D137's preconditions are #732, #735 and
+   five open questions (D-a..D-e). Each is a story here; a sixth story records acceptance.
+2. **One addition to the preconditions** (E17-S5; owner ruling 2026-12-06): how mixed, unpledged and fused
+   slates map to candidates. D137 (1) settles the *absent* figure (1948 Alabama) but not the
+   *undivided* one: the 1960 Alabama Democratic slate (324,050, electors split 5 Kennedy / 6
+   Byrd) decides how much popular vote Kennedy is credited with nationally, a long-disputed
+   historical question. Mapping a party column to its nominee by default (§12.5) would publish
+   an answer to it without anyone deciding to. The editorial guardrail (every historical claim
+   checked) makes this an owner ruling before any figure ships.
+3. **The transcription tool is not an OCR parser** (§12.3, D137 Follow-on). Each edition becomes
+   a committed, checksummed transcription; the pipeline reads the transcription, not the PDF.
+4. **Per-edition publication gate** (D137 Follow-on): no edition reaches the public path until it
+   has column checksums, row checksums where printed, and a second reading of every figure
+   where a second printing exists, with single readings named.
+5. **One public cutover (recommended; OQ1).** Snapshot, API and dashboard cut over together
+   (D034) once all 26 editions pass the gate. A staged cutover is possible (1920–1972 first) but
+   builds a mixed-source window D137 (6)/(7) only needs if precedence ever falls through.
+6. **Wording through `ba`** (root CLAUDE.md "Who writes wording"): every API published string,
+   dashboard label, glossary entry and disclosure sentence.
+7. **Blog follow-up (note only, no story).** Fourteen newly public elections, and whatever the
+   hybrid shows for them, are a natural "Counted, Not Assumed" post after the cutover, drafted by
+   `marketer` under the two guardrails. Nothing critical of MIT, UCSB or the Clerk; the
+   comparisons are agreement disclosures (§12.4).
+
+### Carry-forward constraints
+
+- **Layering (D015/D027).** `usvote/clerk/` is a sibling of `usvote/mit/` and `usvote/ucsb/`:
+  `clerk -> pv`, `clerk -> spine/years`, never `clerk -> mit|ucsb`, and no top-level module
+  except `warehouse.py`/`__main__.py` imports `usvote.clerk`. The layering tests gain `clerk`.
+- **UCSB firewall (D022/D030).** The Clerk-vs-UCSB comparison is local-only and reported in
+  aggregate (`research-pv-overlap.md` §2). Nothing UCSB-derived reaches the public path.
+- **Append-only column contracts.** `EC_PV_COLUMNS`, `HYBRID_*_COLUMNS` take new columns at the
+  end; `snapshot_schema.DATA_COLUMNS` stays an independent explicit list (D047 §3).
+- **Hand-set boundaries (D048/D052).** Floors and coverage bounds are constants, never observed.
+- **Decision log is append-only.** D137 is not edited; acceptance and each open question land as
+  new entries.
+
+## Label conventions
+
+- Epic label: **`epic:clerk-ingestion`** (new). Description: *"E17: ingest the House Clerk's
+  Statistics as the public popular-vote source, 1920–2024 (D137)"*. Suggested color `5319E7`
+  (E3's, its research parent) or any free one. The GitHub MCP tool set has no label tool, so a
+  label first created through `create_issue` arrives gray with no description; create it first:
+  `gh label create "epic:clerk-ingestion" --color 5319E7 --description "E17: ingest the House Clerk's Statistics as the public popular-vote source, 1920–2024 (D137)"`
+- Carried rows #732, #733, #735 **keep `epic:pv-source-research`** (they are D137's evidence, E3's
+  output) and are listed in E17's checklist as carried rows.
+- Type labels: `research`, `enhancement`, `infrastructure`, `documentation`, `testing`.
+- Priority: Phase 0 and the critical path are `priority:high`; S18 (USGOV parties) is
+  `priority:medium`.
+
+## Open questions for the owner (not D137's D-a..D-e; those are stories)
+
+| # | Question | Recommendation |
+|---|---|---|
+| OQ1 | One cutover after all 26 editions pass the gate, or two (1920–1972 first, 1976–2024 swap later)? | **One.** Two means a mixed window: a provenance pair per source in `snapshot_meta`, per-state-year source disclosure on every surface (D137 (7)), and two D034 cutovers. 9 of 26 editions are already wholly or partly transcribed. Revisit only if transcription runs long. |
+| OQ2 | Who runs #735? | **Ruled 2026-12-06: split, as recommended.** Split: the loop records an eye-check pass from 300-dpi crops (a second reading, research route); the **owner** spot-checks a sample and signs off; the *Congressional District Data Book* item is owner-run (library access) or explicitly dropped. |
+| OQ3 | Add E17-S5 (slate mapping) to D137's acceptance preconditions? | **Ruled 2026-12-06: yes.** |
+| OQ4 | Bundle #606 and #495 (API additions) into E17-S19's schema bump, to avoid a second cutover? | Optional. Bundling saves one D034 cutover but grows S19. Recommend **no**: keep S19 single-concern; they can ride the next bump. |
+| OQ5 | Label name `epic:clerk-ingestion`? | Yes, unless the owner prefers `epic:pv-clerk`. |
+
+---
+
+## Epic issue body
+
+**Filed:** #743 (2026-12-06), label `epic:clerk-ingestion` created.
+
+**Title:** Epic: ingest the House Clerk's Statistics as the public popular-vote source, 1920–2024 (E17)
+**Labels:** `epic:clerk-ingestion`, `priority:high`
+
+### Summary
+
+Adopt the Clerk of the House's *Statistics of the Presidential and Congressional Election* as the
+public popular-vote source for 1920–2024, as D137 proposes: a `usvote/clerk/` source subpackage
+(D015) fed by checksummed transcriptions of the 26 editions, loaded through `usvote/pv/load.py`,
+preferred per (year, state) over MIT and UCSB, gated against MIT (failing the build) and
+reported against UCSB, and served through the snapshot, API and dashboard with the floor moved
+from 1976 to 1920. See `.claude/specs/backlog-pv-clerk.md` for the full specification.
+
+**D137 is proposed, not accepted.** Phase 0 is the acceptance gate; nothing in Phases 1–4 is
+filed or started until E17-S6 records acceptance.
+
+### Success criteria
+
+- The public API and dashboard serve popular vote, PV share, hybrid score and flips for every
+  election 1920–2024, from the Clerk, with `pv_year_min` 1920 and the Clerk's source and license
+  in `snapshot_meta`.
+- Every edition on the public path passed the per-edition gate (checksums, second readings,
+  single readings named).
+- The Clerk-vs-MIT gates fail the build on an ingestion regression; the Clerk-vs-UCSB comparison
+  is reported locally; the 2020 and 2024 Clerk-vs-MIT differences are disclosed publicly.
+- No UCSB-derived value reaches the public path; every layering test is green with `clerk` added.
+
+### Checklist
+
+**Phase 0: acceptance gate (D137 preconditions)**
+- [ ] #733 (carried): cross-check skill, scoped to what #732 needs
+- [ ] #732 (carried): Clerk vs MIT, 1980/1984/1988/1996
+- [ ] #735 (carried): hand check of #727's single readings
+- [ ] #737 E17-S1: corpus acquisition and transcription storage (D-d)
+- [ ] #738 E17-S2: per-(year, state) precedence and the floor's encoding (D-a)
+- [ ] #739 E17-S3: the figure's measure, each edition's denominator, 1920's denominator (D-c)
+- [ ] #740 E17-S4: overlap-gate parameters for the Clerk pairs (D-b, D-e)
+- [ ] #741 E17-S5: slate-to-candidate mapping (precondition, owner ruling 2026-12-06)
+- [ ] #742 E17-S6: record D137's acceptance or rejection
+
+**Phase 1: foundation** (filed after S6)
+- [ ] E17-S7 scaffold `usvote/clerk/` + corpus manifest · E17-S8 transcription format + checksum validator
+
+**Phase 2: transcription**
+- [ ] E17-S9 2000–2024 · E17-S10 1976–1996 · E17-S11 1956–1972 · E17-S12 1944–1952 · E17-S13 1920–1940
+
+**Phase 3: warehouse integration**
+- [ ] E17-S14 load + precedence · E17-S15 overlap gates + coverage guard · E17-S16 floor to 1920 · E17-S17 publication gate · E17-S18 USGOV parties
+
+**Phase 4: public surface and cutover**
+- [ ] E17-S19 snapshot + API · E17-S20 dashboard + glossary · E17-S21 2020/2024 disclosure · E17-S22 joint cutover (owner)
+
+---
+
+## Story map
+
+| Order | Story | Title (short) | Pri | Route | Architect at plan? | Depends on |
+|---|---|---|---|---|---|---|
+| 0.1 | E17-S1 (#737) | Corpus acquisition + transcription storage (D-d) | high | research | consult | — |
+| 0.2 | #733 | Cross-check skill (carried) | medium | code (skill) | no | — |
+| 0.3 | #732 | Clerk vs MIT 1980–1996 (carried) | **high** | research | no | #733 (soft) |
+| 0.4 | E17-S2 (#738) | Precedence per (year, state) + floor encoding (D-a) | high | research | **yes (author)** | — |
+| 0.5 | E17-S3 (#739) | Measure, denominators, 1920 (D-c) | high | research | yes | — |
+| 0.6 | E17-S5 (#741) | Slate-to-candidate mapping | high | research | consult | — |
+| 0.7 | E17-S4 (#740) | Gate parameters (D-b, D-e) | high | research | **yes** | — |
+| any | #735 | Hand check (carried) | **high** | owner + research | no | — |
+| 0.8 | E17-S6 (#742) | Record D137 acceptance | high | docs | no | all of Phase 0 |
+| 1 | E17-S7 | Scaffold `usvote/clerk/` + manifest | high | code | **yes** | S6, S1 |
+| 2 | E17-S8 | Transcription format + checksum validator | high | code | **yes** | S7, S3, S5 |
+| 3 | E17-S9 | Transcribe 2000–2024 | high | code | yes (corrections) | S8 |
+| 4 | E17-S10 | Transcribe 1976–1996 | high | code | yes (corrections) | S8, #732 |
+| 5 | E17-S14 | Load + pv_source + per-state-year views | high | code | **yes** | S2, S9, S10 |
+| 6 | E17-S15 | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14 |
+| 7 | E17-S11 | Transcribe 1956–1972 | high | code | yes (corrections) | S8, S5 |
+| 8 | E17-S12 | Transcribe 1944–1952 | high | code | yes (corrections) | S8, S5 |
+| 9 | E17-S13 | Transcribe 1920–1940 | high | code | yes (corrections) | S8, S3 |
+| 10 | E17-S17 | Per-edition publication gate in the snapshot build | high | code | **yes** | S8, S14 |
+| 11 | E17-S16 | Floor to 1920; split `assert_mit_year_floor` | high | code | **yes** | S2, S14, S9–S13 |
+| 12 | E17-S18 | Clerk as a D077 `USGOV` party source | medium | code | yes | S14 |
+| 13 | E17-S19 | Snapshot + API: Clerk window and provenance | high | code | **yes** | S16, S17 |
+| 14 | E17-S21 | Disclose 2020/2024 Clerk-vs-MIT differences | high | docs (`ba`) | no | S15 |
+| 15 | E17-S20 | Dashboard + glossary wording for the 1920 window | high | code (`ba`) | no | S19 |
+| 16 | E17-S22 | Joint cutover (snapshot + API + dashboard) | high | owner | no | S19, S20, S21 |
+
+**Ordering edges worth stating.**
+- The Clerk-vs-MIT gate (S15) can only go live once 1976–2024 is transcribed (S9, S10): a year the
+  Clerk lacks below the spine frontier reads 0% and fails gate 1 (D051). So 1976–2024 is
+  transcribed **first**, and the pre-1976 eras run alongside S14/S15.
+- The floor flip (S16) goes last in Phase 3: a hand-set 1920 floor with a coverage guard fails
+  every build until all fourteen pre-1976 editions exist.
+- **Must ship together:** S19 and S20 merge separately but deploy together in S22 (D034: a
+  `SNAPSHOT_SCHEMA_VERSION` bump means snapshot, API image and dashboard cut over at once). S21's
+  page must be live (merged to `main`, so its link resolves) before S22.
+- **Keep `main` green between stories.** Until S14 wires it, the Clerk pipeline is not called by
+  `run_warehouse`; until S16, the coverage guard's floor is the lowest transcribed year's era
+  boundary or the guard is off by default (the architect picks at S14's/S15's plan).
+
+---
+
+## Phase 0 — acceptance gate
+
+### Carried rows (already filed; do not re-file)
+
+- **#733** (`epic:pv-source-research`): *Build a skill for cross-checking the House Clerk's
+  returns against MIT.* Its comments add #727's scanned-edition scripts and a reusable
+  `compare_ucsb.py` (design notes only, UCSB-touching). **Placement: before #732**, scoped to
+  what #732 uses (hand-transcription column checks, `hand_compare`, `linediff`, the companion
+  renderer), so #732 is its first user rather than another scratchpad run. **Note for E17-S8:**
+  the in-package checksum validator supersedes the skill's checksum script; S8 updates the skill
+  to call it. **Priority: low → medium.**
+- **#732** (`epic:pv-source-research`): *Cross-check 1980, 1984, 1988, 1996 against MIT.* Now a
+  D137 precondition: every difference attributed, no uncorrected transcription error.
+  **Priority: low → high.** Its "why it is low priority" section is stale; add a comment saying so.
+  Its D/R/Total columns seed E17-S10.
+- **#735** (`epic:pv-source-research`): *Check by hand the Clerk figures #727 could not read twice.*
+  75 single readings, 21 recapitulations, 3 other items. As filed it reads as **owner-run** (a
+  person's eye on each figure). Recommendation (OQ2): the loop records an eye-check pass from the
+  page images; the owner spot-checks and signs off; the Data Book item is owner-run or dropped
+  with a recorded reason. **Owner ruling 2026-12-06: this split.** It can run **at any time in Phase 0**, in parallel with everything.
+  **Priority: medium → high.**
+
+---
+
+### E17-S1: Settle how the ingestion acquires the Clerk corpus and where transcriptions live (D-d)
+
+**Filed:** #737 (2026-12-06)
+
+**Issue title:** Decide how the Clerk ingestion fetches its corpus and where its transcriptions are kept
+**Labels:** `epic:clerk-ingestion`, `research`, `priority:high`
+
+**Body:**
+
+### Summary
+
+D137's open question D-d: how the ingestion fetches the 26 editions. clerk.house.gov serves the
+editions at `/member_info/electionInfo/<year>election.pdf` (confirmed for 1920 and 1972 only,
+§12 "Corpus"; the other years are to be checked) and
+`/member_info/electionInfo/<year>/statistics<year>.pdf` for 2016–2024 (§11.1), while §11.1 places
+1976–2012 on history.house.gov;
+history.house.gov's `robots.txt` disallows automated fetching, so #730 and #727 used owner browser
+downloads. This story settles the fetch path and, because the pipeline reads transcriptions rather
+than PDFs (D137 Follow-on), **where the transcriptions live**.
+
+### Acceptance Criteria
+
+- [ ] clerk.house.gov's `robots.txt` and any crawl-delay or terms are read on the day and quoted,
+  with the access date. (#733's manifest notes `robots.txt` absent, 404, for the 2016–2024 path on
+  2026-12-05; re-check, and check the 1920–2012 path.)
+- [ ] Every edition URL on clerk.house.gov is checked to resolve (HEAD or one polite GET), and
+  each edition's file is compared by sha256 with the owner's saved copy from #727/#730 where one
+  exists. §11.6 notes no edition was compared across hosts; this closes that.
+- [ ] A recommendation with options: (a) a `python -m usvote.clerk corpus` command fetching from
+  clerk.house.gov with a truthful User-Agent and a delay (the #89 Archives pattern); (b) owner
+  browser download plus a committed manifest (the D023 UCSB pattern); (c) committing the PDFs (U.S.
+  Government works; state the repo-size cost).
+- [ ] A recommendation on transcription storage: committed in-repo (they are public-domain
+  facts, so CI can run every checksum on real data), the file format family (TSV/CSV/JSON), and
+  the license path under D065 (code tree is MIT; transcriptions are data, not prose).
+- [ ] The owner's ruling recorded as a new D-entry (next free slot).
+
+### Implementation Notes
+
+- No code. A short section appended to `research-pv-source.md` (§13) or a standalone note, plus
+  the D-entry.
+- The manifest shape in #733 (`clerk_manifest.py`: sha256, pages, creator, producer, source URL,
+  how acquired, access date) is the starting point.
+
+### Dependencies
+
+- None. Precondition of D137 (D-d). Gates E17-S7.
+
+_Story of epic E17 (House Clerk popular-vote ingestion). Phase 0._
+
+---
+
+### E17-S2: Design per-(year, state) precedence across three sources, and the floor's encoding (D-a)
+
+**Filed:** #738 (2026-12-06)
+
+**Issue title:** Design how popular-vote precedence resolves per (year, state) across the Clerk, MIT and UCSB
+**Labels:** `epic:clerk-ingestion`, `research`, `priority:high`
+
+**Body:**
+
+### Summary
+
+D137 (1): one source supplies a state-year's candidate figures and its total, so sources never mix
+inside a state-year. Today `pv/views.py` resolves per `(year, state, candidate)` with `DISTINCT ON
+... ORDER BY precedence_rank`, and `precedence_rank` is `UNIQUE` (`pv/source.py`). Two
+redistributable sources (Clerk and MIT) also break an assumption that `pv_redistributable` is
+"MIT's rows": the redistributable view needs its own resolution. And D137 (5) leaves open whether
+the 1920 floor is a module constant or a per-source `year_min` column on `pv_source`. This is the
+architect's design, recorded for the owner's ruling.
+
+### Acceptance Criteria
+
+- [ ] A design note covering: the resolution grain change (candidate → state-year) for
+  `pv_preferred` **and** `pv_redistributable`; how a state-year is assigned to a source (the
+  highest-ranked source with *any* row for that state-year, including the absent-candidate case,
+  1948 Alabama); the rank encoding (Clerk 1, MIT 2, UCSB 3, or another scheme); and what happens to
+  the D017 denominator rule.
+- [ ] The floor encoding: a hand-set constant (D048) versus a per-source `year_min` column
+  (`pv/source.py` names that as the upgrade path). Both are hand-set; pick one with reasons.
+- [ ] The impact list: `views.py`, `source.py` (`PV_SOURCE_ROWS`, `assert_pv_source_shape`),
+  `join.py` (`ec_pv_*` views), `hybrid.py` (`party` resolved by `min`: the Clerk's party
+  spelling), `snapshot.py`, the integration test `test_hybrid_views.py` oracle, and every test
+  that pins rank values.
+- [ ] Whether the change is a `CREATE OR REPLACE VIEW` or needs a `DROP ... CASCADE` migration.
+- [ ] The owner's ruling recorded as a new D-entry.
+
+### Implementation Notes
+
+- Architect authors; the owner rules. No code.
+- D137 (7) applies only if precedence ever falls through to MIT; state whether the design makes
+  fall-through possible at all once the coverage guard (E17-S15) requires every Clerk year.
+
+### Dependencies
+
+- None. Precondition of D137 (D-a). Gates E17-S14 and E17-S16.
+
+_Story of epic E17. Phase 0._
+
+---
+
+### E17-S3: Settle what a Clerk figure means in the record: its measure, each edition's denominator, and 1920's (D-c)
+
+**Filed:** #739 (2026-12-06)
+
+**Issue title:** Decide how the Clerk's "highest elector" figure and each edition's state total are recorded, and 1920's denominator
+**Labels:** `epic:clerk-ingestion`, `research`, `priority:high`
+
+**Body:**
+
+### Summary
+
+D137 (3): every edition prints "the highest vote for presidential electors" of each party, not
+D018's `candidate_votes`; the follow-on carries it as a qualified measure. Where an edition prints a
+state total, that total is D017's denominator, with its definition (which ballots it counts)
+recorded per edition. **1920 prints no state total anywhere** (§12.2), and
+`dwh.pv_votes.state_total_votes` is `NOT NULL` (`pv/schema.py`). Also open: **1964 District of
+Columbia**, which held a popular vote but whose edition prints no figure (§12.2).
+
+### Acceptance Criteria
+
+- [ ] Where the measure qualifier lives: a per-source attribute on `pv_source`, a per-edition
+  attribute, or a per-row column on `pv_votes` (the `reliability` column exists but means something
+  else). State the consequence for `EC_PV_COLUMNS` (append-only) and the snapshot.
+- [ ] Where each edition's denominator definition lives (e.g. "excludes blank and void", 1952 and
+  1960; "void and scattering counted", 1932 New York) and whether it is served.
+- [ ] 1920's denominator, options at least: (a) the sum of the printed lines; (b) NULL with the
+  `NOT NULL` relaxed for this source; (c) 1920 PV shares computed over a different base. For each,
+  what `pv_share`, `hybrid_score` and `pv_coverage` become for 1920, and what a reader is told.
+- [ ] 1964 DC: confirmed an honest gap (D005; `pv_status` `popular_vote`, no figure, like 1860 New
+  York), and its effect on 1964's national PV denominator stated.
+- [ ] The owner's ruling recorded as a new D-entry; any public sentence it implies is flagged for
+  `ba` in E17-S19/S20.
+
+### Implementation Notes
+
+- Owner decision with architect consult (the schema options touch `usvote/pv/`). No code.
+
+### Dependencies
+
+- None. Precondition of D137 (D-c). Gates E17-S8 (the transcription format carries the
+  qualifier and definition) and E17-S13 (1920).
+
+_Story of epic E17. Phase 0._
+
+---
+
+### E17-S4: Set the overlap-gate parameters for the Clerk pairs (D-b, D-e)
+
+**Filed:** #740 (2026-12-06)
+
+**Issue title:** Decide gate 2's basis for Clerk vs MIT, and whether a ratchet guards the Clerk-vs-UCSB report
+**Labels:** `epic:clerk-ingestion`, `research`, `priority:high`
+
+**Body:**
+
+### Summary
+
+D137 (4) keeps D051's three gates for Clerk vs MIT (failing the build) and reports Clerk vs UCSB
+(not gated). Two parameters are open. **D-e:** gate 2's relative difference is `|MIT − UCSB| ÷ UCSB`
+today (`pv/CLAUDE.md`, asymmetric by decision); which side is the denominator for Clerk vs MIT?
+**D-b:** should a non-regression ratchet guard the Clerk-vs-UCSB report, given its measured
+agreement is already below D051's bars (§12.4)?
+
+### Acceptance Criteria
+
+- [ ] D-e: a basis chosen (Clerk, MIT or symmetric), with the reason, and a check that it keeps
+  `OverlapKey`'s no-magnitude property (both sides are public now, so the D030 inversion argument
+  changes; say how).
+- [ ] D-b: ratchet or no ratchet. If yes: what it pins (per-year agreement rates from §12.4 as a
+  floor?), where the pinned values live given the comparison is local-only, and how it skips in CI.
+- [ ] Recorded as a new D-entry (one entry for both is fine).
+
+### Implementation Notes
+
+- Architect proposes; owner rules. Small.
+
+### Dependencies
+
+- None. Precondition of D137 (D-b, D-e). Gates E17-S15.
+
+_Story of epic E17. Phase 0._
+
+---
+
+### E17-S5: Rule how mixed, unpledged and fused slates map to candidates
+
+**Filed:** #741 (2026-12-06)
+
+**Issue title:** Decide how the Clerk's slate and fusion lines map to candidates (1948, 1960 and 1968 Alabama and others)
+**Labels:** `epic:clerk-ingestion`, `research`, `priority:high`
+
+**Body:**
+
+### Summary
+
+**Added to D137's acceptance preconditions by the owner on 2026-12-06** (it is not one of D-a..D-e). §12.5 maps a party column to
+its nominee. That default publishes a historical answer in the cases where the party line is not
+one candidate's: **1960 Alabama** prints one undivided "Democratic" 324,050 for a slate whose
+electors voted 5 Kennedy / 6 Byrd, and crediting all of it to Kennedy decides the 1960 national
+popular-vote margin, a long-disputed question. The editorial guardrail (every historical claim is
+checked before publishing) makes each such mapping an owner ruling, not an implementation default.
+
+### Acceptance Criteria
+
+- [ ] A closed list of the cases, from §12.2 and the seven unread editions' state sections:
+  1948 Alabama (no Truman line), 1948 Louisiana/Mississippi/South Carolina (States' Rights on or
+  beside the Democratic line), 1956 Alabama "Independent", 1960 Alabama (mixed slate), 1960
+  Mississippi and Louisiana (unpledged, in Others), 1964 Alabama, 1968 Alabama (Democratic +
+  National Democratic), 1968 Kansas/New York and 1972 New York/Pennsylvania (third party under
+  another label), fusion folded vs separate (1948, 1952, 1968 New York), 1952 South Carolina
+  (petition slate under Others), the 1920–1932 split Republican lines.
+- [ ] For each: the proposed mapping (to a spine candidate, to no candidate and the total only,
+  or absent), with the Clerk's own printing cited by edition and page.
+- [ ] For 1960 Alabama specifically: the options (whole to Kennedy; 5/11 apportioned; none to any
+  candidate, total only) and the resulting national 1960 PV leader and margin under each, for the
+  owner's claim check.
+- [ ] The owner's ruling recorded as a new D-entry, and each mapping later carried as a row note
+  (D137 (8): candidate-level facts are notes, not statuses).
+
+### Implementation Notes
+
+- Research route. The candidate-level notes may need a home like `nominating_party_note`'s closed
+  catalog (the snapshot ships free text only from a closed in-repo catalog); flag that for E17-S8.
+
+### Dependencies
+
+- None. Gates E17-S8 (the transcription format records the mapping) and E17-S11/S12.
+
+_Story of epic E17. Phase 0._
+
+---
+
+### E17-S6: Record D137's acceptance or rejection
+
+**Filed:** #742 (2026-12-06)
+
+**Issue title:** Record the owner's acceptance or rejection of D137 and release the E17 build stories
+**Labels:** `epic:clerk-ingestion`, `documentation`, `priority:high`
+
+**Body:**
+
+### Summary
+
+D137 is proposed; its acceptance is recorded in a later, separate entry (D137 is not edited). This
+story checks every precondition and records the ruling.
+
+### Acceptance Criteria
+
+- [ ] Each precondition checked and linked: #732 (every difference attributed, no uncorrected
+  transcription error), #735 (every listed figure has a recorded second reading or eye check, every
+  recapitulation read, the 1920 p. 3 footnote resolved or disclosed), and the D-entries for D-a,
+  D-b, D-c, D-d, D-e and the slate mapping (E17-S5, added by the owner on 2026-12-06).
+- [ ] A new D-entry: accepted (with any amendment the preconditions forced) or rejected.
+- [ ] If accepted: Phases 1–4 of `backlog-pv-clerk.md` are filed (with the owner's go-ahead),
+  each body updated with the D-entry numbers it depends on, and the epic's checklist filled in.
+  The loop config's `BACKLOG_SOURCE` row is an owner edit made between runs (it is `blocked:
+  human-only` for the orchestrator).
+- [ ] If rejected: Phases 1–4 are not filed, and the epic is closed with the reason.
+
+### Dependencies
+
+- #732, #735, E17-S1 to S5.
+
+_Story of epic E17. Phase 0._
+
+---
+
+## Phase 1 — foundation (file after E17-S6)
+
+### E17-S7: Scaffold `usvote/clerk/` with its corpus manifest and acquisition command
+
+**Issue title:** Add the usvote/clerk source subpackage with its corpus manifest
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `infrastructure`, `priority:high`
+
+**Body:**
+
+### Summary
+
+Create the Clerk source subpackage (D015), a sibling of `usvote/mit/` and `usvote/ucsb/`, with the
+corpus manifest and the acquisition path E17-S1 settled. No figures load yet.
+
+### Acceptance Criteria
+
+- [ ] `src/usvote/clerk/` with the stages its design needs (expected: `corpus.py` or `scrape.py`,
+  `transcription.py`, `transform.py`, `load.py`, `pipeline.py` with `run_clerk_pipeline`, and a
+  `__main__.py` whose subcommands follow D027; S1 decides whether there is a network command).
+- [ ] `SOURCE_CLERK` is defined in `usvote/pv/source.py` beside `SOURCE_MIT`/`SOURCE_UCSB`, not in
+  the subpackage (the D006 `source -> pv` direction).
+- [ ] A committed manifest of all 26 editions (year, URL, sha256, pages, how acquired, access
+  date), and a check that a local corpus matches it.
+- [ ] The layering tests cover `clerk`: no top-level module except `warehouse.py`/`__main__.py`
+  imports `usvote.clerk`; nothing under `usvote/clerk/` imports `usvote.warehouse`,
+  `usvote.hybrid`, `usvote.mit` or `usvote.ucsb`. Each guard has a non-vacuity twin.
+- [ ] Root `CLAUDE.md` names the subpackage in the source-namespacing paragraph and the entry
+  points; README "Configuration" names any new environment variable.
+
+### Implementation Notes
+
+- Architect at plan (new PV source subpackage, ARCHITECT_TRIGGERS §2).
+- If S1 chose a fetch command: truthful User-Agent and the delay S1 recorded (the `usvote corpus`
+  precedent, #89). The live scrape's missing crawl-delay (root CLAUDE.md) is not to be copied.
+
+### Dependencies
+
+- E17-S6 (accepted), E17-S1.
+
+_Story of epic E17. Phase 1._
+
+---
+
+### E17-S8: Build the transcription format and the checksum validator
+
+**Issue title:** Define the Clerk transcription format and validate every edition against its printed totals
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:**
+
+### Summary
+
+The "parser" is a transcription-and-checksum tool, not OCR (§12.3). This story defines the
+committed per-edition transcription file and the validator that makes it trustworthy: column
+totals, row totals where printed, the national total, and a per-figure second-reading ledger that
+E17-S17's publication gate reads.
+
+### Acceptance Criteria
+
+- [ ] A transcription format per edition holding: every national-table cell as printed (columns as
+  the edition labels them, candidate or party), the printed column totals, row totals where
+  printed, PDF page per row, the column-to-candidate mapping (E17-S5), the measure qualifier and
+  denominator definition (E17-S3), and per figure its reading status: `second_reading` (with the
+  printing: candidate list or recapitulation), `eye_check`, or `single` (named).
+- [ ] A validator that fails on any column, row or national total that does not add up, unless a
+  correction constant names the cell and the printing it follows (D137 (2)).
+- [ ] The correction mechanism: a provenance-carrying constant per edition inconsistency (the
+  repo convention: constant + test + `docs/corrections.md` row), each naming which printing it
+  follows. No silent resolution.
+- [ ] Tests on a synthetic edition and on one real edition already transcribed (the Clerk is a
+  U.S. Government work, so a real excerpt may be a fixture, §11.1).
+- [ ] #733's skill is updated to call this validator instead of its scratch checksum script.
+
+### Implementation Notes
+
+- Architect at plan: the format is effectively a new source contract, and it fixes how candidate
+  notes (E17-S5) reach a closed in-repo catalog the snapshot may ship.
+- Seed from #733's scripts and #727's working set (comment 2 on #733).
+
+### Dependencies
+
+- E17-S7, E17-S3, E17-S5.
+
+_Story of epic E17. Phase 1._
+
+---
+
+## Phase 2 — transcription (one PR per era)
+
+**Shared acceptance criteria for E17-S9 to S13** (each body repeats them):
+- [ ] Every edition in the slice has a committed transcription that passes the validator (E17-S8).
+- [ ] Every figure has a recorded reading status; single readings are listed in the PR body.
+- [ ] Each inconsistency inside an edition has a correction constant, a test and a
+  `docs/corrections.md` row, naming which printing it follows.
+- [ ] Spine reconciliation: every Electoral College recipient in the slice maps to a spine
+  candidate (surname and year, D006), and every mapping that is not a plain nominee column follows
+  E17-S5's ruling.
+- [ ] No UCSB figure is opened in the course of the transcription (the order-of-work rule of §12.7).
+
+Architect fires on each (ARCHITECT_TRIGGERS: "a new historical data correction").
+
+### E17-S9: Transcribe the 2000–2024 editions (text layer)
+
+**Issue title:** Transcribe the Clerk's 2000–2024 national tables from their text layers
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:** Summary: the seven text-layer editions, extracted from `pdftotext -layout` into the S8
+format (the #730 `clerk_national.py` approach), from the **national table** (D137 (2)), not the
+candidate lists #730 compared. Known printing differences that become corrections or recorded
+findings: Nebraska 2000 (no Republican line in the candidate list), Indiana, New York and North
+Carolina 2008 (§11.5). Shared ACs above. Dependencies: E17-S8.
+
+### E17-S10: Transcribe the 1976–1996 editions (scanned)
+
+**Issue title:** Transcribe the Clerk's 1976–1996 national tables in full
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:** Summary: six scanned editions; #730 (1976, 1992) and #732 (1980–1996) hand-transcribed the
+D, R and Total columns, so this completes every column (row checksums need all of them) and adds
+the row-wise check §11.6 says was never done. Known: Colorado, Indiana and Iowa 1976 printings
+differ (§11.5). Shared ACs above. **Split into 1976–1984 and 1988–1996 at plan if the cell count
+exceeds one review.** Dependencies: E17-S8, #732.
+
+### E17-S11: Transcribe the 1956–1972 editions (party columns)
+
+**Issue title:** Transcribe the Clerk's 1956–1972 national tables
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:** Summary: party-column era. Port 1960, 1968 and 1972 from #727; transcribe 1956 and 1964.
+Party columns map to nominees through the electoral-vote headings, state by state where labels
+differ (§12.5). Known: 1960 New York (row total includes blank-and-void 88,996 despite the note)
+and Florida (row total 4 over its figures), corrections; 1964 District of Columbia, no figure
+(E17-S3); 1960 Alabama and Mississippi, 1968 Alabama, Kansas and New York, 1972 New York and
+Pennsylvania (E17-S5). Shared ACs above. Dependencies: E17-S8, E17-S5.
+
+### E17-S12: Transcribe the 1944–1952 editions
+
+**Issue title:** Transcribe the Clerk's 1944–1952 national tables
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:** Summary: port 1948 and 1952 from #727; transcribe 1944. Recapitulations exist from
+1944 and are the second reading for totals. Known: 1944 Texas Regulars; 1948 Alabama (no Truman
+figure: absent, D137 (1)), Louisiana, Mississippi, South Carolina; New York fusion (1948 Liberal
+folded into Truman, 1952 into Stevenson); 1952 South Carolina petition slate (E17-S5). Shared ACs
+above. Dependencies: E17-S8, E17-S5.
+
+### E17-S13: Transcribe the 1920–1940 editions
+
+**Issue title:** Transcribe the Clerk's 1920–1940 national tables
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:** Summary: port 1920 and 1932 from #727; transcribe 1924, 1928, 1936 and 1940. No
+recapitulations before 1944, so second readings come from the state sections only; 1932's 48 state
+totals have no second printing and are named single readings (§12.6). Known: 1920 Florida (national
+table omits Socialist 5,189 and Prohibitionist 5,124 the state section prints), the 1920 p. 3
+footnote (#735), split and "White" Republican lines 1920–1932, 1920's missing state total
+(E17-S3's ruling). Shared ACs above. Dependencies: E17-S8, E17-S3.
+
+---
+
+## Phase 3 — warehouse integration
+
+### E17-S14: Load the Clerk through `pv/load.py` and resolve precedence per (year, state)
+
+**Issue title:** Load the Clerk's figures into dwh.pv_votes and prefer them per state-year
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:**
+
+### Summary
+
+Transform the validated transcriptions to the D018 shape (spine candidates only; non-candidate
+columns contribute to the state total), load them through `load_pv_records`, register the Clerk in
+`pv_source`, and change the resolution views to E17-S2's per-(year, state) design.
+
+### Acceptance Criteria
+
+- [ ] `run_clerk_pipeline` loads every transcribed edition through `usvote/pv/load.py`, with the
+  D024 roster for the Clerk (`pv/status.py`), and `run_warehouse` calls it (composition root only).
+- [ ] `PV_SOURCE_ROWS` gains the Clerk (redistributable, U.S. public domain, its license string
+  per E17-S2/`ba`) and the ranks re-ordered per E17-S2; `assert_pv_source_shape` still refuses a
+  duplicate rank.
+- [ ] `pv_preferred` and `pv_redistributable` resolve per (year, state): no state-year mixes
+  sources (a test builds a state-year where the Clerk lacks one candidate MIT has, and the
+  resolved state-year carries the Clerk's rows only, with that candidate absent).
+- [ ] `assert_db_pv_matches_ec` passes: no Clerk row matches no EC row.
+- [ ] `tests/integration/test_hybrid_views.py`'s live-view-vs-pandas-oracle test passes against a
+  warehouse with all three sources.
+- [ ] `src/usvote/pv/CLAUDE.md` and `src/usvote/CLAUDE.md` (`warehouse.py`, `join.py` sections)
+  describe the new resolution.
+
+### Implementation Notes
+
+- Architect at plan (`usvote/pv/`, the join seam, the composition root). If a view must be
+  dropped and recreated, `rebuild_views` owns it.
+- Until E17-S16, the Clerk's lowest loaded year may be 1976 (S9, S10 done; pre-1976 eras in
+  flight); the build must stay green on a partial transcription set.
+
+### Dependencies
+
+- E17-S2, E17-S8, E17-S9, E17-S10.
+
+_Story of epic E17. Phase 3._
+
+---
+
+### E17-S15: Re-point the overlap gates to the Clerk and add its coverage guard
+
+**Issue title:** Gate the Clerk against MIT, report it against UCSB, and guard the Clerk's year coverage
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `testing`, `priority:high`
+
+**Body:**
+
+### Summary
+
+D137 (4): Clerk vs MIT (1976–2024) keeps D051's three gates at D051's thresholds and **fails the
+build**, comparing the **Clerk's own rows** with MIT's, never the resolved view. Clerk vs UCSB is
+**reported** over 1920–2024, locally. The MIT-vs-UCSB gating comparison is retired. The Clerk gets
+a D052-like coverage guard.
+
+### Acceptance Criteria
+
+- [ ] `pv/overlap.py` gates 1 and 2 compare Clerk raw rows with MIT raw rows over 1976–2024 with
+  E17-S4's gate-2 basis; gate 3 (`hybrid.assert_margin_agreement`) compares the two national
+  margins over the same window.
+- [ ] A test proves the gates read raw Clerk rows: a warehouse missing one Clerk year below the
+  frontier fails gate 1, rather than scoring full agreement through MIT fall-through.
+- [ ] The Clerk-vs-UCSB comparison runs over 1920–2024, prints rates and kind codes only
+  (`research-pv-overlap.md` §2), skips when UCSB is absent, and applies E17-S4's ratchet if any.
+- [ ] The MIT-vs-UCSB gate is removed, with its tests, and `--no-validate-overlap` still names the
+  right gate in its message.
+- [ ] A Clerk coverage guard at the Clerk read seam: hand-set lowest (1920) and newest (2024)
+  years, every election year between present. It carries #189's lessons (a plausibility ceiling
+  on a garbage year; a recovery message whose flag spelling works on the documented invocation).
+- [ ] Because the Clerk transcriptions are committed public-domain data, the guard is pinned
+  against the real set in CI (the gap #187 names for MIT does not recur here).
+
+### Implementation Notes
+
+- Architect at plan (`usvote/pv/`). The `OverlapKey` no-magnitude property: E17-S4 says whether
+  it still binds when both sides are public.
+
+### Dependencies
+
+- E17-S4, E17-S14. Its 1976–2024 gates need S9 and S10; the coverage guard's 1920 floor needs
+  S11–S13 (wire it last, or default it off until E17-S16, at the architect's choice).
+
+_Story of epic E17. Phase 3._
+
+---
+
+### E17-S16: Move the popular-vote floor to a hand-set 1920 and split `assert_mit_year_floor`
+
+**Issue title:** Move the public popular-vote floor from 1976 to 1920
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:**
+
+### Summary
+
+D137 (5): the floor becomes a hand-set 1920 (encoded per E17-S2). Some readers follow the new
+floor; others stay on `MIT_PV_YEAR_MIN` (1976) as MIT-scoped. `assert_mit_year_floor` splits.
+
+### Acceptance Criteria
+
+- [ ] Follow the new floor: the snapshot's pre-window guards and era split (`snapshot.py`),
+  `assert_modern_years_are_popular_vote` (`snapshot.py`), the Clerk-vs-UCSB report window.
+- [ ] Stay on `MIT_PV_YEAR_MIN`: `party_check.py`, the Clerk-vs-MIT window in `pv/overlap.py` and
+  `hybrid.assert_margin_agreement`.
+- [ ] `assert_mit_year_floor` splits into (a) no MIT row predates 1976, called on MIT's own rows,
+  and (b) no non-redistributable source leaked into the redistributable years, at the new floor.
+- [ ] The test pinning `MIT_PV_YEAR_MIN == 1976` (`tests/unit/test_snapshot.py`) is re-pointed to
+  the new floor where it guards the window; a new literal pin for the 1920 floor.
+- [ ] The `hybrid_redistributable` view's pre-1976 NULL `pv_coverage` divergence from the snapshot
+  (D053) is re-stated at the new floor in `src/usvote/CLAUDE.md`.
+- [ ] `docs/pv-coverage.md` and `docs/api-snapshot.md` state the new window.
+
+### Implementation Notes
+
+- Architect at plan. A reader missed here is a silent 1976 guard left in the public path; the
+  plan lists every reader with a grep of `MIT_PV_YEAR_MIN` and `1976` across `src/` and `tests/`.
+
+### Dependencies
+
+- E17-S2, E17-S14, E17-S9 to S13 (every edition transcribed).
+
+_Story of epic E17. Phase 3._
+
+---
+
+### E17-S17: Enforce the per-edition publication gate in the snapshot build
+
+**Issue title:** Refuse to publish any Clerk edition that has not passed its checksums and second readings
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:**
+
+### Summary
+
+D137 Follow-on: no edition's figures reach the public path until that edition has column
+checksums, row checksums where it prints row totals, and a second reading of every figure from
+another printing where one exists, with any single reading named. The snapshot build enforces it.
+
+### Acceptance Criteria
+
+- [ ] `python -m usvote.snapshot` refuses (non-zero exit, named edition and cells) when any served
+  Clerk edition fails its validator or has a figure with no reading status.
+- [ ] Named single readings pass, and are listed in the build's output (derived, not frozen).
+- [ ] A doctored transcription (one cell off; one figure with no status) is refused in a test; the
+  real set passes.
+- [ ] The gate reads the transcriptions by the contract S8 defines, without `usvote/api/`
+  importing anything new (D028).
+
+### Implementation Notes
+
+- Architect at plan (snapshot contract). The gate belongs to the build, not the API.
+
+### Dependencies
+
+- E17-S8, E17-S14.
+
+_Story of epic E17. Phase 3._
+
+---
+
+### E17-S18: Register the Clerk as a D077 `USGOV` source for nominating parties
+
+**Issue title:** Cite the Clerk's editions as a USGOV source for nominating parties
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:medium`
+
+**Body:**
+
+### Summary
+
+D137 (9): the editions print each candidate's party and are a cited U.S. Government work, so they
+can serve as a D077 `USGOV` source, cited to edition and page. This may also settle some of #394's
+open Table 1 rows for 1920 onward.
+
+### Acceptance Criteria
+
+- [ ] The Clerk is registered in `party_catalog.py`'s source registry with its public-domain basis.
+- [ ] Each curated row it backs cites edition and page and passes `check_curated_catalog`.
+- [ ] Rows Table 1 already covers are not duplicated (Archives takes precedence).
+- [ ] #394 and #401 are updated with what this settles.
+
+### Dependencies
+
+- E17-S14. Not on the cutover's critical path.
+
+_Story of epic E17. Phase 3._
+
+---
+
+## Phase 4 — public surface and cutover
+
+### E17-S19: Serve the Clerk window and provenance from the snapshot and API
+
+**Issue title:** Serve the 1920–2024 popular-vote window and the Clerk's provenance from the snapshot and API
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:**
+
+### Summary
+
+D137 (6): `snapshot_meta`'s popular-vote source and license pair change from MIT / CC0 to the Clerk /
+U.S. public domain; `pv_year_min` becomes 1920; the API's hard-coded fallback window and `/docs`
+examples move with it; `redistributable_note` and the API text change through `ba`;
+`SNAPSHOT_SCHEMA_VERSION` is bumped.
+
+### Acceptance Criteria
+
+- [ ] `snapshot_meta` carries the Clerk's source code and license (code chosen with `ba`); one pair,
+  since the window is not mixed (OQ1). If any state-year falls through to MIT, the build refuses
+  (or the per-source design from E17-S2 applies).
+- [ ] `pv_year_min` = 1920; `_FALLBACK_PV_WINDOW` (`api/app.py`) moved; `_COVERAGE_EXAMPLE`,
+  `_ERROR_EXAMPLE` (pinned in `test_api_published_text.py`) and `_PROVENANCE_EXAMPLE` in
+  `api/models.py` updated as example data.
+- [ ] Every published API string that names MIT or 1976 rewritten on an owner-approved `ba` spec
+  (loop config §6), and the published-text guard is green.
+- [ ] Any new served column (the measure qualifier, per E17-S3) is appended at the end of
+  `EC_PV_COLUMNS` and listed explicitly in `DATA_COLUMNS`.
+- [ ] `SNAPSHOT_SCHEMA_VERSION` bumped; `docs/api-snapshot.md` updated.
+- [ ] Whatever E17-S3 ruled for 1920's denominator and 1964 DC is what the API serves, and a test
+  pins it.
+
+### Implementation Notes
+
+- Architect at plan (API serving boundary). `/security-review` runs (touches `src/usvote/api/`).
+- Merges ahead of E17-S20 but deploys with it (E17-S22).
+
+### Dependencies
+
+- E17-S16, E17-S17.
+
+_Story of epic E17. Phase 4._
+
+---
+
+### E17-S20: Update the dashboard and glossary for the 1920 window and the Clerk source
+
+**Issue title:** Bring the dashboard and glossary in line with the Clerk source and the 1920 popular-vote window
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:**
+
+### Summary
+
+The dashboard reads its window from the API, so most pages follow it without code. What doesn't:
+anything that names MIT or 1976 in wording, layouts tuned for PV marks only after 1976 (C2's strip
+in `elections_majority.py`, D109), and the glossary entries that name MIT or a 1976 floor (D137
+(6)).
+
+### Acceptance Criteria
+
+- [ ] Every dashboard string and glossary entry that names MIT, CC0 or 1976 rewritten on an
+  owner-approved `ba` spec; the source note names the Clerk and links E17-S21's disclosure page.
+- [ ] C2 (`/elections/majority`) and every chart that draws PV marks checked at the new density
+  (14 more elections with PV); retuned if needed, with the e2e tests green in both themes.
+- [ ] Fold #611 (one shared PV-window check across the three metric wording functions) and #603
+  (refuse a PV winner outside the window in C2's validation): the window move exercises both.
+- [ ] Recorded API fixtures under `tests/fixtures/dashboard/` regenerated against the new snapshot.
+- [ ] No runtime module under `dashboard/` imports `usvote` (D070(b)).
+
+### Dependencies
+
+- E17-S19. Deploys with it (E17-S22).
+
+_Story of epic E17. Phase 4._
+
+---
+
+### E17-S21: Disclose where the Clerk and MIT differ for 2020 and 2024
+
+**Issue title:** Publish where the Clerk's 2020 and 2024 figures differ from MIT's
+**Labels:** `epic:clerk-ingestion`, `documentation`, `priority:high`
+
+**Body:**
+
+### Summary
+
+D137 (1): for 2020 and 2024, where the Clerk and MIT differ in 13 and 9 states (§11.4; MIT's 2020
+figures come from state canvasses), the public path serves the Clerk's figures and the differences
+are disclosed. Both sources are public (CC0 and U.S. public domain), so the figures themselves may
+be shown.
+
+### Acceptance Criteria
+
+- [ ] A page under `docs/` (CC-BY-4.0, D065) listing each differing state-year, the two figures,
+  and the category from §11.4 (no category says which source is right).
+- [ ] Linked from the dashboard's source note and from the API's provenance text (E17-S19/S20).
+- [ ] Wording by `ba`, checked against the glossary; nothing critical of either source.
+- [ ] Optional, owner's call: the 1976–2016 differences (MIT's copy of the Clerk) on the same page.
+
+### Dependencies
+
+- E17-S15 (the gate's output is the instrument that lists them). Live on `main` before E17-S22.
+
+_Story of epic E17. Phase 4._
+
+---
+
+### E17-S22: Cut over the snapshot, API and dashboard together
+
+**Issue title:** Deploy the Clerk snapshot, API image and dashboard as one cutover
+**Labels:** `epic:clerk-ingestion`, `infrastructure`, `priority:high`
+
+**Body:**
+
+### Summary
+
+**Owner-run.** D034: a schema-version bump means the snapshot and the image serving it cut over
+together, and the dashboard with them. The loop prepares the runbook and the post-deploy checks.
+
+### Acceptance Criteria
+
+- [ ] A runbook entry: build order (warehouse → snapshot → API image → dashboard), the edge purge,
+  and the rollback.
+- [ ] Post-deploy: `/v1` coverage reports 1920; a 1948 and a 1960 election serve PV; the canary is
+  green; `/docs` shows the Clerk provenance; the dashboard's source note links the disclosure page.
+- [ ] Pre-cutover: #318 (deploy-ref restriction) is in place, so only `main` can deploy.
+
+### Dependencies
+
+- E17-S19, E17-S20, E17-S21.
+
+_Story of epic E17. Phase 4._
+
+---
+
+## Out of scope / later
+
+- **Pre-1920 public popular vote.** UCSB stays analysis-only (D014/D030); nothing in E17 changes that.
+- **Clerk congressional returns.** The editions also print House and Senate results; not used.
+- **Automated OCR of the scans.** Tried and rejected (§12.3; #733's `ocr_parse.py`).
+- **Third figures for 1952–1956** (#735 item 3): pursued only if the owner keeps that item.
+- **A staged cutover** (OQ1), unless transcription runs long.
+
+---
+
+## Queue recommendation across the backlog (Task 2)
+
+**Premise.** The Clerk extension is the highest priority. Phase 0 is mostly research and owner
+rulings, so the loop will spend real time blocked on the owner; small, finished-able E15/E16 rows
+fill those gaps rather than being abandoned.
+
+### (a) What to finish before pivoting, and what to park
+
+| Issue | Decision | Why (value / size) |
+|---|---|---|
+| #683 `lang="en"` | **Finish first** | WCAG Level A failure on every page; one attribute. |
+| #685 slider handle names | **Finish** | Level A (2.5.3); small, one `ba` naming spec. |
+| #379 `/docs` rewrite tracker | **Finish (close-out only)** | All parts (#692–#699) are closed. Verify its three ACs and close. Its text reaches `/docs` only on an API redeploy: an owner redeploy now puts it live months before E17's cutover. |
+| #519 accessibility statement | **Filler during Phase 0** | E16's public payoff; medium; needs owner approval of `ba` wording, which competes with Phase 0 owner time. Better after #683/#685, so it lists fewer Level A gaps. |
+| #318 restrict deploy refs | **Filler during Phase 0** | Small; protects E17-S22's high-stakes cutover. Owner applies the environment setting. |
+| #511 API usage report | **Filler during Phase 0** | Medium; tells whether third parties call the API before E17 changes its window. |
+| #677 Orca pass | **Owner, any time** | Owner-run; runs in parallel with Phase 0 and needs no loop time. |
+| #510 apex redirect | **Owner, any time** | Owner step, unchanged. |
+| #238 transposed census table | **Park** | Tech debt unrelated to E17; low urgency (no live failure). |
+| #676 audit tool figures | **Park** (filler if idle) | Tool improvement; helps the next audit, not readers now. |
+| #520 axe gate in CI | **Park** | Low; worth more after #684 lands, when the baseline is cleaner. |
+| #684 replace Dash dropdown | **Park** | Large; schedule after E17 as its own iteration (or split per defect). |
+| #681, #682, #686, #687, #688 | **Park** | `priority:low`; small polish. |
+
+### (b) The pivot's queue order
+
+1. #683 → #685 → #379 close-out (pre-pivot; a day or so of loop time).
+2. **E17-S1** (D-d: corpus and transcription storage). Small research; unblocks S7 and settles
+   §11.6's unchecked host comparison.
+3. **#733**, scoped to #732's needs → **#732** (research; the precondition with the most hand work).
+4. **E17-S2** (D-a), architect-authored. Then **E17-S3** (D-c) and **E17-S5** (slate mapping), both
+   owner rulings with claim checks. Then **E17-S4** (D-b, D-e), small.
+5. **#735** at any point in Phase 0 (owner sign-off portion runs in parallel).
+6. **E17-S6**: record acceptance; on acceptance, file Phases 1–4 and update `BACKLOG_SOURCE`.
+7. Phase 1–4 in the story-map order above.
+
+**Running E15/E16 items alongside Phase 0: yes.** Phase 0's research rows (S1, #733, #732) keep
+the loop busy; its decision rows (S2–S5, S6) and #735/#677 block on the owner. When the head row
+is blocked on an owner ruling, the loop takes the next filler in this order: #519, #318, #511, then
+#676. The fillers touch no file Phase 0 touches. Exception: once E17-S19/S20 are in flight, no
+dashboard or API wording fillers (E14/E9 rows) run, to keep the cutover's `ba` review single-threaded.
+
+### (c) Priority label changes
+
+| Issue | Change | Reason |
+|---|---|---|
+| #732 | `priority:low` → `priority:high` | D137 precondition; its "why low" section is stale. |
+| #735 | `priority:medium` → `priority:high` | D137 precondition. |
+| #733 | `priority:low` → `priority:medium` | Runs before #732 and serves E17's UCSB report. |
+| #603, #611 | none; note "folded into E17-S20" | The window move exercises both. |
+| #187, #189 | none (parked E12 members) | Still valid (below). |
+
+### Stale, done, superseded or affected issues
+
+- **#379: probably done.** Every split part (#692–#699) is closed. Close after checking its ACs.
+- **#732: body stale** ("Why it is low priority"); D137 makes it a precondition. Comment, don't rewrite.
+- **#187, #189: not superseded.** MIT stays loaded as a warehouse cross-check (D137 (1)), and
+  `assert_mit_year_coverage`/D052 keeps guarding it. Their value drops (MIT leaves the public
+  path), so they stay parked. #189's two lessons (plausibility ceiling, flag spelling) and #187's
+  real-data pin carry into E17-S15's Clerk coverage guard.
+- **#603, #611: affected, fold into E17-S20.** Both are PV-window checks on dashboard pages whose
+  window moves from 1976 to 1920.
+- **#337: affected, unchanged in substance.** The state page's window check is shape hardening;
+  the window's shape doesn't change, only its floor. Optional pre-cutover hardening; leave low.
+- **#394, #401: affected by E17-S18.** The Clerk as a `USGOV` source may settle some open 1920+
+  party rows.
+- **#606, #495: interact with E17-S19's schema bump** (OQ4: recommend not bundling).
+- **D051's MIT-vs-UCSB gate** (not an issue): retired by E17-S15; `--no-validate-overlap` and
+  `pv/CLAUDE.md`'s overlap section change with it.
+- **`elections_majority.py` layout comments (D109, "marks after 1976")**: C2's spacing was tuned for
+  PV from 1976; E17-S20 re-checks it.
+- No open issue is superseded outright by D137.
