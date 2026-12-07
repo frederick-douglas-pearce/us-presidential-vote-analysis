@@ -231,15 +231,24 @@ TIME_SERIES_LEGEND: dict[str, Any] = {
 }
 
 
+#: The class every year-range slider carries (#685), the one hook
+#: ``app.SLIDER_NAMES_HEAD_SCRIPT`` finds a slider by. Dash 4.5.0 puts it on the
+#: slider's outer element, beside the slider's ``id``.
+YEAR_SLIDER_CLASS = "year-slider"
+
+
 def year_slider(
     slider_id: str, first: int, last: int, chosen: tuple[int, int]
 ) -> dcc.RangeSlider:
     """The year-range control over a served span ``first``–``last``.
 
+    Every page renders it with an ``html.Label`` whose ``htmlFor`` is ``slider_id``:
+    the handles' names are read from that label (#685, :data:`YEAR_SLIDER_CLASS`).
     No ``persistence``: it would override the URL, which is where the range lives.
     """
     return dcc.RangeSlider(
         id=slider_id,
+        className=YEAR_SLIDER_CLASS,
         min=first,
         max=last,
         step=1,

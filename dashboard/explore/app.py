@@ -772,6 +772,63 @@ ANALYTICS_TAG = (
     + " defer></script>"
 )
 
+#: The year-range slider's handle suffixes, in handle order (#685).
+SLIDER_HANDLE_SUFFIXES: tuple[str, ...] = (
+    labels.YEAR_SLIDER_FROM,
+    labels.YEAR_SLIDER_TO,
+)
+
+#: The slider-names head script (#685; WCAG 2.5.3, 2.4.6). Dash 4.5.0's
+#: ``RangeSlider`` names its two handles "Minimum" and "Maximum" and takes no prop to
+#: change that, and the page's ``<label for>`` names nothing, since it points at the
+#: slider's outer ``div``. So this script names each handle by that label's text,
+#: trimmed, then its suffix from :data:`SLIDER_HANDLE_SUFFIXES`: for every element with
+#: ``components.YEAR_SLIDER_CLASS`` (the outer ``div``, which also holds the slider's
+#: ``id``), the ``label`` whose ``htmlFor`` is that ``id``, and the element's two
+#: ``role="slider"`` handles in document order. A slider with no such label, or
+#: another number of handles, is left as Dash renders it
+#: (``TestEverySliderIsNamed`` keeps every rendered slider labeled and marked).
+#:
+#: React owns the attribute: it does not rewrite a constant value on a re-render, but a
+#: remounted slider (a layout or callback replacing it) comes back with Dash's names,
+#: and the handle's index-based fallback can be written on a later render. So one
+#: ``MutationObserver`` on the document watches added nodes and ``aria-label``
+#: changes, and on each batch scans the marked elements once (never record by
+#: record), writing a name only where it differs, so its own write settles. It has no
+#: ``try``: a throw is a page error, which the e2e browser guard fails on.
+#: ``TestSliderBundle`` pins the Dash markup this relies on; when Dash gains a way to
+#: name the handles, that pin fails, and this script goes. The e2e test
+#: ``test_dashboard_e2e_slider_names.py`` checks the names on load, after a value
+#: change and after a remount. A constant built from constants: it carries no request
+#: text. No CSP exists today; if one arrives, its hash must be computed from this
+#: constant, as for :data:`THEME_HEAD_SCRIPT`.
+SLIDER_NAMES_HEAD_SCRIPT = (
+    "<script>(function () {"
+    f" var marker = {json.dumps(components.YEAR_SLIDER_CLASS)};"
+    f" var suffixes = {json.dumps(list(SLIDER_HANDLE_SUFFIXES))};"
+    " function name() {"
+    " var sliders = document.getElementsByClassName(marker);"
+    " if (!sliders.length) { return; }"
+    ' var found = document.getElementsByTagName("label");'
+    " for (var i = 0; i < sliders.length; i++) {"
+    " var slider = sliders[i];"
+    " var label = null;"
+    " for (var j = 0; slider.id && j < found.length; j++) {"
+    " if (found[j].htmlFor === slider.id) { label = found[j]; break; } }"
+    " if (!label) { continue; }"
+    """ var handles = slider.querySelectorAll('[role="slider"]');"""
+    " if (handles.length !== suffixes.length) { continue; }"
+    " var text = label.textContent.trim();"
+    " for (var k = 0; k < handles.length; k++) {"
+    " var wanted = text + suffixes[k];"
+    ' if (handles[k].getAttribute("aria-label") !== wanted) {'
+    ' handles[k].setAttribute("aria-label", wanted); } } } }'
+    " new MutationObserver(name).observe(document, {childList: true,"
+    ' subtree: true, attributes: true, attributeFilter: ["aria-label"]});'
+    " name();"
+    " })();</script>"
+)
+
 #: The theme buttons' ids, in the toggle's order: the theme callback's inputs and
 #: ``aria-pressed`` outputs (#447).
 THEME_BUTTONS: tuple[str, ...] = tuple(components.THEME_BUTTON_IDS.values())
@@ -1012,13 +1069,15 @@ class ExploreDash(dash.Dash):
         # Dash's own metas lead, so <meta charset> sits inside the first 1024 bytes the
         # encoding prescan reads; the theme script follows them, ahead of Dash's
         # stylesheets (#359); then the card tags and ours.
-        # The analytics script and the tracker tag follow the theme script (#506).
+        # The analytics script and the tracker tag follow the theme script (#506),
+        # and the slider-names script follows them (#685).
         metas = "\n      ".join(
             [
                 f"{metas}",
                 THEME_HEAD_SCRIPT,
                 ANALYTICS_HEAD_SCRIPT,
                 ANALYTICS_TAG,
+                SLIDER_NAMES_HEAD_SCRIPT,
                 *cards,
                 *own,
             ]

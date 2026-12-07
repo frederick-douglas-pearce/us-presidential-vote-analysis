@@ -2180,6 +2180,13 @@ def share_cell(value: object) -> str:
 #: :data:`METRIC_SAME_ELECTIONS` names by its text; the control adds a leading space),
 #: and what each page shows when the filters leave no election.
 YEARS_FILTER = "Years"
+#: The year-range slider's two handle names (#685; ba spec, approved at #685's plan
+#: gate): each handle is named by the slider's visible label, trimmed, followed by one
+#: of these, with nothing between them, so each suffix carries its own separator. With
+#: :data:`YEARS_FILTER` they read "Years, from" and "Years, to". Read by assistive
+#: technology, never shown; ``app.SLIDER_NAMES_HEAD_SCRIPT`` applies them.
+YEAR_SLIDER_FROM = ", from"
+YEAR_SLIDER_TO = ", to"
 PV_ONLY_FILTER = "Only years with a popular vote in this dataset"
 NO_ELECTIONS_MATCH = "No elections match these filters."
 #: The state history's form, in place of C7, C10 and their table when its one filter,
