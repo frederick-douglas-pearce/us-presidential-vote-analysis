@@ -266,7 +266,8 @@ class TestIndexTemplate:
     def test_every_served_index_names_its_language(
         self, monkeypatch: pytest.MonkeyPatch, path: str, cached: bool, status: int
     ) -> None:
-        """Each branch ``ExploreDash.index`` answers by serves the one template. The
+        """Each branch ``ExploreDash.index`` renders a page by serves the one template
+        (a moved path's 302 renders none). The
         degraded state has no index of its own: it renders in the routing callback,
         inside a page whose index is one of these."""
         if cached:
