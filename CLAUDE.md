@@ -37,6 +37,8 @@ deselected by default (D082; [`dashboard/CLAUDE.md`](dashboard/CLAUDE.md#tests))
 
 **UCSB fixtures (D014/D016/D022).** Every `ucsb_synthetic_*.html` fixture is hand-written: UCSB grants no reuse rights and this repo is public, so no UCSB bytes are committed (`test_no_fixture_ships_real_ucsb_bytes`). The Archives fixtures are real saved bytes. The real UCSB corpus lives outside the tree; `TestRealCorpus` in `tests/unit/test_ucsb_parse.py` (and the roster checks in `test_ucsb_transform.py`) run against it only when `USVOTE_UCSB_HTML_DIR` is set, so CI never touches UCSB. They are the only checks of the parser against real markup, so run them locally with that variable set.
 
+**Clerk cross-check (#733).** `scripts/clerk_crosscheck.py` (`checksum`, `compare`, `linediff`, `render`) compares a hand-transcribed House Clerk national table with MIT under `.claude/specs/research-pv-source.md` §11.3; the project skill `.claude/skills/clerk-crosscheck/` holds the procedure and its manual steps. It is a research tool: no UCSB input, and the Clerk corpus stays outside the repo (D138).
+
 `tests/fixtures/ec_state_roster_by_year.json` is a committed snapshot of the **Electoral College** participation roster (public-domain Archives data), for testing UCSB roster logic offline. It is **test input only**: a test asserts nothing under `src/` reads it (D006), and it carries no electoral-vote counts (D024 §5).
 
 ```
