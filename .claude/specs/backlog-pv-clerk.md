@@ -559,6 +559,14 @@ E17-S17's publication gate reads.
 - [ ] Tests on a synthetic edition and on one real edition already transcribed (the Clerk is a
   U.S. Government work, so a real excerpt may be a fixture, §11.1).
 - [ ] #733's skill is updated to call this validator instead of its scratch checksum script.
+- [ ] The LICENSE edit D138(g) assigns: settle whether the Scope block's exception (b), which
+  reaches "quoted" third-party material, covers wholesale transcriptions of U.S. Government tables
+  and the Archives HTML already committed in `tests/fixtures/`; make the matching edit to
+  LICENSE-prose.md, so no file falls under both grants or under neither; and name the House Clerk's
+  *Statistics* in LICENSE's "On quoted material" paragraph, crediting the Office of the Clerk and
+  clerk.house.gov (D138(c)).
+- [ ] The layout D138(f) assigns: transcriptions under a top-level `data/clerk/`, with `data/` added
+  to `.dockerignore`; any README there points to `LICENSE` and states no license of its own.
 
 ### Implementation Notes
 

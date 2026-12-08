@@ -937,8 +937,8 @@ clerk.house.gov for 2016–2024.
 
 - The access terms are as read on 2026-12-07. robots.txt and the terms can change, so a fetcher
   re-reads robots.txt before it fetches.
-- The match shows that the two hosts served identical files on the dates fetched: 2026-12-05 for
-  the owner's history.house.gov copies, and 2026-12-07 for clerk.house.gov. It says nothing about
-  the figures themselves.
+- The match shows that the files were identical on the dates fetched: 2026-12-05 for the owner's
+  copies (from history.house.gov for 1920–2012, from clerk.house.gov for 2016–2024), and 2026-12-07
+  for clerk.house.gov. It says nothing about the figures themselves.
 - No URL beyond the two patterns in §13.2 was tried, and the `<year>/statistics<year>.pdf`
   pattern was not tried for 1920–2012.
