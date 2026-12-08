@@ -7,10 +7,11 @@ description: Cross-check one scanned House Clerk "Statistics" edition's presiden
 
 The procedure #730 used for its scanned editions (1976, 1992) and #732 uses for 1980–1996, as a
 committed tool plus the judgment steps between its commands. It reads the edition's **national
-table** for all three figures. For the text editions (2000–2024) #730 took the nominees' figures from
-the candidate lists instead; this tool does not reproduce those years. The tool is `scripts/clerk_crosscheck.py`; its module
-docstring specifies the input formats. The rule it applies is `.claude/specs/research-pv-source.md`
-§11.3, and the results go in `.claude/specs/research-pv-clerk-overlap.md`, the **overlap file**.
+table** for all three figures. For the text editions (2000–2024) #730 took the nominees' figures
+from the candidate lists instead; this tool does not reproduce those years. The tool is
+`scripts/clerk_crosscheck.py`; its module docstring specifies the input formats. The rule it
+applies is `.claude/specs/research-pv-source.md` §11.3, and the results go in
+`.claude/specs/research-pv-clerk-overlap.md`, the **overlap file**.
 
 **Ground rules**
 
@@ -29,10 +30,11 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
    and a national-table transcription reproduces that. **Stop for the owner's ruling, before step 4,
    if the national table prints party columns and the candidate list labels a fusion line as a
    nominee's** (e.g. "Conservative (Republican Party Candidate)"). §11.3 adds such a line, but this
-   tool cannot (#752). Until the owner rules, record that state's difference under "candidate
-   grouped differently" with the rule unchanged. **This order is a human step:** the tool refuses
-   to compare an unchecked table, and reads MIT only after the table passes, but it cannot stop
-   anyone opening MIT early.
+   tool cannot (#752). Do not go on until the owner rules. If the ruling is to go ahead without
+   #752, keep the rule unchanged; that state will then show as ⚑ at step 4, and at step 6 its
+   difference is classified "candidate grouped differently", citing the ruling. **This order is a
+   human step:** the tool refuses to compare an unchecked table, and reads MIT only after the table
+   passes, but it cannot stop anyone opening MIT early.
 
 2. **Transcribe the national table** ("Popular Votes for Presidential Electors") from the page
    images, by eye. #730 and #727 found automated OCR of the scans unusable; crop the State and
@@ -42,8 +44,8 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
      (`Democratic`, `Republican`, `Total`, or the candidate's name where the edition prints
      candidate columns), so the grid can be widened later rather than re-transcribed (E17-S10);
    - a `page` column (the national table's PDF page, not the printed folio) and a `list_page`
-     column (the PDF page of the state's candidate list), which the overlap file cites as
-     `<list_page>; table <page>`;
+     column (the PDF page or pages of the state's candidate list, written `14` or `14, 15`),
+     which the overlap file cites as `<list_page>; table <page>`;
    - figures as printed integers with no separators; the printed totals row kept as `TOTAL`.
 
    A partial grid (only the two nominees and the Total) is normal. Every row must have exactly the
@@ -77,9 +79,9 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
    state total. The nominees come from the D020 name map; the run prints them, so check they are
    the year's Republican and Democratic nominees.
 
-5. **Locate each difference.** For each ⚑ state, read the edition's state page (the candidate list)
-   into a lines TSV (`state, label, votes, page`; votes as integers with no separators; the list's
-   own total, if typed, labeled `TOTAL`, which is never paired) and run:
+5. **Locate each difference.** For each ⚑ state, read the edition's state page (the candidate
+   list) into a lines TSV (`state, label, votes, page`; votes as integers with no separators; the
+   list's own total, if typed, labeled `TOTAL`, which is never paired) and run:
 
    ```sh
    uv run python scripts/clerk_crosscheck.py linediff cmp<year>.json <mit.csv> <lines.tsv>
@@ -102,12 +104,13 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
    - figures differ, origin not settled.
 
    Where an edition of FEC's *Federal Elections* covers the year (the series begins in the 1980s,
-   §11.6), give its figure as the third reading. Have `ba` check every cause and evidence sentence for neutral, plain wording.
+   §11.6), give its figure as the third reading. Have `ba` check every cause and evidence sentence
+   for neutral, plain wording.
 
 7. **Record the year's other Electoral College recipients.** Read the year's Archives page (the
    local `USVOTE_EC_HTML_DIR` corpus) for anyone who received presidential electoral votes but has
-   no popular-vote line, as §11.3 lists for 1976 and 2016 (1988: Lloyd Bentsen, the Democratic
-   nominee for Vice President, who received one West Virginia elector's presidential vote). List them
+   no popular-vote line, as §11.3 lists them (1988: Lloyd Bentsen, the Democratic nominee for Vice
+   President, who received one West Virginia elector's presidential vote). List them
    under `"no_popular_vote_line": {"<year>": [...]}` in `classify.json`, or `[]` for none. They are
    reported, not scored (§11.3).
 
@@ -119,8 +122,8 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
 
    `render` prints; paste its output into the overlap file. No discrepancy may print
    `UNCLASSIFIED`, no year `not recorded`, and no row may lack its candidate-list page when the
-   tables land there. Accepted printed-table mismatches are disclosed under the year's table. Add the
-   agreement rate and summary to `research-pv-source.md` beside §11.
+   tables land there. Accepted printed-table mismatches are disclosed under the year's table. Add
+   the agreement rate and summary to `research-pv-source.md` beside §11.
 
 ## Regression check
 

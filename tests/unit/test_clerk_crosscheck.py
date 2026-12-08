@@ -296,6 +296,17 @@ class TestChecksum:
             ("state\tTotal\nA\t1,000\nTOTAL\t1000\n", "no separators"),
             ("name\tTotal\nTOTAL\t1\n", "lacks \\['state'\\]"),
             ("state\tTotal\tpage\nA\t1\t\t5\nTOTAL\t1\t\n", "line 2 does not have"),
+            ("state\tTotal\tpage\nA\t1\tp9\nTOTAL\t1\t\n", "not a PDF page number"),
+            (
+                "state\tTotal\tlist_page\nA\t1\t14,15\nTOTAL\t1\t\n",
+                "overlap file's form",
+            ),
+            (
+                "state\tTotal\tlist_page\nA\t1\t14-15\nTOTAL\t1\t\n",
+                "overlap file's form",
+            ),
+            ("state\tTotal\tlist_page\nA\t1\tp14\nTOTAL\t1\t\n", "overlap file's form"),
+            ("state\tTotal\n", "exactly one 'TOTAL' row, found 0"),
             ("state\tTotal\tpage\nA\t1\nTOTAL\t1\t\n", "line 2 does not have"),
         ],
     )
@@ -425,9 +436,10 @@ class TestCompare:
             tool.compare(rows, _never, YEAR, COLUMNS)
 
     def test_forwards_complete_and_the_total_label_to_the_checksum(self) -> None:
-        # A row whose D + R + Other does not equal its printed total fails only
-        # under complete=True, and only if the checksum is told which column is
-        # the total (here "Tot", not the default "Total").
+        # The partial grid has no Other column, so every row's Democratic +
+        # Republican falls short of its printed total: the row check fails every
+        # row, but only under complete=True and only if the checksum is told the
+        # total column is "Tot" (not the default "Total").
         rows = _table_rows()
         for r in rows:
             r["Tot"] = r.pop("Total")
@@ -438,12 +450,14 @@ class TestCompare:
 
     def test_list_page_is_carried(self) -> None:
         rows = _table_rows()
-        rows[0]["list_page"] = "3"
-        for r in rows[1:]:
+        rows[0]["list_page"] = "14, 15"
+        rows[1]["list_page"] = "3"
+        for r in rows[2:]:
             r["list_page"] = ""
         rec = tool.compare(rows, _mit_frame, YEAR, COLUMNS)
-        assert rec["rows"][0]["clerk"]["list_page"] == 3
-        assert rec["rows"][1]["clerk"]["list_page"] is None
+        assert rec["rows"][0]["clerk"]["list_page"] == [14, 15]
+        assert rec["rows"][1]["clerk"]["list_page"] == [3]
+        assert rec["rows"][2]["clerk"]["list_page"] == []
 
     def test_missing_jurisdiction_in_the_table_is_an_error(self) -> None:
         rows = [r for r in _table_rows() if r["state"] != "OHIO"]
@@ -569,10 +583,17 @@ class TestLinediff:
             json.dumps(
                 {
                     "1980": {
+                        "match": 1,
+                        "compared": 2,
                         "rows": [
-                            {"state": "ALASKA", "diffs": {"total": [1, 2, -1]}},
-                            {"state": "ALABAMA", "diffs": {}},
-                        ]
+                            {
+                                "state": "ALASKA",
+                                "clerk": {},
+                                "mit": {},
+                                "diffs": {"total": [1, 2, -1]},
+                            },
+                            {"state": "ALABAMA", "clerk": {}, "mit": {}, "diffs": {}},
+                        ],
                     }
                 }
             )
@@ -649,8 +670,12 @@ class TestRender:
 
     def test_list_page_cited_first(self) -> None:
         rec = _year_record()
-        rec["rows"][0]["clerk"]["list_page"] = 2  # type: ignore[index]
+        rec["rows"][0]["clerk"]["list_page"] = [14, 15]  # type: ignore[index]
+        rec["rows"][1]["clerk"]["list_page"] = [2]  # type: ignore[index]
         out = tool.render({}, {1980: rec})
+        assert (
+            "| Alaska | 10 | 10 | 0 | 6 | 6 | 0 | 4 | 4 | 0 | 14, 15; table 9 |" in out
+        )
         assert "| 4 | 4 | 0 | 2; table 9 |" in out
 
     def test_unclassified_and_unrecorded_are_flagged(self) -> None:
@@ -720,3 +745,72 @@ def test_script_names_no_ucsb_env_var() -> None:
     """The firewall, path half: the tool's text never names a ``USVOTE_UCSB*``
     variable (a string check; it does not trace paths built at run time)."""
     assert "USVOTE_UCSB" not in (REPO / "scripts" / "clerk_crosscheck.py").read_text()
+
+
+# --- the two JSON inputs ---------------------------------------------------------
+
+
+class TestJsonInputs:
+    @pytest.mark.parametrize(
+        ("classify", "message"),
+        [
+            (
+                {"1980|ALASKA": {"cause": "x"}},
+                "needs a string 'cause' and a string 'evidence'",
+            ),
+            (
+                {"1980-ALASKA": {"cause": "x", "evidence": "y"}},
+                "is not '<year>|<STATE>'",
+            ),
+            ({"no_popular_vote_line": {"1988": "Bentsen"}}, "lists of names"),
+            (["not", "an", "object"], "expected a JSON object"),
+        ],
+    )
+    def test_malformed_classify_exits_2(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        classify: object,
+        message: str,
+    ) -> None:
+        c = tmp_path / "classify.json"
+        c.write_text(json.dumps(classify))
+        cmp_ = tmp_path / "cmp.json"
+        cmp_.write_text(json.dumps({"1980": _year_record()}))
+        assert tool.main(["render", str(c), str(cmp_)]) == 2
+        assert message in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        ("record", "message"),
+        [
+            ({"1980": {"rows": []}}, "needs integer 'match' and 'compared'"),
+            (
+                {"1980": {"match": 1, "compared": 1, "rows": [{"state": "X"}]}},
+                "has a row without",
+            ),
+            ({"year": {"match": 0, "compared": 0, "rows": []}}, "is not a year"),
+        ],
+    )
+    def test_malformed_cmp_exits_2(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        record: object,
+        message: str,
+    ) -> None:
+        cmp_ = tmp_path / "cmp.json"
+        cmp_.write_text(json.dumps(record))
+        assert tool.main(["render", str(FIXTURES / "classify.json"), str(cmp_)]) == 2
+        assert message in capsys.readouterr().err
+        mit = tmp_path / "mit.csv"
+        _mit_frame().to_csv(mit, index=False)
+        argv = ["linediff", str(cmp_), str(mit), str(FIXTURES / "lines.tsv")]
+        assert tool.main(argv) == 2
+
+    def test_invalid_json_exits_2(self, tmp_path: Path) -> None:
+        c = tmp_path / "classify.json"
+        c.write_text("{not json")
+        assert tool.main(["render", str(c), str(c)]) == 2
+
+    def test_fixture_classify_is_well_formed(self) -> None:
+        assert "1980|ALASKA" in tool.load_classify(FIXTURES / "classify.json")

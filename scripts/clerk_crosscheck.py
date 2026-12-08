@@ -17,8 +17,10 @@ Subcommands::
     linediff <cmp.json> <mit_csv> <lines.tsv>
     render   <classify.json> <cmp.json> [<cmp.json> ...]
 
-Exit status: 0 OK; 1 the table fails its checksum (``checksum`` only); 2 any
-input or usage error, including a refused ``compare``.
+Exit status: 0 OK; 1 the table fails its checksum (``checksum`` only); 2 an
+input or usage error: a file that is missing or not in its documented shape
+(both TSVs and both JSON files are checked where they are read), a MIT CSV the
+package rejects, or a refused ``compare``.
 
 **What it reads, and what it does not.** It implements the national-table
 reading #730 used for the scanned editions (1976, 1992): all three figures come
@@ -32,8 +34,9 @@ that, and the skill stops for the owner's ruling when an edition shows one.
 edition's state labels (MIT's upper-case spelling, e.g. ``DISTRICT OF
 COLUMBIA``); one column per transcribed figure, headed with the edition's own
 column label; a ``page`` column (the national table's PDF page) and an optional
-``list_page`` column (the PDF page of the state's candidate list, which the
-overlap file cites first). Figures are integers as printed, with no separators.
+``list_page`` column (the PDF page or pages of the state's candidate list, in
+the overlap file's form ``14`` or ``14, 15``, which the overlap file cites
+first). Figures are integers as printed, with no separators.
 The printed totals row is kept, with ``TOTAL`` in the ``state`` column. A
 partial grid (only the Democratic, Republican and Total columns, as #730 and
 #732 transcribe) is normal. Optional ``notes`` and ``ev`` columns are carried
@@ -101,11 +104,14 @@ class CrossCheckError(RuntimeError):
     """A table, an input file or the MIT side failed a check."""
 
 
-def _read_tsv(path: str | Path, required: Iterable[str]) -> list[dict[str, str]]:
+def _read_tsv(
+    path: str | Path, required: Iterable[str]
+) -> tuple[list[str], list[dict[str, str]]]:
     """Read a TSV, requiring the ``required`` columns and a full row everywhere.
 
     A row with more fields than the header (a stray tab) or fewer is an error
-    naming its line, never a row with a ``None`` key or value.
+    naming its line, never a row with a ``None`` key or value. Returns the
+    header as read and the rows.
     """
     with open(path, encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh, delimiter="\t")
@@ -121,7 +127,7 @@ def _read_tsv(path: str | Path, required: Iterable[str]) -> list[dict[str, str]]
                     f"{len(header)} fields (a stray or missing tab)"
                 )
             rows.append(dict(r))
-    return rows
+    return header, rows
 
 
 # --- checksum ------------------------------------------------------------------
@@ -176,10 +182,11 @@ def read_table(path: str | Path) -> list[dict[str, str]]:
 
     Raises :class:`CrossCheckError` when there is no ``state`` column, no
     figure column, a row whose fields do not match the header, not exactly one
-    ``TOTAL`` row, a repeated state, or a figure that is not a plain integer.
+    ``TOTAL`` row, a repeated state, a figure that is not a plain integer, a
+    ``page`` that is not one, or a ``list_page`` not in the overlap file's form
+    (``14`` or ``14, 15``). Every value is checked here, where it is read.
     """
-    rows = _read_tsv(path, ["state"])
-    header = list(rows[0]) if rows else []
+    header, rows = _read_tsv(path, ["state"])
     if not figure_columns(header):
         raise CrossCheckError(f"{path}: no figure column in the header {header}")
     totals = [r for r in rows if r["state"] == TOTAL_ROW]
@@ -199,7 +206,27 @@ def read_table(path: str | Path) -> list[dict[str, str]]:
                     f"{path}: {r['state']}:{c} is {v!r}; figures are integers as "
                     f"printed, with no separators"
                 )
+        page = r.get("page", "").strip()
+        if page and not page.isdigit():
+            raise CrossCheckError(
+                f"{path}: {r['state']} page {page!r} is not a PDF page number"
+            )
+        list_page = r.get("list_page", "").strip()
+        if list_page and not _LIST_PAGE.match(list_page):
+            raise CrossCheckError(
+                f"{path}: {r['state']} list_page {list_page!r} is not a page or "
+                f"pages in the overlap file's form ('14' or '14, 15')"
+            )
     return rows
+
+
+#: A candidate list's PDF page(s), as the overlap file cites them: ``14, 15``.
+_LIST_PAGE = re.compile(r"^\d+(, \d+)*$")
+
+
+def list_pages(value: str) -> list[int]:
+    """``"14, 15"`` -> ``[14, 15]``; an empty cell -> ``[]``."""
+    return [int(p) for p in value.split(",")] if value.strip() else []
 
 
 def figure_columns(header: Iterable[str]) -> list[str]:
@@ -397,10 +424,9 @@ def compare(
     Runs :func:`checksum` on the same rows first and refuses (raises
     :class:`CrossCheckError`) when it fails; ``load_mit`` is called only after
     the table has passed, so a refused table never reads MIT. Returns the
-    per-year record
-    ``render`` reads: every jurisdiction's Clerk and MIT figures, the
-    differences (Clerk minus MIT), the match count, the nominees, and any
-    accepted mismatches.
+    per-year record ``render`` reads: every jurisdiction's Clerk and MIT
+    figures, the differences (Clerk minus MIT), the match count, the nominees,
+    and any accepted mismatches.
     """
     result = checksum(
         rows, complete=complete, total_column=columns["total"], accept=accept
@@ -430,9 +456,8 @@ def compare(
         r = states[label]
         clerk: dict[str, Any] = {k: _figure(r, columns[k]) for k in MEASURES}
         page = (r.get("page") or "").strip()
-        clerk["national_page"] = int(page) if page.isdigit() else None
-        list_page = (r.get("list_page") or "").strip()
-        clerk["list_page"] = int(list_page) if list_page.isdigit() else None
+        clerk["national_page"] = int(page) if page else None
+        clerk["list_page"] = list_pages(r.get("list_page") or "")
         m = figures[label]
         diffs = {
             k: [clerk[k], m[k], clerk[k] - m[k]] for k in MEASURES if clerk[k] != m[k]
@@ -456,7 +481,7 @@ def read_lines(path: str | Path) -> list[dict[str, str]]:
     Every row must match the header, and ``votes`` must be an integer with no
     separators.
     """
-    rows = _read_tsv(path, ["state", "label", "votes"])
+    _, rows = _read_tsv(path, ["state", "label", "votes"])
     for r in rows:
         if not r["votes"].strip().isdigit():
             raise CrossCheckError(
@@ -576,7 +601,8 @@ def render(classify: Mapping[str, Any], years: Mapping[int, Mapping[str, Any]]) 
         out.append("|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|")
         for r in v["rows"]:
             c, m = r["clerk"] or {}, r["mit"] or {}
-            cited = [str(c["list_page"])] if c.get("list_page") else []
+            listed = c.get("list_page") or []
+            cited = [", ".join(str(p) for p in listed)] if listed else []
             if c.get("national_page"):
                 cited.append(f"table {c['national_page']}")
             pages = "; ".join(cited)
@@ -610,6 +636,92 @@ def render(classify: Mapping[str, Any], years: Mapping[int, Mapping[str, Any]]) 
                 else:
                     out.append(f"- **{name}** — *{e['cause']}.* {e['evidence']}")
     return "\n".join(out) + "\n"
+
+
+# --- the two JSON inputs --------------------------------------------------------
+
+
+def _read_json(path: str | Path) -> Any:
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise CrossCheckError(f"{path}: not valid JSON: {exc}") from exc
+
+
+def load_classify(path: str | Path) -> dict[str, Any]:
+    """Read ``classify.json``, checking its shape (it is written by hand).
+
+    A mapping of ``"<year>|<STATE>"`` to ``{"cause": str, "evidence": str}``,
+    plus an optional ``no_popular_vote_line`` mapping year strings to lists of
+    names. Anything else raises :class:`CrossCheckError`.
+    """
+    data = _read_json(path)
+    if not isinstance(data, dict):
+        raise CrossCheckError(f"{path}: expected a JSON object")
+    for key, entry in data.items():
+        if key == NO_PV_LINE_KEY:
+            if not isinstance(entry, dict) or not all(
+                isinstance(y, str)
+                and y.isdigit()
+                and isinstance(names, list)
+                and all(isinstance(n, str) for n in names)
+                for y, names in entry.items()
+            ):
+                raise CrossCheckError(
+                    f"{path}: {NO_PV_LINE_KEY} must map year strings to lists of names"
+                )
+            continue
+        year, sep, state = key.partition("|")
+        if not (sep and year.isdigit() and state):
+            raise CrossCheckError(f"{path}: key {key!r} is not '<year>|<STATE>'")
+        if not (
+            isinstance(entry, dict)
+            and isinstance(entry.get("cause"), str)
+            and isinstance(entry.get("evidence"), str)
+        ):
+            raise CrossCheckError(
+                f"{path}: {key} needs a string 'cause' and a string 'evidence'"
+            )
+    return data
+
+
+def load_cmp(path: str | Path) -> dict[int, dict[str, Any]]:
+    """Read a ``compare`` output, checking its shape.
+
+    A mapping of year to a record with integer ``match`` and ``compared`` and a
+    list of ``rows``, each with a ``state``, ``clerk`` and ``mit`` objects and a
+    ``diffs`` object. Anything else raises :class:`CrossCheckError`.
+    """
+    data = _read_json(path)
+    if not isinstance(data, dict):
+        raise CrossCheckError(f"{path}: expected a JSON object")
+    out: dict[int, dict[str, Any]] = {}
+    for y, rec in data.items():
+        if not (isinstance(y, str) and y.isdigit()):
+            raise CrossCheckError(f"{path}: key {y!r} is not a year")
+        if not (
+            isinstance(rec, dict)
+            and isinstance(rec.get("match"), int)
+            and isinstance(rec.get("compared"), int)
+            and isinstance(rec.get("rows"), list)
+        ):
+            raise CrossCheckError(
+                f"{path}: {y} needs integer 'match' and 'compared' and a list 'rows'"
+            )
+        for row in rec["rows"]:
+            if not (
+                isinstance(row, dict)
+                and isinstance(row.get("state"), str)
+                and isinstance(row.get("clerk"), dict)
+                and isinstance(row.get("mit"), dict)
+                and isinstance(row.get("diffs"), dict)
+            ):
+                raise CrossCheckError(
+                    f"{path}: {y} has a row without a 'state' and 'clerk', 'mit' "
+                    f"and 'diffs' objects: {row!r}"
+                )
+        out[int(y)] = rec
+    return out
 
 
 # --- CLI -------------------------------------------------------------------------
@@ -652,12 +764,12 @@ def _cmd_compare(a: argparse.Namespace) -> int:
 
 
 def _cmd_linediff(a: argparse.Namespace) -> int:
-    cmp_ = json.loads(Path(a.cmp).read_text())
+    cmp_ = load_cmp(a.cmp)
     lines = read_lines(a.lines)
     mit = load_mit_president_csv(a.mit_csv)
     for y, v in cmp_.items():
         differing = [r["state"] for r in v["rows"] if r["diffs"]]
-        year_rows = mit.loc[mit["year"].astype(int) == int(y)]
+        year_rows = mit.loc[mit["year"].astype(int) == y]
         for state, side in linediff(differing, lines, year_rows).items():
             print(f"{y} {state}:")
             print("   Clerk only:", side["clerk_only"])
@@ -666,11 +778,10 @@ def _cmd_linediff(a: argparse.Namespace) -> int:
 
 
 def _cmd_render(a: argparse.Namespace) -> int:
-    classify = json.loads(Path(a.classify).read_text())
+    classify = load_classify(a.classify)
     years: dict[int, Mapping[str, Any]] = {}
     for p in a.cmp:
-        for y, v in json.loads(Path(p).read_text()).items():
-            years[int(y)] = v
+        years.update(load_cmp(p))
     sys.stdout.write(render(classify, years))
     return 0
 
