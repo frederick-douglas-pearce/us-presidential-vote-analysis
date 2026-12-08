@@ -825,3 +825,66 @@ class TestJsonInputs:
 
     def test_fixture_classify_is_well_formed(self) -> None:
         assert "1980|ALASKA" in tool.load_classify(FIXTURES / "classify.json")
+
+    @pytest.mark.parametrize(
+        "row",
+        [
+            {"state": 1, "clerk": {}, "mit": {}, "diffs": {}},
+            {"state": "X", "mit": {}, "diffs": {}},
+            {"state": "X", "clerk": {}, "diffs": {}},
+            {"state": "X", "clerk": {}, "mit": {}},
+            {"state": "X", "clerk": {}, "mit": {}, "diffs": []},
+        ],
+        ids=["state-not-str", "no-clerk", "no-mit", "no-diffs", "diffs-not-object"],
+    )
+    def test_load_cmp_rejects_each_row_defect_alone(
+        self, tmp_path: Path, row: dict[str, object]
+    ) -> None:
+        # Each case differs from a valid row by one field, so every sub-check of
+        # the row shape must fire on its own.
+        valid = {"state": "X", "clerk": {}, "mit": {}, "diffs": {}}
+        ok = tmp_path / "ok.json"
+        ok.write_text(
+            json.dumps({"1980": {"match": 1, "compared": 1, "rows": [valid]}})
+        )
+        assert tool.load_cmp(ok)[1980]["rows"] == [valid]
+        bad = tmp_path / "bad.json"
+        bad.write_text(json.dumps({"1980": {"match": 1, "compared": 1, "rows": [row]}}))
+        with pytest.raises(tool.CrossCheckError, match="has a row without"):
+            tool.load_cmp(bad)
+
+    @pytest.mark.parametrize(
+        "record",
+        [
+            {"compared": 1, "rows": []},
+            {"match": 1, "rows": []},
+            {"match": 1, "compared": 1},
+            {"match": 1, "compared": 1, "rows": {}},
+        ],
+        ids=["no-match", "no-compared", "no-rows", "rows-not-list"],
+    )
+    def test_load_cmp_rejects_each_record_defect_alone(
+        self, tmp_path: Path, record: dict[str, object]
+    ) -> None:
+        bad = tmp_path / "bad.json"
+        bad.write_text(json.dumps({"1980": record}))
+        with pytest.raises(tool.CrossCheckError, match="needs integer 'match'"):
+            tool.load_cmp(bad)
+
+    @pytest.mark.parametrize(
+        "entry",
+        [
+            {"evidence": "y"},
+            {"cause": "x"},
+            {"cause": 1, "evidence": "y"},
+            {"cause": "x", "evidence": 2},
+        ],
+        ids=["no-cause", "no-evidence", "cause-not-str", "evidence-not-str"],
+    )
+    def test_load_classify_rejects_each_entry_defect_alone(
+        self, tmp_path: Path, entry: dict[str, object]
+    ) -> None:
+        bad = tmp_path / "classify.json"
+        bad.write_text(json.dumps({"1980|ALASKA": entry}))
+        with pytest.raises(tool.CrossCheckError, match="needs a string 'cause'"):
+            tool.load_classify(bad)
