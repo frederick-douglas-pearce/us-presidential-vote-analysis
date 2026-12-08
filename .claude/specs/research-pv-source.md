@@ -464,6 +464,19 @@ the national table (§11.3).
   and say which. If #727 uses scanned editions as a source rather than a check, its plan should
   include a row-wise check or a second reading.
 
+### 11.8 Rerunning the comparison (#733)
+
+The procedure above is now a committed tool and a project skill: `scripts/clerk_crosscheck.py`
+(`checksum`, `compare`, `linediff`, `render`) and `.claude/skills/clerk-crosscheck/SKILL.md`, which
+holds the steps between the commands. It implements the national-table reading used for the scanned
+editions: all three Clerk figures come from the national table, so it does not reproduce the text
+editions (2000–2024), whose nominee figures came from the candidate lists (§11.5), nor add a fusion
+line the candidate list labels as a nominee's where the table prints party columns (#752; the skill
+stops for the owner then). `compare` applies §11.3's rule on the MIT side through the package's own
+MIT path (`transform_mit` → `reconcile_mit`), so the nominees come from the D020 name map rather than
+a list. Run on #730's 1976 and 1992 hand tables, it reproduces §11.4's counts and discrepant states
+(48 of 51; 47 of 51). #732 is its first user.
+
 ## 12. House Clerk "Statistics" — 1920–1972, and the proposed decision (#727)
 
 **Date:** 2026-12-06 · **Issue:** #727 (scope as amended on #727, 2026-12-05: the MIT overlap is §11

@@ -160,6 +160,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
 # `scripts/a11y_audit.py` joined in #515 for the same reason: its tests load it by path,
 # and it writes the accessibility baseline (#516). Its sibling `scripts/a11y_manual.py`
 # and that tool's AT-SPI helper joined in #678, for the same reason (D131).
+# `scripts/clerk_crosscheck.py` joined in #733: its tests load it by path, and it
+# computes the Clerk-vs-MIT figures written into the overlap research file.
 files = [
     "src",
     "tests",
@@ -170,6 +172,7 @@ files = [
     "scripts/a11y_audit.py",
     "scripts/a11y_manual.py",
     "scripts/a11y_atspi_dump.py",
+    "scripts/clerk_crosscheck.py",
 ]
 # Pragmatic strictness (issue #19): require annotations and surface the common
 # unsoundness (implicit Optional, unreachable code, silently-Any returns, stale

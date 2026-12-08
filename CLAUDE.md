@@ -39,6 +39,8 @@ deselected by default (D082; [`dashboard/CLAUDE.md`](dashboard/CLAUDE.md#tests))
 
 `tests/fixtures/ec_state_roster_by_year.json` is a committed snapshot of the **Electoral College** participation roster (public-domain Archives data), for testing UCSB roster logic offline. It is **test input only**: a test asserts nothing under `src/` reads it (D006), and it carries no electoral-vote counts (D024 §5).
 
+**Clerk cross-check (#733).** `scripts/clerk_crosscheck.py` (`checksum`, `compare`, `linediff`, `render`) compares a hand-transcribed House Clerk national table with MIT under `.claude/specs/research-pv-source.md` §11.3; the project skill `.claude/skills/clerk-crosscheck/` holds the procedure and its manual steps. It is a research tool: no UCSB input, and the Clerk corpus stays outside the repo (D138).
+
 ```
 uv sync                          # create the venv + install deps from pyproject.toml + uv.lock
 python -m usvote corpus          # fetch the Archives HTML corpus to USVOTE_EC_HTML_DIR (#89)
