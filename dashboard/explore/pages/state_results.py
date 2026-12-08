@@ -262,7 +262,9 @@ def _controls(
         [
             html.Div(
                 [
-                    html.Label("Years", htmlFor=YEARS_ID, className="label"),
+                    html.Label(
+                        labels.YEARS_FILTER, htmlFor=YEARS_ID, className="label"
+                    ),
                     components.year_slider(
                         YEARS_ID, first, last, (chosen.year_from, chosen.year_to)
                     ),

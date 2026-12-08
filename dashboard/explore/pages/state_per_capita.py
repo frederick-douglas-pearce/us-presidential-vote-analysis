@@ -154,7 +154,9 @@ def _controls(chosen: tuple[int, int], span: tuple[int, int]) -> html.Div:
         [
             html.Div(
                 [
-                    html.Label("Years", htmlFor=YEARS_ID, className="label"),
+                    html.Label(
+                        labels.YEARS_FILTER, htmlFor=YEARS_ID, className="label"
+                    ),
                     components.year_slider(YEARS_ID, first, last, chosen),
                 ],
                 # The slider keeps a row of its own, at the measure, from 76rem, as on

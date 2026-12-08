@@ -826,7 +826,10 @@ articles and announcements). Every rule binds all three unless the rule states a
   the axis writes at most five ticks (every 40 years over every served year); the year-range slider
   (`/elections`, `/elections/majority`, `/elections/over-time`, `/state/<usps>`,
   `/state/<usps>/elections`, `/state/<usps>/per-capita`), labeled "Years" on each
-  (`labels.YEARS_FILTER`; a literal on the two state subpages) and offered by each page's `FILTER_SENTENCE`; the label of the year control on
+  (`labels.YEARS_FILTER`) and offered by each page's `FILTER_SENTENCE`; each of its two handles is
+  named by that label followed by `labels.YEAR_SLIDER_FROM` or `labels.YEAR_SLIDER_TO` ("Years,
+  from" for the handle that sets the earliest year shown, "Years, to" for the latest), read by
+  assistive technology, not shown; the label of the year control on
   `/candidate/<slug>`, and the lede sentence that offers it (`FILTER_SENTENCE` in
   `pages/candidate.py`); the election pages' headings: `HEADING` on the overview
   (`pages/election.py`), `STATES_HEADING` (`pages/election_states.py`) and `PER_CAPITA_HEADING`
@@ -845,7 +848,8 @@ articles and announcements). Every rule binds all three unless the rule states a
 - **Source:** `EcPvRow.year`, `YearListItem.year`; `Coverage.year_min` and `year_max`; the
   earlier and later links: #324; their reader wording: owner decision, 2026-10-30, #324; the bar
   above the heading and its decorative chevrons: #464; the links keeping the page on the
-  subpages: #465.
+  subpages: #465; the slider handles' names: #685; reader wording: `ba` spec for #685, approved
+  by the owner at its plan gate (2026-12-07).
 - **Not:** *Census used*, which is also a year.
 - **Status:** settled
 

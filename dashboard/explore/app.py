@@ -772,6 +772,69 @@ ANALYTICS_TAG = (
     + " defer></script>"
 )
 
+#: The year-range slider's handle suffixes, in handle order (#685).
+SLIDER_HANDLE_SUFFIXES: tuple[str, ...] = (
+    labels.YEAR_SLIDER_FROM,
+    labels.YEAR_SLIDER_TO,
+)
+
+#: The slider-names head script (#685; WCAG 2.5.3, 2.4.6). Dash 4.5.0's
+#: ``RangeSlider`` names its two handles "Minimum" and "Maximum" and takes no prop to
+#: change that, and the page's ``<label for>`` names nothing, since it points at the
+#: slider's outer ``div``. So this script names each handle by that label's text,
+#: trimmed, then its suffix from :data:`SLIDER_HANDLE_SUFFIXES`: for every element with
+#: ``components.YEAR_SLIDER_CLASS`` (the outer ``div``, which also holds the slider's
+#: ``id``), the ``label`` whose ``htmlFor`` is that ``id``, and the element's two
+#: ``role="slider"`` handles in document order, which Dash renders in value order. A
+#: slider with no such label, a label with no text, or another number of handles, is
+#: left as Dash renders it (``TestEverySliderIsNamed`` checks each page's default
+#: render for a slider without the class or the label).
+#:
+#: React owns the attribute, and under Dash 4.5.0 it writes a handle's fallback name
+#: ("Minimum", "Maximum") as an ``aria-label`` change after the handle is in the
+#: document, on every load and every remount. So one ``MutationObserver`` on the
+#: document watches ``aria-label`` changes only: that change names the handles on each
+#: mount, and restores a name anything rewrites later. On each batch it scans the
+#: marked elements once (never record by record), writing a name only where it
+#: differs, so its own write settles. It does not watch added nodes: under 4.5.0 no
+#: handle arrives already named, and if a Dash release inserted one, the e2e on-load
+#: tests would fail. It has no ``try``: a throw is a page error, which the e2e browser
+#: guard fails on. ``TestSliderBundle`` pins the Dash markup this relies on and
+#: ``RangeSlider``'s whole prop list, so a Dash release that adds a way to name the
+#: handles fails it, and this script goes. The e2e test
+#: ``test_dashboard_e2e_slider_names.py`` checks the names on the six slider templates
+#: on load and after a value change, after a remount (two client-side navigations)
+#: and after a rewrite of a handle's name. A constant built from constants: it carries
+#: no request text. No CSP exists today; if one arrives, its hash must be computed
+#: from this constant, as for :data:`THEME_HEAD_SCRIPT`.
+SLIDER_NAMES_HEAD_SCRIPT = (
+    "<script>(function () {"
+    f" var marker = {json.dumps(components.YEAR_SLIDER_CLASS)};"
+    f" var suffixes = {json.dumps(list(SLIDER_HANDLE_SUFFIXES))};"
+    " function name() {"
+    " var sliders = document.getElementsByClassName(marker);"
+    " if (!sliders.length) { return; }"
+    ' var found = document.getElementsByTagName("label");'
+    " for (var i = 0; i < sliders.length; i++) {"
+    " var slider = sliders[i];"
+    " var label = null;"
+    " for (var j = 0; slider.id && j < found.length; j++) {"
+    " if (found[j].htmlFor === slider.id) { label = found[j]; break; } }"
+    " if (!label) { continue; }"
+    """ var handles = slider.querySelectorAll('[role="slider"]');"""
+    " if (handles.length !== suffixes.length) { continue; }"
+    " var text = label.textContent.trim();"
+    " if (!text) { continue; }"
+    " for (var k = 0; k < handles.length; k++) {"
+    " var wanted = text + suffixes[k];"
+    ' if (handles[k].getAttribute("aria-label") !== wanted) {'
+    ' handles[k].setAttribute("aria-label", wanted); } } } }'
+    " new MutationObserver(name).observe(document, {subtree: true,"
+    ' attributes: true, attributeFilter: ["aria-label"]});'
+    " name();"
+    " })();</script>"
+)
+
 #: The theme buttons' ids, in the toggle's order: the theme callback's inputs and
 #: ``aria-pressed`` outputs (#447).
 THEME_BUTTONS: tuple[str, ...] = tuple(components.THEME_BUTTON_IDS.values())
@@ -1012,13 +1075,15 @@ class ExploreDash(dash.Dash):
         # Dash's own metas lead, so <meta charset> sits inside the first 1024 bytes the
         # encoding prescan reads; the theme script follows them, ahead of Dash's
         # stylesheets (#359); then the card tags and ours.
-        # The analytics script and the tracker tag follow the theme script (#506).
+        # The analytics script and the tracker tag follow the theme script (#506),
+        # and the slider-names script follows them (#685).
         metas = "\n      ".join(
             [
                 f"{metas}",
                 THEME_HEAD_SCRIPT,
                 ANALYTICS_HEAD_SCRIPT,
                 ANALYTICS_TAG,
+                SLIDER_NAMES_HEAD_SCRIPT,
                 *cards,
                 *own,
             ]
