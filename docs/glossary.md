@@ -569,9 +569,9 @@ articles and announcements). Every rule binds all three unless the rule states a
   conventions ("a companion table holding the same values"); `CHARTS` in
   `dashboard/explore/charts.py`; the pointer's wording: owner decision, 2026-11-06, #432.
 - **Not:** The chart's caption. A table on another page. The column-name list under the table.
-  The Clerk–MIT overlap tables that `scripts/clerk_crosscheck.py render` writes into
-  `.claude/specs/research-pv-clerk-overlap.md` (#733); those are research tables, not dashboard
-  tables.
+  The Clerk–MIT overlap tables that `scripts/clerk_crosscheck.py render` prints, which a person
+  then pastes into `.claude/specs/research-pv-clerk-overlap.md` (#733); those are research tables,
+  not dashboard tables.
 - **Status:** settled
 
 ### Count status

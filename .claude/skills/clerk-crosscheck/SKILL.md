@@ -1,12 +1,14 @@
 ---
 name: clerk-crosscheck
-description: Cross-check one House Clerk "Statistics" edition's presidential returns against MIT, from a hand transcription of the national table to the overlap tables in .claude/specs/research-pv-clerk-overlap.md. Use when a research issue asks to compare a Clerk edition with MIT (e.g. #732's 1980/1984/1988/1996), to add a sample year to the overlap file, or to rerun #730's comparison.
+description: Cross-check one scanned House Clerk "Statistics" edition's presidential returns against MIT, from a hand transcription of the national table to the overlap tables for .claude/specs/research-pv-clerk-overlap.md. Use when a research issue asks to compare a scanned Clerk edition with MIT (e.g. #732's 1980/1984/1988/1996), to add a scanned sample year to the overlap file, or to rerun #730's 1976 and 1992 comparisons.
 ---
 
 # Clerk vs. MIT cross-check
 
-The procedure #730 used for 1976–2024 and #732 uses for 1980–1996, as a committed tool plus the
-judgment steps between its commands. The tool is `scripts/clerk_crosscheck.py`; its module
+The procedure #730 used for its scanned editions (1976, 1992) and #732 uses for 1980–1996, as a
+committed tool plus the judgment steps between its commands. It reads the edition's **national
+table** for all three figures. For the text editions (2000–2024) #730 took the nominees' figures from
+the candidate lists instead; this tool does not reproduce those years. The tool is `scripts/clerk_crosscheck.py`; its module
 docstring specifies the input formats. The rule it applies is `.claude/specs/research-pv-source.md`
 §11.3, and the results go in `.claude/specs/research-pv-clerk-overlap.md`, the **overlap file**.
 
@@ -22,11 +24,15 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
 
 ## Steps
 
-1. **Freeze the matching rule before reading any MIT figure.** Use §11.3 as written. If the
-   edition needs a different reading (a table with party columns rather than candidate columns, a
-   fusion line the candidate list names no candidate for), write the change down and agree it with
-   the owner *before* step 4. **This order is a human step:** the tool refuses to compare an
-   unchecked table, but it cannot stop anyone opening MIT early.
+1. **Freeze the matching rule before reading any MIT figure.** Use §11.3 as written. It already
+   settles a fusion line the candidate list names no candidate for: it is not added (1992 New York),
+   and a national-table transcription reproduces that. **Stop for the owner's ruling, before step 4,
+   if the national table prints party columns and the candidate list labels a fusion line as a
+   nominee's** (e.g. "Conservative (Republican Party Candidate)"). §11.3 adds such a line, but this
+   tool cannot (#752). Until the owner rules, record that state's difference under "candidate
+   grouped differently" with the rule unchanged. **This order is a human step:** the tool refuses
+   to compare an unchecked table, and reads MIT only after the table passes, but it cannot stop
+   anyone opening MIT early.
 
 2. **Transcribe the national table** ("Popular Votes for Presidential Electors") from the page
    images, by eye. #730 and #727 found automated OCR of the scans unusable; crop the State and
@@ -35,10 +41,13 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
    - one column per transcribed figure, **headed with the edition's own column label**
      (`Democratic`, `Republican`, `Total`, or the candidate's name where the edition prints
      candidate columns), so the grid can be widened later rather than re-transcribed (E17-S10);
-   - a `page` column (the PDF page, not the printed folio);
+   - a `page` column (the national table's PDF page, not the printed folio) and a `list_page`
+     column (the PDF page of the state's candidate list), which the overlap file cites as
+     `<list_page>; table <page>`;
    - figures as printed integers with no separators; the printed totals row kept as `TOTAL`.
 
-   A partial grid (only the two nominees and the Total) is normal.
+   A partial grid (only the two nominees and the Total) is normal. Every row must have exactly the
+   header's fields; a stray tab is an error.
 
 3. **Check the transcription against the table's own totals:**
 
@@ -49,9 +58,11 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
    Every column must sum to the printed `TOTAL` row. Add `--complete` only when every figure column
    is transcribed; only then do row sums apply. A mismatch is first a transcription error: re-read
    the cell. If the **printed table itself** does not add up (D137(2); 1960 New York and Florida are
-   the known cases), confirm it on the page, then name the cell with
-   `--accept-mismatch STATE:COLUMN` (`TOTAL:COLUMN` for a column sum). It is recorded and disclosed
-   as a Clerk-side finding, never silently resolved. Repeat until `checksum: OK`.
+   the known cases), confirm it on the page, then name the cell **and the difference the page
+   shows** (sum minus printed) with `--accept-mismatch STATE:COLUMN=±N` (`TOTAL:COLUMN=±N` for a
+   column sum). It is recorded and disclosed as a Clerk-side finding, never silently resolved; a
+   further transcription error in the same cell or column still fails. Repeat until
+   `checksum: OK`. Exit status: 0 OK, 1 failed checksum, 2 an input or usage error.
 
 4. **Compare with MIT:**
 
@@ -67,7 +78,8 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
    the year's Republican and Democratic nominees.
 
 5. **Locate each difference.** For each ⚑ state, read the edition's state page (the candidate list)
-   into a lines TSV (`state, label, votes, page`) and run:
+   into a lines TSV (`state, label, votes, page`; votes as integers with no separators; the list's
+   own total, if typed, labeled `TOTAL`, which is never paired) and run:
 
    ```sh
    uv run python scripts/clerk_crosscheck.py linediff cmp<year>.json <mit.csv> <lines.tsv>
@@ -89,12 +101,13 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
    - includes blank and over votes;
    - figures differ, origin not settled.
 
-   Where FEC's *Federal Elections* prints the state (1984 on), give its figure as the third
-   reading. Have `ba` check every cause and evidence sentence for neutral, plain wording.
+   Where an edition of FEC's *Federal Elections* covers the year (the series begins in the 1980s,
+   §11.6), give its figure as the third reading. Have `ba` check every cause and evidence sentence for neutral, plain wording.
 
 7. **Record the year's other Electoral College recipients.** Read the year's Archives page (the
-   local `USVOTE_EC_HTML_DIR` corpus) for anyone who received electoral votes but was not a
-   Republican or Democratic nominee (1988: Lloyd Bentsen, one elector in West Virginia). List them
+   local `USVOTE_EC_HTML_DIR` corpus) for anyone who received presidential electoral votes but has
+   no popular-vote line, as §11.3 lists for 1976 and 2016 (1988: Lloyd Bentsen, the Democratic
+   nominee for Vice President, who received one West Virginia elector's presidential vote). List them
    under `"no_popular_vote_line": {"<year>": [...]}` in `classify.json`, or `[]` for none. They are
    reported, not scored (§11.3).
 
@@ -104,8 +117,9 @@ docstring specifies the input formats. The rule it applies is `.claude/specs/res
    uv run python scripts/clerk_crosscheck.py render classify.json cmp<year>.json [...] > tables.md
    ```
 
-   No discrepancy may print `UNCLASSIFIED` and no year `not recorded` when the tables land in the
-   overlap file. Accepted printed-table mismatches are disclosed under the year's table. Add the
+   `render` prints; paste its output into the overlap file. No discrepancy may print
+   `UNCLASSIFIED`, no year `not recorded`, and no row may lack its candidate-list page when the
+   tables land there. Accepted printed-table mismatches are disclosed under the year's table. Add the
    agreement rate and summary to `research-pv-source.md` beside §11.
 
 ## Regression check

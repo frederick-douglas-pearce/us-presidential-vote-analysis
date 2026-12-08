@@ -7,6 +7,7 @@ value. The script is loaded by path, as the other ``scripts/`` tools' tests do.
 
 from __future__ import annotations
 
+import ast
 import csv
 import importlib.util
 import json
@@ -198,18 +199,51 @@ class TestChecksum:
 
     def test_accept_mismatch_admits_only_the_named_cells(self) -> None:
         rows = tool.read_table(FIXTURES / "printing_error.tsv")
-        one = tool.checksum(rows, complete=True, accept=["BETA:Total"])
+        # BETA's row sums to 105 against a printed 106 (-1); the Total column to
+        # 428 against a printed 427 (+1).
+        one = tool.checksum(rows, complete=True, accept=["BETA:Total=-1"])
         assert not one.ok
         assert [m.key for m in one.accepted] == ["BETA:Total"]
         assert [m.key for m in one.failures] == ["TOTAL:Total"]
-        both = tool.checksum(rows, complete=True, accept=["BETA:Total", "TOTAL:Total"])
+        both = tool.checksum(
+            rows, complete=True, accept=["BETA:Total=-1", "TOTAL:Total=+1"]
+        )
         assert both.ok
         assert {m.key for m in both.accepted} == {"BETA:Total", "TOTAL:Total"}
+
+    def test_accepted_cell_at_another_difference_still_fails(self) -> None:
+        # A further transcription error moving the column's sum is not absorbed.
+        rows = tool.read_table(FIXTURES / "printing_error.tsv")
+        rows[0]["Total"] = "311"  # TOTAL:Total now +2, not the accepted +1
+        result = tool.checksum(rows, accept=["TOTAL:Total=+1"])
+        assert not result.ok
+        assert [(m.key, m.computed - m.printed) for m in result.failures] == [
+            ("TOTAL:Total", 2)
+        ]
+        assert result.accepted == []
+
+    @pytest.mark.parametrize(
+        ("spec", "message"),
+        [
+            ("TOTAL:Total", "expected STATE:COLUMN"),
+            ("TOTAL=+1", "expected STATE:COLUMN"),
+            ("TOTAL:Total=1,000", "expected STATE:COLUMN"),
+        ],
+    )
+    def test_acceptance_needs_a_difference(self, spec: str, message: str) -> None:
+        rows = tool.read_table(FIXTURES / "printing_error.tsv")
+        with pytest.raises(tool.CrossCheckError, match=message):
+            tool.checksum(rows, accept=[spec])
+
+    def test_acceptance_named_twice_is_an_error(self) -> None:
+        rows = tool.read_table(FIXTURES / "printing_error.tsv")
+        with pytest.raises(tool.CrossCheckError, match="twice"):
+            tool.checksum(rows, accept=["TOTAL:Total=+1", "TOTAL:Total=+2"])
 
     def test_accepting_a_cell_that_matches_is_an_error(self) -> None:
         with pytest.raises(tool.CrossCheckError, match="do not mismatch"):
             tool.checksum(
-                tool.read_table(FIXTURES / "partial_ok.tsv"), accept=["ALPHA:Total"]
+                tool.read_table(FIXTURES / "partial_ok.tsv"), accept=["ALPHA:Total=+1"]
             )
 
     def test_cli_exit_status(self, capsys: pytest.CaptureFixture[str]) -> None:
@@ -222,11 +256,37 @@ class TestChecksum:
                     "checksum",
                     str(FIXTURES / "printing_error.tsv"),
                     "--accept-mismatch",
-                    "TOTAL:Total",
+                    "TOTAL:Total=+1",
                 ]
             )
             == 0
         )
+        out = capsys.readouterr().out
+        assert (
+            "ACCEPTED (Clerk-side finding) TOTAL:Total: sum 428 vs printed 427" in out
+        )
+        assert "MISMATCH" not in out
+
+    def test_cli_complete_and_total_column(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        argv = ["checksum", str(FIXTURES / "printing_error.tsv")]
+        accept = ["--accept-mismatch", "TOTAL:Total=+1"]
+        assert tool.main([*argv, *accept]) == 0
+        assert tool.main([*argv, *accept, "--complete"]) == 1
+        assert "MISMATCH BETA:Total" in capsys.readouterr().out
+        renamed = tmp_path / "t.tsv"
+        renamed.write_text(
+            (FIXTURES / "complete_ok.tsv").read_text().replace("\tTotal\t", "\tTot\t")
+        )
+        assert tool.main(["checksum", str(renamed), "--complete"]) == 2
+        assert (
+            tool.main(["checksum", str(renamed), "--complete", "--total-column", "Tot"])
+            == 0
+        )
+
+    def test_cli_input_errors_exit_2(self, tmp_path: Path) -> None:
+        assert tool.main(["checksum", str(tmp_path / "missing.tsv")]) == 2
 
     @pytest.mark.parametrize(
         ("content", "message"),
@@ -234,7 +294,9 @@ class TestChecksum:
             ("state\tTotal\nA\t1\n", "exactly one 'TOTAL' row"),
             ("state\tTotal\nA\t1\nA\t1\nTOTAL\t2\n", "more than once"),
             ("state\tTotal\nA\t1,000\nTOTAL\t1000\n", "no separators"),
-            ("name\tTotal\nTOTAL\t1\n", "no 'state' column"),
+            ("name\tTotal\nTOTAL\t1\n", "lacks \\['state'\\]"),
+            ("state\tTotal\tpage\nA\t1\t\t5\nTOTAL\t1\t\n", "line 2 does not have"),
+            ("state\tTotal\tpage\nA\t1\nTOTAL\t1\t\n", "line 2 does not have"),
         ],
     )
     def test_read_table_rejects_malformed(
@@ -282,6 +344,26 @@ class TestMitSide:
         with pytest.raises(tool.CrossCheckError, match="one REPUBLICAN nominee"):
             tool.mit_side(df, YEAR)
 
+    def test_state_missing_one_nominee_is_an_error(self) -> None:
+        df = _mit_frame()
+        ak = df["state"] == "ALASKA"
+        rep_rows = ak & (df["candidate"] == REP)
+        # keep Alaska's totals reconciling once its Reagan rows are gone
+        df.loc[ak, "totalvotes"] -= int(df.loc[rep_rows, "candidatevotes"].sum())
+        df = df.loc[~rep_rows]
+        with pytest.raises(
+            tool.CrossCheckError, match="ALASKA: MIT has no row for the Ronald Reagan"
+        ):
+            tool.mit_side(df, YEAR)
+
+    def test_no_democratic_nominee_is_an_error(self) -> None:
+        df = _mit_frame()
+        df.loc[df["party_simplified"] == "DEMOCRAT", "party_simplified"] = "OTHER"
+        with pytest.raises(
+            tool.CrossCheckError, match=r"one DEMOCRAT nominee in MIT, found \[\]"
+        ):
+            tool.mit_side(df, YEAR)
+
     def test_missing_jurisdiction_is_an_error(self) -> None:
         with pytest.raises(tool.CrossCheckError, match="no nominee rows"):
             tool.mit_side(_mit_frame(drop_state="WYOMING"), YEAR)
@@ -296,7 +378,7 @@ class TestMitSide:
 
 class TestCompare:
     def test_all_match(self) -> None:
-        rec = tool.compare(_table_rows(), _mit_frame(), YEAR, COLUMNS)
+        rec = tool.compare(_table_rows(), _mit_frame, YEAR, COLUMNS)
         assert (rec["match"], rec["compared"]) == (51, 51)
         assert rec["accepted_mismatches"] == []
         assert rec["rows"][0]["clerk"]["national_page"] == 9
@@ -306,7 +388,7 @@ class TestCompare:
         d, r, o = _figures(i)
         rec = tool.compare(
             _table_rows({"IOWA": (d, r - 1, d + r + o + 3)}),
-            _mit_frame(),
+            _mit_frame,
             YEAR,
             COLUMNS,
         )
@@ -323,14 +405,45 @@ class TestCompare:
         with pytest.raises(
             tool.CrossCheckError, match="fails its checksum, so MIT is not compared"
         ):
-            tool.compare(rows, _mit_frame(), YEAR, COLUMNS)
+            tool.compare(rows, _mit_frame, YEAR, COLUMNS)
 
     def test_accepted_mismatch_is_carried_into_the_record(self) -> None:
         rows = _table_rows()
         rows[-1]["Total"] = str(int(rows[-1]["Total"]) + 1)
-        rec = tool.compare(rows, _mit_frame(), YEAR, COLUMNS, accept=["TOTAL:Total"])
+        rec = tool.compare(rows, _mit_frame, YEAR, COLUMNS, accept=["TOTAL:Total=-1"])
         assert len(rec["accepted_mismatches"]) == 1
         assert rec["accepted_mismatches"][0].startswith("TOTAL:Total")
+
+    def test_refuses_before_reading_mit(self) -> None:
+        rows = _table_rows()
+        rows[-1]["Total"] = str(int(rows[-1]["Total"]) + 1)
+
+        def _never() -> pd.DataFrame:
+            raise AssertionError("MIT was read for a table that fails its checksum")
+
+        with pytest.raises(tool.CrossCheckError, match="fails its checksum"):
+            tool.compare(rows, _never, YEAR, COLUMNS)
+
+    def test_forwards_complete_and_the_total_label_to_the_checksum(self) -> None:
+        # A row whose D + R + Other does not equal its printed total fails only
+        # under complete=True, and only if the checksum is told which column is
+        # the total (here "Tot", not the default "Total").
+        rows = _table_rows()
+        for r in rows:
+            r["Tot"] = r.pop("Total")
+        cols = {**COLUMNS, "total": "Tot"}
+        assert tool.compare(rows, _mit_frame, YEAR, cols)["match"] == 51
+        with pytest.raises(tool.CrossCheckError, match=r"ALABAMA:Tot"):
+            tool.compare(rows, _mit_frame, YEAR, cols, complete=True)
+
+    def test_list_page_is_carried(self) -> None:
+        rows = _table_rows()
+        rows[0]["list_page"] = "3"
+        for r in rows[1:]:
+            r["list_page"] = ""
+        rec = tool.compare(rows, _mit_frame, YEAR, COLUMNS)
+        assert rec["rows"][0]["clerk"]["list_page"] == 3
+        assert rec["rows"][1]["clerk"]["list_page"] is None
 
     def test_missing_jurisdiction_in_the_table_is_an_error(self) -> None:
         rows = [r for r in _table_rows() if r["state"] != "OHIO"]
@@ -343,7 +456,7 @@ class TestCompare:
             Total=str(int(rows[-1]["Total"]) - (d + r + o)),
         )
         with pytest.raises(tool.CrossCheckError, match=r"missing \['OHIO'\]"):
-            tool.compare(rows, _mit_frame(), YEAR, COLUMNS)
+            tool.compare(rows, _mit_frame, YEAR, COLUMNS)
 
     @pytest.mark.parametrize(
         "spec", ["total=Total,rep=Republican", "total=Total,rep=R,dem=D,x=Y", "total"]
@@ -370,6 +483,32 @@ class TestCompare:
         )
         assert code == 0
         assert json.loads(out.read_text())[str(YEAR)]["match"] == 51
+
+    def test_cli_carries_accepted_mismatches(self, tmp_path: Path) -> None:
+        rows = _table_rows()
+        rows[-1]["Total"] = str(int(rows[-1]["Total"]) + 1)
+        table = _write_tsv(tmp_path / "t.tsv", rows)
+        mit = tmp_path / "mit.csv"
+        _mit_frame().to_csv(mit, index=False)
+        out = tmp_path / "cmp.json"
+        argv = ["compare", str(table), str(mit), str(YEAR), str(out)]
+        argv += ["--columns", "total=Total,rep=Republican,dem=Democratic"]
+        assert tool.main([*argv, "--accept-mismatch", "TOTAL:Total=-1"]) == 0
+        rec = json.loads(out.read_text())[str(YEAR)]
+        assert rec["accepted_mismatches"] == [
+            "TOTAL:Total: sum "
+            + f"{int(rows[-1]['Total']) - 1:,}"
+            + " vs printed "
+            + f"{int(rows[-1]['Total']):,} (-1)"
+        ]
+
+    def test_cli_mit_errors_exit_2(self, tmp_path: Path) -> None:
+        table = _write_tsv(tmp_path / "t.tsv", _table_rows())
+        mit = tmp_path / "mit.csv"
+        mit.write_text("year,state\n1980,ALASKA\n")  # lacks MIT's columns
+        argv = ["compare", str(table), str(mit), str(YEAR), str(tmp_path / "o.json")]
+        argv += ["--columns", "total=Total,rep=Republican,dem=Democratic"]
+        assert tool.main(argv) == 2
 
     def test_cli_refusal_exits_2(self, tmp_path: Path) -> None:
         rows = _table_rows()
@@ -412,9 +551,50 @@ class TestLinediff:
             }
         )
         out = tool.linediff(["ALASKA"], lines, mit)
-        # the Total line is never paired; Write-in 7 vs MIT's unnamed 9 are left over
+        # the TOTAL line is never paired; Write-in 7 vs MIT's unnamed 9 are left over
         assert out["ALASKA"]["clerk_only"] == [("Write-in", 7)]
         assert out["ALASKA"]["mit_only"] == [("(no name) ()", 9)]
+
+    def test_read_lines_rejects_separators(self, tmp_path: Path) -> None:
+        p = tmp_path / "l.tsv"
+        p.write_text("state\tlabel\tvotes\tpage\nX\tA\t1,000\t3\n")
+        with pytest.raises(tool.CrossCheckError, match="not an integer"):
+            tool.read_lines(p)
+
+    def test_cli_prints_only_differing_states_of_that_year(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        cmp_ = tmp_path / "cmp.json"
+        cmp_.write_text(
+            json.dumps(
+                {
+                    "1980": {
+                        "rows": [
+                            {"state": "ALASKA", "diffs": {"total": [1, 2, -1]}},
+                            {"state": "ALABAMA", "diffs": {}},
+                        ]
+                    }
+                }
+            )
+        )
+        lines = tmp_path / "l.tsv"
+        lines.write_text(
+            "state\tlabel\tvotes\tpage\n"
+            "ALASKA\tDemocratic\t1000\t3\nALASKA\tWrite-in\t7\t3\n"
+            "ALABAMA\tDemocratic\t5\t2\n"
+        )
+        mit = _mit_frame(extra=None)
+        mit = mit.loc[mit["state"] == "ALASKA"].copy()
+        mit.loc[mit["party_simplified"] == "DEMOCRAT", "candidatevotes"] = 500
+        other_year = mit.assign(year=1984)
+        other_year.loc[:, "candidatevotes"] = 7  # would pair Write-in 7 if read
+        csv_path = tmp_path / "mit.csv"
+        pd.concat([mit, other_year]).to_csv(csv_path, index=False)
+        assert tool.main(["linediff", str(cmp_), str(csv_path), str(lines)]) == 0
+        out = capsys.readouterr().out
+        assert "1980 ALASKA:" in out
+        assert "ALABAMA" not in out
+        assert "Clerk only: [('Democratic', 1000), ('Write-in', 7)]" in out
 
     def test_repeated_counts_pair_once_each(self) -> None:
         lines = [
@@ -467,6 +647,12 @@ class TestRender:
         assert "- **Alaska** — *candidate grouped differently.* Synthetic:" in out
         assert "Electoral College recipients with no popular-vote line: none." in out
 
+    def test_list_page_cited_first(self) -> None:
+        rec = _year_record()
+        rec["rows"][0]["clerk"]["list_page"] = 2  # type: ignore[index]
+        out = tool.render({}, {1980: rec})
+        assert "| 4 | 4 | 0 | 2; table 9 |" in out
+
     def test_unclassified_and_unrecorded_are_flagged(self) -> None:
         out = tool.render({}, {1984: _year_record("ALASKA")})
         assert "- **Alaska** — UNCLASSIFIED" in out
@@ -515,8 +701,22 @@ class TestRender:
         assert out.index("## 1980") < out.index("## 1988")
 
 
-def test_script_reads_no_ucsb_input() -> None:
-    """The firewall (D022/D030): the tool imports nothing UCSB and reads no UCSB path."""
-    text = (REPO / "scripts" / "clerk_crosscheck.py").read_text()
-    assert "usvote.ucsb" not in text
-    assert "USVOTE_UCSB" not in text
+def test_script_imports_no_ucsb_module() -> None:
+    """The firewall (D022/D030), import half: an AST scan of the tool's imports finds
+    no ``usvote.ucsb`` module, in either ``import`` or ``from ... import`` form."""
+    tree = ast.parse((REPO / "scripts" / "clerk_crosscheck.py").read_text())
+    imported: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported += [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.append(node.module)
+            imported += [f"{node.module}.{a.name}" for a in node.names]
+    assert imported, "the scan found no imports at all"
+    assert not [m for m in imported if m.split(".")[:2] == ["usvote", "ucsb"]]
+
+
+def test_script_names_no_ucsb_env_var() -> None:
+    """The firewall, path half: the tool's text never names a ``USVOTE_UCSB*``
+    variable (a string check; it does not trace paths built at run time)."""
+    assert "USVOTE_UCSB" not in (REPO / "scripts" / "clerk_crosscheck.py").read_text()
