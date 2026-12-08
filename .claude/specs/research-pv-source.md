@@ -789,3 +789,143 @@ columns a year, so a Clerk candidate it prints no column for is not scored (rule
 **Owner decisions after the comparison (2026-12-06).** Rule 16's consequence is set aside: the
 Clerk's figures are adopted regardless, and the bars are reported as a disclosure (§12.4). §2's
 carve-out covers a UCSB figure equal to a sum or difference of public Clerk figures (§12.4).
+
+## 13. House Clerk "Statistics" — corpus access and transcription storage (#737)
+
+**Date:** 2026-12-07 · **Issue:** #737 (E17-S1) · **Settles:** D137's open question D-d, on the
+owner's ruling (recorded as its own decision-log entry)
+
+**Question.** Can the ingestion fetch every edition of the Clerk's *Statistics* from
+clerk.house.gov, under that site's robots rules and terms? Are those files the same bytes the owner
+saved for #727 and #730? And where do the hand transcriptions the pipeline reads live?
+
+There are **27** editions, one per presidential election from 1920 to 2024.
+
+### 13.1 Access terms, read on 2026-12-07
+
+Every request in this section sent the project's User-Agent (`usvote.config.USER_AGENT`,
+`us-presidential-vote-analysis-research/0.1 (personal academic research)`). Requests were spaced 10
+seconds apart. That spacing is a courtesy: clerk.house.gov publishes no `Crawl-delay`.
+
+- **`https://clerk.house.gov/robots.txt`: HTTP 404.** The body is the server's generic "404 - File
+  or directory not found." page. Under RFC 9309 (§2.3.1.3), a 4xx response to robots.txt means no
+  crawl restrictions. robots.txt applies to a whole host, so this one response covers both edition
+  paths: `/member_info/electionInfo/<year>election.pdf` and
+  `/member_info/electionInfo/<year>/statistics<year>.pdf`. #730's manifest recorded the same 404 on
+  2026-12-05.
+- **Terms: `https://clerk.house.gov/PrivacyPolicy` returned HTTP 200.** Its "Rights &
+  Reproductions" section reads, in full on the points that bear on these PDFs: "The Office of the
+  Clerk provides this website as a public service. The information on this site is considered
+  public information and may be distributed or copied unless otherwise specified, using the citation
+  information provided on each page." The section's other paragraphs cover images from the House
+  Collection and the use of recordings of House proceedings, not these tables. A search of the page
+  for "automat", "crawl", "robot", "scrap" and "bot" found only the page's own note that a browser
+  "automatically sends us" request information. Nothing on the page restricts automated access.
+
+history.house.gov was not fetched, because its robots.txt disallows automated fetching (§12
+"Corpus"). The owner's browser downloads from it stand in for it, as they did in #727 and #730.
+
+### 13.2 Every edition, fetched and compared
+
+Each URL got one GET with redirects **not** followed, so a redirect to another host would have been
+recorded rather than fetched. A response counted as an edition only if its Content-Type was
+`application/pdf` and its body began with `%PDF-`. The run would have halted on a 403 or 429; none
+occurred. Every fetched file was compared by sha256 with the owner's saved copy in
+`clerk_raw/manifest.json`. That copy came from history.house.gov for 1920–2012 and from
+clerk.house.gov for 2016–2024.
+
+| Editions | URL on clerk.house.gov | Result |
+|---|---|---|
+| 1920–2012 (24) | `/member_info/electionInfo/<year>election.pdf` | HTTP 200, `application/pdf`, no redirect. **All 24 byte-identical to the owner's history.house.gov copies.** |
+| 2016, 2020, 2024 | `/member_info/electionInfo/<year>election.pdf` | HTTP 404 (`text/html`) |
+| 2016, 2020, 2024 | `/member_info/electionInfo/<year>/statistics<year>.pdf` | HTTP 200, `application/pdf`, no redirect. **All 3 byte-identical to the owner's copies.** |
+
+- **All 27 editions resolve on clerk.house.gov, and all 27 match the owner's files.** The 24
+  editions from 1920 to 2012 are a cross-host comparison, which closes §11.6's open item: the two
+  hosts serve the same files. The three from 2016 to 2024 were fetched from the same host on
+  2026-12-05, so their match shows only that the files have not changed since then.
+- **Two path patterns.** The `<year>election.pdf` pattern covers 1920–2012. The
+  `<year>/statistics<year>.pdf` pattern covers 2016–2024. No edition is served under both.
+- **Stability headers.** The server sends `ETag` and `Last-Modified` with every edition.
+  `Last-Modified` is 25 January 2011 for 1920–2008, 11 March 2013 for 2012, 6 July 2018 for 2016,
+  9 March 2021 for 2020, and 19 March 2025 for 2024. A future fetcher can use these headers to
+  notice a re-issued file without hashing it first. The sha256 stays the authority.
+- The fetched files and a manifest of this run (status, headers, bytes, sha256, verdict per URL)
+  are kept outside the repository with the owner's corpus.
+
+### 13.3 How the ingestion gets the PDFs: the options
+
+- **(a) A `python -m usvote.clerk corpus` command fetching from clerk.house.gov.** This follows the
+  Archives corpus pattern (#89, `python -m usvote corpus`): a truthful User-Agent, a delay between
+  requests, a corpus directory named by an environment variable outside the repository, and every
+  file verified against a committed sha256. It is open on every edition. robots.txt sets no
+  restriction, the terms permit distribution with citation, and §13.2 shows the files it would fetch
+  are the bytes #727 and #730 read. The run is 27 requests, under five minutes at 10 seconds apart.
+- **(b) Owner browser download plus a committed manifest.** This is D023's UCSB pattern. The site
+  needs nothing like it: the UCSB pattern exists for a source whose robots rules or reuse terms rule
+  out automated fetching, and neither applies here. It stays the fallback for any edition whose
+  served bytes ever stop matching the pinned hash. In that case the transcription is still bound to
+  the bytes it was read from, and only the owner's saved copy holds them.
+- **(c) Committing the PDFs.** As U.S. Government works they could be committed. The cost is
+  **47,446,159 bytes (about 47 MB)** for the 27 files as served. The repository's `.git` is about
+  114 MB today, so this adds roughly 40%, and every clone pays for it. Scanned PDFs barely compress,
+  and a re-issued file would add its full size again. The pipeline never reads the PDFs (D137
+  Follow-on), so committing them buys nothing a pinned hash does not already give.
+
+### 13.4 Where the transcriptions live
+
+- **Committed in the repository.** The figures are U.S. Government works and facts (§11.1, §12.1),
+  so they can be committed. Committed, they let CI run every column and row checksum, the coverage
+  guard and the publication gate (D137 (4) and Follow-on) against the real data on every build,
+  with no corpus present.
+- **Format: delimited plain text (TSV) for each table's grid of figures.** It is diffable,
+  reviewable line by line, and readable by the standard library. The layout is not settled here:
+  per-edition metadata (column-to-candidate mapping, measure qualifier, denominator definition,
+  page per row) and how second readings are carried are E17-S8's, whose acceptance criteria define
+  them.
+- **Location: a top-level `data/clerk/` directory, grouped by edition, outside `src/`.** The wheel
+  is built with `packages = ["src/usvote"]` (`pyproject.toml`), and the API image copies `src/` and
+  installs the package (`Dockerfile`). Files under `src/usvote/` would therefore ship in the API
+  image, which never reads them: the API reads only the snapshot (D028, D033). Every reader of the
+  transcriptions (load, guards, the snapshot build's gate, the tests) runs from a checkout. `data/`
+  joins `.dockerignore` when the directory is created.
+- **The sha256 pin is not a transcription.** It records which bytes each transcription was read
+  from, so it lives with the code that fetches and verifies: one catalog under `usvote/clerk/`,
+  read by both stages. `usvote/census/sources.py` is the precedent for a single dependency-free
+  catalog read by a fetch stage and a pure stage. It is not test input, so it does not go in
+  `tests/fixtures/`.
+- **The PDFs verify; they do not build.** The pipeline, CI and `python -m usvote all` read
+  transcriptions only. No build step requires the PDF corpus to be present, so nothing like the
+  Archives' `assert_corpus_covers_years` runs over the PDFs in the warehouse build. The corpus is
+  read when a transcription is made or re-checked.
+- **License path under D065.** Under D065, `posts/` and `docs/` are CC-BY-4.0 and everything else
+  is MIT, so `data/clerk/` falls under MIT by path. The Scope block in `LICENSE` already excludes
+  quoted third-party material from both grants, and transcribed Clerk figures are third-party U.S.
+  Government material. Neither D065 nor the Scope block needs a change. The one edit is to name the
+  House Clerk's *Statistics* in `LICENSE`'s "On quoted material" paragraph, beside the National
+  Archives, MIT and UCSB. That edit belongs to the first change that commits Clerk figures to the
+  tree, which is E17-S8. A README in `data/clerk/` may point to `LICENSE` but must not state a
+  license of its own.
+
+### 13.5 Recommendation
+
+1. **Acquisition per edition, recorded in the committed manifest:** `fetch` (option (a)) where
+   clerk.house.gov's bytes match the pinned sha256, and `owner` (option (b)) where they do not.
+   Today all 27 editions are `fetch`.
+2. **The PDFs stay out of the tree.** The corpus directory is named by an environment variable;
+   the name is E17-S7's choice.
+3. **A committed sha256 pin under `usvote/clerk/`**, one catalog read by the fetch and verify
+   stages. Its form (a Python constant or JSON) is E17-S7's choice.
+4. **The PDF corpus is a verification input, not a build input.**
+5. **Transcriptions are committed** as plain-text TSV grids, grouped by edition, under `data/clerk/`.
+   The layout is E17-S8's.
+6. **No D065 change.** E17-S8 names the Clerk in `LICENSE`'s "On quoted material" paragraph.
+
+### 13.6 Limits
+
+- The access terms are as read on 2026-12-07. robots.txt and the terms can change, so a fetcher
+  re-reads robots.txt before it fetches.
+- The match shows that the two hosts served identical files on the dates fetched: 2026-12-05 for
+  the owner's history.house.gov copies, and 2026-12-07 for clerk.house.gov. It says nothing about
+  the figures themselves.
+- No URL beyond the two patterns in §13.2 was tried.

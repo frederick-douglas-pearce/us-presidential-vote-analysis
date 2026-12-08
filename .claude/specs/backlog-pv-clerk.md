@@ -41,7 +41,7 @@ back across the New Deal, 1948, 1960 and 1968.
    has column checksums, row checksums where printed, and a second reading of every figure
    where a second printing exists, with single readings named.
 5. **One public cutover (recommended; OQ1).** Snapshot, API and dashboard cut over together
-   (D034) once all 26 editions pass the gate. A staged cutover is possible (1920–1972 first) but
+   (D034) once all 27 editions pass the gate. A staged cutover is possible (1920–1972 first) but
    builds a mixed-source window D137 (6)/(7) only needs if precedence ever falls through.
 6. **Wording through `ba`** (root CLAUDE.md "Who writes wording"): every API published string,
    dashboard label, glossary entry and disclosure sentence.
@@ -80,7 +80,7 @@ back across the New Deal, 1948, 1960 and 1968.
 
 | # | Question | Recommendation |
 |---|---|---|
-| OQ1 | One cutover after all 26 editions pass the gate, or two (1920–1972 first, 1976–2024 swap later)? | **One.** Two means a mixed window: a provenance pair per source in `snapshot_meta`, per-state-year source disclosure on every surface (D137 (7)), and two D034 cutovers. 9 of 26 editions are already wholly or partly transcribed. Revisit only if transcription runs long. |
+| OQ1 | One cutover after all 27 editions pass the gate, or two (1920–1972 first, 1976–2024 swap later)? | **One.** Two means a mixed window: a provenance pair per source in `snapshot_meta`, per-state-year source disclosure on every surface (D137 (7)), and two D034 cutovers. 9 of 27 editions are already wholly or partly transcribed. Revisit only if transcription runs long. |
 | OQ2 | Who runs #735? | **Ruled 2026-12-06: split, as recommended.** Split: the loop records an eye-check pass from 300-dpi crops (a second reading, research route); the **owner** spot-checks a sample and signs off; the *Congressional District Data Book* item is owner-run (library access) or explicitly dropped. |
 | OQ3 | Add E17-S5 (slate mapping) to D137's acceptance preconditions? | **Ruled 2026-12-06: yes.** |
 | OQ4 | Bundle #606 and #495 (API additions) into E17-S19's schema bump, to avoid a second cutover? | Optional. Bundling saves one D034 cutover but grows S19. Recommend **no**: keep S19 single-concern; they can ride the next bump. |
@@ -99,7 +99,7 @@ back across the New Deal, 1948, 1960 and 1968.
 
 Adopt the Clerk of the House's *Statistics of the Presidential and Congressional Election* as the
 public popular-vote source for 1920–2024, as D137 proposes: a `usvote/clerk/` source subpackage
-(D015) fed by checksummed transcriptions of the 26 editions, loaded through `usvote/pv/load.py`,
+(D015) fed by checksummed transcriptions of the 27 editions, loaded through `usvote/pv/load.py`,
 preferred per (year, state) over MIT and UCSB, gated against MIT (failing the build) and
 reported against UCSB, and served through the snapshot, API and dashboard with the floor moved
 from 1976 to 1920. See `.claude/specs/backlog-pv-clerk.md` for the full specification.
@@ -225,7 +225,7 @@ filed or started until E17-S6 records acceptance.
 
 ### Summary
 
-D137's open question D-d: how the ingestion fetches the 26 editions. clerk.house.gov serves the
+D137's open question D-d: how the ingestion fetches the 27 editions (1920–2024). clerk.house.gov serves the
 editions at `/member_info/electionInfo/<year>election.pdf` (confirmed for 1920 and 1972 only,
 §12 "Corpus"; the other years are to be checked) and
 `/member_info/electionInfo/<year>/statistics<year>.pdf` for 2016–2024 (§11.1), while §11.1 places
@@ -503,7 +503,7 @@ corpus manifest and the acquisition path E17-S1 settled. No figures load yet.
   `__main__.py` whose subcommands follow D027; S1 decides whether there is a network command).
 - [ ] `SOURCE_CLERK` is defined in `usvote/pv/source.py` beside `SOURCE_MIT`/`SOURCE_UCSB`, not in
   the subpackage (the D006 `source -> pv` direction).
-- [ ] A committed manifest of all 26 editions (year, URL, sha256, pages, how acquired, access
+- [ ] A committed manifest of all 27 editions (year, URL, sha256, pages, how acquired, access
   date), and a check that a local corpus matches it.
 - [ ] The layering tests cover `clerk`: no top-level module except `warehouse.py`/`__main__.py`
   imports `usvote.clerk`; nothing under `usvote/clerk/` imports `usvote.warehouse`,
