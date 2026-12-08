@@ -109,7 +109,8 @@ applies is `.claude/specs/research-pv-source.md` §11.3, and the results go in
 
 7. **Record the year's other Electoral College recipients.** Read the year's Archives page (the
    local `USVOTE_EC_HTML_DIR` corpus) for anyone who received presidential electoral votes but has
-   no popular-vote line, as §11.3 lists them for its years; for example, 1988: Lloyd Bentsen, the
+   no popular-vote line, as §11.3 lists them for its compared years. A year §11.3 does not cover
+   is recorded the same way; for example, 1988 (not compared, #732): Lloyd Bentsen, the
    Democratic nominee for Vice President, who received one West Virginia elector's presidential
    vote. List them under `"no_popular_vote_line": {"<year>": [...]}` in `classify.json`, or `[]`
    for none. They are reported, not scored (§11.3).
