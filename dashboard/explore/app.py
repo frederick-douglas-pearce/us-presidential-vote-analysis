@@ -790,23 +790,23 @@ SLIDER_HANDLE_SUFFIXES: tuple[str, ...] = (
 #: left as Dash renders it (``TestEverySliderIsNamed`` checks each page's default
 #: render for a slider without the class or the label).
 #:
-#: React owns the attribute: it does not rewrite a constant value on a re-render, but a
-#: remounted slider (a layout or callback replacing it) comes back with Dash's names.
-#: So one ``MutationObserver`` on the document watches added nodes, and on each batch
-#: scans the marked elements once (never record by record), writing a name only where
-#: it differs, so its own write settles. It also watches ``aria-label`` changes, as a
-#: defense: under Dash 4.5.0 the handle's index-based fallback name commits in the
-#: same task as its first render, so no test reproduces React rewriting a named
-#: handle, but whatever rewrites the attribute, the name is restored
-#: (``test_a_rewritten_name_is_restored`` pins that). It has no ``try``: a throw is a
-#: page error, which the e2e browser guard fails on. ``TestSliderBundle`` pins the
-#: Dash markup this relies on and ``RangeSlider``'s whole prop list, so a Dash release
-#: that adds a way to name the handles fails it, and this script goes. The e2e test
+#: React owns the attribute, and under Dash 4.5.0 it writes a handle's fallback name
+#: ("Minimum", "Maximum") as an ``aria-label`` change after the handle is in the
+#: document, on every load and every remount. So one ``MutationObserver`` on the
+#: document watches ``aria-label`` changes only: that change names the handles on each
+#: mount, and restores a name anything rewrites later. On each batch it scans the
+#: marked elements once (never record by record), writing a name only where it
+#: differs, so its own write settles. It does not watch added nodes: under 4.5.0 no
+#: handle arrives already named, and if a Dash release inserted one, the e2e on-load
+#: tests would fail. It has no ``try``: a throw is a page error, which the e2e browser
+#: guard fails on. ``TestSliderBundle`` pins the Dash markup this relies on and
+#: ``RangeSlider``'s whole prop list, so a Dash release that adds a way to name the
+#: handles fails it, and this script goes. The e2e test
 #: ``test_dashboard_e2e_slider_names.py`` checks the names on the six slider templates
-#: on load and after a value change, and after a remount (two client-side
-#: navigations). A constant built from constants: it carries no request text. No CSP
-#: exists today; if one arrives, its hash must be computed from this constant, as for
-#: :data:`THEME_HEAD_SCRIPT`.
+#: on load and after a value change, after a remount (two client-side navigations)
+#: and after a rewrite of a handle's name. A constant built from constants: it carries
+#: no request text. No CSP exists today; if one arrives, its hash must be computed
+#: from this constant, as for :data:`THEME_HEAD_SCRIPT`.
 SLIDER_NAMES_HEAD_SCRIPT = (
     "<script>(function () {"
     f" var marker = {json.dumps(components.YEAR_SLIDER_CLASS)};"
@@ -829,8 +829,8 @@ SLIDER_NAMES_HEAD_SCRIPT = (
     " var wanted = text + suffixes[k];"
     ' if (handles[k].getAttribute("aria-label") !== wanted) {'
     ' handles[k].setAttribute("aria-label", wanted); } } } }'
-    " new MutationObserver(name).observe(document, {childList: true,"
-    ' subtree: true, attributes: true, attributeFilter: ["aria-label"]});'
+    " new MutationObserver(name).observe(document, {subtree: true,"
+    ' attributes: true, attributeFilter: ["aria-label"]});'
     " name();"
     " })();</script>"
 )

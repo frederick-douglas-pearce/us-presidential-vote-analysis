@@ -7,8 +7,9 @@ Firefox's names are the manual ``scripts/a11y_manual.py atspi`` run's), never th
 attribute, and the "from" handle must hold the lower year. Checked on each of the six
 templates with a slider on load and after a value change (once the router's re-render
 has landed); after a remount (two client-side navigations that replace the slider,
-proven by the old handle leaving the document); and after a rewrite of a handle's name
-(the script's defense against React writing Dash's name back). Each check after an
+proven by the old handle leaving the document); and after a rewrite of a handle's name.
+Under Dash 4.5.0 each mount writes Dash's names onto handles already in the document, as
+an ``aria-label`` change, which is what the script's one watch answers. Each check after an
 event is one read, not a retrying one: a retrying read would pass on the first good
 name even if the script had stopped working.
 """
@@ -159,8 +160,9 @@ def test_the_handles_are_named_after_a_remount(
     end_success: str,
 ) -> None:
     """A client-side navigation to another slider page replaces the slider: the old
-    handle leaves the document, so the new handles are new elements, which React
-    renders with Dash's names; the script names them again."""
+    handle leaves the document, so the new handles are new elements, onto which React
+    writes Dash's names once they are in the document; the script names them
+    again."""
     open_page(page, start, start_success)
     old = page.get_by_role("slider").first.element_handle()
     page.evaluate("window.__e2e_mark = 1")
@@ -177,10 +179,10 @@ def test_the_handles_are_named_after_a_remount(
 
 def test_a_rewritten_name_is_restored(page: Page) -> None:
     """Whatever writes a handle's ``aria-label`` back to Dash's name, the script
-    names it again: a bare ``setAttribute`` makes only an attribute change, no added
-    node, so this fails exactly when the script stops watching ``aria-label``. It
-    also shows the script's own write settles (the page stays responsive and named).
-    Which page does not matter, so one is enough."""
+    names it again: a bare ``setAttribute`` on a named handle, after the mount, so
+    this fails when the script stops watching ``aria-label`` (as the on-load tests
+    do). It also shows the script's own write settles (the page stays responsive and
+    named). Which page does not matter, so one is enough."""
     open_page(page, "/elections", ELECTIONS_SUCCESS)
     assert_named(page)
     for index, dash_name in enumerate(DASH_NAMES):

@@ -81,15 +81,18 @@ class TestHeadScript:
         names = [labels.YEARS_FILTER + s for s in appmod.SLIDER_HANDLE_SUFFIXES]
         assert names == ["Years, from", "Years, to"]
 
-    def test_it_watches_added_nodes_and_the_name_attribute(self) -> None:
-        """Added nodes name a remounted slider. The ``aria-label`` filter is a
-        defense: under Dash 4.5.0 no test reproduces React rewriting a named handle,
-        but whatever rewrites it, the name is restored (the e2e test
-        ``test_a_rewritten_name_is_restored`` pins the behavior)."""
+    def test_it_watches_the_name_attribute_only(self) -> None:
+        """Under Dash 4.5.0 a handle's fallback name is an ``aria-label`` change on a
+        handle already in the document, on every load and remount, so the attribute
+        watch names every mount (the e2e on-load and remount tests) and restores a
+        rewritten name (``test_a_rewritten_name_is_restored``). No added-node watch:
+        nothing needs it, so a reintroduced one must bring its own test."""
         script = appmod.SLIDER_NAMES_HEAD_SCRIPT
-        assert "new MutationObserver(name).observe(document," in script
-        assert 'attributeFilter: ["aria-label"]' in script
-        assert "childList: true" in script and "subtree: true" in script
+        assert (
+            "new MutationObserver(name).observe(document, {subtree: true,"
+            ' attributes: true, attributeFilter: ["aria-label"]});'
+        ) in script
+        assert "childList" not in script
         # Its own write settles: it writes only a name that differs.
         assert '!== wanted) { handles[k].setAttribute("aria-label", wanted)' in script
 
