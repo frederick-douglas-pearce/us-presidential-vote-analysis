@@ -448,6 +448,17 @@ class TestCompare:
         with pytest.raises(tool.CrossCheckError, match=r"ALABAMA:Tot"):
             tool.compare(rows, _mit_frame, YEAR, cols, complete=True)
 
+    def test_list_page_read_from_a_tsv_and_carried(self, tmp_path: Path) -> None:
+        rows = _table_rows()
+        for r in rows:
+            r["list_page"] = ""
+        rows[0]["list_page"] = "14, 15"
+        rows[1]["list_page"] = "3"
+        table = tool.read_table(_write_tsv(tmp_path / "t.tsv", rows))
+        assert [r["list_page"] for r in table[:3]] == ["14, 15", "3", ""]
+        rec = tool.compare(table, _mit_frame, YEAR, COLUMNS)
+        assert [r["clerk"]["list_page"] for r in rec["rows"][:3]] == [[14, 15], [3], []]
+
     def test_list_page_is_carried(self) -> None:
         rows = _table_rows()
         rows[0]["list_page"] = "14, 15"

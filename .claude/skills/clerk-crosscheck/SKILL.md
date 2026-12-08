@@ -30,7 +30,7 @@ applies is `.claude/specs/research-pv-source.md` §11.3, and the results go in
    and a national-table transcription reproduces that. **Stop for the owner's ruling, before step 4,
    if the national table prints party columns and the candidate list labels a fusion line as a
    nominee's** (e.g. "Conservative (Republican Party Candidate)"). §11.3 adds such a line, but this
-   tool cannot (#752). Do not go on until the owner rules. If the ruling is to go ahead without
+   tool cannot (#752). Do not run step 4 until the owner rules. If the ruling is to go ahead without
    #752, keep the rule unchanged; that state will then show as ⚑ at step 4, and at step 6 its
    difference is classified "candidate grouped differently", citing the ruling. **This order is a
    human step:** the tool refuses to compare an unchecked table, and reads MIT only after the table
@@ -109,10 +109,10 @@ applies is `.claude/specs/research-pv-source.md` §11.3, and the results go in
 
 7. **Record the year's other Electoral College recipients.** Read the year's Archives page (the
    local `USVOTE_EC_HTML_DIR` corpus) for anyone who received presidential electoral votes but has
-   no popular-vote line, as §11.3 lists them (1988: Lloyd Bentsen, the Democratic nominee for Vice
-   President, who received one West Virginia elector's presidential vote). List them
-   under `"no_popular_vote_line": {"<year>": [...]}` in `classify.json`, or `[]` for none. They are
-   reported, not scored (§11.3).
+   no popular-vote line, as §11.3 lists them for its years; for example, 1988: Lloyd Bentsen, the
+   Democratic nominee for Vice President, who received one West Virginia elector's presidential
+   vote. List them under `"no_popular_vote_line": {"<year>": [...]}` in `classify.json`, or `[]`
+   for none. They are reported, not scored (§11.3).
 
 8. **Render the overlap tables:**
 

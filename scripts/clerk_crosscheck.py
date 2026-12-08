@@ -184,7 +184,8 @@ def read_table(path: str | Path) -> list[dict[str, str]]:
     figure column, a row whose fields do not match the header, not exactly one
     ``TOTAL`` row, a repeated state, a figure that is not a plain integer, a
     ``page`` that is not one, or a ``list_page`` not in the overlap file's form
-    (``14`` or ``14, 15``). Every value is checked here, where it is read.
+    (``14`` or ``14, 15``). Every figure and page value is checked here, where it
+    is read; ``compare`` checks the state labels against the jurisdictions.
     """
     header, rows = _read_tsv(path, ["state"])
     if not figure_columns(header):
