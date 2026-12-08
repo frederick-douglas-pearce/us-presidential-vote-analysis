@@ -1139,16 +1139,15 @@ def _where(stmt: ast.stmt) -> str:
     return f"line {stmt.lineno}"
 
 
-def dropdown_uses(source: str) -> list[str]:
-    """Where ``source`` builds a dropdown itself (#475), each reported as the top-level
-    definition or assignment it sits in (an import by line): any name, attribute or
-    import of ``Dropdown`` (``dcc.Dropdown``, ``dash.dcc.Dropdown``, an imported or
-    aliased ``Dropdown``), and any string containing ``Dropdown`` (``getattr(dcc,
-    "Dropdown")``, a dropdown returned as component JSON, or one a clientside
+def component_uses(source: str, name: str) -> list[str]:
+    """Where ``source`` builds the component ``name`` itself, each reported as the
+    top-level definition or assignment it sits in (an import by line): any name,
+    attribute or import of ``name`` (``dcc.<name>``, ``dash.dcc.<name>``, an imported
+    or aliased ``<name>``), and any string containing ``name`` (``getattr(dcc,
+    "<name>")``, the component returned as component JSON, or one a clientside
     callback's JS builds). Bare string statements (docstrings) are not code and are
-    skipped. It reads source, so a page changing the helper's result
-    after the call, ``exec`` or ``eval``, and a type name built at runtime are not
-    seen."""
+    skipped. It reads source, so a page changing the helper's result after the call,
+    ``exec`` or ``eval``, and a type name built at runtime are not seen."""
     tree = ast.parse(source)
     docstrings = {
         id(node.value)
@@ -1163,23 +1162,29 @@ def dropdown_uses(source: str) -> list[str]:
                 (
                     isinstance(node, (ast.Import, ast.ImportFrom))
                     and any(
-                        "Dropdown" in name
+                        name in imported
                         for a in node.names
-                        for name in (a.name, a.asname or "")
+                        for imported in (a.name, a.asname or "")
                     )
                 )
-                or (isinstance(node, ast.Name) and node.id == "Dropdown")
-                or (isinstance(node, ast.Attribute) and node.attr == "Dropdown")
+                or (isinstance(node, ast.Name) and node.id == name)
+                or (isinstance(node, ast.Attribute) and node.attr == name)
                 or (
                     isinstance(node, ast.Constant)
                     and isinstance(node.value, str)
-                    and "Dropdown" in node.value
+                    and name in node.value
                     and id(node) not in docstrings
                 )
             )
             if hit and where not in found:
                 found.append(where)
     return found
+
+
+def dropdown_uses(source: str) -> list[str]:
+    """Where ``source`` builds a dropdown itself (#475): :func:`component_uses` for
+    ``Dropdown``."""
+    return component_uses(source, "Dropdown")
 
 
 class TestDropdownFilter:

@@ -3,16 +3,15 @@
 ``app.SLIDER_NAMES_HEAD_SCRIPT`` names each handle by the slider's visible label and a
 suffix from ``labels``. These tests pin what the server sends (the script, once, in
 the head, after the analytics tag), the Dash markup the script relies on
-(:class:`TestSliderBundle`), and that every rendered slider is one the script can name
-(:class:`TestEverySliderIsNamed`). The names themselves, read from the browser's
-accessibility tree on load, after a value change and after a remount, are
+(:class:`TestSliderBundle`), and that every slider in each page's default render is
+one the script can name (:class:`TestEverySliderIsNamed`). The names themselves, as
+Playwright's role selector computes them from the DOM in Chromium, on load, after a
+value change, after a remount and after a rewrite, are
 ``tests/e2e/test_dashboard_e2e_slider_names.py``'s.
 """
 
 from __future__ import annotations
 
-import ast
-import json
 import re
 from pathlib import Path
 from typing import Any
@@ -24,7 +23,7 @@ from dash import dcc, html
 from explore import app as appmod
 from explore import components, labels
 from tests.unit.test_dashboard_analytics import body_of
-from tests.unit.test_dashboard_elections import _where, of_type
+from tests.unit.test_dashboard_elections import component_uses, of_type
 from tests.unit.test_dashboard_export import page_key, render
 from tests.unit.test_dashboard_guards import PACKAGE, RUNTIME_MODULES
 from tests.unit.test_dashboard_theme import HeadScripts, inner
@@ -67,12 +66,15 @@ class TestHeadScript:
         ]
         assert -1 not in positions and positions == sorted(positions), positions
 
-    def test_it_names_the_handles_by_the_labels_suffixes_in_order(self) -> None:
+    def test_it_embeds_the_suffixes_and_the_marker_as_written(self) -> None:
+        """Literal JS text, so a change to either constant fails here."""
         script = appmod.SLIDER_NAMES_HEAD_SCRIPT
-        suffixes = json.dumps([labels.YEAR_SLIDER_FROM, labels.YEAR_SLIDER_TO])
-        assert f"var suffixes = {suffixes};" in script
-        assert f"var marker = {json.dumps(components.YEAR_SLIDER_CLASS)};" in script
+        assert 'var suffixes = [", from", ", to"];' in script
+        assert 'var marker = "year-slider";' in script
         assert appmod.SLIDER_HANDLE_SUFFIXES == (", from", ", to")
+        # Handle k takes suffix k; which handle is which is the e2e test's
+        # (assert_named compares the two handles' values).
+        assert "var wanted = text + suffixes[k];" in script
 
     def test_the_names_read_as_the_spec_says(self) -> None:
         """The ba spec for #685: the visible label, then the suffix, nothing between."""
@@ -80,14 +82,24 @@ class TestHeadScript:
         assert names == ["Years, from", "Years, to"]
 
     def test_it_watches_added_nodes_and_the_name_attribute(self) -> None:
-        """The attribute filter is load-bearing: Dash's thumb can write its fallback
-        name on a later render, after the script has named it."""
+        """Added nodes name a remounted slider. The ``aria-label`` filter is a
+        defense: under Dash 4.5.0 no test reproduces React rewriting a named handle,
+        but whatever rewrites it, the name is restored (the e2e test
+        ``test_a_rewritten_name_is_restored`` pins the behavior)."""
         script = appmod.SLIDER_NAMES_HEAD_SCRIPT
         assert "new MutationObserver(name).observe(document," in script
         assert 'attributeFilter: ["aria-label"]' in script
         assert "childList: true" in script and "subtree: true" in script
         # Its own write settles: it writes only a name that differs.
         assert '!== wanted) { handles[k].setAttribute("aria-label", wanted)' in script
+
+    def test_it_leaves_a_slider_whose_label_has_no_text(self) -> None:
+        """Empty label text would name the handles ", from" and ", to", worse than
+        Dash's names; such a slider is left as Dash renders it."""
+        script = appmod.SLIDER_NAMES_HEAD_SCRIPT
+        guard = " var text = label.textContent.trim(); if (!text) { continue; }"
+        assert guard in script
+        assert script.index(guard) < script.index("var wanted")
 
     def test_no_inline_script_can_close_its_own_tag(self) -> None:
         assert "</" not in inner(appmod.SLIDER_NAMES_HEAD_SCRIPT)
@@ -96,13 +108,14 @@ class TestHeadScript:
 
     def test_it_has_no_try(self) -> None:
         """A throw is a page error the e2e browser guard fails on, never swallowed."""
-        assert "try" not in appmod.SLIDER_NAMES_HEAD_SCRIPT
+        assert not re.search(r"\btry\b", appmod.SLIDER_NAMES_HEAD_SCRIPT)
 
 
 class TestSliderBundle:
     """The Dash 4.5.0 markup the script relies on. A Dash upgrade that changes it fails
-    here, offline; one that lets a page name the handles fails here too, which is when
-    the script goes and the prop takes its place."""
+    here, offline; one that adds any prop to ``RangeSlider`` fails
+    :meth:`test_range_slider_s_props_are_exactly_these`, so a way to name the handles
+    cannot arrive unseen: that is when the script goes and the prop takes its place."""
 
     TEXT = SLIDER_BUNDLE.read_text(encoding="utf-8")
 
@@ -121,14 +134,52 @@ class TestSliderBundle:
         )
         assert '["Minimum","Maximum"]' in self.TEXT
 
+    def test_the_handles_render_in_the_values_order_inside_the_container(
+        self,
+    ) -> None:
+        """One thumb per entry of the slider's values, in array order, as children of
+        the container's root: the script takes them in document order."""
+        assert re.search(
+            r"(\w+)\.map\(function\(\w+,(\w+)\)\{var \w+="
+            r'"dash-slider-thumb dash-slider-thumb-"\.concat\(\2\+1\);'
+            r'return \w+\(\)\.createElement\(\w+,\{key:"thumb"\+\2',
+            self.TEXT,
+        )
+
     def test_dash_passes_the_handle_no_name(self) -> None:
         """The only ``aria-label`` in the chunk is the thumb's own read of its prop:
         nothing Dash renders sets one."""
         assert self.TEXT.count("aria-label") == 2
 
-    def test_range_slider_takes_no_aria_prop(self) -> None:
-        props = dcc.RangeSlider(min=0, max=1)._prop_names
-        assert [p for p in props if "aria" in p.lower()] == []
+    def test_range_slider_s_props_are_exactly_these(self) -> None:
+        """A hand-written literal of Dash 4.5.0's props: none names a handle."""
+        props = set(dcc.RangeSlider(min=0, max=1)._prop_names)
+        assert props == {
+            "allowCross",
+            "allow_direct_input",
+            "className",
+            "componentPath",
+            "count",
+            "disabled",
+            "dots",
+            "drag_value",
+            "id",
+            "included",
+            "marks",
+            "max",
+            "min",
+            "persisted_props",
+            "persistence",
+            "persistence_type",
+            "pushable",
+            "reverse",
+            "step",
+            "tooltip",
+            "updatemode",
+            "value",
+            "vertical",
+            "verticalHeight",
+        }
 
 
 def slider_problems(tree: Any) -> list[str]:
@@ -147,7 +198,7 @@ def slider_problems(tree: Any) -> list[str]:
 
 
 class TestEverySliderIsNamed:
-    def test_every_rendered_slider_is_marked_and_labeled(
+    def test_every_default_render_s_slider_is_marked_and_labeled(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         with_slider = set()
@@ -180,41 +231,9 @@ class TestEverySliderIsNamed:
 
 
 def range_slider_uses(source: str) -> list[str]:
-    """Where ``source`` names ``RangeSlider`` in code (a name, an attribute, an import
-    or a string), by top-level definition, as ``dropdown_uses`` reports a dropdown.
-    Docstrings are skipped. It reads source, so ``exec``, ``eval`` and a type name
-    built at runtime are not seen."""
-    tree = ast.parse(source)
-    docstrings = {
-        id(node.value)
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
-    }
-    found: list[str] = []
-    for stmt in tree.body:
-        where = _where(stmt)
-        for node in ast.walk(stmt):
-            hit = (
-                (
-                    isinstance(node, (ast.Import, ast.ImportFrom))
-                    and any(
-                        "RangeSlider" in name
-                        for a in node.names
-                        for name in (a.name, a.asname or "")
-                    )
-                )
-                or (isinstance(node, ast.Name) and node.id == "RangeSlider")
-                or (isinstance(node, ast.Attribute) and node.attr == "RangeSlider")
-                or (
-                    isinstance(node, ast.Constant)
-                    and isinstance(node.value, str)
-                    and "RangeSlider" in node.value
-                    and id(node) not in docstrings
-                )
-            )
-            if hit and where not in found:
-                found.append(where)
-    return found
+    """Where ``source`` names ``RangeSlider`` in code: :func:`component_uses`, the
+    dropdown lint's scan (#475), for ``RangeSlider``."""
+    return component_uses(source, "RangeSlider")
 
 
 class TestOnlyTheHelperBuildsASlider:

@@ -1,13 +1,16 @@
 """The year-range slider's handle names in a browser (#685; WCAG 2.5.3, 2.4.6).
 
 Dash 4.5.0 names the two handles "Minimum" and "Maximum"; ``app.SLIDER_NAMES_HEAD_SCRIPT``
-names each by the slider's visible label and a ``labels`` suffix. The names are read from
-the accessibility tree (Playwright's role selector computes each element's accessible
-name), never from the attribute, on each of the six templates with a slider: on load,
-after a value change (once the router's re-render has landed) and after a remount (a
-client-side navigation that replaces the slider, proven by the old handle leaving the
-document). Each check after an event is one read, not a retrying one: a retrying read
-would pass on the first good name even if the script had stopped working.
+names each by the slider's visible label and a ``labels`` suffix. The names are those
+Playwright's role selector computes from the DOM, in Chromium (the suite's browser;
+Firefox's names are the manual ``scripts/a11y_manual.py atspi`` run's), never the bare
+attribute, and the "from" handle must hold the lower year. Checked on each of the six
+templates with a slider on load and after a value change (once the router's re-render
+has landed); after a remount (two client-side navigations that replace the slider,
+proven by the old handle leaving the document); and after a rewrite of a handle's name
+(the script's defense against React writing Dash's name back). Each check after an
+event is one read, not a retrying one: a retrying read would pass on the first good
+name even if the script had stopped working.
 """
 
 from __future__ import annotations
@@ -76,6 +79,17 @@ def assert_named(page: Page) -> None:
         assert page.get_by_role("slider", name=name, exact=True).count() == 1, name
     for dash_name in DASH_NAMES:
         assert page.get_by_role("slider", name=dash_name).count() == 0, dash_name
+    # Which handle is which: the "from" handle holds the lower year.
+    low, high = (
+        int(
+            page.get_by_role("slider", name=name, exact=True).get_attribute(
+                "aria-valuenow"
+            )
+            or "nan"
+        )
+        for name in names
+    )
+    assert low < high, (low, high)
 
 
 def is_router_update(response: Response) -> bool:
@@ -158,4 +172,20 @@ def test_the_handles_are_named_after_a_remount(
     page.evaluate(FRAMES)
     assert page.evaluate("window.__e2e_mark") == 1, "a document load, not a remount"
     assert old.evaluate("e => e.isConnected") is False, "the slider was not remounted"
+    assert_named(page)
+
+
+def test_a_rewritten_name_is_restored(page: Page) -> None:
+    """Whatever writes a handle's ``aria-label`` back to Dash's name, the script
+    names it again: a bare ``setAttribute`` makes only an attribute change, no added
+    node, so this fails exactly when the script stops watching ``aria-label``. It
+    also shows the script's own write settles (the page stays responsive and named).
+    Which page does not matter, so one is enough."""
+    open_page(page, "/elections", ELECTIONS_SUCCESS)
+    assert_named(page)
+    for index, dash_name in enumerate(DASH_NAMES):
+        page.get_by_role("slider").nth(index).evaluate(
+            f"e => e.setAttribute('aria-label', '{dash_name}')"
+        )
+    page.evaluate(FRAMES)
     assert_named(page)
