@@ -563,10 +563,12 @@ E17-S17's publication gate reads.
   reaches "quoted" third-party material, covers wholesale transcriptions of U.S. Government tables
   and the Archives HTML already committed in `tests/fixtures/`; make the matching edit to
   LICENSE-prose.md, so no file falls under both grants or under neither; and name the House Clerk's
-  *Statistics* in LICENSE's "On quoted material" paragraph, crediting the Office of the Clerk and
-  clerk.house.gov (D138(c)).
-- [ ] The layout D138(f) assigns: transcriptions under a top-level `data/clerk/`, with `data/` added
-  to `.dockerignore`; any README there points to `LICENSE` and states no license of its own.
+  *Statistics* in LICENSE's "On quoted material" paragraph, crediting the Office of the Clerk, U.S.
+  House of Representatives, and clerk.house.gov (D138(c)).
+- [ ] The layout D138(f) assigns: transcriptions as plain-text, delimited (TSV) grids, grouped by
+  edition, under a top-level `data/clerk/`, with `data/` added to `.dockerignore`, and a stated way
+  for code to locate the directory; any README there may point to `LICENSE` but states no license
+  of its own.
 
 ### Implementation Notes
 
