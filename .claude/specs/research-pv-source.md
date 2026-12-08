@@ -450,7 +450,8 @@ the national table (§11.3).
   by a row-wise check; a row shift that MIT reproduced would go unseen (§11.5).
 - The recapitulation tables were read only where cited; they were not compared for every state.
 - The plan's spot-check that an edition held on both hosts is the same file was not done. No
-  edition was fetched from both.
+  edition was fetched from both. (Closed by §13.2, 2026-12-07: all 27 editions on clerk.house.gov are
+  byte-identical to the saved copies.)
 
 ### 11.7 For #727
 
@@ -478,8 +479,8 @@ evidence for D137.
 2026-12-05 (the site's `robots.txt` disallows all but named search crawlers). clerk.house.gov also
 hosts the editions, at `/member_info/electionInfo/<year>election.pdf` (HTTP 200 for 1920 and 1972,
 2026-12-06; the repo already cites the 1960 edition there, `src/usvote/party_catalog.py`). The two
-copies were not compared byte for byte; each saved edition's title or heading was read and names
-the right election. Every edition is an image scan with no text layer. Page citations below are
+copies were not compared byte for byte here (§13.2 later found them identical); each saved
+edition's title or heading was read and names the right election. Every edition is an image scan with no text layer. Page citations below are
 PDF page numbers.
 
 ### 12.1 Licensing: yes, extended to 1920–1972
@@ -793,7 +794,7 @@ carve-out covers a UCSB figure equal to a sum or difference of public Clerk figu
 ## 13. House Clerk "Statistics" — corpus access and transcription storage (#737)
 
 **Date:** 2026-12-07 · **Issue:** #737 (E17-S1) · **Settles:** D137's open question D-d, on the
-owner's ruling (recorded as its own decision-log entry)
+owner's ruling (recorded as D138)
 
 **Question.** Can the ingestion fetch every edition of the Clerk's *Statistics* from
 clerk.house.gov, under that site's robots rules and terms? Are those files the same bytes the owner
@@ -811,8 +812,8 @@ seconds apart. That spacing is a courtesy: clerk.house.gov publishes no `Crawl-d
   or directory not found." page. Under RFC 9309 (§2.3.1.3), a 4xx response to robots.txt means no
   crawl restrictions. robots.txt applies to a whole host, so this one response covers both edition
   paths: `/member_info/electionInfo/<year>election.pdf` and
-  `/member_info/electionInfo/<year>/statistics<year>.pdf`. #730's manifest recorded the same 404 on
-  2026-12-05.
+  `/member_info/electionInfo/<year>/statistics<year>.pdf`. The owner's corpus manifest
+  (`clerk_raw/manifest.json`) recorded the same 404 on 2026-12-05.
 - **Terms: `https://clerk.house.gov/PrivacyPolicy` returned HTTP 200.** Its "Rights &
   Reproductions" section reads, in full on the points that bear on these PDFs: "The Office of the
   Clerk provides this website as a public service. The information on this site is considered
@@ -844,32 +845,35 @@ clerk.house.gov for 2016–2024.
   editions from 1920 to 2012 are a cross-host comparison, which closes §11.6's open item: the two
   hosts serve the same files. The three from 2016 to 2024 were fetched from the same host on
   2026-12-05, so their match shows only that the files have not changed since then.
-- **Two path patterns.** The `<year>election.pdf` pattern covers 1920–2012. The
-  `<year>/statistics<year>.pdf` pattern covers 2016–2024. No edition is served under both.
+- **Two path patterns.** The `<year>election.pdf` pattern serves 1920–2012 and returns HTTP 404
+  for 2016–2024. The `<year>/statistics<year>.pdf` pattern serves 2016–2024; it was not tried for
+  1920–2012.
 - **Stability headers.** The server sends `ETag` and `Last-Modified` with every edition.
   `Last-Modified` is 25 January 2011 for 1920–2008, 11 March 2013 for 2012, 6 July 2018 for 2016,
-  9 March 2021 for 2020, and 19 March 2025 for 2024. A future fetcher can use these headers to
-  notice a re-issued file without hashing it first. The sha256 stays the authority.
+  9 March 2021 for 2020, and 19 March 2025 for 2024.
 - The fetched files and a manifest of this run (status, headers, bytes, sha256, verdict per URL)
   are kept outside the repository with the owner's corpus.
 
 ### 13.3 How the ingestion gets the PDFs: the options
 
-- **(a) A `python -m usvote.clerk corpus` command fetching from clerk.house.gov.** This follows the
+- **(a) A `python -m usvote.clerk corpus` command fetching from clerk.house.gov.** This builds on the
   Archives corpus pattern (#89, `python -m usvote corpus`): a truthful User-Agent, a delay between
-  requests, a corpus directory named by an environment variable outside the repository, and every
-  file verified against a committed sha256. It is open on every edition. robots.txt sets no
+  requests, a corpus directory named by an environment variable outside the repository, a recorded
+  sha256 per file, and a halt on any non-200 response. It adds what #89 does not have: robots.txt
+  re-read before fetching, no redirect followed to another host, a response accepted only if it is a
+  PDF, and every file verified against a committed sha256. It is open on every edition. robots.txt sets no
   restriction, the terms permit distribution with citation, and §13.2 shows the files it would fetch
   are the bytes #727 and #730 read. The run is 27 requests, under five minutes at 10 seconds apart.
-- **(b) Owner browser download plus a committed manifest.** This is D023's UCSB pattern. The site
-  needs nothing like it: the UCSB pattern exists for a source whose robots rules or reuse terms rule
-  out automated fetching, and neither applies here. It stays the fallback for any edition whose
-  served bytes ever stop matching the pinned hash. In that case the transcription is still bound to
+- **(b) Owner browser download plus a committed manifest.** This is the path #727 and #730 used
+  for history.house.gov, whose robots.txt disallows automated fetching. (The issue's acceptance
+  criterion called it "the D023 UCSB pattern"; D023 is an automated fetch, so the label does not
+  fit.) clerk.house.gov needs nothing like it. It stays the fallback for any edition whose served
+  bytes ever stop matching the pinned hash. In that case the transcription is still bound to
   the bytes it was read from, and only the owner's saved copy holds them.
 - **(c) Committing the PDFs.** As U.S. Government works they could be committed. The cost is
-  **47,446,159 bytes (about 47 MB)** for the 27 files as served. The repository's `.git` is about
-  114 MB today, so this adds roughly 40%, and every clone pays for it. Scanned PDFs barely compress,
-  and a re-issued file would add its full size again. The pipeline never reads the PDFs (D137
+  **47,446,159 bytes (about 47 MB)** for the 27 files as served, and scanned PDFs barely compress
+  (about 44 MB gzipped). The repository's full history packs to about 11 MB, so this would make every
+  clone roughly five times larger. A re-issued file would add its full size again. The pipeline never reads the PDFs (D137
   Follow-on), so committing them buys nothing a pinned hash does not already give.
 
 ### 13.4 Where the transcriptions live
@@ -886,12 +890,16 @@ clerk.house.gov for 2016–2024.
 - **Location: a top-level `data/clerk/` directory, grouped by edition, outside `src/`.** The wheel
   is built with `packages = ["src/usvote"]` (`pyproject.toml`), and the API image copies `src/` and
   installs the package (`Dockerfile`). Files under `src/usvote/` would therefore ship in the API
-  image, which never reads them: the API reads only the snapshot (D028, D033). Every reader of the
-  transcriptions (load, guards, the snapshot build's gate, the tests) runs from a checkout. `data/`
-  joins `.dockerignore` when the directory is created.
+  image, which never reads them: the API reads only the snapshot (D028, D033). A top-level `data/`
+  stays out of the image because the Dockerfile copies only `src/` (`COPY src ./src`). Every reader
+  of the transcriptions (load, guards, the snapshot build's gate, the tests) runs from a checkout.
+  `data/` joins `.dockerignore` when the directory is created, only to keep the build context
+  small.
 - **The sha256 pin is not a transcription.** It records which bytes each transcription was read
-  from, so it lives with the code that fetches and verifies: one catalog under `usvote/clerk/`,
-  read by both stages. `usvote/census/sources.py` is the precedent for a single dependency-free
+  from, so it lives with the code that fetches and verifies. The committed manifest is the pin: one
+  catalog under `usvote/clerk/` (year, URL, sha256, pages, acquisition mode, access date per
+  edition), read by both stages. A record a fetch run writes into the corpus directory is
+  uncommitted and is checked against it. `usvote/census/sources.py` is the precedent for a single dependency-free
   catalog read by a fetch stage and a pure stage. It is not test input, so it does not go in
   `tests/fixtures/`.
 - **The PDFs verify; they do not build.** The pipeline, CI and `python -m usvote all` read
@@ -899,13 +907,15 @@ clerk.house.gov for 2016–2024.
   Archives' `assert_corpus_covers_years` runs over the PDFs in the warehouse build. The corpus is
   read when a transcription is made or re-checked.
 - **License path under D065.** Under D065, `posts/` and `docs/` are CC-BY-4.0 and everything else
-  is MIT, so `data/clerk/` falls under MIT by path. The Scope block in `LICENSE` already excludes
-  quoted third-party material from both grants, and transcribed Clerk figures are third-party U.S.
-  Government material. Neither D065 nor the Scope block needs a change. The one edit is to name the
-  House Clerk's *Statistics* in `LICENSE`'s "On quoted material" paragraph, beside the National
-  Archives, MIT and UCSB. That edit belongs to the first change that commits Clerk figures to the
-  tree, which is E17-S8. A README in `data/clerk/` may point to `LICENSE` but must not state a
-  license of its own.
+  is MIT, so `data/clerk/` falls under MIT by path. The Scope block's exception (b) excludes
+  "quoted" third-party material from both grants. A full table transcribed into TSV is a
+  reproduction rather than a quotation, so whether exception (b) covers it is an open question. The
+  Archives HTML already committed in `tests/fixtures/` raises the same question. D065's path split
+  needs no change. The LICENSE wording is left to E17-S8, the first change that commits Clerk
+  figures to the tree, which keeps LICENSE-prose.md's matching clause in step. In the same edit S8
+  names the House Clerk's *Statistics* in `LICENSE`'s "On quoted material" paragraph, beside the
+  National Archives, MIT and UCSB. A README in `data/clerk/` may point to `LICENSE` but must not
+  state a license of its own.
 
 ### 13.5 Recommendation
 
@@ -914,12 +924,14 @@ clerk.house.gov for 2016–2024.
    Today all 27 editions are `fetch`.
 2. **The PDFs stay out of the tree.** The corpus directory is named by an environment variable;
    the name is E17-S7's choice.
-3. **A committed sha256 pin under `usvote/clerk/`**, one catalog read by the fetch and verify
-   stages. Its form (a Python constant or JSON) is E17-S7's choice.
+3. **The committed manifest is the sha256 pin**, one catalog under `usvote/clerk/` read by the
+   fetch and verify stages. Its form (a Python constant or JSON) is E17-S7's choice.
 4. **The PDF corpus is a verification input, not a build input.**
 5. **Transcriptions are committed** as plain-text TSV grids, grouped by edition, under `data/clerk/`.
    The layout is E17-S8's.
-6. **No D065 change.** E17-S8 names the Clerk in `LICENSE`'s "On quoted material" paragraph.
+6. **No D065 change; the LICENSE wording is E17-S8's.** S8 settles whether the Scope block's
+   exception (b) covers wholesale transcriptions, and names the Clerk in `LICENSE`'s "On quoted
+   material" paragraph.
 
 ### 13.6 Limits
 
@@ -928,4 +940,5 @@ clerk.house.gov for 2016–2024.
 - The match shows that the two hosts served identical files on the dates fetched: 2026-12-05 for
   the owner's history.house.gov copies, and 2026-12-07 for clerk.house.gov. It says nothing about
   the figures themselves.
-- No URL beyond the two patterns in §13.2 was tried.
+- No URL beyond the two patterns in §13.2 was tried, and the `<year>/statistics<year>.pdf`
+  pattern was not tried for 1920–2012.

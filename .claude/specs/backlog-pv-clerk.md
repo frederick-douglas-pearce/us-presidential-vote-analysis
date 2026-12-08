@@ -225,14 +225,19 @@ filed or started until E17-S6 records acceptance.
 
 ### Summary
 
-D137's open question D-d: how the ingestion fetches the 27 editions (1920–2024). clerk.house.gov serves the
-editions at `/member_info/electionInfo/<year>election.pdf` (confirmed for 1920 and 1972 only,
+D137's open question D-d: how the ingestion fetches the 27 editions (1920–2024).
+clerk.house.gov serves the editions at `/member_info/electionInfo/<year>election.pdf` (confirmed for 1920 and 1972 only,
 §12 "Corpus"; the other years are to be checked) and
 `/member_info/electionInfo/<year>/statistics<year>.pdf` for 2016–2024 (§11.1), while §11.1 places
 1976–2012 on history.house.gov;
 history.house.gov's `robots.txt` disallows automated fetching, so #730 and #727 used owner browser
 downloads. This story settles the fetch path and, because the pipeline reads transcriptions rather
 than PDFs (D137 Follow-on), **where the transcriptions live**.
+
+_Settled by D138 (#737). `research-pv-source.md` §13.2 found all 27 editions on clerk.house.gov,
+byte-identical to the saved copies. The 2026-12-05 robots.txt 404 below is recorded in the owner's
+corpus manifest. Option (b) is the owner-download path used for history.house.gov; D023 is an
+automated fetch._
 
 ### Acceptance Criteria
 

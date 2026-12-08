@@ -8727,8 +8727,9 @@ effect with D137's acceptance (#742), and E17-S7 and E17-S8 build it.
 **Context.** D137 makes the House Clerk's *Statistics* the public popular-vote source for 1920–2024
 (proposed). It leaves open how the ingestion gets the 27 editions (D-d), and, because the pipeline
 reads transcriptions rather than PDFs (D137 Follow-on), where those transcriptions are kept.
-history.house.gov's `robots.txt` disallows automated fetching, so #727 and #730 used the owner's
-browser downloads. On 2026-12-07, §13 found the following:
+history.house.gov's `robots.txt` disallows automated fetching, so the 1920–2012 editions #727 and
+#730 read were the owner's browser downloads from it. The 2016–2024 editions were an automated
+fetch from clerk.house.gov on 2026-12-05. On 2026-12-07, §13 found the following:
 - clerk.house.gov's `robots.txt` returns 404, which under RFC 9309 sets no restrictions.
 - The site's "Rights & Reproductions" terms permit distribution and copying "using the citation
   information provided on each page."
@@ -8737,17 +8738,20 @@ browser downloads. On 2026-12-07, §13 found the following:
 - All 27 are byte-identical (sha256) to the owner's saved copies.
 
 **Decision.**
-- **(a) Acquisition per edition.** The committed manifest records each edition's acquisition mode:
-  `fetch` where the bytes clerk.house.gov serves match the pinned sha256, and `owner` (the owner's
-  saved copy) where they do not. Today all 27 are `fetch`. The fetch command (`python -m usvote.clerk
-  corpus`, named under D027 by E17-S7) follows the Archives corpus pattern (#89):
-  - a truthful User-Agent;
-  - a delay between requests;
+- **(a) Acquisition per edition.** The committed manifest (d) records each edition's acquisition
+  mode: `fetch` where the bytes clerk.house.gov serves match the pinned sha256, and `owner` (the
+  owner's saved copy) where they do not. Today all 27 are `fetch`. The fetch command (`python -m
+  usvote.clerk corpus`, named under D027 by E17-S7) builds on the Archives corpus pattern (#89),
+  which gives it a truthful User-Agent, a delay between requests, a corpus directory named by an
+  environment variable, a recorded sha256 per file, and a halt on any non-200 response. It adds
+  what #89 does not have:
   - robots.txt re-read before fetching;
   - redirects not followed to another host;
-  - halt on 403 or 429;
   - a response accepted only if it is `application/pdf` and begins `%PDF-`;
-  - every file verified against its pin.
+  - every file verified against its committed pin.
+
+  Any non-200 response, and any pin mismatch on a `fetch` edition, stops the run for a human ruling.
+  That ruling may flip the edition to `owner` in the committed manifest.
 - **(b) The PDFs are never committed.** They live in a corpus directory outside the repository,
   named by an environment variable (the name is E17-S7's choice). Anyone who wants the PDFs is
   pointed to clerk.house.gov, the site the project fetched them from. Every edition's URL is in the
@@ -8758,29 +8762,37 @@ browser downloads. On 2026-12-07, §13 found the following:
   - the manifest's per-edition `source_url`;
   - the transcriptions' citations;
   - LICENSE's "On quoted material" paragraph, which E17-S8 extends;
-  - on the public surfaces, the `Sources` wording that E17-S19 and S20 change through `ba`.
-- **(d) A committed sha256 pin under `usvote/clerk/`.** One catalog is read by both the fetch stage
-  and the verify stage, after the `usvote/census/sources.py` precedent. It binds each transcription
-  to the bytes it was read from. It is not test input, and it does not go in `tests/fixtures/`. Its
-  form (a Python constant or JSON) is E17-S7's choice.
+  - on the public surfaces, the wording of the glossary's *Sources* entry (`docs/glossary.md`),
+    which E17-S19 and S20 change through `ba`.
+- **(d) The committed manifest is the sha256 pin: one catalog under `usvote/clerk/`.** Per edition it
+  holds the year, URL, sha256, pages, acquisition mode and access date. Both the fetch stage and the
+  verify stage read it, after the `usvote/census/sources.py` precedent. It binds each transcription
+  to the bytes it was read from. A record a fetch run writes into the corpus directory is uncommitted
+  and is checked against this catalog; it is never a second authority. The catalog is not test
+  input, and it does not go in `tests/fixtures/`. Its form (a Python constant or JSON) is E17-S7's
+  choice.
 - **(e) The PDF corpus is a verification input, not a build input.** The pipeline, CI and `python
   -m usvote all` read transcriptions only. No warehouse-build step requires the PDFs, and nothing
   like the Archives' `assert_corpus_covers_years` guard runs over them in the build.
 - **(f) Transcriptions are committed** as plain-text, delimited (TSV) grids, grouped by edition,
-  under a top-level `data/clerk/`. That location is outside `src/`, so they are kept out of the
-  wheel (`packages = ["src/usvote"]`) and out of the API image (D028, D033). `data/` joins
-  `.dockerignore` when the directory is created. E17-S8 owns the file layout, the per-edition
+  under a top-level `data/clerk/`. That location is outside `src/`, so they stay out of the wheel
+  (`packages = ["src/usvote"]`). They stay out of the API image (D028, D033) because the Dockerfile
+  copies only `src/` (`COPY src ./src`); `data/` joins `.dockerignore` when the directory is
+  created, only to keep the build context small. E17-S8 owns the file layout, the per-edition
   metadata, how second readings are carried, and how code locates the directory.
-- **(g) No change to D065.** `data/clerk/` is MIT by path, and transcribed Clerk figures are
-  third-party U.S. Government material, which the Scope block in `LICENSE` already excludes from
-  both grants. E17-S8, as the first change that commits Clerk figures, names the House Clerk's
+- **(g) D065's path split is unchanged; the license wording is E17-S8's.** `data/clerk/` is MIT by
+  path. The Scope block's exception (b) reaches "quoted" third-party material. Whether it also
+  covers wholesale transcriptions of U.S. Government tables (and the Archives HTML already committed
+  in `tests/fixtures/`) is left to E17-S8. S8 settles it with the LICENSE edit it already owns,
+  keeping LICENSE-prose.md's matching clause in step. In the same edit S8 names the House Clerk's
   *Statistics* in LICENSE's "On quoted material" paragraph. A README in `data/clerk/` may point to
   `LICENSE` but states no license of its own.
 
 **Rationale.**
 - **Why fetch rather than commit the PDFs.** Every edition is open to a polite automated fetch, and
-  it is the same file #727 and #730 read. Committing the 27 PDFs would add 47 MB to a 114 MB
-  history, a cost paid by every clone, for files the pipeline never reads. A pinned hash gives the
+  it is the same file #727 and #730 read. Committing the 27 PDFs would add 47 MB of scans that barely
+  compress to a history that packs to about 11 MB, so every clone would become roughly five times
+  larger, for files the pipeline never reads. A pinned hash gives the
   same assurance about which bytes were transcribed.
 - **Why commit the transcriptions.** They are facts from U.S. Government works, so they can be
   committed. Committed, they let CI run every checksum and the publication gate on the real
