@@ -453,8 +453,8 @@ the national table (§11.3).
     1980, 1984 and 1988; New Mexico 1988) was read by eye on its candidate list.
   - **Why MIT is an independent check here.** For the scanned years, MIT compiled its returns
     from the same editions (from the candidate list or the national table, though in New York 1980,
-    1984, 1988 and 1992 it adds lines that neither printing credits to a nominee; see the cases
-    above), so the
+    1984, 1988 and 1992 it adds lines that neither printing credits to a nominee, and in Virginia
+    1992 it counts a 464-vote write-in row the Clerk does not print; see the cases above), so the
     comparison is an independent second reading of every row. A row shift in the transcription
     would show as at least two mismatched states, unless MIT had made the identical shift. That
     argument holds only because the transcription was finished first.
