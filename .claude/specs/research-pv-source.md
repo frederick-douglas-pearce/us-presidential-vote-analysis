@@ -1149,8 +1149,10 @@ any roll-up off the raw headings, S14 makes the hybrid's `party` resolution skip
 The check reads only the stored heading. Which printed lines are summed into a candidate is
 E17-S5's ruling, carried in the transcription's column-to-candidate mapping (E17-S8) and reviewed
 in each transcription story (E17-S9 to S13); the map does not check it. Where the national table's
-columns are candidates (1920–1952), `party` holds the party the column heading prints, or NULL.
-D139 (4) is the ruling; this section's recommendation of (i) stands as the proposal it answered.
+columns are candidates (1920–1952 per §12.2, and 1976 per §11.3; E17-S8 records each edition's
+column type), `party` holds the party the column heading prints, or NULL. Under that rule the 1948
+state-section headings cited in (ii) are not stored. D139 (4) is the ruling; this section's
+recommendation of (i) stands as the proposal it answered.
 
 ### 14.4 D017's denominator rule
 
@@ -1222,15 +1224,17 @@ list it.
 load below fall through to UCSB.)
 - **S15's guard is per year:** hand-set lowest and newest Clerk years, every election year between
   present (E17-S15's coverage-guard AC).
-- **D024's assert is per state-year:** S14's AC1 gives the Clerk the D024 roster through
-  `pv/status.py` (E17-S14's first AC). `assert_roster_covers_facts` then needs at least
-  one Clerk `pv_votes` row for every `popular_vote` roster state in every year the Clerk loaded
+- **D024's assert is per state-year:** E17-S14's first AC gives the Clerk the D024 roster through
+  `pv/status.py`. `assert_roster_covers_facts` then needs at least one Clerk `pv_votes` row for every `popular_vote` roster state in every year the Clerk loaded
   (`pv/status.py:387`, `:433–441`).
 - In-scope years come from the rows a source loaded, as MIT's do (`mit/pipeline.py:151`). So D024
   alone misses a missing year, and S15 alone misses a missing state.
 - From 1920 on every state held a popular vote (§12.5; the absence catalog has nothing after
-  1900). So every spine state-year from 1920 to 2024 has a Clerk row, the Clerk is always the
-  highest-ranked source with a row, and neither view can fall through to MIT or UCSB.
+  1900). So, apart from an exempted state-year (1964 DC) and the interim partial load, every spine
+  state-year from 1920 to 2024 has a Clerk row, and the Clerk is the highest-ranked source with a
+  row. Neither view falls through to MIT, and `pv_redistributable` never falls through. (Until
+  E17-S19, `pv_redistributable` serves MIT because the Clerk is seeded non-redistributable (14.7);
+  that is the transition, not fall-through.)
 
 **A total with no spine-candidate line** (an unpledged or divided slate, or a transcription gap).
 `pv_votes` holds spine-candidate rows only, with `candidate` non-null (`pv/schema.py:36–64`), and
@@ -1259,8 +1263,8 @@ E17-S19's first AC names. The window then stays unmixed, with one provenance pai
 `backlog-pv-clerk.md`'s open questions for the owner).
 
 **The interim UCSB fall-through.** S14 may load a partial Clerk set: 1976–2024 first, earlier eras
-in progress (E17-S14's implementation notes, and the spec's "Keep main green" ordering note). Until those eras arrive, `pv_preferred`
-gives 1920–1972 state-years to UCSB, the only source with rows there. Sources still don't mix
+in progress (E17-S14's implementation notes, and the spec's "Keep main green" ordering note).
+Until those eras arrive, `pv_preferred` gives 1920–1972 state-years to UCSB, the only source with rows there. Sources still don't mix
 inside a state-year, so this meets D137 (1). `pv_redistributable` has nothing before 1976, as
 today.
 

@@ -440,9 +440,12 @@ checked before publishing) makes each such mapping an owner ruling, not an imple
   (D137 (8): candidate-level facts are notes, not statuses).
 - [ ] The Clerk heading map's policy (D139 (4)): its (year, heading) key, its many-valued result
   (a set of `usvote/party.py` codes, never a joint code standing for two parties), the named
-  (year, state, candidate) exception rule, and the entries for the cases listed above. Each
+  (year, state, candidate) exception rule, and the entries for the national-table headings that
+  the cases listed above put on a loaded row. Under D139 (4) no state-section heading is an entry,
+  and in a candidate-column edition the entry is the party the column heading prints. Each
   transcription story adds its edition's other headings. The map is a hand-written literal pinned
-  by a test (the D047 §3 pattern), and an entry whose set has more than one code carries a cited
+  by a test (as `tests/unit/test_party.py:39` and `:168` pin `PARTY_COMPONENTS` and
+  `TABLE1_PARTY_CORRECTIONS`), and an entry whose set has more than one code carries a cited
   note saying why.
 
 ### Implementation Notes
@@ -604,7 +607,8 @@ _Story of epic E17. Phase 1._
 - [ ] No UCSB figure is opened in the course of the transcription (the order-of-work rule of §12.7).
 - [ ] Headings mapped: every party heading on a loaded row in the slice has an entry in the Clerk
   heading map (D139 (4)), keyed (year, heading) to a set of vocabulary codes and citing edition
-  and page, or a named (year, state, candidate) exception with a note.
+  and page; a disagreement with `nominating_party` is a named (year, state, candidate) exception
+  with a note.
 
 Architect fires on each (ARCHITECT_TRIGGERS: "a new historical data correction").
 
@@ -703,9 +707,9 @@ columns contribute to the state total), load them through `load_pv_records`, reg
 - [ ] `assert_db_pv_matches_ec` passes over both `pv_preferred` and `pv_redistributable`: no Clerk
   row matches no EC row (D139 (8)).
 - [ ] The Clerk heading check (D139 (4)) runs at build time in a top-level module beside
-  `party_check.py`: every Clerk row's (year, heading) is in the map, and the mapped set contains
-  `nominating_party` or one of its components, or the row is a named exception; otherwise the build
-  fails. The check reads `dwh.pv_votes` filtered on `SOURCE_CLERK` (from `pv/source.py`) and
+  `party_check.py`: every Clerk row with a non-NULL `party` has its (year, heading) in the map, or
+  the build fails; and the mapped set contains `nominating_party` or one of its components, or the
+  row is a named (year, state, candidate) exception with a note, or the build fails. The check reads `dwh.pv_votes` filtered on `SOURCE_CLERK` (from `pv/source.py`) and
   imports nothing from `usvote.clerk` (`test_no_top_level_module_imports_a_source_subpackage`). The
   hybrid's `party` resolution skips the Clerk's rows, in the pandas oracle and the SQL, so a
   candidate-year the Clerk alone serves has a NULL national `party`; a test includes a

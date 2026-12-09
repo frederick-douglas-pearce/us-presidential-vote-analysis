@@ -8804,7 +8804,7 @@ fetch from clerk.house.gov on 2026-12-05. On 2026-12-07, §13 found the followin
 
 **Date:** 2026-12-09
 **Status:** Accepted by the owner on 2026-12-09, as a ruling on D137's open question D-a. It takes
-effect with D137's acceptance (#742), and E17-S5, S9–S16 and S19 build it.
+effect with D137's acceptance (#742), and E17-S5, S8, S9–S16 and S19 build it.
 **Evidence:** `research-pv-source.md` §14 (#738), the architect's design.
 **Amends (when D137 takes effect):** D017 (§2's per-candidate resolution grain, and §4's MIT-only
 public series).
@@ -8835,9 +8835,11 @@ Clerk's `party`.
   check reads only the stored heading. Which printed lines are summed into a candidate is E17-S5's
   ruling, carried in the transcription's column-to-candidate mapping (E17-S8) and reviewed in each
   transcription story (E17-S9 to S13); the map does not check it. Where the national table's
-  columns are candidates, not parties (1920–1952, §12.2), `party` holds the party the column
-  heading prints with the candidate, or NULL where it prints none. A state section's heading is
-  never read into `party` (D137 (2)), and a NULL `party` is not checked. A heading outside the map fails the build, and a disagreement is either a named (year, state,
+  columns are candidates, not parties (1920–1952 per §12.2, and 1976 per §11.3; E17-S8's format
+  records each edition's column type, and each transcription story confirms it), `party` holds
+  the party the column heading prints with the candidate, or NULL where it prints none. A state
+  section's heading is never read into `party` (D137 (2)), and a NULL `party` is not checked. A
+  heading outside the map fails the build, and a disagreement is either a named (year, state,
   candidate) exception with a note or a build failure. The map's output is never stored or served.
   E17-S5 (#741) rules the map's key, its many-valued form and the cases it lists; each
   transcription story adds its edition's headings; E17-S14 builds the check, in a top-level module
@@ -8863,10 +8865,9 @@ Clerk's `party`.
   the public surface, and neither mixes sources inside a state-year.
 - **(8) Transition.** E17-S14 seeds the Clerk at rank 1 with `redistributable=false`, so the public
   surface and the snapshot stay MIT-only until E17-S19 sets the flag (the overlap gates move to raw
-  rows in E17-S15), in the
-  same PR that generalizes the MIT-literal guards and the provenance and adds the invariant that
-  every redistributable source outranks every non-redistributable one. Until then
-  `redistributable` means "published" as well as "licensed" for that one row, and E17-S14 runs
+  rows in E17-S15), in the same PR that generalizes the MIT-literal guards and the provenance and
+  adds the invariant that every redistributable source outranks every non-redistributable one. Until
+  then `redistributable` means "published" as well as "licensed" for that one row, and E17-S14 runs
   `assert_db_pv_matches_ec` over both resolved views.
 - **(9) Migration.** Both views are rebuilt with `CREATE OR REPLACE VIEW` (same output columns),
   no `DROP … CASCADE`; `pv_source` takes no DDL change and is re-seeded on each build.
