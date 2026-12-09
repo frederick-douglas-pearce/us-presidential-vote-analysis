@@ -438,6 +438,10 @@ checked before publishing) makes each such mapping an owner ruling, not an imple
   owner's claim check.
 - [ ] The owner's ruling recorded as a new D-entry, and each mapping later carried as a row note
   (D137 (8): candidate-level facts are notes, not statuses).
+- [ ] The Clerk heading map's policy (D139 (4)): its (year, heading) key, its many-valued result
+  (a set of `usvote/party.py` codes, never a joint code standing for two parties), the named
+  (year, state, candidate) exception rule, and the entries for the cases listed above. Each
+  transcription story adds its edition's other headings.
 
 ### Implementation Notes
 
@@ -595,6 +599,9 @@ _Story of epic E17. Phase 1._
   candidate (surname and year, D006), and every mapping that is not a plain nominee column follows
   E17-S5's ruling.
 - [ ] No UCSB figure is opened in the course of the transcription (the order-of-work rule of §12.7).
+- [ ] Headings mapped: every party heading on a loaded row in the slice has an entry in the Clerk
+  heading map (D139 (4)), keyed (year, heading) to a set of vocabulary codes and citing edition
+  and page, or a named (year, state, candidate) exception with a note.
 
 Architect fires on each (ARCHITECT_TRIGGERS: "a new historical data correction").
 
@@ -676,13 +683,21 @@ columns contribute to the state total), load them through `load_pv_records`, reg
 
 - [ ] `run_clerk_pipeline` loads every transcribed edition through `usvote/pv/load.py`, with the
   D024 roster for the Clerk (`pv/status.py`), and `run_warehouse` calls it (composition root only).
-- [ ] `PV_SOURCE_ROWS` gains the Clerk (redistributable, U.S. public domain, its license string
-  per E17-S2/`ba`) and the ranks re-ordered per E17-S2; `assert_pv_source_shape` still refuses a
-  duplicate rank.
+- [ ] `PV_SOURCE_ROWS` gains the Clerk at rank 1 (MIT 2, UCSB 3) with `redistributable=false`
+  until E17-S19 sets it (D139 (8); U.S. public domain, its license string per E17-S2/`ba`);
+  `assert_pv_source_shape` still refuses a duplicate rank.
 - [ ] `pv_preferred` and `pv_redistributable` resolve per (year, state): no state-year mixes
   sources (a test builds a state-year where the Clerk lacks one candidate MIT has, and the
-  resolved state-year carries the Clerk's rows only, with that candidate absent).
-- [ ] `assert_db_pv_matches_ec` passes: no Clerk row matches no EC row.
+  resolved state-year carries the Clerk's rows only, with that candidate absent), and a state-year
+  assert checks one `source` and one `state_total_votes` per (year, state) on the oracle and on
+  both live views (D139 (1), (5)).
+- [ ] `assert_db_pv_matches_ec` passes over both `pv_preferred` and `pv_redistributable`: no Clerk
+  row matches no EC row (D139 (8)).
+- [ ] The Clerk heading check (D139 (4)) runs at build time in a top-level module beside
+  `party_check.py`: every Clerk row's (year, heading) is in the map, and the mapped set contains
+  `nominating_party` or one of its components, or the row is a named exception; otherwise the build
+  fails. The hybrid's `party` resolution skips the Clerk's rows, in the pandas oracle and the SQL,
+  so a candidate-year the Clerk alone serves has a NULL national `party`.
 - [ ] `tests/integration/test_hybrid_views.py`'s live-view-vs-pandas-oracle test passes against a
   warehouse with all three sources.
 - [ ] `src/usvote/pv/CLAUDE.md` and `src/usvote/CLAUDE.md` (`warehouse.py`, `join.py` sections)
@@ -841,6 +856,11 @@ open Table 1 rows for 1920 onward.
 - [ ] Each curated row it backs cites edition and page and passes `check_curated_catalog`.
 - [ ] Rows Table 1 already covers are not duplicated (Archives takes precedence).
 - [ ] #394 and #401 are updated with what this settles.
+
+### Implementation Notes
+
+- Where a curated row cites the Clerk, the Clerk heading check (D139 (4)) on that candidate-year
+  confirms consistency only; it is not an independent check.
 
 ### Dependencies
 

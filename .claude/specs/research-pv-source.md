@@ -1000,6 +1000,8 @@ Points worked out rather than read from the tree are marked INFERRED.
    keep reading `pv_votes` only.
 3. **Ranks.** Clerk 1, MIT 2, UCSB 3: contiguous, with `UNIQUE` kept. **The Clerk writes `party` as
    NULL**, and the label it prints for a line goes in a row note under S5 and D137 (8).
+   *Owner ruling (D139 (4)): option (ii) with a heading map instead; see the note at the end of
+   14.3.*
 4. **D017's denominator rule** stays as it is and becomes enforceable: a resolved state-year carries
    one source's printed total. S14 adds a check that the total is constant per state-year. 1920
    goes to #739 (D-c).
@@ -1131,6 +1133,12 @@ UCSB before 1920, and any interim UCSB state-years. So `min` stays. S19 decides,
 whether `party` stays in `DATA_COLUMNS` (`snapshot_schema.py:130`). That list is explicit (D047
 §3), so dropping it there leaves `EC_PV_COLUMNS` unchanged. The glossary's MIT-tied "Popular-vote
 source's party" term is already on `ba`'s list for S19/S20.
+
+**Owner ruling (2026-12-09, D139 (4)).** The owner chose (ii), with a map: the Clerk's rows keep
+the heading as printed (the plurality line's, where D018 sums several lines), and a hand-written
+(year, heading) → set-of-codes map checks them at build time against `nominating_party`. To keep
+any roll-up off the raw headings, S14 makes the hybrid's `party` resolution skip the Clerk's rows.
+D139 (4) is the ruling; this section's recommendation of (i) stands as the proposal it answered.
 
 ### 14.4 D017's denominator rule
 
@@ -1291,7 +1299,8 @@ Options:
 | `pv/overlap.py:27`, `:339–340`, `:477–505` | `read_overlap_frames` reads raw Clerk and MIT rows, not `pv_redistributable`; MIT-vs-UCSB gate retired | S15 |
 | `join.py:185–247` | `build_ec_pv_join_sql` unchanged | none |
 | `join.py:264–265`, `:289` | Anti-join over both resolved views (14.3, 14.7) | S14 |
-| `hybrid.py:283–289`, `:773–805` | `_resolved_party` code unchanged (`min` kept, 14.3); "per key" wording → per state-year | S14 |
+| `hybrid.py:283–289`, `:773–805`, `:1376` | `_resolved_party` and the SQL `min` skip the Clerk's rows (D139 (4)); "per key" wording → per state-year | S14 |
+| `party_check.py` sibling (new, top level) | The Clerk heading map and its build-time check against `nominating_party` (D139 (4)) | S5 (policy), S9–S13 (entries), S14 (check) |
 | `hybrid.py:389`, `:1358–1360` | Optional constancy check on the state total (14.4) | S14 |
 | `hybrid.py:468–469`, `:498–513` | Gate 3 → Clerk vs MIT, staying on `MIT_PV_YEAR_MIN` | S15 |
 | `hybrid.py:554–583`, `:1172–1193`, `:1337–1342` | Agree-or-raise kept with the Clerk as a third roster; the scoped-roster SQL is unchanged | none (S14 tests it) |

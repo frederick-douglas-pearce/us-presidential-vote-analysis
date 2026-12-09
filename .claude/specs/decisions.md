@@ -8799,3 +8799,81 @@ fetch from clerk.house.gov on 2026-12-05. On 2026-12-07, §13 found the followin
   figures.
 - **Why credit the site.** It is what the site's terms ask for, and it tells a reader where to find
   the source documents.
+
+## D139: Popular-vote precedence resolves per (year, state), Clerk first; the floor stays a hand-set constant (settles D137's D-a)
+
+**Date:** 2026-12-09
+**Status:** Accepted by the owner on 2026-12-09, as a ruling on D137's open question D-a. It takes
+effect with D137's acceptance (#742), and E17-S5, S9–S16 and S19 build it.
+**Evidence:** `research-pv-source.md` §14 (#738), the architect's design.
+**Amends (when D137 takes effect):** D017 (its per-candidate resolution grain, and §4's
+"`pv_redistributable` is MIT's rows").
+
+**Context.** D137 (1) rules that one source supplies a state-year's candidate figures and its
+total. Today `pv_preferred` and `pv_redistributable` resolve per (year, state, candidate)
+(`pv/views.py:80–86`, `:106–113`), so two sources can mix inside one state-year. D137 (5) left
+open whether the 1920 floor is a hand-set constant or a per-source `year_min` column. §14 sets out
+ten forks; the owner accepted the recommendation on nine and chose option (ii), with a map, on the
+Clerk's `party`.
+
+**Decision.**
+- **(1) Grain.** Both `pv_preferred` and `pv_redistributable` give each (year, state) to one
+  source, the highest-ranked source with any row there, and return only that source's rows.
+  `pv_redistributable` stays defined on its own (`WHERE redistributable`), never as a filter over
+  `pv_preferred`. The pandas oracle changes grain the same way, and a state-year assert checks one
+  `source` per (year, state) on the oracle and both live views.
+- **(2) "Any row"** is any `dwh.pv_votes` row for (source, year, state); the views keep reading
+  `pv_votes` only, never the roster.
+- **(3) Ranks.** Clerk 1, MIT 2, UCSB 3, contiguous; `precedence_rank` stays `UNIQUE`.
+- **(4) The Clerk's `party`.** The Clerk's rows store, in `party`, the party heading as printed for
+  the line the row's votes come from. Where D018 sums several lines for one candidate in a state,
+  it is the plurality line's heading, and the other headings stay in the committed transcription
+  (E17-S8), which is the record as printed. `party` stays descriptive-only (D018, as amended by
+  D077) and is never read as a party code. A hand-written, closed map from each (year, heading) to
+  a set of codes in `usvote/party.py`'s vocabulary, each entry citing edition and page, checks the
+  Clerk's rows at build time against `nominating_party`, which stays authoritative (D077). A
+  heading outside the map fails the build, and a disagreement is either a named (year, state,
+  candidate) exception with a note or a build failure. The map's output is never stored or served.
+  E17-S5 (#741) rules the map's key, its many-valued form and the cases it lists; each
+  transcription story adds its edition's headings; E17-S14 builds the check, in a top-level module
+  beside `party_check.py`. Where E17-S18 cites the Clerk for a nominating party, the check on that
+  candidate-year confirms consistency only. No national roll-up reads the raw heading: from
+  E17-S14, the hybrid's `party` resolution skips the Clerk's rows, so a candidate-year the Clerk
+  alone serves has a NULL national `party`. Whether the public per-row and roll-up `party` fields
+  stay, and where they come from, is E17-S19's decision, with `ba`.
+- **(5) Denominator.** D017's rule is unchanged and now holds by construction: a resolved
+  state-year carries one source's printed total, and the state-year assert checks one
+  `state_total_votes` per (year, state). 1920's denominator is D-c's (#739).
+- **(6) Floor.** Hand-set constants in `pv/source.py`, not a `year_min` column: `MIT_PV_YEAR_MIN`
+  and `MIT_PV_YEAR_MAX` stay MIT-scoped, a Clerk pair (1920, 2024) is added for the coverage guard,
+  and the public floor is a named alias of the Clerk floor (names are E17-S15's and S16's). D048 is
+  amended only by D137 (5).
+- **(7) Fall-through is designed out for 1920–2024.** The D024 roster check (per state-year, given
+  to the Clerk by E17-S14) and E17-S15's coverage guard (per year) together fail the build on any
+  missing Clerk state-year rather than letting it fall through. Exemptions are allowed only before
+  1976. E17-S19's redistributable-only guard refuses any source other than the Clerk. No
+  disclosure machinery for D137 (7) is built; each public row already carries its `source`.
+- **(8) Transition.** E17-S14 seeds the Clerk at rank 1 with `redistributable=false`, so the public
+  surface, the snapshot and the overlap gates stay MIT-only until E17-S19 sets the flag, in the
+  same PR that generalizes the MIT-literal guards and the provenance and adds the invariant that
+  every redistributable source outranks every non-redistributable one. Until then
+  `redistributable` means "published" as well as "licensed" for that one row, and E17-S14 runs
+  `assert_db_pv_matches_ec` over both resolved views.
+- **(9) Migration.** Both views are rebuilt with `CREATE OR REPLACE VIEW` (same output columns),
+  no `DROP … CASCADE`; `pv_source` takes no DDL change and is re-seeded on each build.
+- **(10) Roster.** `_resolve_roster` keeps agree-or-raise across all three sources.
+
+**Rationale.**
+- **Why per (year, state).** Election results are reported at the state level (owner, 2026-12-09).
+  Taking different candidates in one state from different sources risks a state's results that
+  are internally inconsistent: candidate figures from one source divided by another's total.
+- **Why keep the printed heading.** It keeps the state-level party record as the Clerk printed it,
+  which may be useful for future reporting, and the map is one-time work on historical data
+  (owner, 2026-12-09). Checking it against `nominating_party` adds a cross-check from 1920 on,
+  as MIT's party check does from 1976.
+- **Why constants over a column.** Every reader of the floor is a Python constant today, the
+  per-source bounds belong at each source's read seam (D052), and only one redistributable source
+  reaches the floor (§14.5).
+- **Why seed the Clerk non-redistributable first.** It keeps `main` green and the public surface
+  unchanged until the publication gate, the floor and the provenance land, and fits the single
+  cutover (§14.7).
