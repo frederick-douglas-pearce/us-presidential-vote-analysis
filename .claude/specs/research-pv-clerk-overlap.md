@@ -1,4 +1,4 @@
-# House Clerk vs. MIT: per-state presidential returns, 1976–2024 (#730)
+# House Clerk vs. MIT: per-state presidential returns, 1976–2024 (#730, #732)
 
 > **Companion to [`research-pv-source.md`](research-pv-source.md) §11.** This file holds the
 > per-year, per-state tables behind that section's agreement rates and discrepancy summary.
@@ -24,11 +24,11 @@
   state's *candidate list* (its "For Presidential Electors" lines), the state's *recapitulation*
   table, and the edition's *national table*. The candidate list prints no state total.
 - **Clerk figures.** For 2000–2024 (text editions), the nominee figures come from the candidate
-  list, and the total from the national table. For 1976 and 1992 (scanned editions), all three
+  list, and the total from the national table. For 1976–1996 (scanned editions), all three
   come from the national table, transcribed by hand and checked against the table's printed column
   totals.
 - **Page citations** are PDF page numbers in the edition file named under each year: the
-  candidate list's page first, then "table" and the national table's page. For 1976 and 1992 the
+  candidate list's page first, then "table" and the national table's page. For 1976–1996 the
   candidate list is cited for reference; `research-pv-source.md` §11.5 says which rows were also
   read in the state sections.
 - **Δ** is Clerk minus MIT. A ⚑ marks a jurisdiction with any difference; each one is explained
@@ -38,8 +38,8 @@
   `https://history.house.gov/Institution/Election-Statistics/<year>election/`; 2016–2024 from
   `https://clerk.house.gov/member_info/electionInfo/<year>/statistics<year>.pdf`. All accessed
   2026-12-05.
-- **Not compared here:** 1980, 1984, 1988 and 1996, the scanned editions outside #730's sample.
-  They are tracked in #732.
+- **Added later:** 1980, 1984, 1988 and 1996, compared by #732 (2026-12-08) by the same method as
+  1976 and 1992.
 
 ## 1976
 
@@ -105,6 +105,199 @@ Edition: *Statistics of the Presidential and Congressional Election* of 1976 (`1
 - **Indiana** — *the candidate list and the national table differ.* The Indiana candidate list (PDF p. 15) prints Republican 1,183,958, MIT's figure (its lines sum to 2,220,362, MIT's total); the state recapitulation (p. 16) and the national table (p. 56) print 1,185,958 and a Total of 2,222,362. Under the comparison rule (all three figures from the national table) Indiana differs; the candidate list's Republican figure equals MIT's, but the table's Total still differs from MIT's by 2,000. No FEC figure exists for 1976.
 - **Iowa** — *the candidate list and the national table differ.* The Iowa candidate list (PDF p. 16) prints Democratic 619,937 and Republican 632,864; the state recapitulation (p. 17) and the national table (p. 56) print 619,931 and 632,863 and a Total of 1,279,306. MIT has 619,931 (the table's Democratic figure), 632,864 (the candidate list's Republican figure) and a total of 1,279,303 (neither the sum of the candidate list's lines, 1,279,309, nor the table's Total). MIT follows the table for one figure and the candidate list for another. No FEC figure exists for 1976.
 
+## 1980
+
+Edition: *Statistics of the Presidential and Congressional Election* of 1980 (`1980election.pdf`). Agreement on all three primary-tier figures: **50 of 51** jurisdictions.
+
+| State | Clerk total | MIT total | Δ | Clerk R | MIT R | Δ | Clerk D | MIT D | Δ | Clerk PDF page(s) |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
+| Alabama | 1,341,929 | 1,341,929 | 0 | 654,192 | 654,192 | 0 | 636,730 | 636,730 | 0 | 2; table 73 |
+| Alaska | 158,445 | 158,445 | 0 | 86,112 | 86,112 | 0 | 41,842 | 41,842 | 0 | 4; table 73 |
+| Arizona | 873,945 | 873,945 | 0 | 529,688 | 529,688 | 0 | 246,843 | 246,843 | 0 | 4; table 73 |
+| Arkansas | 837,582 | 837,582 | 0 | 403,164 | 403,164 | 0 | 398,041 | 398,041 | 0 | 7; table 73 |
+| California | 8,582,938 | 8,582,938 | 0 | 4,522,994 | 4,522,994 | 0 | 3,082,943 | 3,082,943 | 0 | 7; table 73 |
+| Colorado | 1,184,450 | 1,184,450 | 0 | 652,264 | 652,264 | 0 | 368,009 | 368,009 | 0 | 11; table 73 |
+| Connecticut | 1,406,285 | 1,406,285 | 0 | 677,210 | 677,210 | 0 | 541,732 | 541,732 | 0 | 13; table 73 |
+| Delaware | 235,668 | 235,668 | 0 | 111,252 | 111,252 | 0 | 105,754 | 105,754 | 0 | 14; table 73 |
+| District of Columbia | 173,889 | 173,889 | 0 | 23,313 | 23,313 | 0 | 130,231 | 130,231 | 0 | 70; table 74 |
+| Florida | 3,686,927 | 3,686,927 | 0 | 2,046,951 | 2,046,951 | 0 | 1,419,475 | 1,419,475 | 0 | 14; table 73 |
+| Georgia | 1,596,805 | 1,596,805 | 0 | 654,168 | 654,168 | 0 | 890,955 | 890,955 | 0 | 15; table 73 |
+| Hawaii | 303,287 | 303,287 | 0 | 130,112 | 130,112 | 0 | 135,879 | 135,879 | 0 | 16; table 73 |
+| Idaho | 437,431 | 437,431 | 0 | 290,699 | 290,699 | 0 | 110,192 | 110,192 | 0 | 17; table 73 |
+| Illinois | 4,749,721 | 4,749,721 | 0 | 2,358,049 | 2,358,049 | 0 | 1,981,413 | 1,981,413 | 0 | 18; table 73 |
+| Indiana | 2,242,033 | 2,242,033 | 0 | 1,255,656 | 1,255,656 | 0 | 844,197 | 844,197 | 0 | 21; table 73 |
+| Iowa | 1,317,661 | 1,317,661 | 0 | 676,026 | 676,026 | 0 | 508,672 | 508,672 | 0 | 22; table 73 |
+| Kansas | 979,795 | 979,795 | 0 | 566,812 | 566,812 | 0 | 326,150 | 326,150 | 0 | 24; table 73 |
+| Kentucky | 1,295,627 | 1,295,627 | 0 | 635,274 | 635,274 | 0 | 617,417 | 617,417 | 0 | 24; table 73 |
+| Louisiana | 1,548,591 | 1,548,591 | 0 | 792,853 | 792,853 | 0 | 708,453 | 708,453 | 0 | 27; table 73 |
+| Maine | 523,011 | 523,011 | 0 | 238,522 | 238,522 | 0 | 220,974 | 220,974 | 0 | 28; table 73 |
+| Maryland | 1,540,496 | 1,540,496 | 0 | 680,606 | 680,606 | 0 | 726,161 | 726,161 | 0 | 28; table 73 |
+| Massachusetts | 2,524,090 | 2,524,090 | 0 | 1,057,631 | 1,057,631 | 0 | 1,053,802 | 1,053,802 | 0 | 29; table 73 |
+| Michigan | 3,909,725 | 3,909,725 | 0 | 1,915,225 | 1,915,225 | 0 | 1,661,532 | 1,661,532 | 0 | 30; table 73 |
+| Minnesota | 2,051,916 | 2,051,916 | 0 | 873,268 | 873,268 | 0 | 954,173 | 954,173 | 0 | 32; table 73 |
+| Mississippi | 891,750 | 891,750 | 0 | 441,089 | 441,089 | 0 | 429,281 | 429,281 | 0 | 35; table 73 |
+| Missouri | 2,099,824 | 2,099,824 | 0 | 1,074,181 | 1,074,181 | 0 | 931,182 | 931,182 | 0 | 35; table 73 |
+| Montana | 363,952 | 363,952 | 0 | 206,814 | 206,814 | 0 | 118,032 | 118,032 | 0 | 36; table 73 |
+| Nebraska | 639,533 | 639,533 | 0 | 419,214 | 419,214 | 0 | 166,424 | 166,424 | 0 | 37; table 73 |
+| Nevada | 243,692 | 243,692 | 0 | 155,017 | 155,017 | 0 | 66,666 | 66,666 | 0 | 37; table 73 |
+| New Hampshire | 383,990 | 383,990 | 0 | 221,705 | 221,705 | 0 | 108,864 | 108,864 | 0 | 38; table 73 |
+| New Jersey | 2,975,684 | 2,975,684 | 0 | 1,546,557 | 1,546,557 | 0 | 1,147,364 | 1,147,364 | 0 | 38; table 73 |
+| New Mexico | 456,237 | 456,237 | 0 | 250,779 | 250,779 | 0 | 167,826 | 167,826 | 0 | 40; table 73 |
+| New York ⚑ | 6,201,959 | 6,201,959 | 0 | 2,637,700 | 2,893,831 | -256,131 | 2,728,372 | 2,728,372 | 0 | 41; table 73 |
+| North Carolina | 1,855,833 | 1,855,833 | 0 | 915,018 | 915,018 | 0 | 875,635 | 875,635 | 0 | 47; table 73 |
+| North Dakota | 301,116 | 301,116 | 0 | 193,695 | 193,695 | 0 | 79,189 | 79,189 | 0 | 48; table 73 |
+| Ohio | 4,283,603 | 4,283,603 | 0 | 2,206,545 | 2,206,545 | 0 | 1,752,414 | 1,752,414 | 0 | 50; table 73 |
+| Oklahoma | 1,149,708 | 1,149,708 | 0 | 695,570 | 695,570 | 0 | 402,026 | 402,026 | 0 | 53; table 73 |
+| Oregon | 1,181,516 | 1,181,516 | 0 | 571,044 | 571,044 | 0 | 456,890 | 456,890 | 0 | 53; table 73 |
+| Pennsylvania | 4,561,501 | 4,561,501 | 0 | 2,261,872 | 2,261,872 | 0 | 1,937,540 | 1,937,540 | 0 | 54; table 73 |
+| Rhode Island | 415,967 | 415,967 | 0 | 154,793 | 154,793 | 0 | 198,342 | 198,342 | 0 | 57; table 73 |
+| South Carolina | 888,258 | 888,258 | 0 | 439,277 | 439,277 | 0 | 428,220 | 428,220 | 0 | 57; table 73 |
+| South Dakota | 327,703 | 327,703 | 0 | 198,343 | 198,343 | 0 | 103,855 | 103,855 | 0 | 58; table 73 |
+| Tennessee | 1,617,616 | 1,617,616 | 0 | 787,761 | 787,761 | 0 | 783,051 | 783,051 | 0 | 59; table 73 |
+| Texas | 4,541,636 | 4,541,636 | 0 | 2,510,705 | 2,510,705 | 0 | 1,881,147 | 1,881,147 | 0 | 60; table 74 |
+| Utah | 604,152 | 604,152 | 0 | 439,687 | 439,687 | 0 | 124,266 | 124,266 | 0 | 61; table 74 |
+| Vermont | 213,299 | 213,299 | 0 | 94,628 | 94,628 | 0 | 81,952 | 81,952 | 0 | 64; table 74 |
+| Virginia | 1,866,032 | 1,866,032 | 0 | 989,609 | 989,609 | 0 | 752,174 | 752,174 | 0 | 64; table 74 |
+| Washington | 1,742,394 | 1,742,394 | 0 | 865,244 | 865,244 | 0 | 650,193 | 650,193 | 0 | 65; table 74 |
+| West Virginia | 737,715 | 737,715 | 0 | 334,206 | 334,206 | 0 | 367,462 | 367,462 | 0 | 66; table 74 |
+| Wisconsin | 2,273,221 | 2,273,221 | 0 | 1,088,845 | 1,088,845 | 0 | 981,584 | 981,584 | 0 | 67; table 74 |
+| Wyoming | 176,713 | 176,713 | 0 | 110,700 | 110,700 | 0 | 49,427 | 49,427 | 0 | 70; table 74 |
+
+Electoral College recipients with no popular-vote line: none.
+
+### 1980 discrepancies
+
+- **New York** — *candidate grouped differently.* The Clerk's New York candidate list (PDF p. 41) prints Conservative 256,131, Liberal 467,801 and Right-to-Life 24,159 as their own lines without naming a candidate; the national table (p. 73) counts all three in Other (footnote 4, p. 74). MIT adds the Conservative line to Reagan (2,637,700 + 256,131 = 2,893,831). Carter's figure and the totals agree. No FEC figure exists for 1980.
+
+## 1984
+
+Edition: *Statistics of the Presidential and Congressional Election* of 1984 (`1984election.pdf`). Agreement on all three primary-tier figures: **50 of 51** jurisdictions.
+
+| State | Clerk total | MIT total | Δ | Clerk R | MIT R | Δ | Clerk D | MIT D | Δ | Clerk PDF page(s) |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
+| Alabama | 1,441,713 | 1,441,713 | 0 | 872,849 | 872,849 | 0 | 551,899 | 551,899 | 0 | 2; table 69 |
+| Alaska | 207,605 | 207,605 | 0 | 138,377 | 138,377 | 0 | 62,007 | 62,007 | 0 | 3; table 69 |
+| Arizona | 1,025,897 | 1,025,897 | 0 | 681,416 | 681,416 | 0 | 333,854 | 333,854 | 0 | 3; table 69 |
+| Arkansas | 884,406 | 884,406 | 0 | 534,774 | 534,774 | 0 | 338,646 | 338,646 | 0 | 4; table 69 |
+| California | 9,505,041 | 9,505,041 | 0 | 5,467,009 | 5,467,009 | 0 | 3,922,519 | 3,922,519 | 0 | 6; table 69 |
+| Colorado | 1,295,380 | 1,295,380 | 0 | 821,817 | 821,817 | 0 | 454,975 | 454,975 | 0 | 9; table 69 |
+| Connecticut | 1,466,900 | 1,466,900 | 0 | 890,877 | 890,877 | 0 | 569,597 | 569,597 | 0 | 11; table 69 |
+| Delaware | 254,572 | 254,572 | 0 | 152,190 | 152,190 | 0 | 101,656 | 101,656 | 0 | 11; table 69 |
+| District of Columbia | 211,288 | 211,288 | 0 | 29,009 | 29,009 | 0 | 180,408 | 180,408 | 0 | 67; table 70 |
+| Florida | 4,180,051 | 4,180,051 | 0 | 2,730,350 | 2,730,350 | 0 | 1,448,816 | 1,448,816 | 0 | 12; table 69 |
+| Georgia | 1,776,103 | 1,776,103 | 0 | 1,068,722 | 1,068,722 | 0 | 706,628 | 706,628 | 0 | 13; table 69 |
+| Hawaii | 335,846 | 335,846 | 0 | 185,050 | 185,050 | 0 | 147,154 | 147,154 | 0 | 14; table 69 |
+| Idaho | 411,144 | 411,144 | 0 | 297,523 | 297,523 | 0 | 108,510 | 108,510 | 0 | 14; table 69 |
+| Illinois | 4,819,088 | 4,819,088 | 0 | 2,707,103 | 2,707,103 | 0 | 2,086,499 | 2,086,499 | 0 | 15; table 69 |
+| Indiana | 2,233,069 | 2,233,069 | 0 | 1,377,230 | 1,377,230 | 0 | 841,481 | 841,481 | 0 | 17; table 69 |
+| Iowa | 1,319,805 | 1,319,805 | 0 | 703,088 | 703,088 | 0 | 605,620 | 605,620 | 0 | 18; table 69 |
+| Kansas | 1,021,991 | 1,021,991 | 0 | 677,296 | 677,296 | 0 | 333,149 | 333,149 | 0 | 19; table 69 |
+| Kentucky | 1,369,345 | 1,369,345 | 0 | 821,702 | 821,702 | 0 | 539,539 | 539,539 | 0 | 21; table 69 |
+| Louisiana | 1,706,822 | 1,706,822 | 0 | 1,037,299 | 1,037,299 | 0 | 651,586 | 651,586 | 0 | 23; table 69 |
+| Maine | 553,144 | 553,144 | 0 | 336,500 | 336,500 | 0 | 214,515 | 214,515 | 0 | 23; table 69 |
+| Maryland | 1,675,873 | 1,675,873 | 0 | 879,918 | 879,918 | 0 | 787,935 | 787,935 | 0 | 24; table 69 |
+| Massachusetts | 2,559,383 | 2,559,383 | 0 | 1,310,936 | 1,310,936 | 0 | 1,239,606 | 1,239,606 | 0 | 25; table 69 |
+| Michigan | 3,801,658 | 3,801,658 | 0 | 2,251,571 | 2,251,571 | 0 | 1,529,638 | 1,529,638 | 0 | 26; table 69 |
+| Minnesota | 2,084,449 | 2,084,449 | 0 | 1,032,603 | 1,032,603 | 0 | 1,036,364 | 1,036,364 | 0 | 30; table 69 |
+| Mississippi | 941,104 | 941,104 | 0 | 582,377 | 582,377 | 0 | 352,192 | 352,192 | 0 | 32; table 69 |
+| Missouri | 2,122,771 | 2,122,771 | 0 | 1,274,188 | 1,274,188 | 0 | 848,583 | 848,583 | 0 | 32; table 69 |
+| Montana | 384,377 | 384,377 | 0 | 232,450 | 232,450 | 0 | 146,742 | 146,742 | 0 | 33; table 69 |
+| Nebraska | 652,090 | 652,090 | 0 | 460,054 | 460,054 | 0 | 187,866 | 187,866 | 0 | 34; table 69 |
+| Nevada | 282,717 | 282,717 | 0 | 188,770 | 188,770 | 0 | 91,655 | 91,655 | 0 | 34; table 69 |
+| New Hampshire | 388,904 | 388,904 | 0 | 267,050 | 267,050 | 0 | 120,347 | 120,347 | 0 | 35; table 69 |
+| New Jersey | 3,217,862 | 3,217,862 | 0 | 1,933,630 | 1,933,630 | 0 | 1,261,323 | 1,261,323 | 0 | 36; table 69 |
+| New Mexico | 514,370 | 514,370 | 0 | 307,101 | 307,101 | 0 | 201,769 | 201,769 | 0 | 38; table 69 |
+| New York ⚑ | 6,806,810 | 6,806,810 | 0 | 3,376,519 | 3,664,763 | -288,244 | 3,001,285 | 3,119,609 | -118,324 | 38; table 69 |
+| North Carolina | 2,175,361 | 2,175,361 | 0 | 1,346,481 | 1,346,481 | 0 | 824,287 | 824,287 | 0 | 43; table 69 |
+| North Dakota | 308,971 | 308,971 | 0 | 200,336 | 200,336 | 0 | 104,429 | 104,429 | 0 | 44; table 69 |
+| Ohio | 4,563,235 | 4,563,235 | 0 | 2,678,559 | 2,678,559 | 0 | 1,825,440 | 1,825,440 | 0 | 46; table 69 |
+| Oklahoma | 1,255,676 | 1,255,676 | 0 | 861,530 | 861,530 | 0 | 385,080 | 385,080 | 0 | 49; table 69 |
+| Oregon | 1,226,527 | 1,226,527 | 0 | 685,700 | 685,700 | 0 | 536,479 | 536,479 | 0 | 49; table 69 |
+| Pennsylvania | 4,844,903 | 4,844,903 | 0 | 2,584,323 | 2,584,323 | 0 | 2,228,131 | 2,228,131 | 0 | 50; table 69 |
+| Rhode Island | 410,489 | 410,489 | 0 | 212,080 | 212,080 | 0 | 197,106 | 197,106 | 0 | 53; table 69 |
+| South Carolina | 968,529 | 968,529 | 0 | 615,539 | 615,539 | 0 | 344,459 | 344,459 | 0 | 53; table 69 |
+| South Dakota | 317,867 | 317,867 | 0 | 200,267 | 200,267 | 0 | 116,113 | 116,113 | 0 | 54; table 69 |
+| Tennessee | 1,711,993 | 1,711,993 | 0 | 990,212 | 990,212 | 0 | 711,714 | 711,714 | 0 | 55; table 69 |
+| Texas | 5,397,571 | 5,397,571 | 0 | 3,433,428 | 3,433,428 | 0 | 1,949,276 | 1,949,276 | 0 | 57; table 70 |
+| Utah | 629,656 | 629,656 | 0 | 469,105 | 469,105 | 0 | 155,369 | 155,369 | 0 | 58; table 70 |
+| Vermont | 234,561 | 234,561 | 0 | 135,865 | 135,865 | 0 | 95,730 | 95,730 | 0 | 59; table 70 |
+| Virginia | 2,146,635 | 2,146,635 | 0 | 1,337,078 | 1,337,078 | 0 | 796,250 | 796,250 | 0 | 61; table 70 |
+| Washington | 1,874,910 | 1,874,910 | 0 | 1,051,670 | 1,051,670 | 0 | 798,352 | 798,352 | 0 | 62; table 70 |
+| West Virginia | 735,742 | 735,742 | 0 | 405,483 | 405,483 | 0 | 328,125 | 328,125 | 0 | 64; table 70 |
+| Wisconsin | 2,211,689 | 2,211,689 | 0 | 1,198,584 | 1,198,584 | 0 | 995,740 | 995,740 | 0 | 64; table 70 |
+| Wyoming | 188,968 | 188,968 | 0 | 133,241 | 133,241 | 0 | 53,370 | 53,370 | 0 | 67; table 70 |
+
+Electoral College recipients with no popular-vote line: none.
+
+### 1984 discrepancies
+
+- **New York** — *candidate grouped differently.* The Clerk's New York candidate list (PDF p. 38) prints Conservative 288,244 and Liberal 118,324 as their own lines without naming a candidate; the national table (p. 69) counts them in Other Parties (footnote 4, p. 70). MIT and FEC Federal Elections 84 (PDF p. 15) add Conservative to Reagan (3,376,519 + 288,244 = 3,664,763) and Liberal to Mondale (3,001,285 + 118,324 = 3,119,609). Totals agree.
+
+## 1988
+
+Edition: *Statistics of the Presidential and Congressional Election* of 1988 (`1988election.pdf`). Agreement on all three primary-tier figures: **49 of 51** jurisdictions.
+
+| State | Clerk total | MIT total | Δ | Clerk R | MIT R | Δ | Clerk D | MIT D | Δ | Clerk PDF page(s) |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
+| Alabama | 1,378,476 | 1,378,476 | 0 | 815,576 | 815,576 | 0 | 549,506 | 549,506 | 0 | 2; table 57 |
+| Alaska | 200,116 | 200,116 | 0 | 119,251 | 119,251 | 0 | 72,584 | 72,584 | 0 | 3; table 57 |
+| Arizona | 1,171,873 | 1,171,873 | 0 | 702,541 | 702,541 | 0 | 454,029 | 454,029 | 0 | 3; table 57 |
+| Arkansas | 827,738 | 827,738 | 0 | 466,578 | 466,578 | 0 | 349,237 | 349,237 | 0 | 4; table 57 |
+| California | 9,887,065 | 9,887,065 | 0 | 5,054,917 | 5,054,917 | 0 | 4,702,233 | 4,702,233 | 0 | 4; table 57 |
+| Colorado | 1,372,394 | 1,372,394 | 0 | 728,177 | 728,177 | 0 | 621,453 | 621,453 | 0 | 8; table 57 |
+| Connecticut | 1,443,394 | 1,443,394 | 0 | 750,241 | 750,241 | 0 | 676,584 | 676,584 | 0 | 9; table 57 |
+| Delaware | 249,891 | 249,891 | 0 | 139,639 | 139,639 | 0 | 108,647 | 108,647 | 0 | 10; table 57 |
+| District of Columbia | 192,877 | 192,877 | 0 | 27,590 | 27,590 | 0 | 159,407 | 159,407 | 0 | 56; table 58 |
+| Florida | 4,302,313 | 4,302,313 | 0 | 2,618,885 | 2,618,885 | 0 | 1,656,701 | 1,656,701 | 0 | 10; table 57 |
+| Georgia | 1,809,672 | 1,809,672 | 0 | 1,081,331 | 1,081,331 | 0 | 714,792 | 714,792 | 0 | 12; table 57 |
+| Hawaii | 354,461 | 354,461 | 0 | 158,625 | 158,625 | 0 | 192,364 | 192,364 | 0 | 13; table 57 |
+| Idaho | 408,968 | 408,968 | 0 | 253,881 | 253,881 | 0 | 147,272 | 147,272 | 0 | 13; table 57 |
+| Illinois | 4,559,120 | 4,559,120 | 0 | 2,310,939 | 2,310,939 | 0 | 2,215,940 | 2,215,940 | 0 | 14; table 57 |
+| Indiana | 2,168,621 | 2,168,621 | 0 | 1,297,763 | 1,297,763 | 0 | 860,643 | 860,643 | 0 | 15; table 57 |
+| Iowa | 1,225,614 | 1,225,614 | 0 | 545,355 | 545,355 | 0 | 670,557 | 670,557 | 0 | 16; table 57 |
+| Kansas | 993,044 | 993,044 | 0 | 554,049 | 554,049 | 0 | 422,636 | 422,636 | 0 | 17; table 57 |
+| Kentucky | 1,322,517 | 1,322,517 | 0 | 734,281 | 734,281 | 0 | 580,368 | 580,368 | 0 | 18; table 57 |
+| Louisiana | 1,628,202 | 1,628,202 | 0 | 883,702 | 883,702 | 0 | 717,460 | 717,460 | 0 | 19; table 57 |
+| Maine | 555,035 | 555,035 | 0 | 307,131 | 307,131 | 0 | 243,569 | 243,569 | 0 | 19; table 57 |
+| Maryland | 1,714,358 | 1,714,358 | 0 | 876,167 | 876,167 | 0 | 826,304 | 826,304 | 0 | 20; table 57 |
+| Massachusetts | 2,632,801 | 2,632,801 | 0 | 1,194,635 | 1,194,635 | 0 | 1,401,415 | 1,401,415 | 0 | 21; table 57 |
+| Michigan | 3,669,163 | 3,669,163 | 0 | 1,965,486 | 1,965,486 | 0 | 1,675,783 | 1,675,783 | 0 | 22; table 57 |
+| Minnesota | 2,096,790 | 2,096,790 | 0 | 962,337 | 962,337 | 0 | 1,109,471 | 1,109,471 | 0 | 24; table 57 |
+| Mississippi | 931,527 | 931,527 | 0 | 557,890 | 557,890 | 0 | 363,921 | 363,921 | 0 | 27; table 57 |
+| Missouri | 2,093,228 | 2,093,228 | 0 | 1,084,953 | 1,084,953 | 0 | 1,001,619 | 1,001,619 | 0 | 27; table 57 |
+| Montana | 365,674 | 365,674 | 0 | 190,412 | 190,412 | 0 | 168,936 | 168,936 | 0 | 28; table 57 |
+| Nebraska | 661,465 | 661,465 | 0 | 397,956 | 397,956 | 0 | 259,235 | 259,235 | 0 | 29; table 57 |
+| Nevada | 343,133 | 343,133 | 0 | 206,040 | 206,040 | 0 | 132,738 | 132,738 | 0 | 29; table 57 |
+| New Hampshire | 450,525 | 450,525 | 0 | 281,537 | 281,537 | 0 | 163,696 | 163,696 | 0 | 30; table 57 |
+| New Jersey | 3,099,553 | 3,099,553 | 0 | 1,743,192 | 1,743,192 | 0 | 1,320,352 | 1,320,352 | 0 | 31; table 57 |
+| New Mexico ⚑ | 521,287 | 521,387 | -100 | 270,341 | 270,341 | 0 | 244,497 | 244,497 | 0 | 34; table 57 |
+| New York ⚑ | 6,485,683 | 6,485,683 | 0 | 2,838,414 | 3,081,871 | -243,457 | 3,255,487 | 3,347,882 | -92,395 | 34; table 57 |
+| North Carolina | 2,134,370 | 2,134,370 | 0 | 1,237,258 | 1,237,258 | 0 | 890,167 | 890,167 | 0 | 39; table 57 |
+| North Dakota | 297,261 | 297,261 | 0 | 166,559 | 166,559 | 0 | 127,739 | 127,739 | 0 | 39; table 57 |
+| Ohio | 4,393,585 | 4,393,585 | 0 | 2,416,549 | 2,416,549 | 0 | 1,939,629 | 1,939,629 | 0 | 40; table 57 |
+| Oklahoma | 1,171,036 | 1,171,036 | 0 | 678,367 | 678,367 | 0 | 483,423 | 483,423 | 0 | 42; table 57 |
+| Oregon | 1,201,694 | 1,201,694 | 0 | 560,126 | 560,126 | 0 | 616,206 | 616,206 | 0 | 42; table 57 |
+| Pennsylvania | 4,536,251 | 4,536,251 | 0 | 2,300,087 | 2,300,087 | 0 | 2,194,944 | 2,194,944 | 0 | 43; table 57 |
+| Rhode Island | 404,622 | 404,622 | 0 | 177,761 | 177,761 | 0 | 225,123 | 225,123 | 0 | 45; table 57 |
+| South Carolina | 986,009 | 986,009 | 0 | 606,443 | 606,443 | 0 | 370,554 | 370,554 | 0 | 45; table 57 |
+| South Dakota | 312,991 | 312,991 | 0 | 165,415 | 165,415 | 0 | 145,560 | 145,560 | 0 | 46; table 57 |
+| Tennessee | 1,636,250 | 1,636,250 | 0 | 947,233 | 947,233 | 0 | 679,794 | 679,794 | 0 | 46; table 57 |
+| Texas | 5,427,410 | 5,427,410 | 0 | 3,036,829 | 3,036,829 | 0 | 2,352,748 | 2,352,748 | 0 | 47; table 57 |
+| Utah | 647,008 | 647,008 | 0 | 428,442 | 428,442 | 0 | 207,343 | 207,343 | 0 | 49; table 58 |
+| Vermont | 243,328 | 243,328 | 0 | 124,331 | 124,331 | 0 | 115,775 | 115,775 | 0 | 50; table 58 |
+| Virginia | 2,191,609 | 2,191,609 | 0 | 1,309,162 | 1,309,162 | 0 | 859,799 | 859,799 | 0 | 51; table 58 |
+| Washington | 1,865,253 | 1,865,253 | 0 | 903,835 | 903,835 | 0 | 933,516 | 933,516 | 0 | 52; table 58 |
+| West Virginia | 653,311 | 653,311 | 0 | 310,065 | 310,065 | 0 | 341,016 | 341,016 | 0 | 53; table 58 |
+| Wisconsin | 2,191,608 | 2,191,608 | 0 | 1,047,499 | 1,047,499 | 0 | 1,126,794 | 1,126,794 | 0 | 53; table 58 |
+| Wyoming | 176,551 | 176,551 | 0 | 106,867 | 106,867 | 0 | 67,113 | 67,113 | 0 | 55; table 58 |
+
+Electoral College recipients with no popular-vote line: Lloyd Bentsen.
+
+### 1988 discrepancies
+
+- **New Mexico** — *figures differ, origin not settled.* Libertarian (Paul): the Clerk's New Mexico candidate list and recapitulation (both PDF p. 34) and the national table (p. 57) print 3,268 and a state Total of 521,287; MIT has 3,368 and a total of 521,387. FEC Federal Elections 88 (PDF p. 16) prints 3,268 and 521,287, the Clerk's figures. The 100 is the whole total difference; nominee figures agree.
+- **New York** — *candidate grouped differently.* The Clerk's New York candidate list (PDF p. 34) prints Conservative 243,457 and Liberal 92,395 as their own lines without naming a candidate; the national table (p. 57) counts them in Other Parties (footnote 10, p. 58). MIT and FEC Federal Elections 88 (PDF p. 17) add Conservative to Bush (2,838,414 + 243,457 = 3,081,871) and Liberal to Dukakis (3,255,487 + 92,395 = 3,347,882). Totals agree.
+
 ## 1992
 
 Edition: *Statistics of the Presidential and Congressional Election* of 1992 (`1992election.pdf`). Agreement on all three primary-tier figures: **47 of 51** jurisdictions.
@@ -169,6 +362,68 @@ Edition: *Statistics of the Presidential and Congressional Election* of 1992 (`1
 - **New York** — *candidate grouped differently.* The Clerk's New York candidate list (PDF p. 52) prints Conservative 177,000, Right-To-Life 127,959 and Liberal 97,556 as their own lines without naming a candidate (on the scan the figures sit one line below their labels); the national table (p. 83) counts them in Other Parties (footnote 11, p. 84). MIT and FEC add the first two to Bush (2,041,690 + 177,000 + 127,959 = 2,346,649) and Liberal to Clinton (3,346,894 + 97,556 = 3,444,450). Totals agree.
 - **Virginia** — *includes write-ins.* MIT counts a write-in row of 464 that neither the Clerk's Virginia candidate list (PDF p. 76) nor FEC prints; the Clerk's lines sum to 2,558,665, FEC's total.
 - **Wisconsin** — *figures differ, origin not settled.* Labor-Farm-Laborista-Agrario (Daniels): Clerk 1,883 (Wisconsin candidate list, PDF p. 79, and national-table footnote 16, p. 84), MIT 1,833. FEC prints 1,883, the Clerk's figure. The 50 is the whole total difference.
+
+## 1996
+
+Edition: *Statistics of the Presidential and Congressional Election* of 1996 (`1996election.pdf`). Agreement on all three primary-tier figures: **51 of 51** jurisdictions.
+
+| State | Clerk total | MIT total | Δ | Clerk R | MIT R | Δ | Clerk D | MIT D | Δ | Clerk PDF page(s) |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|---|
+| Alabama | 1,534,349 | 1,534,349 | 0 | 769,044 | 769,044 | 0 | 662,165 | 662,165 | 0 | 2; table 79 |
+| Alaska | 241,620 | 241,620 | 0 | 122,746 | 122,746 | 0 | 80,380 | 80,380 | 0 | 3; table 79 |
+| Arizona | 1,404,405 | 1,404,405 | 0 | 622,073 | 622,073 | 0 | 653,288 | 653,288 | 0 | 3; table 79 |
+| Arkansas | 884,262 | 884,262 | 0 | 325,416 | 325,416 | 0 | 475,171 | 475,171 | 0 | 4; table 79 |
+| California | 10,019,469 | 10,019,469 | 0 | 3,828,381 | 3,828,381 | 0 | 5,119,835 | 5,119,835 | 0 | 7; table 79 |
+| Colorado | 1,510,702 | 1,510,702 | 0 | 691,848 | 691,848 | 0 | 671,152 | 671,152 | 0 | 13; table 79 |
+| Connecticut | 1,392,614 | 1,392,614 | 0 | 483,109 | 483,109 | 0 | 735,740 | 735,740 | 0 | 15; table 79 |
+| Delaware | 270,810 | 270,810 | 0 | 99,062 | 99,062 | 0 | 140,355 | 140,355 | 0 | 17; table 79 |
+| District of Columbia | 185,726 | 185,726 | 0 | 17,339 | 17,339 | 0 | 158,220 | 158,220 | 0 | 77; table 79 |
+| Florida | 5,303,154 | 5,303,154 | 0 | 2,244,536 | 2,244,536 | 0 | 2,546,870 | 2,546,870 | 0 | 17; table 79 |
+| Georgia | 2,298,899 | 2,298,899 | 0 | 1,080,843 | 1,080,843 | 0 | 1,053,849 | 1,053,849 | 0 | 19; table 79 |
+| Hawaii | 360,120 | 360,120 | 0 | 113,943 | 113,943 | 0 | 205,012 | 205,012 | 0 | 20; table 79 |
+| Idaho | 491,711 | 491,711 | 0 | 256,595 | 256,595 | 0 | 165,443 | 165,443 | 0 | 20; table 79 |
+| Illinois | 4,311,391 | 4,311,391 | 0 | 1,587,021 | 1,587,021 | 0 | 2,341,744 | 2,341,744 | 0 | 21; table 79 |
+| Indiana | 2,135,431 | 2,135,431 | 0 | 1,006,693 | 1,006,693 | 0 | 887,424 | 887,424 | 0 | 23; table 79 |
+| Iowa | 1,234,075 | 1,234,075 | 0 | 492,644 | 492,644 | 0 | 620,258 | 620,258 | 0 | 24; table 79 |
+| Kansas | 1,074,300 | 1,074,300 | 0 | 583,245 | 583,245 | 0 | 387,659 | 387,659 | 0 | 26; table 79 |
+| Kentucky | 1,388,708 | 1,388,708 | 0 | 623,283 | 623,283 | 0 | 636,614 | 636,614 | 0 | 26; table 79 |
+| Louisiana | 1,783,959 | 1,783,959 | 0 | 712,586 | 712,586 | 0 | 927,837 | 927,837 | 0 | 27; table 79 |
+| Maine | 605,897 | 605,897 | 0 | 186,378 | 186,378 | 0 | 312,788 | 312,788 | 0 | 28; table 79 |
+| Maryland | 1,780,870 | 1,780,870 | 0 | 681,530 | 681,530 | 0 | 966,207 | 966,207 | 0 | 29; table 79 |
+| Massachusetts | 2,556,459 | 2,556,459 | 0 | 718,058 | 718,058 | 0 | 1,571,509 | 1,571,509 | 0 | 30; table 79 |
+| Michigan | 3,848,844 | 3,848,844 | 0 | 1,481,212 | 1,481,212 | 0 | 1,989,653 | 1,989,653 | 0 | 32; table 79 |
+| Minnesota | 2,192,492 | 2,192,492 | 0 | 766,395 | 766,395 | 0 | 1,120,380 | 1,120,380 | 0 | 35; table 79 |
+| Mississippi | 893,857 | 893,857 | 0 | 439,838 | 439,838 | 0 | 394,022 | 394,022 | 0 | 37; table 79 |
+| Missouri | 2,158,065 | 2,158,065 | 0 | 890,016 | 890,016 | 0 | 1,025,935 | 1,025,935 | 0 | 37; table 79 |
+| Montana | 407,083 | 407,083 | 0 | 179,652 | 179,652 | 0 | 167,922 | 167,922 | 0 | 38; table 79 |
+| Nebraska | 677,415 | 677,415 | 0 | 363,467 | 363,467 | 0 | 236,761 | 236,761 | 0 | 39; table 79 |
+| Nevada | 464,279 | 464,279 | 0 | 199,244 | 199,244 | 0 | 203,974 | 203,974 | 0 | 40; table 79 |
+| New Hampshire | 496,597 | 496,597 | 0 | 196,486 | 196,486 | 0 | 246,166 | 246,166 | 0 | 40; table 79 |
+| New Jersey | 3,075,860 | 3,075,860 | 0 | 1,103,099 | 1,103,099 | 0 | 1,652,361 | 1,652,361 | 0 | 41; table 79 |
+| New Mexico | 556,074 | 556,074 | 0 | 232,751 | 232,751 | 0 | 273,495 | 273,495 | 0 | 43; table 79 |
+| New York | 6,439,129 | 6,439,129 | 0 | 1,933,492 | 1,933,492 | 0 | 3,756,177 | 3,756,177 | 0 | 43; table 79 |
+| North Carolina | 2,515,807 | 2,515,807 | 0 | 1,225,938 | 1,225,938 | 0 | 1,107,849 | 1,107,849 | 0 | 49; table 79 |
+| North Dakota | 266,411 | 266,411 | 0 | 125,050 | 125,050 | 0 | 106,905 | 106,905 | 0 | 50; table 79 |
+| Ohio | 4,534,434 | 4,534,434 | 0 | 1,859,883 | 1,859,883 | 0 | 2,148,222 | 2,148,222 | 0 | 50; table 79 |
+| Oklahoma | 1,206,713 | 1,206,713 | 0 | 582,315 | 582,315 | 0 | 488,105 | 488,105 | 0 | 54; table 79 |
+| Oregon | 1,377,760 | 1,377,760 | 0 | 538,152 | 538,152 | 0 | 649,641 | 649,641 | 0 | 54; table 79 |
+| Pennsylvania | 4,501,307 | 4,501,307 | 0 | 1,801,169 | 1,801,169 | 0 | 2,215,819 | 2,215,819 | 0 | 57; table 79 |
+| Rhode Island | 390,247 | 390,247 | 0 | 104,683 | 104,683 | 0 | 233,050 | 233,050 | 0 | 60; table 79 |
+| South Carolina | 1,150,182 | 1,150,182 | 0 | 573,339 | 573,339 | 0 | 506,152 | 506,152 | 0 | 60; table 79 |
+| South Dakota | 323,826 | 323,826 | 0 | 150,543 | 150,543 | 0 | 139,333 | 139,333 | 0 | 61; table 79 |
+| Tennessee | 1,894,105 | 1,894,105 | 0 | 863,530 | 863,530 | 0 | 909,146 | 909,146 | 0 | 62; table 79 |
+| Texas | 5,611,644 | 5,611,644 | 0 | 2,736,167 | 2,736,167 | 0 | 2,459,683 | 2,459,683 | 0 | 64; table 79 |
+| Utah | 665,629 | 665,629 | 0 | 361,911 | 361,911 | 0 | 221,633 | 221,633 | 0 | 67; table 79 |
+| Vermont | 258,449 | 258,449 | 0 | 80,352 | 80,352 | 0 | 137,894 | 137,894 | 0 | 69; table 79 |
+| Virginia | 2,416,642 | 2,416,642 | 0 | 1,138,350 | 1,138,350 | 0 | 1,091,060 | 1,091,060 | 0 | 71; table 79 |
+| Washington | 2,253,837 | 2,253,837 | 0 | 840,712 | 840,712 | 0 | 1,123,323 | 1,123,323 | 0 | 73; table 79 |
+| West Virginia | 636,459 | 636,459 | 0 | 233,946 | 233,946 | 0 | 327,812 | 327,812 | 0 | 75; table 79 |
+| Wisconsin | 2,196,169 | 2,196,169 | 0 | 845,029 | 845,029 | 0 | 1,071,971 | 1,071,971 | 0 | 75; table 79 |
+| Wyoming | 211,571 | 211,571 | 0 | 105,388 | 105,388 | 0 | 77,934 | 77,934 | 0 | 76; table 79 |
+
+The 1996 national table prints party columns, but its footnotes 17 and 18 (p. 80) say New York's Democratic figure includes the Liberal line (106,547) and its Republican figure the Conservative (183,392) and Freedom (11,393) lines. The table's nominee figures therefore already include those lines, as the 1976 table's candidate columns do.
+
+Electoral College recipients with no popular-vote line: none.
 
 ## 2000
 
