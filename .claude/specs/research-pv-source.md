@@ -993,29 +993,34 @@ Points worked out rather than read from the tree are marked INFERRED.
 
 ### Recommendations
 
+Numbered as the forks in 14.10 and in D139 (1)–(10).
+
 1. **Grain.** Both `pv_preferred` and `pv_redistributable` give each (year, state) to one source: the
    highest-ranked source with any row there. They return that source's rows only.
    `pv_redistributable` stays defined on its own, not as a filter over `pv_preferred`.
 2. **"Any row".** Any `dwh.pv_votes` row for (source, year, state), not a roster row. The views
    keep reading `pv_votes` only.
-3. **Ranks.** Clerk 1, MIT 2, UCSB 3: contiguous, with `UNIQUE` kept. **The Clerk writes `party` as
-   NULL**, and the label it prints for a line goes in a row note under S5 and D137 (8).
-   *Owner ruling (D139 (4)): option (ii) with a heading map instead; see the note at the end of
-   14.3.*
-4. **D017's denominator rule** stays as it is and becomes enforceable: a resolved state-year carries
+3. **Ranks.** Clerk 1, MIT 2, UCSB 3: contiguous, with `UNIQUE` kept.
+4. **The Clerk's `party`.** Recommended: NULL, with the heading the Clerk prints for a line kept as a
+   row note under S5 and D137 (8). *Owner ruling (D139 (4)): option (ii) with a heading map
+   instead; see the note at the end of 14.3.*
+5. **D017's denominator rule** stays as it is and becomes enforceable: a resolved state-year carries
    one source's printed total. S14 adds a check that the total is constant per state-year. 1920
    goes to #739 (D-c).
-5. **Floor.** Hand-set **constants** in `pv/source.py`, not a `year_min` column. The MIT pair stays
+6. **Floor.** Hand-set **constants** in `pv/source.py`, not a `year_min` column. The MIT pair stays
    MIT-scoped, a Clerk pair is added, and the public floor is a named alias of the Clerk floor.
-6. **Fall-through.** Impossible by construction from 1920 to 2024 once S14 (D024 roster for the
-   Clerk) and S15 (per-year coverage guard) are in. D137 (7)'s disclosure is not built. S19's
-   snapshot refuses any non-Clerk `source`. Exemptions are allowed only before 1976.
-7. **Transition.** Option **(a)**: S14 seeds the Clerk with `redistributable=false`. S19 sets it to
+7. **Fall-through.** Fall-through to MIT is impossible by construction from 1920 to 2024 once S14
+   (D024 roster for the Clerk) and S15 (per-year coverage guard) are in, and `pv_redistributable`
+   never falls through. On `pv_preferred`, a pre-1976 exemption and the interim partial load fall
+   through to UCSB (14.6). D137 (7)'s disclosure is not built. S19's snapshot refuses any non-Clerk
+   `source`. Exemptions are allowed only before 1976.
+8. **Transition.** Option **(a)**: S14 seeds the Clerk with `redistributable=false`. S19 sets it to
    true, in the same PR that generalizes the MIT-literal guards and the provenance.
-8. **Migration.** `CREATE OR REPLACE VIEW` for both views, since the columns don't change; no
+9. **Migration.** `CREATE OR REPLACE VIEW` for both views, since the columns don't change; no
    `DROP … CASCADE`. `pv_source` is re-seeded on each build.
-9. **Roster.** `_resolve_roster` keeps agree-or-raise across all three sources.
-10. **`party_check.py` stays on MIT**, unchanged.
+10. **Roster.** `_resolve_roster` keeps agree-or-raise across all three sources.
+
+Not a fork: **`party_check.py` stays on MIT**, unchanged.
 
 ### 14.1 The grain change (candidate → state-year), both views
 
@@ -1053,9 +1058,11 @@ from `v.*`, so names, order and types match today's views (see 14.9).
 source, and `pv_votes` is `UNIQUE` on (source, year, state, candidate) (`pv/schema.py:47–51`). So
 `assert_single_row_per_key` (`pv/views.py:147–157`) stays true and stays useful, but it no longer
 expresses the new rule. **S14 adds a state-year assert** beside it (name is S14's), run on the
-oracle's output and on both live views read back, as `test_pv_union.py:116–118` does today:
+oracle's output and on both live views read back, as `test_pv_union.py:116–118` does today for
+`pv_preferred`:
 - one distinct `source` per (year, state);
-- one distinct `state_total_votes` per (year, state). This is the D017 denominator check (14.4).
+- one distinct `state_total_votes` per (year, state). This is the view-level half of D017's
+  denominator rule; the roll-up check is optional (14.4).
 
 **The pandas oracle** `resolve_preferred` (`pv/views.py:181–203`) changes grain the same way:
 1. Merge `precedence_rank` (and `redistributable`) from `pv_source`.
@@ -1091,7 +1098,8 @@ view. That is the honest gap D137 (1) requires; no other source's Truman figure 
 - `assert_winners_have_pv` (`join.py:460–511`) is not triggered: Truman won no Alabama electoral
   votes, and that guard looks only at state winners (`join.py:497–500`).
 
-S14's AC3 test (`backlog-pv-clerk.md:682–684`) is this case.
+E17-S14's per-state-year AC (its test of a Clerk state-year lacking a candidate MIT has) is this
+case.
 
 ### 14.3 Rank encoding, and the Clerk's `party`
 
@@ -1118,11 +1126,11 @@ D077 makes `nominating_party` authoritative, and the join carries it from `dwh.c
 
 - **(i) NULL. Recommended.** `min` skips NULLs (`hybrid.py:787–789`), so a candidate-year served
   only by the Clerk gets a NULL national `party`. Readers have `nominating_party` beside it. The
-  label the Clerk prints for a line (fusion, slate, a state's own name for the party) is a
+  heading the Clerk prints for a line (fusion, slate, a state's own name for the party) is a
   candidate-level fact, carried as a row note under S5 (#741) and D137 (8).
-- **(ii) The label as printed.** This is a faithful per-row value. But labels differ by state
+- **(ii) The heading as printed.** This is a faithful per-row value. But headings differ by state
   (1948: "States' Rights Democrats (Democratic)" in Alabama, "Mississippi Democratic (States'
-  Rights)" in Mississippi, §12.2). `min` across states would then make one state's label the
+  Rights)" in Mississippi, §12.2). `min` across states would then make one state's heading the
   candidate's national `party`, which is stable but misleading on a public surface.
 - **(iii) A copy of the D077 code.** Rejected: a second copy of `nominating_party`, and D077
   (amending D018) says MIT's `party` is never its source.
@@ -1138,6 +1146,10 @@ source's party" term is already on `ba`'s list for S19/S20.
 the heading as printed (the plurality line's, where D018 sums several lines), and a hand-written
 (year, heading) → set-of-codes map checks them at build time against `nominating_party`. To keep
 any roll-up off the raw headings, S14 makes the hybrid's `party` resolution skip the Clerk's rows.
+The check reads only the stored heading. Which printed lines are summed into a candidate is
+E17-S5's ruling, carried in the transcription's column-to-candidate mapping (E17-S8) and reviewed
+in each transcription story (E17-S9 to S13); the map does not check it. Where the national table's
+columns are candidates (1920–1952), `party` holds the party the column heading prints, or NULL.
 D139 (4) is the ruling; this section's recommendation of (i) stands as the proposal it answered.
 
 ### 14.4 D017's denominator rule
@@ -1170,8 +1182,8 @@ forbids only an *observed* floor (`pv/source.py:42–48`).
 **How `pv_source` lives.**
 - `load_pv_source` creates the table with `CREATE TABLE IF NOT EXISTS` and inserts the seed
   (`pv/load.py:244–248`; `db.py:223–228`).
-- `build_pv_union` calls it with `replace=False` (`pv/load.py:358`), from `rebuild_views`
-  (`warehouse.py:186`).
+- `build_pv_union` passes its `replace`, default `False` (`pv/load.py:329`, `:358`), and
+  `rebuild_views` calls it with no argument (`warehouse.py:186`).
 - A second seed on an existing table raises a unique violation on `source`
   (`pv/load.py:235–237`).
 - A successful build therefore starts from a schema that `run_warehouse(replace=True)` dropped
@@ -1205,11 +1217,13 @@ list it.
 
 ### 14.6 Fall-through and D137 (7)
 
-**The two guards together make fall-through impossible from 1920 to 2024.**
+**The two guards together make fall-through to MIT impossible from 1920 to 2024, and
+`pv_redistributable` never falls through.** (On `pv_preferred`, the exemptions and the interim
+load below fall through to UCSB.)
 - **S15's guard is per year:** hand-set lowest and newest Clerk years, every election year between
-  present (`backlog-pv-clerk.md:731–732`).
+  present (E17-S15's coverage-guard AC).
 - **D024's assert is per state-year:** S14's AC1 gives the Clerk the D024 roster through
-  `pv/status.py` (`backlog-pv-clerk.md:677–678`). `assert_roster_covers_facts` then needs at least
+  `pv/status.py` (E17-S14's first AC). `assert_roster_covers_facts` then needs at least
   one Clerk `pv_votes` row for every `popular_vote` roster state in every year the Clerk loaded
   (`pv/status.py:387`, `:433–441`).
 - In-scope years come from the rows a source loaded, as MIT's do (`mit/pipeline.py:151`). So D024
@@ -1241,11 +1255,11 @@ prints every state from 1976 on.
 if fall-through ever happened, the row would show its source anyway. **Recommendation:** build none
 of D137 (7)'s disclosure machinery. Make S19's generalized `assert_redistributable_only`
 (`snapshot.py:337–364`) refuse any source other than the Clerk, which is the "build refuses" branch
-S19 already names (`backlog-pv-clerk.md:871–873`). The window then stays unmixed, with one
-provenance pair (OQ1, `backlog-pv-clerk.md:83`).
+E17-S19's first AC names. The window then stays unmixed, with one provenance pair (OQ1,
+`backlog-pv-clerk.md`'s open questions for the owner).
 
 **The interim UCSB fall-through.** S14 may load a partial Clerk set: 1976–2024 first, earlier eras
-in progress (`backlog-pv-clerk.md:695–696`, `:179–181`). Until those eras arrive, `pv_preferred`
+in progress (E17-S14's implementation notes, and the spec's "Keep main green" ordering note). Until those eras arrive, `pv_preferred`
 gives 1920–1972 state-years to UCSB, the only source with rows there. Sources still don't mix
 inside a state-year, so this meets D137 (1). `pv_redistributable` has nothing before 1976, as
 today.
@@ -1254,7 +1268,7 @@ today.
 
 If S14 registered the Clerk as redistributable and rank 1, `pv_redistributable` and the snapshot
 would serve the Clerk's 1976–2024 figures ahead of S17's publication gate, S16's floor and S19's
-provenance. Four MIT-literal checks would also fail or change meaning:
+provenance. Five MIT-literal checks would also fail or change meaning:
 - `snapshot.py:358` and `hybrid.py:1616` refuse any non-MIT source on the redistributable surface.
 - `snapshot.py:333–334` reads MIT's license as the popular-vote license, and `snapshot.py:1625`
   stamps `source=SOURCE_MIT`.
@@ -1263,10 +1277,11 @@ provenance. Four MIT-literal checks would also fail or change meaning:
 
 Options:
 - **(a) Recommended.** S14 seeds the Clerk at rank 1 with `redistributable=false`.
-  - `pv_redistributable`, the snapshot, the API and the overlap gates stay exactly as they are
-    (MIT-only), so every MIT-literal check keeps passing with its present meaning.
+  - `pv_redistributable`, the snapshot and the API stay exactly as they are (MIT-only), so every
+    MIT-literal check keeps passing with its present meaning (the overlap gates move to raw rows in
+    E17-S15).
   - `pv_preferred` and `hybrid_preferred` (analysis) switch to the Clerk at once, which is what
-    S14's AC5 needs to test.
+    E17-S14's `test_hybrid_views.py` AC needs to test.
   - S15 re-points the gates to raw Clerk and MIT rows, independent of the flag.
   - S16 moves the floor; it passes trivially while the public view is MIT-only.
   - **S19**, which lands after S16 and S17, sets the Clerk to `true` in the same PR that
@@ -1312,7 +1327,7 @@ Options:
 | `warehouse.py:186–189`, `run_warehouse` | View order unchanged; `run_clerk_pipeline` called; `sources_loaded` tag (`:83`, `:318`) gains the Clerk | S14 |
 | `api/models.py:506–513` | `source` description's 'MIT' example, via `ba` | S19 |
 | `docs/pv-coverage.md:32–43`, `:397–421` | Pre-1976 NULL row and the 1976 seam caveat move to the new floor and the Clerk/UCSB seam | S16 |
-| `src/usvote/CLAUDE.md`, `src/usvote/pv/CLAUDE.md` | Resolution described per state-year | S14 (AC6) |
+| `src/usvote/CLAUDE.md`, `src/usvote/pv/CLAUDE.md` | Resolution described per state-year | S14 (its `CLAUDE.md` AC) |
 
 Tests that pin rank values or the old grain:
 
@@ -1322,11 +1337,13 @@ Tests that pin rank values or the old grain:
 | `tests/unit/test_pv_source.py:133–144` | Duplicate rank refused (still valid) | none |
 | `tests/unit/test_pv_views.py:51–57`, `:71–79` | SQL ends `ORDER BY v.year, v.state, v.candidate, s.precedence_rank` | S14 |
 | `tests/unit/test_pv_views.py:126–142` | Per-key oracle fixture | S14 |
-| `tests/unit/test_pv_load.py:379` | Seeded sources = {MIT, UCSB} | S14 |
+| `tests/unit/test_pv_load.py:379–380` | Seeded sources = {MIT, UCSB}; two rows | S14 |
+| `tests/unit/test_pv_source.py:80` | `len(frame) == 2` (the seed row count) | S14 |
+| `tests/unit/test_hybrid.py:2482–2493` | SQL party resolution pinned as `min(party COLLATE "C")` | S14 |
 | `tests/integration/test_pv_union.py:107`, `:128–148` | `n_src == 2`; per-key outcomes | S14 |
-| `tests/integration/test_hybrid_views.py:175–293` | Its UCSB state has no MIT row (`:239–243`), so it still holds per state-year; S14 adds a Clerk source (AC5) | S14 |
+| `tests/integration/test_hybrid_views.py:175–293` | Its UCSB state has no MIT row (`:239–243`), so it still holds per state-year; S14 adds a Clerk source (its `test_hybrid_views.py` AC) | S14 |
 | `tests/unit/test_snapshot.py:612–625` | `MIT_PV_YEAR_MIN == 1976` guards the window | S16 |
-| `tests/unit/test_pv_overlap.py`; `tests/unit/test_hybrid.py:3325–3430` | MIT-vs-UCSB gates | S15 |
+| `tests/unit/test_pv_overlap.py`; `tests/unit/test_hybrid.py:3367–3449` | MIT-vs-UCSB gates | S15 |
 | `tests/unit/test_warehouse.py:154`, `:322` | `sources_loaded` sets | S14 |
 | `tests/unit/test_mit_validate.py:25–28` | MIT-scoped; unchanged | none |
 
@@ -1341,7 +1358,7 @@ Tests that pin rank values or the old grain:
   downstream needs recreating.
 - `rebuild_views` keeps owning the order (`warehouse.py:186–189`). If S14's builder ever changed an
   output column, that would become a `DROP … CASCADE` migration owned by `rebuild_views`
-  (`backlog-pv-clerk.md:693–694`). This design doesn't.
+  (E17-S14's implementation notes). This design doesn't.
 
 **`pv_source`: no DDL change** under 14.5's choice. Only the seed rows change. INFERRED from the
 facts in 14.5: a warehouse built before S14 gets the new rows on its next `replace=True` build, and
@@ -1356,13 +1373,15 @@ chain idempotent. The mismatch predates this design; it is noted here, not fixed
    within-state mixing where the top source lacks a candidate (1948 Alabama).
 2. **"Any row".** (A) Any `pv_votes` row. **Recommended.** (B) A `popular_vote` roster row.
 3. **Ranks.** (A) Clerk 1, MIT 2, UCSB 3, contiguous. **Recommended.** (B) Gapped.
-4. **Clerk `party`.** (i) NULL, label as a row note. **Recommended.** (ii) The printed label.
+4. **Clerk `party`.** (i) NULL, heading as a row note. **Recommended.** (ii) The printed heading.
    (iii) A copy of the D077 code.
 5. **Denominator.** D017's rule unchanged and enforced per state-year; 1920 to #739.
    **Recommended** (no real alternative).
 6. **Floor.** (A) Hand-set constants (MIT pair, Clerk pair, public-floor alias). **Recommended.**
    (B) `year_min` column on `pv_source`.
-7. **Fall-through.** (A) Impossible by construction (D024 per state-year + S15 per year);
+7. **Fall-through.** (A) Fall-through to MIT impossible by construction, and none on
+   `pv_redistributable` (D024 per state-year + S15 per year); pre-1976 UCSB fall-through on
+   `pv_preferred` only;
    exemptions only before 1976; S19 refuses any non-Clerk source; no D137 (7) machinery.
    **Recommended.** (B) Allow it and build per-state-year disclosure.
 8. **Transition.** (a) Clerk seeded non-redistributable until S19. **Recommended.** (b) S14+S15
@@ -1371,7 +1390,8 @@ chain idempotent. The mismatch predates this design; it is noted here, not fixed
 10. **Roster.** Keep agree-or-raise across the three sources. **Recommended.** Alternative: follow
     the assigned source.
 
-The D-entry lists "Amends (when D137 takes effect): D017 (§2 grain, §4 'MIT only')". It adds D048
+The D-entry lists "Amends (when D137 takes effect): D017 (§2's per-candidate resolution grain,
+and §4's MIT-only public series)". It adds D048
 only if 6(B) is chosen. If the owner rejects every option on a fork, §14 goes back to a fresh
 architect pass.
 
@@ -1381,9 +1401,9 @@ architect pass.
   INFERRED points are: every build starting from a fresh schema (14.5, 14.9), `rebuild_views` not
   being idempotent on an existing warehouse (14.9), and Clerk coverage of every state from 1976 on
   (14.6).
-- "Fall-through is impossible" assumes S14 gives the Clerk the D024 roster, as its AC1 states, and
-  that S3's 1964 DC mechanism stays before 1976. If either changes, 14.6's argument has to be
-  re-made.
+- "Fall-through to MIT is impossible" assumes S14 gives the Clerk the D024 roster, as its first
+  AC states, and that S3's 1964 DC mechanism stays before 1976. If either changes, 14.6's argument
+  has to be re-made.
 - Slate mappings (S5, #741) and 1920's denominator (S3, #739) are taken as given inputs. A mapping
   that leaves a state-year with no spine line makes the build fail, by design (14.6). It is not a
   case this design resolves.

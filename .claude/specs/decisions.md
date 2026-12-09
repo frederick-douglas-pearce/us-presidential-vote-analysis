@@ -8806,8 +8806,8 @@ fetch from clerk.house.gov on 2026-12-05. On 2026-12-07, §13 found the followin
 **Status:** Accepted by the owner on 2026-12-09, as a ruling on D137's open question D-a. It takes
 effect with D137's acceptance (#742), and E17-S5, S9–S16 and S19 build it.
 **Evidence:** `research-pv-source.md` §14 (#738), the architect's design.
-**Amends (when D137 takes effect):** D017 (its per-candidate resolution grain, and §4's
-"`pv_redistributable` is MIT's rows").
+**Amends (when D137 takes effect):** D017 (§2's per-candidate resolution grain, and §4's MIT-only
+public series).
 
 **Context.** D137 (1) rules that one source supplies a state-year's candidate figures and its
 total. Today `pv_preferred` and `pv_redistributable` resolve per (year, state, candidate)
@@ -8831,8 +8831,13 @@ Clerk's `party`.
   (E17-S8), which is the record as printed. `party` stays descriptive-only (D018, as amended by
   D077) and is never read as a party code. A hand-written, closed map from each (year, heading) to
   a set of codes in `usvote/party.py`'s vocabulary, each entry citing edition and page, checks the
-  Clerk's rows at build time against `nominating_party`, which stays authoritative (D077). A
-  heading outside the map fails the build, and a disagreement is either a named (year, state,
+  Clerk's rows at build time against `nominating_party`, which stays authoritative (D077). The
+  check reads only the stored heading. Which printed lines are summed into a candidate is E17-S5's
+  ruling, carried in the transcription's column-to-candidate mapping (E17-S8) and reviewed in each
+  transcription story (E17-S9 to S13); the map does not check it. Where the national table's
+  columns are candidates, not parties (1920–1952, §12.2), `party` holds the party the column
+  heading prints with the candidate, or NULL where it prints none. A state section's heading is
+  never read into `party` (D137 (2)), and a NULL `party` is not checked. A heading outside the map fails the build, and a disagreement is either a named (year, state,
   candidate) exception with a note or a build failure. The map's output is never stored or served.
   E17-S5 (#741) rules the map's key, its many-valued form and the cases it lists; each
   transcription story adds its edition's headings; E17-S14 builds the check, in a top-level module
@@ -8848,13 +8853,17 @@ Clerk's `party`.
   and `MIT_PV_YEAR_MAX` stay MIT-scoped, a Clerk pair (1920, 2024) is added for the coverage guard,
   and the public floor is a named alias of the Clerk floor (names are E17-S15's and S16's). D048 is
   amended only by D137 (5).
-- **(7) Fall-through is designed out for 1920–2024.** The D024 roster check (per state-year, given
-  to the Clerk by E17-S14) and E17-S15's coverage guard (per year) together fail the build on any
-  missing Clerk state-year rather than letting it fall through. Exemptions are allowed only before
-  1976. E17-S19's redistributable-only guard refuses any source other than the Clerk. No
-  disclosure machinery for D137 (7) is built; each public row already carries its `source`.
+- **(7) Fall-through to MIT is designed out for 1920–2024, and `pv_redistributable` never falls
+  through.** The D024 roster check (per state-year, given to the Clerk by E17-S14) and E17-S15's
+  coverage guard (per year) together fail the build on any missing Clerk state-year rather than
+  letting it fall through. Exemptions are allowed only before 1976. E17-S19's redistributable-only
+  guard refuses any source other than the Clerk. No disclosure machinery for D137 (7) is built;
+  each public row already carries its `source`. On `pv_preferred`, a pre-1976 exemption (1964 DC,
+  #739) and the interim partial load before E17-S11 to S13 fall through to UCSB. Neither reaches
+  the public surface, and neither mixes sources inside a state-year.
 - **(8) Transition.** E17-S14 seeds the Clerk at rank 1 with `redistributable=false`, so the public
-  surface, the snapshot and the overlap gates stay MIT-only until E17-S19 sets the flag, in the
+  surface and the snapshot stay MIT-only until E17-S19 sets the flag (the overlap gates move to raw
+  rows in E17-S15), in the
   same PR that generalizes the MIT-literal guards and the provenance and adds the invariant that
   every redistributable source outranks every non-redistributable one. Until then
   `redistributable` means "published" as well as "licensed" for that one row, and E17-S14 runs
@@ -8869,8 +8878,8 @@ Clerk's `party`.
   are internally inconsistent: candidate figures from one source divided by another's total.
 - **Why keep the printed heading.** It keeps the state-level party record as the Clerk printed it,
   which may be useful for future reporting, and the map is one-time work on historical data
-  (owner, 2026-12-09). Checking it against `nominating_party` adds a cross-check from 1920 on,
-  as MIT's party check does from 1976.
+  (owner, 2026-12-09). Checking the stored heading against `nominating_party` adds a
+  cross-check from 1920 on, alongside MIT's party check from 1976.
 - **Why constants over a column.** Every reader of the floor is a Python constant today, the
   per-source bounds belong at each source's read seam (D052), and only one redistributable source
   reaches the floor (§14.5).
