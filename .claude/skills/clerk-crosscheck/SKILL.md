@@ -5,7 +5,7 @@ description: Cross-check one scanned House Clerk "Statistics" edition's presiden
 
 # Clerk vs. MIT cross-check
 
-The procedure #730 used for its scanned editions (1976, 1992) and #732 uses for 1980–1996, as a
+The procedure #730 used for its scanned editions (1976, 1992) and #732 used for 1980–1996, as a
 committed tool plus the judgment steps between its commands. It reads the edition's **national
 table** for all three figures. For the text editions (2000–2024) #730 took the nominees' figures
 from the candidate lists instead; this tool does not reproduce those years. The tool is
@@ -109,11 +109,10 @@ applies is `.claude/specs/research-pv-source.md` §11.3, and the results go in
 
 7. **Record the year's other Electoral College recipients.** Read the year's Archives page (the
    local `USVOTE_EC_HTML_DIR` corpus) for anyone who received presidential electoral votes but has
-   no popular-vote line, as §11.3 lists them for its compared years. A year §11.3 does not cover
-   is recorded the same way; for example, 1988 (not compared, #732): Lloyd Bentsen, the
-   Democratic nominee for Vice President, who received one West Virginia elector's presidential
-   vote. List them under `"no_popular_vote_line": {"<year>": [...]}` in `classify.json`, or `[]`
-   for none. They are reported, not scored (§11.3).
+   no popular-vote line, as §11.3 lists them for its compared years; for example, 1988: Lloyd
+   Bentsen, the Democratic nominee for Vice President, who received one West Virginia elector's
+   presidential vote. List them under `"no_popular_vote_line": {"<year>": [...]}` in
+   `classify.json`, or `[]` for none. They are reported, not scored (§11.3).
 
 8. **Render the overlap tables:**
 
