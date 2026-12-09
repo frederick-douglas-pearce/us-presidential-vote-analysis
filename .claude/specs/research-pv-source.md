@@ -234,7 +234,7 @@ The E3 recommendation originally carried two open questions for MIT outreach. Th
       licensing finding (§3) and a per-source coverage/redistributability comparison (§2).
       **Done — closes E3.**
 
-## 11. House Clerk "Statistics" — the MIT overlap, 1976–2024 (#730)
+## 11. House Clerk "Statistics" — the MIT overlap, 1976–2024 (#730, #732)
 
 **Date:** 2026-12-05 · **Issue:** #730, split from #727 · **Per-state tables:**
 [`research-pv-clerk-overlap.md`](research-pv-clerk-overlap.md)
@@ -247,7 +247,8 @@ popular-vote source.
 
 **Scope as amended by the owner** (on #730, 2026-12-05): a full comparison for the seven text
 editions (2000–2024), and a sample of two of the six scanned editions (1976 and 1992). The other
-four (1980, 1984, 1988, 1996) are #732. Licensing covers all 13 editions.
+four (1980, 1984, 1988, 1996) are #732, which compared them by the same method on 2026-12-08
+(§11.4). Licensing covers all 13 editions.
 
 ### 11.1 Licensing: yes
 
@@ -333,10 +334,17 @@ Frozen with the owner before any MIT figure was read:
     they are not added.
   - The state total is the national table's printed Total.
 - **Other Electoral College candidates:** in the compared years, none has a popular-vote line in
-  either source. They are 1976's Reagan, 2004's Edwards, and 2016's Kasich, Paul, Sanders, Powell
-  and Spotted Eagle, all recipients of faithless electors' votes. They are listed as having no
+  either source. They are 1976's Reagan, 1988's Bentsen, 2004's Edwards, and 2016's Kasich, Paul,
+  Sanders, Powell and Spotted Eagle, all recipients of faithless electors' votes. They are listed as having no
   popular-vote line, not as discrepancies.
 - **Other candidates** are informational and not scored.
+
+**Applying the rule to 1980–1996 (#732).** The rule above was not changed. Before each year's MIT
+figures were read, that edition's national table and New York candidate list were checked against
+it. The 1980, 1984 and 1988 tables have party columns, and their New York candidate lists name no
+candidate for the Conservative and Liberal lines, so those lines are not added, as in 1992. The
+1996 table's party columns already include New York's Liberal, Conservative and Freedom lines (its
+footnotes 17 and 18, p. 80).
 
 **One change, made after the first comparison run:**
 
@@ -356,7 +364,11 @@ States matching on all three primary-tier figures (51 jurisdictions each year):
 | Year | Matching | Differing | Clerk read from | MIT's source |
 |---|--:|--:|---|---|
 | 1976 | 48 | 3 | scan, hand-transcribed national table | the Clerk |
+| 1980 | 50 | 1 | scan, hand-transcribed national table | the Clerk |
+| 1984 | 50 | 1 | scan, hand-transcribed national table | the Clerk |
+| 1988 | 49 | 2 | scan, hand-transcribed national table | the Clerk |
 | 1992 | 47 | 4 | scan, hand-transcribed national table | the Clerk |
+| 1996 | 51 | 0 | scan, hand-transcribed national table | the Clerk |
 | 2000 | 49 | 2 | text layer | the Clerk |
 | 2004 | 50 | 1 | text layer | the Clerk |
 | 2008 | 49 | 2 | text layer | the Clerk |
@@ -365,24 +377,24 @@ States matching on all three primary-tier figures (51 jurisdictions each year):
 | 2020 | 38 | 13 | text layer | state canvasses |
 | 2024 | 42 | 9 | text layer | not stated |
 
-Across the 35 differing state-years, the causes (one state-year can have two, so they sum to 37):
+Across the 39 differing state-years, the causes (one state-year can have two, so they sum to 41):
 
 | What each figure holds | Count |
 |---|--:|
 | Includes write-ins one source prints and the other does not | 7 |
-| Figures differ, origin not settled (each note says which figure FEC prints, where it gives one) | 14 |
+| Figures differ, origin not settled (each note says which figure FEC prints, where it gives one) | 15 |
 | The candidate list and the national table differ (§11.5) | 6 |
 | A candidate printed by one source only | 4 |
 | Includes blank and over votes | 2 |
-| A candidate grouped differently (fusion or party-labeled write-in lines) | 2 |
+| A candidate grouped differently (fusion or party-labeled write-in lines) | 5 |
 | A candidate's votes placed in a different state | 2 |
 
 Each one is described, with the figures and the evidence, under its year in the companion file.
 The categories say what each figure holds. None says which source is right: where two figures
 differ and no line explains it, the category is "figures differ, origin not settled".
-Where both sources print the same line with different numbers, FEC's *Federal Elections* series
-(1992, 2004, 2020 and 2024 editions) gave a third figure. It agrees with the Clerk in some cases
-and with MIT in others, and in Florida 1992 all three figures differ. (In New York 2024 FEC's total differs from both
+Where the two figures differ, FEC's *Federal Elections* series (1984, 1988, 1992, 2004, 2020 and
+2024 editions) gave a third figure where it prints one. It agrees with the Clerk in
+some cases and with MIT in others, and in Florida 1992 all three figures differ. (In New York 2024 FEC's total differs from both
 because it leaves out blank and void ballots.)
 
 ### 11.5 What the comparison shows
@@ -390,7 +402,7 @@ because it leaves out blank and void ballots.)
 **Three printings.** Each edition prints a state's presidential vote in up to three places: the
 state's *candidate list* (its "For Presidential Electors" lines, which print no state total), the
 state's *recapitulation* table, and the edition's *national table*. The comparison takes nominee
-figures from the candidate list (2000–2024) or the national table (1976, 1992), and totals from
+figures from the candidate list (2000–2024) or the national table (1976–1996), and totals from
 the national table (§11.3).
 
 - **1976–2016.** MIT reproduces the Clerk with up to four differences a year.
@@ -420,10 +432,10 @@ the national table (§11.3).
   except in Nebraska 2000 and Indiana, New York and North Carolina 2008, the cases above. That
   check shows no line was dropped or duplicated. It does not show which nominee a line was
   credited to; attribution was checked only against MIT, and against FEC where consulted.
-- **The extraction, scanned editions (1976, 1992).**
+- **The extraction, scanned editions (1976–1996).**
   - **Order.** The Democratic, Republican and Total columns were transcribed by hand from the
     national table. Each column tied exactly to the table's printed column total on the first
-    pass, and all of this was finished before any MIT figure for those years was read.
+    pass, and each year's transcription was finished before any MIT figure for that year was read.
   - **What the column check misses.** A column total does not catch a correct figure entered on
     the wrong state's row, or any set of errors that sum to zero within a column. No row-wise check
     (each state's columns summing to its Total) was done.
@@ -435,19 +447,31 @@ the national table (§11.3).
     lists, read by eye, differ (above). In 1992, four states
     (Florida, New York, Virginia and Wisconsin) were read by eye on their candidate lists. Every
     differing row in both years was checked by eye against its candidate list.
-  - **Why MIT is an independent check here.** For 1976 and 1992, MIT compiled its returns from the
-    same editions (from the candidate list or the national table; see the cases above), so the
+  - **1980, 1984, 1988 and 1996 (#732).** Each year's three columns were transcribed by hand and
+    tied exactly to the table's printed column totals on the first pass, before any of that year's
+    MIT figures was read. No row-wise check was done. Every differing row (New York
+    1980, 1984 and 1988; New Mexico 1988) was read by eye on its candidate list.
+  - **Why MIT is an independent check here.** For the scanned years, MIT compiled its returns
+    from the same editions (from the candidate list or the national table, though in New York 1980,
+    1984, 1988 and 1992 it adds lines that neither printing credits to a nominee, and in Virginia
+    1992 it counts a 464-vote write-in row the Clerk does not print; see the cases above), so the
     comparison is an independent second reading of every row. A row shift in the transcription
     would show as at least two mismatched states, unless MIT had made the identical shift. That
     argument holds only because the transcription was finished first.
 
 ### 11.6 Limits
 
-- 1980, 1984, 1988 and 1996 are not compared (#732).
-- For 1976 there was no third figure; FEC's *Federal Elections* series begins in the 1980s.
+- For 1980, 1984, 1988 and 1996, each candidate list's page citation was found by OCR (tesseract)
+  of the state sections' headings and checked against the pages whose OCR text prints that state's
+  Democratic or Republican figure. Where the two disagreed, the OCR text around each heading
+  settled it. Only the differing states' candidate lists were read by eye.
+- For 1976 and 1980 there is no third figure. FEC's *Federal Elections* series begins with its 1982
+  edition, which covers congressional elections only (its preface, PDF p. 2, hopes it "will be the
+  first in a series"; *Federal Elections 84*, PDF p. 4, calls itself "the second in a series"), so
+  1984 is its first presidential year.
 - Page citations are PDF page numbers, not printed folios.
-- The 1976 and 1992 transcriptions were checked by column totals, the state sections and MIT, not
-  by a row-wise check; a row shift that MIT reproduced would go unseen (§11.5).
+- The scanned-edition transcriptions (1976–1996) were checked by column totals, the state sections
+  and MIT, not by a row-wise check; a row shift that MIT reproduced would go unseen (§11.5).
 - The recapitulation tables were read only where cited; they were not compared for every state.
 - The plan's spot-check that an edition held on both hosts is the same file was not done. No
   edition was fetched from both. (Closed by §13.2, 2026-12-07: all 27 editions on clerk.house.gov are
