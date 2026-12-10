@@ -1945,8 +1945,9 @@ with a path to cited exceptions (16.8). The items below state the ruling.
    Alabama): the state's total only, with a note; a line may later be credited whole where an
    official public-domain record ties it to a candidate, as an owner exception (F4).
 5. **1952 South Carolina's petition slate:** to Eisenhower, on the edition's note (F5).
-6. **One elector of a state voting for another candidate** (1948 Tennessee, 1956 Alabama, 1960
-   Oklahoma, 1968 North Carolina, 1972 Virginia): the column's nominee, with a note (F6).
+6. **Electors of a state voting for other candidates** (1948 Tennessee, 1956 Alabama, 1960
+   Oklahoma, 1968 North Carolina, 1972 Virginia; from 1976, 2016 Texas and Washington among others):
+   the column's nominee, with a note (F6).
 7. **Every other case follows from the rule** (16.2), including 1972's Libertarian figures to Hospers.
 8. **Two closed, hand-written literals** in a stdlib-only top-level module family: the heading map
    (16.4) and the ruled cases (16.5), which carry the notes. E17-S14 checks that the ruled cases'
@@ -2045,7 +2046,7 @@ and that neither Johnson nor electors pledged to him were on the November ballot
 
 **D. Lines tied by the edition to no candidate with electoral votes (the state's total only).**
 Listed so the search is visible. Each named line below (every bullet but the last) takes a served
-state-total note, whether or not the edition prints a note; the last bullet's cells take a
+state-total note, whether or not the edition prints a note; the last bullet's cells and state-name notes take a
 ruled-case entry with no served note (16.5).
 - 1956: Alabama "Independent" 20,323, no note (not tied to Walter B. Jones on the page); South
   Carolina Others 88,509, "By petition."; Louisiana Others 44,520 and Kentucky 2,657, "States' Rights
@@ -2197,7 +2198,8 @@ because the map is total; they are not first entries under AC5.
 - **Two grains.** A *popular-vote figure note*, keyed (year, state, candidate), for a figure the
   mapping gives to a candidate (A, B1, B2, B8, C1, C3–C7). A *state-total note*, keyed (year, state),
   for a printed figure credited to no candidate (B3–B6, C2 and group D's named lines). Group D's last
-  bullet (scattering, blank and minor-party cells) takes the grain *none*: a ruled-case entry with no
+  bullet (scattering, blank and minor-party cells, and the notes on state names it lists, a locus of the
+  second kind) takes the grain *none*: a ruled-case entry with no
   served note, its printed note recorded per cell in E17-S8's format. The names are provisional; `ba`
   names both served grains for readers. Neither is the *Nominating-party note* (`nominating_party_note`, grain (year,
   candidate), `party.py:288`), and neither goes in it.
@@ -2236,9 +2238,11 @@ because the map is total; they are not first entries under AC5.
   (`snapshot.py:137`), and pins them by key, as `assert_nominating_party_matches_catalog` does
   (`snapshot.py:718`), and the other way too: every literal note key in a served year is served.
 - **Serving.** Decided now: both served grains are served, and a year's popular vote is not served
-  before its notes are (1960 Alabama's above all). That is enforced at build time: E17-S14's pipeline
-  runs the detector over every loaded edition, so the warehouse cannot hold a year without its
-  entries; E17-S19 also pins a hand-written set of 1960 note keys against the served ones. Left to E17-S19 with `ba`: the field or table, whether a
+  before its notes are (1960 Alabama's above all). Two checks enforce it. E17-S14's pipeline
+  runs the detector over every loaded edition, so no flagged locus is loaded without its entry. The
+  detector does not require the unflagged entries (B1, B4, B5, C2, unmarked D lines), so E17-S19
+  pins a hand-written set of every served note key, written from 16.2 and 16.5 rather than read from
+  the literal, against the served ones. Left to E17-S19 with `ba`: the field or table, whether a
   state-total note rides on each candidate row or on a per-state structure, and the `DATA_COLUMNS`
   append inside S19's schema bump (D047 §3).
 
@@ -2247,7 +2251,7 @@ because the map is total; they are not first entries under AC5.
 | File | Change | Story |
 |---|---|---|
 | `.claude/specs/decisions.md` | the D-entry recording the ruling | #741 |
-| `.claude/specs/backlog-pv-clerk.md` | S8: the format records each column's candidate (by heading, or the party-column pairing) and each cell's note marker and text; S8 creates the heading-map and ruled-cases modules empty, the detector, and their both-ways checks, tested on synthetic editions. S9–S13 shared ACs: every locus the detector flags has a ruled-case entry; each story adds its year's entries. S11, S12: the real-row pins for the years they load (1960 Alabama Kennedy 324,050, no 1964 Alabama Johnson row, the guard's raise tests; 1952 South Carolina Eisenhower 168,082 with `party` "Republican"; S12 gains a dependency on S14). S14: the stored-heading rule, exception staleness, synthetic outcome pins, the "no figure" set covered by existing exemptions, the note-key checks, and the detector run over every loaded edition. S19: serve the notes, pinned both ways, with a hand-written set of 1960 note keys; the owner's check list (D141 (12)). S20: the glossary and dashboard flags in 16.7. S9/S10: the list of §11.3's candidate-list-tied lines put to the owner (16.9) | #741, after the ruling |
+| `.claude/specs/backlog-pv-clerk.md` | S8: the format records each column's candidate (by heading, or the party-column pairing) and each cell's note marker and text; S8 creates the heading-map and ruled-cases modules and the pinned no-figure literal empty, the detector, and their both-ways checks, tested on synthetic editions. S9–S13 shared ACs: every locus the detector flags has a ruled-case entry; each story adds its year's entries. S11, S12: the real-row pins for the years they load (1960 Alabama Kennedy 324,050, no 1964 Alabama Johnson row, the guard's raise tests; 1952 South Carolina Eisenhower 168,082 with `party` "Republican"; S12 gains a dependency on S14). S14: the stored-heading rule, exception staleness, synthetic outcome pins, the "no figure" set covered by existing exemptions, the note-key checks, and the detector run over every loaded edition. S19: serve the notes, pinned both ways, with a hand-written set of every served note key; the owner's check list (D141 (12)). S20: the glossary and dashboard flags in 16.7. S9/S10: the list of §11.3's candidate-list-tied lines put to the owner (16.9) | #741, after the ruling |
 | new top-level module(s) (names are S8's) | the heading map, the ruled cases, the detector, pinned tests | S8 (empty); entries in S9–S13 |
 | `src/usvote/join.py:460–511` | no change: every "no figure" outcome is covered by an existing exemption (S14 checks it). Today only tests call the guard (`tests/unit/test_join.py:445`, `tests/integration/test_ec_pv_join.py:278`); S14 runs it over the Clerk (its winners-guard AC). Its docstring (`:483–486`) changes with the getters set's definition | S14; docstring S11 |
 | `src/usvote/getters.py:3–5`, `:25–27`, `:56`; `src/usvote/ucsb/reconcile.py:477–483` | the set is redefined as electoral-vote recipients with no popular-vote figure in any state where they received electoral votes (D141 (8)); the docstring, the comment and UCSB's stale-exemption predicate change to match. Hospers stays (his Virginia cell is empty) | S11 |
@@ -2339,9 +2343,10 @@ transcription story (D141 (5)).
 **F5, 1952 South Carolina (B2).** Confirm: Eisenhower, on the edition's note ("for Republican
 candidates").
 
-**F6, one elector voting otherwise** (C3–C7, and 1976–2016 by 16.9). Confirm, as a class: the
-column's nominee, plus a popular-vote figure note recording the other electoral vote; the other
-candidate has no figure in that state.
+**F6, electors voting otherwise** (C3–C7, and 1976–2016 by 16.9). Confirm, as a class: the
+column's nominee, plus a popular-vote figure note recording the other electoral votes; each other
+candidate has no figure in that state. **Widened 2026-12-10 after code review** to any number of
+electors and other candidates (2016 Texas and Washington, two other candidates each; D141 (7)).
 
 **B8 (no fork; the rule settles it).** 1972's Libertarian figures go to Hospers: his nominating party
 is `libertarian` (`party_catalog.py:642`). This makes the getters set's comment untrue for the Clerk
@@ -2369,7 +2374,7 @@ gains a sentence for a fused cell (taken as printed). D077 and D140 (3) are affe
 - **1920–1940 electoral votes** are not printed by candidate; the spine's are used.
 - **1976–2024.** The same rule applies, matching §11.3's frozen rule (`research-pv-source.md:330–334`)
   except where §11.3 ties a line to a candidate through the candidate list, a printing this rule does
-  not read. The detector flags the 1976–2016 one-elector cases (F6's class); anything it flags that no
+  not read. The detector flags the 1976–2016 cases of electors voting otherwise (F6's class); anything it flags that no
   class ruling covers stops for the owner. It cannot see §11.3's candidate-list ties, so E17-S9 and
   S10 each list every line §11.3 tied to a nominee through the candidate list, say whether the
   national table prints it inside the nominee's cell, and put each line printed apart to the owner

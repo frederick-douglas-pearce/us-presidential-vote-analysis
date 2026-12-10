@@ -9033,7 +9033,8 @@ every recommendation, with F1 option (1), and after code review re-ruled F2 and 
   Kansas Conservative; 1972 New York Liberal and Conservative, Alabama National Democrat; 1960
   Louisiana's 169,572 (§16.2 B4); and every other line §16.2 lists in group D: the state's total only.
   B3–B6, C2 and group D's named lines each take a served state-total note, whether or not the edition
-  prints one; group D's other noted cells (scattering, blank and minor-party lines) take a ruled-case
+  prints one; group D's other noted cells and state names (scattering, void, blank and minor-party
+  lines) take a ruled-case
   entry with no served note. The editions' state sections print party labels only for these
   lines, so no printing ties them. A line may later be credited whole to a candidate where an
   official, public-domain record ties that line to him: an owner exception, approved line by line
@@ -9041,11 +9042,12 @@ every recommendation, with F1 option (1), and after code review re-ruled F2 and 
   the tie comes from outside the edition.
 - **(6) 1952 South Carolina (F5).** The petition slate's 158,289 (Others, note 16, "for Republican
   candidates") goes to Eisenhower with his own cell's 9,793.
-- **(7) One elector voting otherwise (F6).** Where the column's nominee received most of a state's
-  electoral votes and another candidate received the rest (1948 Tennessee, 1956 Alabama, 1960
-  Oklahoma, 1968 North Carolina, 1972 Virginia, and the same shape from 1976), the figure goes to
-  the column's nominee with a popular-vote figure note; the other candidate has no figure in that
-  state unless the edition prints one in a cell of his own.
+- **(7) Electors voting otherwise (F6).** Where the column's nominee received most of a state's
+  electoral votes and one or more other candidates received the rest (1948 Tennessee, 1956 Alabama,
+  1960 Oklahoma, 1968 North Carolina, 1972 Virginia, and the same shape from 1976, including 2016
+  Texas and Washington, two other candidates each), the figure goes to the column's nominee with a
+  popular-vote figure note recording the other electoral votes; each other candidate has no figure
+  in that state unless the edition prints one in a cell of his own.
 - **(8) 1972 Libertarian, and the getters set.** The Libertarian column's figures (Colorado,
   Massachusetts, Washington) go to Hospers. `EC_GETTERS_WITHOUT_POPULAR_VOTE` is redefined as the
   electoral-vote recipients with no popular-vote figure in any state where they received electoral
@@ -9081,7 +9083,8 @@ every recommendation, with F1 option (1), and after code review re-ruled F2 and 
   nothing is added to `pv_votes`. Both are served, derived in process by the snapshot and pinned by
   key both ways. No year's popular vote is served before its notes: E17-S14's pipeline runs the
   detector over every loaded edition with the spine's electoral votes and fails the build on any
-  flagged locus with no entry. The field and the wording are
+  flagged locus with no entry; E17-S19 pins a hand-written set of every served note key, so an entry
+  the detector does not require cannot go missing silently. The field and the wording are
   E17-S19's and S20's, through `ba`.
 - **(11) 1976–2024.** The same rule applies. Anything E17-S9/S10's detector flags that no class
   ruling here covers stops for the owner. §11.3's candidate-list ties are outside the detector: E17-S9
@@ -9108,5 +9111,5 @@ every recommendation, with F1 option (1), and after code review re-ruled F2 and 
 - **Why not match commonly cited totals.** Those totals come from compilations that differ from the
   Clerk elsewhere, so matching them would replace the Clerk's figures (D137 (2), D005). A cited
   official tie (5) moves a whole printed figure and keeps the source intact.
-- **Why no apportioning for one elector.** Splitting off one elector's share is the same unprinted
+- **Why no apportioning for electors voting otherwise.** Splitting off their share is the same unprinted
   arithmetic as 1960 Alabama's option (2).

@@ -165,7 +165,7 @@ filed or started until E17-S6 records acceptance.
 | 5 | E17-S14 | Load + pv_source + per-state-year views | high | code | **yes** | S2, S9, S10 |
 | 6 | E17-S15 | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14 |
 | 7 | E17-S11 | Transcribe 1956–1972 | high | code | yes (corrections) | S8, S5, S14 |
-| 8 | E17-S12 | Transcribe 1944–1952 | high | code | yes (corrections) | S8, S5 |
+| 8 | E17-S12 | Transcribe 1944–1952 | high | code | yes (corrections) | S8, S5, S14 |
 | 9 | E17-S13 | Transcribe 1920–1940 | high | code | yes (corrections) | S8, S3 |
 | 10 | E17-S17 | Per-edition publication gate in the snapshot build | high | code | **yes** | S8, S14 |
 | 11 | E17-S16 | Floor to 1920; split `assert_mit_year_floor` | high | code | **yes** | S2, S14, S9–S13 |
@@ -178,8 +178,8 @@ filed or started until E17-S6 records acceptance.
 **Ordering edges worth stating.**
 - The Clerk-vs-MIT gate (S15) can only go live once 1976–2024 is transcribed (S9, S10): a year the
   Clerk lacks below the spine frontier reads 0% and fails gate 1 (D051). So 1976–2024 is transcribed
-  **first**, and the pre-1976 eras are transcribed alongside S14/S15 (S11 merges after S14, which
-  creates the set S11 adds to).
+  **first**, and the pre-1976 eras are transcribed alongside S14/S15 (S11 and S12 merge after S14,
+  which creates the set S11 adds to and the transform that sums S12's 1952 South Carolina cells).
 - The floor flip (S16) goes last in Phase 3: a hand-set 1920 floor with a coverage guard fails
   every build until all fourteen pre-1976 editions exist.
 - **Must ship together:** S19 and S20 merge separately but deploy together in S22 (D034: a
@@ -597,8 +597,10 @@ E17-S17's publication gate reads.
   name, or a candidate with electoral votes in the state and no figure there. Outcomes are a closed
   set (a candidate, the state's total only, no figure) and note grains a closed set (popular-vote
   figure note, state-total note, none). Synthetic tests: a third-kind locus with an outcome other
-  than no figure fails; a no-figure outcome on another locus kind fails; a no-figure entry whose
-  (year, state) has no other entry carrying a note fails.
+  than no figure fails; a no-figure outcome on another locus kind fails; a no-figure entry whose note
+  grain is not none fails; a no-figure entry whose (year, state) has no other entry carrying a note
+  fails. E17-S8 also creates the pinned no-figure literal, empty: a hand-written test literal asserted
+  equal to the ruled-cases literal's no-figure set.
 - [ ] The detector (D141 (10)): a stdlib function, given each state's electoral-vote recipients as an
   argument, flags every cell or state name carrying a note marker, every candidate who received
   electoral votes in the state and has no non-empty cell mapped to him (an empty cell is no cell;
@@ -667,7 +669,9 @@ nominee through the candidate list in its slice, says for each whether the natio
 inside the nominee's cell, and puts each line printed apart to the owner as a question before merge;
 it adds its years' no-figure entries, as the detector flags them (expected from
 `EC_GETTERS_WITHOUT_POPULAR_VOTE`: 2004 Edwards; 2016 Powell, Spotted Eagle, Sanders, Paul, Kasich,
-each in the state that gave him electoral votes), to the pinned no-figure literal (E17-S14), and notes in
+each in the state that gave him electoral votes), to the pinned no-figure literal (E17-S8) and the
+ruled-cases literal, with each state's companion popular-vote figure-note entry on the nominee
+(2004 Minnesota Kerry; 2016 Hawaii Clinton, Washington Clinton, Texas Trump; D141 (7)), and notes in
 `.claude/skills/clerk-crosscheck/` that §11.3's candidate-list tie differs from what is loaded.
 Dependencies: E17-S8.
 
@@ -682,7 +686,9 @@ the row-wise check §11.6 says was never done. Known: Colorado, Indiana and Iowa
 differ (§11.5). Shared ACs above. **Split into 1976–1984 and 1988–1996 at plan if the cell count
 exceeds one review.** Also (D141 (11)): the same list of §11.3's candidate-list-tied lines, put to
 the owner before merge, as E17-S9; and its years' no-figure entries, as the detector flags them
-(expected: 1976 Washington Reagan; 1988 West Virginia Bentsen), added to the pinned no-figure literal. Dependencies: E17-S8, #732.
+(expected: 1976 Washington Reagan; 1988 West Virginia Bentsen), added to the pinned no-figure literal
+and the ruled-cases literal, with each state's companion figure-note entry on the nominee (1976
+Washington Ford; 1988 West Virginia Dukakis; D141 (7)). Dependencies: E17-S8, #732.
 
 ### E17-S11: Transcribe the 1956–1972 editions (party columns)
 
@@ -808,9 +814,9 @@ columns contribute to the state total), load them through `load_pv_records`, reg
 - [ ] D141 (10): the note keys in the ruled-cases literal are checked both ways against the loaded
   Clerk rows (every popular-vote figure note names a loaded (year, state, candidate) row, every
   state-total note a loaded state-year, and every such loaded row the literal rules has its note).
-- [ ] D141 (10): the no-figure entries are pinned as a hand-written literal, asserted equal to the
-  ruled-cases literal's no-figure set; each transcription story adds its entries to both in the same
-  PR (E17-S9/S10 the 1976–2016 recipients, E17-S11 the five 1956–1972 ones). Each is covered by
+- [ ] D141 (10): the pinned no-figure literal (created empty by E17-S8, asserted equal to the
+  ruled-cases literal's no-figure set) grows with each transcription story, which adds its entries
+  to both in the same PR (E17-S9/S10 the 1976–2016 recipients, E17-S11 the five 1956–1972 ones). Each is covered by
   `EC_GETTERS_WITHOUT_POPULAR_VOTE` or D140 (4)'s set, so `assert_winners_have_pv` needs no new
   grain. The pipeline runs `assert_winners_have_pv` over the loaded Clerk frame with those
   exemptions; synthetic tests: removing a listed (year, candidate) from the exemptions raises, and
@@ -1080,9 +1086,10 @@ examples move with it; `redistributable_note` and the API text change through `b
   in process from the ruled-cases literal and pinned by key both ways, as
   `assert_nominating_party_matches_catalog` pins its catalog one way and the other way too: every
   literal note key in a served year is served. Tests: deleting the (1960, Alabama, Kennedy) note
-  from the served frame fails, and a hand-written set of the 1960 note keys is pinned equal to the
-  served 1960 note keys (the build-time detector run, E17-S14, keeps a year from loading without
-  its entries). The
+  from the served frame fails, and a hand-written set of every served note key, written from
+  `research-pv-source.md` §16.2 and §16.5 rather than read from the literal, is pinned equal to the
+  served note keys, so an entry the detector does not require (E17-S14's run covers flagged loci
+  only) cannot go missing silently. The
   field, its grain on the API and the wording are on an owner-approved `ba` spec, and neither is
   `nominating_party_note`.
 - [ ] D141's rulings are served, and a test pins each with hand-written literals: 1960 Alabama
