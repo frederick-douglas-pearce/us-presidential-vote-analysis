@@ -1431,7 +1431,8 @@ worked out rather than read from the tree are marked INFERRED.
 
 ### 15.0 Verdict
 
-Numbered as the forks in 15.7.
+Numbered as the forks in 15.7. **Owner ruling (2026-12-09, D140):** all six as recommended;
+D017 is clarified, not amended (D140 (5)).
 
 1. **Measure qualifier.** It belongs to the edition. Each edition's heading goes, quoted, into the
    transcription's per-edition metadata (E17-S8). On the public surface it goes in field text, not
