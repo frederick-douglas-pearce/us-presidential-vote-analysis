@@ -164,7 +164,7 @@ filed or started until E17-S6 records acceptance.
 | 4 | E17-S10 | Transcribe 1976–1996 | high | code | yes (corrections) | S8, #732 |
 | 5 | E17-S14 | Load + pv_source + per-state-year views | high | code | **yes** | S2, S9, S10 |
 | 6 | E17-S15 | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14 |
-| 7 | E17-S11 | Transcribe 1956–1972 | high | code | yes (corrections) | S8, S5 |
+| 7 | E17-S11 | Transcribe 1956–1972 | high | code | yes (corrections) | S8, S5, S14 |
 | 8 | E17-S12 | Transcribe 1944–1952 | high | code | yes (corrections) | S8, S5 |
 | 9 | E17-S13 | Transcribe 1920–1940 | high | code | yes (corrections) | S8, S3 |
 | 10 | E17-S17 | Per-edition publication gate in the snapshot build | high | code | **yes** | S8, S14 |
@@ -177,8 +177,9 @@ filed or started until E17-S6 records acceptance.
 
 **Ordering edges worth stating.**
 - The Clerk-vs-MIT gate (S15) can only go live once 1976–2024 is transcribed (S9, S10): a year the
-  Clerk lacks below the spine frontier reads 0% and fails gate 1 (D051). So 1976–2024 is
-  transcribed **first**, and the pre-1976 eras run alongside S14/S15.
+  Clerk lacks below the spine frontier reads 0% and fails gate 1 (D051). So 1976–2024 is transcribed
+  **first**, and the pre-1976 eras are transcribed alongside S14/S15 (S11 merges after S14, which
+  creates the set S11 adds to).
 - The floor flip (S16) goes last in Phase 3: a hand-set 1920 floor with a coverage guard fails
   every build until all fourteen pre-1976 editions exist.
 - **Must ship together:** S19 and S20 merge separately but deploy together in S22 (D034: a
@@ -650,14 +651,16 @@ exceeds one review.** Dependencies: E17-S8, #732.
 
 **Body:** Summary: party-column era. Port 1960, 1968 and 1972 from #727; transcribe 1956 and 1964.
 Party columns map to nominees through the electoral-vote headings, state by state where labels
-differ (§12.5). Known: 1960 New York (row total includes blank-and-void 88,996 despite the note)
-and Florida (row total 4 over its figures), corrections; 1964 District of Columbia, no figure: the
-owner checks the 1964 edition by eye for a District section first (D140 (7)), if it finds no
+differ (§12.5). Known: 1960 New York (row total includes blank-and-void 88,996 despite the note) and
+Florida (row total 4 over its figures), corrections. 1964 District of Columbia prints no figure: the
+owner checks the 1964 edition by eye for a District section first (D140 (7)). If it finds no
 District section, the PR adds (1964, District of Columbia) to the Clerk's "edition prints no figure"
 set (D140 (4)) with edition and page, a test and a `docs/corrections.md` row; if it finds one that
-prints figures, the difference is a D137 (2) correction instead (D140 (7)); 1960 Alabama and
-Mississippi, 1968 Alabama, Kansas and New York, 1972 New York and
-Pennsylvania (E17-S5). Shared ACs above. Dependencies: E17-S8, E17-S5.
+prints figures, the difference is a D137 (2) correction instead (D140 (7)). The 1968 and 1972
+editions' metadata records whether their row totals count the Blank-and-void column (§15.2). Also
+known: 1960 Alabama and Mississippi, 1968 Alabama, Kansas and New York, 1972 New York and
+Pennsylvania (E17-S5). Shared ACs above. Dependencies: E17-S8, E17-S5, E17-S14 (which creates the
+set S11 adds to).
 
 ### E17-S12: Transcribe the 1944–1952 editions
 
@@ -679,10 +682,11 @@ above. Dependencies: E17-S8, E17-S5.
 recapitulations before 1944, so second readings come from the state sections only; 1932's 48 state
 totals have no second printing and are named single readings (§12.6). Known: 1920 Florida (national
 table omits Socialist 5,189 and Prohibitionist 5,124 the state section prints), the 1920 p. 3
-footnote (#735), split and "White" Republican lines 1920–1932. 1920 prints no state total: the edition's metadata
-records kind `derived`, with D140 (3)'s rule (each state's total is the sum of every popular-vote
-cell its national-table row prints; state-section lines are not added). A test pins 1920 Florida's
-total as a literal that excludes 5,189 and 5,124. Shared ACs above. Dependencies: E17-S8, E17-S3.
+footnote (#735), split and "White" Republican lines 1920–1932. 1920 prints no state total: the
+edition's metadata records kind `derived`, with D140 (3)'s rule (each state's total is the sum of
+every popular-vote cell its national-table row prints; state-section lines are not added). A test
+pins 1920 Florida's total as a literal that excludes 5,189 and 5,124. Shared ACs above.
+Dependencies: E17-S8, E17-S3.
 
 ---
 
@@ -768,7 +772,6 @@ columns contribute to the state total), load them through `load_pv_records`, reg
   dropped and recreated, `rebuild_views` owns it.
 - `assert_winners_have_pv`'s exemptions are keyed (year, candidate), so exempting 1964's District
   winner that way would exempt them in every state (§15.4); hence the (year, state) AC above.
-
 - Until E17-S16, the Clerk's lowest loaded year may be 1976 (S9, S10 done; pre-1976 eras in
   flight); the build must stay green on a partial transcription set.
 
