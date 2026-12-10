@@ -1442,8 +1442,9 @@ D017 is clarified, not amended (D140 (5)).
    per-edition metadata, with a closed kind, `printed` or `derived`. A row that departs from its
    edition's wording is a correction constant (E17-S8's mechanism), not a second definition. It is
    not served as data. One published table of the definitions is linked from the field text.
-3. **1920's denominator.** Option **(a1)**: each state's total is the sum of every cell the 1920
-   national table prints in that state's row, recorded as kind `derived`. It is not the re-sum D017
+3. **1920's denominator.** Option **(a1)**: each state's total is the sum of every popular-vote cell
+   the 1920 national table prints in that state's row, recorded as kind `derived`. It is not the
+   re-sum D017
    forbids (15.3). It amends D018's "carried verbatim".
 4. **1964 DC mechanism.** The Clerk's roster keeps the District as `popular_vote`. A cited,
    Clerk-scoped set of "(year, state) the edition prints no figure for" in `usvote/clerk/` exempts
@@ -1465,14 +1466,16 @@ the claim for those years rests on D137 (3), not on a reading recorded in §11 (
 **Is the measure Clerk-specific?** No, not for 1976–2016. D137 records that MIT compiled 1976–2016
 from these same reports (`decisions.md:8589–8590`). For those years, MIT's `candidatevotes` are
 therefore the Clerk's highest-elector figures under another name. That is INFERRED from D137's
-statement; MIT's own documentation was not re-read here. For 2020 and 2024, MIT's figures come from
-state canvasses (`decisions.md:8620–8621`). UCSB states no source (`research-pv-source.md:709–710`).
+statement; MIT's own documentation was not re-read here. For 2020, MIT's figures come from state
+canvasses (`decisions.md:8620–8621`); for 2024 MIT states no source (`research-pv-source.md:424`).
+UCSB states no source (`research-pv-source.md:709–710`).
 So the measure follows the (source, year) pair, not the source alone.
 
 **Row, edition or source?** The qualifier is stated once per edition, and its wording changes
 between editions (1940 to 1944). No edition states it per row. What does vary per row is which
-printed lines make up a candidate's figure: fusion, slates, split lines. That is E17-S5's mapping,
-carried as row notes (D137 (8), `decisions.md:8682–8684`; D139 (4), `decisions.md:8834–8837`). **The
+printed lines make up a candidate's figure: fusion, slates, split lines. That is E17-S5's ruling,
+carried in the transcription's column-to-candidate mapping (D139 (4), `decisions.md:8835–8837`),
+with candidate-level facts carried as notes (D137 (8), `decisions.md:8682–8684`). **The
 qualifier and S5's mapping are two fields, not one.** The qualifier says what one printed figure is.
 The mapping says which printed figures were added up for a candidate. Merging them would put an
 edition-level constant on every row.
@@ -1480,8 +1483,7 @@ edition-level constant on every row.
 **Options.**
 
 - **(A) Per edition, in the transcription metadata, and in field text. Recommended.** E17-S8's
-  per-edition record already carries "the measure qualifier and denominator definition (E17-S3)"
-  (`backlog-pv-clerk.md:558–563`). It holds the heading quoted verbatim, with its page. On the
+  per-edition metadata AC holds the heading quoted verbatim, with its page. On the
   public surface, every row from 1920 to 2024 is the Clerk's after E17-S19, because S19's guard
   refuses any other source (D139 (7), `decisions.md:8858–8863`). The qualifier is then constant over
   the whole served popular-vote window, and a constant belongs in the field's description. Here
@@ -1490,8 +1492,8 @@ edition-level constant on every row.
   Schema consequence: none. `SHARED_PV_COLUMNS` (`pv/schema.py:36–45`), `EC_PV_COLUMNS`
   (`join.py:126–150`) and `DATA_COLUMNS` (`snapshot_schema.py:118–160`) are unchanged.
   `SNAPSHOT_SCHEMA_VERSION` (`snapshot_schema.py:63`) is bumped by S19 for D137 (6)'s reasons
-  (`decisions.md:8666–8677`), and this adds nothing to that bump. S19's AC "Any new served column
-  (the measure qualifier, per E17-S3)" (`backlog-pv-clerk.md:923–924`) resolves to "none".
+  (`decisions.md:8666–8677`), and this adds nothing to that bump. S19's served-column AC records
+  that no column is added (D140 (1)).
 - **(B) A per-source attribute on `pv_source`.** A text column beside `source`, `precedence_rank`,
   `redistributable` and `license` (`pv/source.py:105–110`). Rejected for three reasons. It would
   describe MIT as a different measure, which is untrue for 1976–2016 (above). It is per source,
@@ -1536,7 +1538,9 @@ edition-level constant on every row.
   row total is 4 more than its two printed figures (`research-pv-source.md:711–713`).
 - Where a row total is printed, the seven editions read in full came out exact on every row total,
   apart from those two 1960 places (`research-pv-source.md:627–631`). INFERRED from that: in those
-  editions the printed state total equals the sum of the row's printed cells.
+  editions the printed state total equals the sum of the row's printed vote cells, other than any
+  the edition's note excludes from totals (1952 and 1960: blank and void, "excluded from all
+  totals").
 
 **Where it lives. Recommended:** in E17-S8's per-edition metadata, the same record as 15.1. Per
 edition it holds:
@@ -1549,15 +1553,20 @@ edition it holds:
   `derived` under 15.3's recommendation;
 - for `derived`, the rule in one sentence (15.3).
 
-A state-year whose printed row departs from its edition's own wording (1960 New York, 1960 Florida)
-is **not** a second definition. It is an edition inconsistency, handled by S8's correction constant,
-which names the cell and the printing it follows (D137 (2), `decisions.md:8623–8627`;
-`backlog-pv-clerk.md:566–568`). A state-specific printed note, such as 1932 New York's "Void and
+A printed row that departs from its edition's own note (1960 New York), or whose printed total
+differs from the sum of its printed figures (1960 Florida), is **not** a second definition; it is
+handled by S8's correction constant, which names the cell and the printing it follows (D137 (2),
+`decisions.md:8623–8627`; E17-S8's correction-mechanism AC). A state-specific printed note, such as
+1932 New York's "Void and
 scattering", is quoted against that state-year in the same metadata.
 
 **The transform reads the kind, and fails on a mismatch.** INFERRED design for E17-S14: the Clerk
 transform refuses to derive a total for an edition of kind `printed`, and refuses a blank total cell
-in a `printed` edition. A derived figure therefore cannot slip into a printing edition, and an
+in a `printed` edition's row that prints at least one popular-vote figure. A row that prints no
+popular-vote figure, in either kind of edition, yields no rows, and 15.4's set governs it.
+Corrections (D137 (2)) apply to the transcribed cells before this dispatch: a corrected cell counts
+as printed, and a corrected total is the constant's stated figure, not a derivation. A derived
+figure therefore cannot slip into a printing edition, and an
 edition cannot be relabeled without a reviewed metadata edit.
 
 **Served or not.**
@@ -1589,8 +1598,8 @@ source of truth, and it is the trade (B) removes.
   Harding, Cox, Debs and Watkins: §12.2 names the Debs and Watkins cells for Florida. The full
   column list, and whether 1920 has an Others or Scattering column, is E17-S13's transcription
   (15.8).
-- The table ends with printed column totals (`research-pv-source.md:560–565`), and every 1920 column
-  summed to its printed total (`research-pv-source.md:627–631`).
+- The table prints column totals and ends with a national total (`research-pv-source.md:562–563`,
+  `:628–629`), and every 1920 column summed to its printed total (`:627–631`).
 - 1920 Florida's state section prints "Republican and White Republican (one candidate)" 44,853,
   "Republican" 37,409 and "Republican (White)" 10,118. The national table carries 44,853 for
   Harding. The state section prints Socialist 5,189 and Prohibitionist 5,124, and the national
@@ -1605,7 +1614,8 @@ EC-getters" (`decisions.md:451–454`). D018 carries the total "verbatim" for th
 (`decisions.md:534`). Read that way:
 
 - **(a3) is the re-sum D017 forbids.** It sums the loaded rows, which are D007-scoped.
-- **(a1) is not.** It sums every cell the edition prints, before any D007 filter, so the hazard D017
+- **(a1) is not.** It sums every popular-vote cell the edition prints, before any D007 filter, so
+  the hazard D017
   names does not arise. It does depart from the *letter* of D017 ("provided state-total column") and
   of D018 ("carried verbatim"). The owner rules whether that is a D017 clarification (recommended
   reading) or an amendment (15.7, fork 3).
@@ -1614,18 +1624,22 @@ EC-getters" (`decisions.md:451–454`). D018 carries the total "verbatim" for th
 
 **Options.**
 
-- **(a1) Sum of every cell in the state's 1920 national-table row. Recommended.**
+- **(a1) Sum of every popular-vote cell in the state's 1920 national-table row (its electoral-vote
+  cells are not added). Recommended.**
   - It is arithmetic over figures the edition prints, not an estimate, so D005's "no fabricated
     values" (`decisions.md:96–99`) is met. It is recorded as kind `derived` through 15.2.
   - It reproduces, for 1920, the relation the printed row totals satisfy in the editions read in
     full (15.2, INFERRED).
-  - Summed over states, it equals the sum of the 1920 national table's printed column totals. That
-    is an arithmetic identity once the column checksums pass, so the national denominator can be
+  - Once the column checksums pass, its sum over states equals the sum of the 1920 national table's
+    printed popular-vote column totals. That is an arithmetic identity, so the national denominator
+    can be
     checked against printed figures.
   - It needs no de-duplication rule, because the national table prints one Harding figure for
     Florida.
-  - Florida's total covers only the cells the national table prints, so the state section's
-    Socialist and Prohibitionist lines are not in it. The published definition says so.
+  - Florida's total covers only the popular-vote cells the national table prints, so the state
+    section's Socialist and Prohibitionist lines are not in it. The published definition says so. A
+    correction in 1920 follows the national table, so Florida's empty Debs and Watkins cells stay
+    empty (D140 (3)).
   - No schema change; `NOT NULL` holds.
   - D139 (5)'s one-total-per-state-year assert holds (`decisions.md:8851–8853`).
   - The D098 snapshot guard holds (`snapshot.py:592–614`).
@@ -1682,14 +1696,15 @@ EC-getters" (`decisions.md:451–454`). D018 carries the total "verbatim" for th
 **Effects, per surface.** This assumes E17-S13, S14, S16 and S19 have landed: the Clerk is rank 1,
 redistributable, and the floor is 1920 (1924 under (e)). Before S19, `hybrid_redistributable` and
 the snapshot carry no 1920 popular vote (§14.7). D098 and the null-together guard belong to the
-snapshot, so the two view columns say "n/a". `pv_coverage` comes from the merged roster on
+snapshot, so only the Snapshot / API column reports them. `pv_coverage` comes from the merged roster
+on
 `hybrid_preferred` (`hybrid.py:586–640`), from the roster scoped to the view's sources on
 `hybrid_redistributable` (`hybrid.py:1337–1342`), and from the in-repo catalog in the snapshot
 (`docs/pv-coverage.md:32–36`).
 
 | Option | `pv_preferred` / `hybrid_preferred` | `hybrid_redistributable` | Snapshot / API |
 |---|---|---|---|
-| a1 | `pv_share` real, base Σ(a1); `hybrid_score` real; `pv_coverage` 1.0 | Same values; `pv_coverage` 1.0 (Clerk roster) | `pv_share`, `hybrid_score` real; `pv_coverage` 1.0; D098 and guard **hold**; reader told: the edition prints no state total, and the total is the sum of the figures its national table prints for the state |
+| a1 | `pv_share` real, base Σ(a1); `hybrid_score` real; `pv_coverage` 1.0 | Same values; `pv_coverage` 1.0 (Clerk roster) | `pv_share`, `hybrid_score` real; `pv_coverage` 1.0; D098 and guard **hold**; reader told: the edition prints no state total, and the total is the sum of the popular-vote figures its national table prints for the state |
 | a2 | `pv_share` real, base Σ(state-section lines after the de-duplication rule); `hybrid_score` real; `pv_coverage` 1.0 | Same | Real; `pv_coverage` 1.0; D098 and guard **hold**; reader told: the sum of the state section's lines under the project's rule for split Republican lines |
 | a3 | `pv_share` real, but the spine candidates sum to 1.0 (INFERRED: two candidates); `hybrid_score` real, on that share; `pv_coverage` 1.0 | Same | Same values; D098 and guard **hold**; reader told: a share of the votes for this dataset's candidates only, which contradicts the field's published text |
 | b | `pv_share` NULL; `hybrid_score` NULL; winners, flips and margins NULL; `pv_coverage` 1.0 | Same | `pv_share`, `hybrid_score` NULL; `pv_coverage` 1.0; at-most-one-total **holds**, null-together **fails** (needs a D098 (b) amendment); reader told: votes shown, no state or national total and no share, because the edition prints no state total |
@@ -1711,8 +1726,10 @@ District section. The District's popular vote is printed from 1968
 (`research-pv-source.md:580–583`). The District held a popular vote in 1964, and the absence catalog
 has no entry after 1900 (`research-pv-source.md:745–749`).
 
-**The status stays `popular_vote`.** The District held an election, and `pv_status` describes the
-election (D024 §4, `decisions.md:981–986`). The public status is derived from the catalog (D048 §3,
+**The status stays `popular_vote`.** The District held an election. D024 §4 glosses `popular_vote`
+as "held and recorded in `pv_votes`" (`decisions.md:981`), so this exemption amends that gloss for
+listed pairs; the public field already describes the election, not the dataset
+(`api/models.py:1235`). The public status is derived from the catalog (D048 §3,
 `decisions.md:2442–2445`), and D137 (8) needs no 1920–1972 entry (`decisions.md:8682–8684`). This is
 the 1860 New York shape: `popular_vote` with a null popular vote (`decisions.md:2437–2441`). The
 difference is that it sits inside the window, so its reader-facing reason is "no figure in this
@@ -1743,7 +1760,8 @@ Options:
 - **`pv_preferred` / `hybrid_preferred`.** The Clerk has no row for (1964, DC), so under "any row"
   (D139 (2), `decisions.md:8825–8826`) the state-year goes to UCSB where UCSB is loaded, as D139 (7)
   states (`decisions.md:8863–8865`). 1964's national denominator includes UCSB's District total.
-  `pv_coverage` is 1.0, and `_resolve_roster` agrees, because all three rosters say `popular_vote`.
+  `pv_coverage` is 1.0, and `_resolve_roster` agrees, because both rosters that reach 1964, the
+  Clerk's and UCSB's, say `popular_vote`.
 - **`pv_redistributable` / `hybrid_redistributable` (from S19).** No District rows. The District's
   electoral votes stay in `ec_denominator`, while the 1964 `national_pv_denominator` is the sum of
   the 50 states' printed totals, without the District. `pv_coverage` reads 1.0 from the Clerk's
@@ -1784,19 +1802,21 @@ D139 (7) ruled.
 
 | File | What changes | Story |
 |---|---|---|
-| `data/clerk/` per-edition metadata (format: E17-S8) | Heading quoted (15.1); denominator wording quoted, page, kind `printed`/`derived`, 1920's rule (15.2, 15.3); state-year notes (1932 NY) | S8 (format), S11–S13 (entries) |
-| `usvote/clerk/` transform (new) | 1920 total as the row sum of every printed national-table cell, before the D007 filter; refuse to derive in a `printed` edition; refuse a blank total cell in a `printed` edition | S14 |
-| `usvote/clerk/` constant (new) | The "edition prints no figure" set: (1964, District of Columbia), cited; pre-1976 only | S11 (entry), S14 (check) |
+| `data/clerk/` per-edition metadata (format: E17-S8) | Heading quoted (15.1); denominator wording quoted, page, kind `printed`/`derived`, 1920's rule (15.2, 15.3); state-year notes (1932 NY) | S8 (format), S9–S13 (entries) |
+| `usvote/clerk/` transform (new) | 1920 total as the row sum of every printed national-table popular-vote cell, before the D007 filter, with corrections applied first; the derived-total identity check; refuse to derive in a `printed` edition; refuse a blank total cell in a `printed` row that prints a popular-vote figure; a row that prints none yields no rows | S14 |
+| `usvote/clerk/` constant (new) | The "edition prints no figure" set: empty until S11, then (1964, District of Columbia), cited; refuses any pair from `MIT_PV_YEAR_MIN` on | S14 (set, check, tests), S11 (entry) |
 | `pv/status.py:374–441` | `assert_roster_covers_facts` takes the set; check 1 skips listed pairs; a listed pair with rows raises | S14 |
+| `pv/status.py:50–58` | `PV_STATUS_POPULAR_VOTE` comment names the exemption | S14 |
 | `pv/schema.py:36–64`, `:126–142` | **Unchanged** under 15.1 (A) and 15.3 (a1) | none |
 | `join.py:126–150`; `snapshot_schema.py:118–160` | **Unchanged** under 15.1 (A) and 15.2 (A) | none |
 | `snapshot.py:567–614` | **Unchanged** under (a1); a 1920 carve-out only under (b) or (c) | none (S19 if (b)) |
-| `api/models.py:525–537`, `:539–557`, `:559–565`, `:740–752`, `:756–767` | Field text through `ba` (15.6) | S19 |
-| `docs/glossary.md:2077–2092`, `:2094–2106`, `:2108–2118`, `:2514–2543`, `:2724–2739` | Term text through `ba` (15.6) | S19/S20 |
+| `api/models.py:525–537`, `:539–557`, `:559–565`, `:740–752`, `:756–767`, `:784–793`, `:810–822`, `:998`, `:1210–1228` | Field text through `ba` (15.6) | S19 |
+| `docs/glossary.md:1646`, `:2077–2092`, `:2094–2106`, `:2108–2118`, `:2268`, `:2514–2544`, `:2724–2743` | Term text through `ba` (15.6) | S20 |
+| `dashboard/explore/labels.py:171`, `:175`, `:1416` | `NO_FIGURE` and `NO_STATE_TOTAL` for the 1964 District; `C5_BASIS` (#704) | S20 |
 | `docs/pv-coverage.md:32–36` | The `hybrid_redistributable` row's pre-1976 NULL becomes real values from 1920 once the Clerk's roster is on the view (INFERRED from `hybrid.py:1337–1342`); add the 1964 District sentence | S16/S19 |
-| Published definitions table (new docs page) | Per edition: wording, page, kind | S19 or S21 |
-| `tests/integration/test_ec_pv_join.py:278–405` | Any winner-has-PV run over the public view needs the (year, state) exemption | S14/S19 |
-| `backlog-pv-clerk.md:558–563` (S8), `:642–647` (S11), `:665–670` (S13), `:691–692` (S14), `:923–927` (S19) | ACs updated for the ruling | this story, after the ruling |
+| Published definitions table (new docs page) | Per edition: wording, page, kind; generated from the per-edition metadata or tested row for row against it | S19 |
+| `tests/integration/test_ec_pv_join.py:278–405` | Any winner-has-PV run over a view carrying the Clerk takes the (year, state) exemption | S14 |
+| `backlog-pv-clerk.md`: E17-S8 (metadata, correction and validator ACs); S9–S13 (shared metadata AC; S11 and S13 bodies); S14 (transform and set ACs); S19 (served-column, text and rulings ACs); S20 (the §15.6 AC) | Updated for the ruling | this story |
 
 ### 15.6 Public sentences flagged for `ba` (S19/S20)
 
@@ -1806,27 +1826,33 @@ it.
 1. `EcPvRow.popular_votes` (`api/models.py:525–537`), `NationalSummaryRow.national_pv_votes`
    (`:740–752`) and the glossary's *Popular votes* (`docs/glossary.md:2077–2092`): the figure is the
    highest vote for a party's presidential electors, as the Clerk prints it.
-2. `EcPvRow.state_popular_total` (`api/models.py:539–557`) and *State's total popular vote*
-   (`docs/glossary.md:2514–2543`): "not a sum of candidates' figures" is untrue for 1920 under (a1);
+2. `EcPvRow.state_popular_total` (`api/models.py:539–557`), `ElectionStateRow.state_popular_total`
+   (`api/models.py:1210–1228`) and *State's total popular vote* (`docs/glossary.md:2514–2544`): "not
+   a sum of candidates' figures" is untrue for 1920 under (a1);
    which ballots a total counts varies by edition (link to the definitions table).
 3. `national_pv_denominator` (`api/models.py:756–767`) and *Total popular vote (nation)*
-   (`docs/glossary.md:2724–2739`): its 1920 basis; its 1964 basis, which does not include the
+   (`docs/glossary.md:2724–2743`): its 1920 basis; its 1964 basis, which does not include the
    District.
 4. *Popular-vote share* (`docs/glossary.md:2108–2118`), "÷ total votes cast nationally": check it
-   against the editions' own definitions (blank and void excluded in 1952 and 1960; void and
-   scattering counted in 1932 New York).
-5. `pv_coverage` text: 1964 reads 100% while the national total does not include the District.
+   against the editions' own definitions (1952 and 1960: blank and void ballots "excluded from all
+   totals"; 1932 New York: "Void and scattering", counted).
+5. `NationalSummaryRow.pv_coverage` and `ElectionSummary.pv_coverage` (`api/models.py:810–822`,
+   `:998`; glossary *Share of electors from popular-vote states*, `docs/glossary.md:2268`): 1964
+   reads 100% while the national total does not include the District.
 6. `reliability` (`api/models.py:559–565`) and *Popular-vote reliability tag*
    (`docs/glossary.md:2094–2106`): what the Clerk's value tells an API user. Never the measure
    qualifier.
 7. `source` (`api/models.py:506–514`): its 'MIT' example, already on S19's list.
 8. Dashboard: whether `NO_FIGURE` ("for this candidate in this state", `labels.py:171`) and
    `NO_STATE_TOTAL` (`:175`) read correctly for the 1964 District.
-9. #704 (`labels.C5_BASIS`, "for every candidate"; `docs/glossary.md:2542–2543`): add the 1952 and
-   1960 blank-and-void exclusion and 1932 New York's counted void and scattering.
+9. #704 (`labels.C5_BASIS`, "for every candidate"; `docs/glossary.md:2542–2544`, `:2740–2743`): add
+   1952 and 1960 (blank and void "excluded from all totals") and 1932 New York ("Void and
+   scattering", counted).
 10. Only if (b): D098's published sentence that a NULL total means a candidate with no figure
     (`api/models.py:548–551`) and the in-window `NO_NATIONAL_TOTAL` and `C2_NO_FIGURE`
     (`labels.py:178`, `:687`). Only if (e): every 1920 window sentence moves to 1924.
+11. *No popular-vote figure in this dataset (inside the window)* (`docs/glossary.md:1646`): the 1964
+    District.
 
 ### 15.7 Options put to the owner
 
@@ -1848,7 +1874,8 @@ it.
    - (d) Amends: D137 (1), D139 (1) and (5), D030.
    - (e) Amends: D137 (5) and its 1920–2024 span, D139 (6).
 4. **1964 DC mechanism.** (A) A Clerk-scoped, cited "prints no figure" set; check 1 skips it;
-   pre-1976 only. **Recommended.** Amends: D024 (§7, check 1 gains a named exemption). (B) A fourth
+   pre-1976 only. **Recommended.** Amends: D024 (§4's gloss; §7, check 1 gains a named exemption).
+   (B) A fourth
    status. Amends: D024 §4, D048 §3. (C) An absences entry. Amends: D137 (8). (D) Leave it out of
    the roster. Amends: D024 §3.
 5. **1964 DC on `pv_preferred`.** (α) Keep D139 (7)'s UCSB fall-through. **Recommended.** Amends:
