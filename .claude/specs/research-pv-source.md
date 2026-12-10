@@ -1924,8 +1924,8 @@ a historical claim for the owner's check.
 ### 16.0 Verdict
 
 Numbered as the forks in 16.8. **Owner ruling (2026-12-10, D141):** every recommendation accepted, with
-F1 option (1); after code review the same day, F2 re-ruled to option (b) and F4 to the state's total
-with a path to cited exceptions (16.8). The items below state the ruling.
+F1 option (1); after code review the same day, F2 re-ruled to option (b), F4 to the state's total
+with a path to cited exceptions, and F6 widened to several electors and candidates (16.8). The items below state the ruling.
 
 0. **The principle: keyed on what the edition prints.** A national-table cell goes to the candidate
    its column heading names; in a party-column edition, the nominee the edition's electoral-vote
@@ -2200,7 +2200,7 @@ because the map is total; they are not first entries under AC5.
   for a printed figure credited to no candidate (B3–B6, C2 and group D's named lines). Group D's last
   bullet (scattering, blank and minor-party cells, and the notes on state names it lists, a locus of the
   second kind) takes the grain *none*: a ruled-case entry with no
-  served note, its printed note recorded per cell in E17-S8's format. The names are provisional; `ba`
+  served note, its printed note recorded per cell or state name in E17-S8's format. The names are provisional; `ba`
   names both served grains for readers. Neither is the *Nominating-party note* (`nominating_party_note`, grain (year,
   candidate), `party.py:288`), and neither goes in it.
 - **One closed literal of ruled cases**, in the same module family as the heading map, created empty
@@ -2241,8 +2241,9 @@ because the map is total; they are not first entries under AC5.
   before its notes are (1960 Alabama's above all). Two checks enforce it. E17-S14's pipeline
   runs the detector over every loaded edition, so no flagged locus is loaded without its entry. The
   detector does not require the unflagged entries (B1, B4, B5, C2, unmarked D lines), so E17-S19
-  pins a hand-written set of every served note key, written from 16.2 and 16.5 rather than read from
-  the literal, against the served ones. Left to E17-S19 with `ba`: the field or table, whether a
+  pins a hand-written set of every served note key, written from 16.2 and 16.5, E17-S9's and S10's
+  ACs (their companion figure notes) and each owner-approved exception, rather than read from the
+  literal, against the served ones. Left to E17-S19 with `ba`: the field or table, whether a
   state-total note rides on each candidate row or on a per-state structure, and the `DATA_COLUMNS`
   append inside S19's schema bump (D047 §3).
 

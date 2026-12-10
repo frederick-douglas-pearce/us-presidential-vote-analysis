@@ -8983,8 +8983,9 @@ vote. §15 sets out six forks; the owner accepted the recommendation on all six.
 
 **Date:** 2026-12-10
 **Status:** Accepted by the owner on 2026-12-10, as the ruling E17-S5 (#741) adds to D137's
-acceptance preconditions, with two forks re-ruled the same day after code review (F2 to option (b);
-F4 to the state's total with a path to cited exceptions). It takes effect with D137's acceptance
+acceptance preconditions, with forks re-ruled the same day after code review (F2 to option (b);
+F4 to the state's total with a path to cited exceptions; F6 widened to several electors and
+candidates). It takes effect with D137's acceptance
 (#742), and E17-S8, S9–S14, S19 and S20 build it.
 **Evidence:** `research-pv-source.md` §16 (#741): the parent's case search over the fourteen
 1920–1972 national tables, and the architect's design.
@@ -9001,7 +9002,7 @@ is the sharpest case: the edition prints one Democratic figure, 324,050, for a s
 electors voted for Kennedy and six voted for Byrd, and how much of it Kennedy is credited with
 decides the 1960 national popular-vote winner (§16.3). D139 (4) left the Clerk heading map's key,
 value and exception rule to this story. §16 sets out the cases and forks F0–F6; the owner accepted
-every recommendation, with F1 option (1), and after code review re-ruled F2 and F4.
+every recommendation, with F1 option (1), and after code review re-ruled F2 and F4 and widened F6.
 
 **Decision.**
 - **(1) The rule (F0).** Figures come from national-table cells only: a state section or
@@ -9083,7 +9084,8 @@ every recommendation, with F1 option (1), and after code review re-ruled F2 and 
   nothing is added to `pv_votes`. Both are served, derived in process by the snapshot and pinned by
   key both ways. No year's popular vote is served before its notes: E17-S14's pipeline runs the
   detector over every loaded edition with the spine's electoral votes and fails the build on any
-  flagged locus with no entry; E17-S19 pins a hand-written set of every served note key, so an entry
+  flagged locus with no entry; E17-S19 pins a hand-written set of every served note key (written from
+  §16, E17-S9/S10's companion notes and each owner exception), so an entry
   the detector does not require cannot go missing silently. The field and the wording are
   E17-S19's and S20's, through `ba`.
 - **(11) 1976–2024.** The same rule applies. Anything E17-S9/S10's detector flags that no class

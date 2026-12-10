@@ -1087,7 +1087,8 @@ examples move with it; `redistributable_note` and the API text change through `b
   `assert_nominating_party_matches_catalog` pins its catalog one way and the other way too: every
   literal note key in a served year is served. Tests: deleting the (1960, Alabama, Kennedy) note
   from the served frame fails, and a hand-written set of every served note key, written from
-  `research-pv-source.md` §16.2 and §16.5 rather than read from the literal, is pinned equal to the
+  `research-pv-source.md` §16.2 and §16.5, the E17-S9/S10 ACs (their companion figure notes) and
+  each owner-approved exception (D141 (3), (5)) rather than read from the literal, is pinned equal to the
   served note keys, so an entry the detector does not require (E17-S14's run covers flagged loci
   only) cannot go missing silently. The
   field, its grain on the API and the wording are on an owner-approved `ba` spec, and neither is
