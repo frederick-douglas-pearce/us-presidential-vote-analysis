@@ -9030,9 +9030,11 @@ every recommendation, with F1 option (1), and after code review re-ruled F2 and 
 - **(4) 1960 Mississippi (F3).** The unpledged slate's 116,248 (Others, note 4) stays in the state's
   total: its note records a commitment made after the vote ((1)).
 - **(5) Lines printed apart (F4).** 1936 New York American Labor; 1968 New York Liberal and Courage,
-  Kansas Conservative; 1972 New York Liberal and Conservative, Alabama National Democrat; and every
-  other line §16.2 lists in group D (including 1960 Louisiana's 169,572): the state's total only,
-  each with a state-total note. The editions' state sections print party labels only for these
+  Kansas Conservative; 1972 New York Liberal and Conservative, Alabama National Democrat; 1960
+  Louisiana's 169,572 (§16.2 B4); and every other line §16.2 lists in group D: the state's total only.
+  B3–B6, C2 and group D's named lines each take a served state-total note, whether or not the edition
+  prints one; group D's other noted cells (scattering, blank and minor-party lines) take a ruled-case
+  entry with no served note. The editions' state sections print party labels only for these
   lines, so no printing ties them. A line may later be credited whole to a candidate where an
   official, public-domain record ties that line to him: an owner exception, approved line by line
   with its citation, added in the line's transcription story. The figure stays the Clerk's; only
@@ -9063,9 +9065,11 @@ every recommendation, with F1 option (1), and after code review re-ruled F2 and 
 - **(10) The ruled cells and the notes.** One closed, hand-written literal of ruled cases, keyed
   (year, state, locus), where the locus is one of three closed kinds: a cell (by its column
   heading), a note printed on the state's name, or a candidate who received electoral votes in the
-  state and has no figure there. Each entry holds its outcome (a candidate, or the state's total
-  only), its citation, and its note grain: a popular-vote figure note (year, state, candidate) or a
-  state-total note (year, state). It sits beside the heading map, created empty by E17-S8; entries
+  state and has no figure there. Each entry holds its outcome, one of a candidate, the state's total
+  only, or no figure; its citation; and its note grain, one of a popular-vote figure note (year,
+  state, candidate), a state-total note (year, state), or none. A locus of the third kind always takes
+  the outcome no figure, and only it does; a no-figure entry carries no note of its own, and its
+  (year, state) must have another entry whose note records the other electoral votes. It sits beside the heading map, created empty by E17-S8; entries
   land in each transcription story. A detector, a stdlib function given the state's electoral-vote
   recipients as an argument, flags every cell or state name carrying a note marker, every candidate
   who received electoral votes in the state and has no non-empty cell mapped to him (skipping D140
@@ -9075,11 +9079,14 @@ every recommendation, with F1 option (1), and after code review re-ruled F2 and 
   existing exemptions (`EC_GETTERS_WITHOUT_POPULAR_VOTE`, D140 (4)), so `assert_winners_have_pv`
   needs no new grain. Neither note is the *Nominating-party note* or goes in `nominating_party_note`;
   nothing is added to `pv_votes`. Both are served, derived in process by the snapshot and pinned by
-  key both ways; no year's popular vote is served before its notes. The field and the wording are
+  key both ways. No year's popular vote is served before its notes: E17-S14's pipeline runs the
+  detector over every loaded edition with the spine's electoral votes and fails the build on any
+  flagged locus with no entry. The field and the wording are
   E17-S19's and S20's, through `ba`.
 - **(11) 1976–2024.** The same rule applies. Anything E17-S9/S10's detector flags that no class
-  ruling here covers stops for the owner, including a line §11.3 tied to a candidate through the
-  candidate list, a printing this rule does not read.
+  ruling here covers stops for the owner. §11.3's candidate-list ties are outside the detector: E17-S9
+  and S10 list every line §11.3 tied to a nominee through the candidate list and put each line printed
+  apart from its nominee's cell to the owner before merge.
 - **(12) Served claims the owner checks.** Before a year's popular vote is served, the owner checks,
   under the editorial guardrail, each served result this ruling shapes, recorded in E17-S19's PR:
   the 1960 result and the 1960 Alabama note; 1964 Alabama in the state's total; Wallace's 1968
