@@ -585,11 +585,23 @@ E17-S17's publication gate reads.
   edition, under a top-level `data/clerk/`, with `data/` added to `.dockerignore`, and a stated way
   for code to locate the directory; any README there may point to `LICENSE` but states no license
   of its own.
+- [ ] The column-to-candidate mapping follows D141 (1): the format records, per column, the
+  candidate its heading names (or none), and per cell its note marker and the note's text as
+  printed.
+- [ ] D141 (9), (10): a stdlib-only top-level module (not under `usvote/clerk/`) holds the Clerk
+  heading map, seeded with `research-pv-source.md` §16.4's first entries, and the closed literal of
+  ruled cells, seeded with §16.2's cases and their outcomes, each entry citing edition and page;
+  both are pinned by hand-written literal tests. The validator checks the ruled cells both ways
+  against the transcriptions: every cell carrying a note, and every state where a candidate with
+  electoral votes has no cell of his own, has an entry, and every entry matches such a cell. A
+  flagged cell with no entry fails, and a new kind of case stops for the owner.
+- [ ] One `docs/corrections.md` row per non-default ruled cell (D141 (6): 1952 South Carolina).
 
 ### Implementation Notes
 
 - Architect at plan: the format is effectively a new source contract, and it fixes how candidate
-  notes (E17-S5) reach a closed in-repo catalog the snapshot may ship.
+  notes (E17-S5, D141 (10)) reach a closed in-repo catalog the snapshot may ship. Note text is
+  `ba`'s (§16.5).
 - Seed from #733's scripts and #727's working set (comment 2 on #733).
 
 ### Dependencies
@@ -608,8 +620,9 @@ _Story of epic E17. Phase 1._
 - [ ] Each inconsistency inside an edition has a correction constant, a test and a
   `docs/corrections.md` row, naming which printing it follows.
 - [ ] Spine reconciliation: every Electoral College recipient in the slice maps to a spine
-  candidate (surname and year, D006), and every mapping that is not a plain nominee column follows
-  E17-S5's ruling.
+  candidate (surname and year, D006), and every mapping follows D141: every cell carrying a note
+  and every state where a candidate with electoral votes has no cell of his own has a ruled-cell
+  entry (D141 (10)); a case of a kind D141 does not cover stops for the owner.
 - [ ] No UCSB figure is opened in the course of the transcription (the order-of-work rule of §12.7).
 - [ ] Headings mapped: every party heading on a loaded row in the slice has an entry in the Clerk
   heading map (D139 (4)), keyed (year, heading) to a set of vocabulary codes and citing edition
@@ -658,8 +671,13 @@ District section, the PR adds (1964, District of Columbia) to the Clerk's "editi
 set (D140 (4)) with edition and page, a test and a `docs/corrections.md` row; if it finds one that
 prints figures, the difference is a D137 (2) correction instead (D140 (7)). The 1968 and 1972
 editions' metadata records whether their row totals count the Blank-and-void column (§15.2). Also
-known: 1960 Alabama and Mississippi, 1968 Alabama, Kansas and New York, 1972 New York and
-Pennsylvania (E17-S5). Shared ACs above. Dependencies: E17-S8, E17-S5, E17-S14 (which creates the
+known (D141, §16.2): 1960 Alabama whole to Kennedy with a note, Mississippi and Louisiana in the
+state's total only (Louisiana's 169,572 prints under National States Rights though the column
+totals place it in Others: a correction), New York's Liberal line inside Kennedy's cell; 1956
+Alabama (Stevenson, with a note for Walter B. Jones's one vote); 1960 Oklahoma, 1968 North
+Carolina, 1972 Virginia (one elector, D141 (7)); 1964 Alabama to Johnson with a note; 1968 Alabama,
+Kansas and New York, 1972 Alabama, New York and Pennsylvania (D141 (5)); 1972's Libertarian figures
+to Hospers, with `getters.py`'s comment on `EC_GETTERS_WITHOUT_POPULAR_VOTE` amended (D141 (8)). Shared ACs above. Dependencies: E17-S8, E17-S5, E17-S14 (which creates the
 set S11 adds to).
 
 ### E17-S12: Transcribe the 1944–1952 editions
@@ -669,8 +687,10 @@ set S11 adds to).
 
 **Body:** Summary: port 1948 and 1952 from #727; transcribe 1944. Recapitulations exist from
 1944 and are the second reading for totals. Known: 1944 Texas Regulars; 1948 Alabama (no Truman
-figure: absent, D137 (1)), Louisiana, Mississippi, South Carolina; New York fusion (1948 Liberal
-folded into Truman, 1952 into Stevenson); 1952 South Carolina petition slate (E17-S5). Shared ACs
+figure: absent, D137 (1)), Louisiana, Mississippi, South Carolina; 1948 Tennessee (one elector,
+D141 (7)); New York's Liberal line inside Truman's (1948) and Stevenson's (1952) cells, and the
+American Labor and Liberal lines inside Roosevelt's (1944); 1944 Minnesota; 1952 Mississippi
+(Eisenhower, note 10); 1952 South Carolina's petition slate to Eisenhower (D141 (6)). Shared ACs
 above. Dependencies: E17-S8, E17-S5.
 
 ### E17-S13: Transcribe the 1920–1940 editions
@@ -682,7 +702,10 @@ above. Dependencies: E17-S8, E17-S5.
 recapitulations before 1944, so second readings come from the state sections only; 1932's 48 state
 totals have no second printing and are named single readings (§12.6). Known: 1920 Florida (national
 table omits Socialist 5,189 and Prohibitionist 5,124 the state section prints), the 1920 p. 3
-footnote (#735), split and "White" Republican lines 1920–1932. 1920 prints no state total: the
+footnote (#735), split and "White" Republican lines 1920–1932 (state-section lines only, so not
+mapping cases, D141 (1)); 1924's combined La Follette cells; 1928 Mississippi (Hoover's cell includes
+809 votes for another slate of electors); 1936 New York's American Labor line in Other, the state's
+total only, and 1940's inside Roosevelt's cell (D141). 1920 prints no state total: the
 edition's metadata records kind `derived`, with D140 (3)'s rule (each state's total is the sum of
 every popular-vote cell its national-table row prints; state-section lines are not added). A test
 pins 1920 Florida's total as a literal that excludes 5,189 and 5,124. Shared ACs above.
@@ -736,6 +759,11 @@ columns contribute to the state total), load them through `load_pv_records`, reg
 - [ ] If any build step or test runs `assert_winners_have_pv` over a view carrying the Clerk, it
   takes a (year, state) exemption from D140 (4)'s set; a synthetic test exempts (1964, X), removes
   the winner's popular vote in another 1964 state, and the guard still raises.
+- [ ] D141 (10): the note keys in the ruled-cells literal are checked both ways against the loaded
+  Clerk rows (every popular-vote figure note names a loaded (year, state, candidate) row, every
+  state-total note a loaded state-year). Every ruled cell whose outcome is "a candidate with
+  electoral votes and no figure" is covered by an existing exemption (`EC_GETTERS_WITHOUT_POPULAR_VOTE`
+  or D140 (4)'s set), so `assert_winners_have_pv` needs no new grain under D141; a test pins that.
 - [ ] `PV_SOURCE_ROWS` gains the Clerk at rank 1 (MIT 2, UCSB 3) with `redistributable=false`
   until E17-S19 sets it (D139 (3), (8); U.S. public domain, its license string per E17-S2/`ba`);
   `assert_pv_source_shape` still refuses a duplicate rank.
@@ -984,6 +1012,13 @@ examples move with it; `redistributable_note` and the API text change through `b
   does not include the District (D140 (4)). The 1964 test is non-vacuous: every other 1964
   `popular_vote` state has a non-null total, 1964's `national_pv_denominator` equals their sum
   (computed in the test from the served rows), and 1964's `pv_coverage` reads 1.0.
+- [ ] D141 (10): both note grains (popular-vote figure note, state-total note) are served, derived
+  in process from the ruled-cells literal and pinned by key as `assert_nominating_party_matches_catalog`
+  pins its catalog; no year's popular vote is served without its notes. The field, its grain on the
+  API and the wording are on an owner-approved `ba` spec, and neither is `nominating_party_note`.
+- [ ] D141 (2): before 1960's popular vote is served, the owner checks the served 1960 result
+  (Kennedy the popular-vote winner by 119,450, `pv_flip` false) and the 1960 Alabama note, under the
+  editorial guardrail; the check is recorded in the PR.
 
 ### Implementation Notes
 

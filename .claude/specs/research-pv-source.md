@@ -1923,7 +1923,8 @@ a historical claim for the owner's check.
 
 ### 16.0 Verdict
 
-Numbered as the forks in 16.8.
+Numbered as the forks in 16.8. **Owner ruling (2026-12-10, D141):** every recommendation accepted, with
+F1 option (1).
 
 0. **The principle: keyed on what the edition prints.** A national-table cell goes to the candidate
    its column heading names; in a party-column edition, the nominee the edition's electoral-vote
