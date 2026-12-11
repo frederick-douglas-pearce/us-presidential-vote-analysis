@@ -114,7 +114,7 @@
 | 1972 | 52–53 | Idaho | `total` | 310,379 | 12, recapitulation | confirmed | final digit not fully legible; best reading 9 by the edition reader, the third reader and the parent (alternatives 3, 8); the row's printed cells sum to 310,379, which is consistent with the reading but cannot settle the digit |
 | 1972 | 52–53 | Minnesota | `total` | 1,741,002 | 24, recapitulation | confirmed |  |
 | 1972 | 52–53 | New Hampshire | `total` | 334,055 | 28, recapitulation | confirmed |  |
-| 1972 | 52–53 | New Jersey | `rep` | 1,845,502 | 30, recapitulation | confirmed | candidate-list reading had its third digit UNCLEAR (5, alternative 3: consistent with 1,845,502); the recapitulation's blind reading was clear, so no third read was run |
+| 1972 | 52–53 | New Jersey | `rep` | 1,845,502 | 30, recapitulation | confirmed | candidate-list reading had the 5 of 845 UNCLEAR (alternative 3; the reading 5 is consistent with 1,845,502); the recapitulation's blind reading was clear, so no third read was run |
 | 1972 | 52–53 | New Jersey | `others` | 7,098 | 28, candidate list | confirmed | sum of People's 5,355 + America First 1,743 |
 | 1972 | 52–53 | New Jersey | `total` | 2,997,229 | 30, recapitulation | confirmed |  |
 | 1972 | 52–53 | New Mexico | `total` | 385,931 | 31, recapitulation | confirmed |  |
@@ -236,8 +236,10 @@ Each compares the recapitulation's "Presidential electors" Total with the nation
 ## 5. The owner's spot-check
 
 Twelve readings: the eight items that went to a third reader, and four drawn at random from the
-other 136 items (`random.seed(735)` then `random.sample(rest, 4)`, over the rows of the work file
-`results.tsv` in its order; that file is kept outside the repository with the page images, D138,
+rest (`random.seed(735)` then `random.sample(rest, 4)`, where `rest` is the work file
+`results.tsv`'s 145 rows in file order less the nine whose year, state and column match a
+third-reader item, 1968 New York's total counting twice, as a single reading and as a
+recapitulation: 136 rows; that file is kept outside the repository with the page images, D138,
 so the draw reproduces from it, not from this file). The two items whose stated printing was
 replaced by another printing's clear reading (1948 Washington `wallace_prog`, 1972 New Jersey
 `rep`) went to no third reader and are not in the sample. The owner compared each with the page

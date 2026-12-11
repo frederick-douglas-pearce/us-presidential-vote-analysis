@@ -649,17 +649,16 @@ PDF page numbers.
 **What was compared.** The Clerk's national tables for seven years, one or more per layout era:
 1920, 1932, 1948, 1952, 1960, 1968, 1972 — every state, 344 state-years. Each was transcribed and
 checked against its own printed totals before any figure from the American Presidency Project
-(UCSB) was opened. A second reading of each figure from the edition's state sections confirmed
-1,598 of the 1,721 figures long enough to test (all of 1920's); the other 123 pass every checksum
-that covers them and are listed for a manual check (#735, §18: 74 of the 75 named figures
-confirmed from the state sections, 1972 Florida's Democratic figure unresolved and ruled by the
-owner, and 1932's 48 totals re-read from the same national-table cell). The UCSB corpus is local
-only (D022, D030). What is published here follows `research-pv-overlap.md` §2's test
-(*does this figure let a
-reader reconstruct an individual record they would otherwise have to get from UCSB?*): rates,
-margins and kind codes. A kind code can show that a UCSB figure equals a Clerk figure, or a sum or
-difference of Clerk figures; the owner ruled on 2026-12-06 that §2's carve-out for equality with a
-public value covers those, since every Clerk figure is public.
+(UCSB) was opened. A second reading of each figure from the edition's state sections confirmed 1,598
+of the 1,721 figures long enough to test (all of 1920's); the other 123 pass every checksum that
+covers them and are listed for a manual check (#735, §18: 74 of the 75 named figures confirmed from
+the state sections, 1972 Florida's Democratic figure unresolved and ruled by the owner, and 1932's
+48 totals re-read from the same national-table cell). The UCSB corpus is local only (D022, D030).
+What is published here follows `research-pv-overlap.md` §2's test (*does this figure let a reader
+reconstruct an individual record they would otherwise have to get from UCSB?*): rates, margins and
+kind codes. A kind code can show that a UCSB figure equals a Clerk figure, or a sum or difference of
+Clerk figures; the owner ruled on 2026-12-06 that §2's carve-out for equality with a public value
+covers those, since every Clerk figure is public.
 
 **The rule**, frozen before the comparison, is in full in §12.7; in short: a state-year's
 lines are the candidates both sources print as columns that year (UCSB prints two or three), plus
@@ -716,10 +715,10 @@ count against it.
   figure, 88,996, although the table's note excludes blank and void ballots from all totals, and
   the printed national total does exclude it; Florida's row total is 4 more than its two printed
   figures (p. 51). In 1972, Florida's candidate list prints Democratic 2,718,117 where its
-  recapitulation and the national table print 718,117 (p. 10; §18.2).
-  For the states that differ from UCSB in 1948–1972, the national-table total also
-  appears in 41 of the 62 states' own recapitulations; the other 21 could not be read by OCR and
-  are on the manual-check list (all 21 agree, §18).
+  recapitulation and the national table print 718,117 (p. 10; §18.2). For the states that differ
+  from UCSB in 1948–1972, the national-table total also appears in 41 of the 62 states' own
+  recapitulations; the other 21 could not be read by OCR and are on the manual-check list (all 21
+  agree, §18).
 - **The threshold.** The rule set three bars in advance, aligned with D051 (§12.7, rule 13–14):
   - (a′) R and D nominees (and total) agree in ≥ 90% of state-years pooled and ≥ 80% in each year:
     **not met** pooled (73.5%); per year only 1952 (83.3%) meets it.
@@ -1475,7 +1474,7 @@ from these same reports (`decisions.md:8589–8590`). For those years, MIT's `ca
 therefore the Clerk's highest-elector figures under another name. That is INFERRED from D137's
 statement; MIT's own documentation was not re-read here. For 2020, MIT's figures come from state
 canvasses (`decisions.md:8620–8621`); for 2024 MIT states no source (`research-pv-source.md:424`).
-UCSB states no source (`research-pv-source.md:709–710`). So the measure follows the (source, year)
+UCSB states no source (`research-pv-source.md:712–713`). So the measure follows the (source, year)
 pair, not the source alone.
 
 **Row, edition or source?** The qualifier is stated once per edition, and its wording changes
@@ -1541,13 +1540,13 @@ onto every candidate row. D024 rejected that same shape for a (year, state) fact
   write-ins and scattering into Others or a Scattering column.
 - In 1960 New York, the row total includes its blank-and-void figure, 88,996, while the table's note
   excludes blank and void from all totals and the printed national total excludes it. Florida's 1960
-  row total is 4 more than its two printed figures (`research-pv-source.md:711–713`).
+  row total is 4 more than its two printed figures (`research-pv-source.md:714–716`).
 - Where a row total is printed, the seven editions read in full came out exact on every row total,
-  apart from those two 1960 places (`research-pv-source.md:627–631`). INFERRED from that: in those
+  apart from those two 1960 places (`research-pv-source.md:628–632`). INFERRED from that: in those
   editions the printed state total equals the sum of the row's printed vote cells, other than any
   column the edition excludes from totals (1952 and 1960 say so in a note: blank and void, "excluded
   from all totals"). §12 does not record whether the 1968 and 1972 totals count their separate
-  Blank-and-void column (`research-pv-source.md:617–620`); E17-S11's transcription records it in
+  Blank-and-void column (`research-pv-source.md:618–621`); E17-S11's transcription records it in
   each edition's metadata.
 
 **Where it lives. Recommended:** in E17-S8's per-edition metadata, the same record as 15.1. Per
@@ -1717,12 +1716,11 @@ on `hybrid_preferred` (`hybrid.py:586–640`), from the roster scoped to the vie
 | e | 1920 from UCSB (fall-through): real values; `pv_coverage` 1.0 | No 1920 rows: `pv_share`, `hybrid_score` NULL; `pv_coverage` NULL (no Clerk roster year, `hybrid.py:604–606`, `:638–639`) | 1920 before the window: `pv_share`, `hybrid_score` NULL; `pv_coverage` 1.0 (catalog); D098 and guard **hold**; reader told: before the popular-vote window |
 
 **A further 1920 case.** When this section was written, the 1920 p. 3 footnote, "Statistics not
-furnished by State authorities", had no identified referent (#735;
-`research-pv-source.md:593–595`).
+furnished by State authorities", had no identified referent (#735; `research-pv-source.md:593–595`).
 §18 (#735) later located it on the Georgia heading, whose national-table row prints both nominees'
 figures, so the case below does not arise for it. As written: if it marks a state whose
 national-table row prints no figure at all, that state-year has no Clerk row, and D024 check 1
-raises (§14.6, `research-pv-source.md:1239–1246`). It would then need 15.4's mechanism. Under (a1),
+raises (§14.6, `research-pv-source.md:1246–1253`). It would then need 15.4's mechanism. Under (a1),
 a row with some empty cells is summed over the cells it prints.
 
 ### 15.4 1964 DC: the gap, the exemption mechanism, and the effect on both views
@@ -1731,7 +1729,7 @@ a row with some empty cells is summed over the cells it prints.
 popular-vote figure for it (p. 53, every popular-vote cell empty). OCR of the edition finds no
 District section. The District's popular vote is printed from 1968
 (`research-pv-source.md:580–583`). The District held a popular vote in 1964, and the absence catalog
-has no entry after 1900 (`research-pv-source.md:745–749`).
+has no entry after 1900 (`research-pv-source.md:750–754`).
 
 **The status stays `popular_vote`.** The District held an election. D024 §4 glosses `popular_vote`
 as "held and recorded in `pv_votes`" (`decisions.md:981`), so this exemption amends that gloss for
@@ -2561,7 +2559,7 @@ Virginia D: 1,617 ÷ 2,335,395 = 0.069%.
 - For 2000–2024, §11 took the Clerk's nominee figures from the candidate lists, adding lines the
   candidate list labels as the nominee's (`research-pv-source.md:326–335`, `:404–406`).
 - E17-S9 reads the national table instead (D137 (2)), under D141, which does not read the
-  candidate-list tie (`decisions.md:9091–9094`; §16.9, `research-pv-source.md:2376–2382`). Cells
+  candidate-list tie (`decisions.md:9091–9094`; §16.9, `research-pv-source.md:2386–2392`). Cells
   can move either way:
   - Nebraska 2000's one-sided cell is expected to pair, because MIT follows the national table
     there (`:411–413`).
@@ -2616,7 +2614,7 @@ mechanical:
 read three ways:
 - D137 (4) says the pair is "reported at D051's thresholds" (`decisions.md:8641–8643`).
 - E17-S15, as written before this ruling, said the report "prints rates and kind codes only".
-- §12.7's kind codes carry "no magnitude, no direction" (`research-pv-source.md:795`).
+- §12.7's kind codes carry "no magnitude, no direction" (`research-pv-source.md:802`).
 
 Under F3 (a), recommended, the report computes §12.7's rule. Its bars are aligned with D051 gates 1
 and 3 (rules 13–14, `:808–812`), it has no gate-2 analogue, and the pair needs no basis.
@@ -2685,12 +2683,12 @@ No option publishes a figure. E17-S21 publishes, and it already carries its `ba`
   UCSB figure: `UCSB = Clerk ÷ (1 ± r)` on the UCSB basis, `Clerk × (1 ∓ r)` on the Clerk's. That is
   exactly what `UCSB = MIT ÷ (1 ± r)` did.
 - The report may emit what §2 allows (`research-pv-overlap.md:69–75`, `:109–115`): rates, counts
-  above thresholds and keys, plus §12.7's kind codes (rule 12, `research-pv-source.md:805–806`; the
+  above thresholds and keys, plus §12.7's kind codes (rule 12, `research-pv-source.md:812–813`; the
   owner's carve-out, `:827–829`).
 - It may never emit:
   - a per-cell difference;
   - a maximum relative difference or a per-year extreme (`:109–115`; the §5.3 chain, `:386–399`);
-  - any description below §12.4's level (`research-pv-source.md:702–703`).
+  - any description below §12.4's level (`research-pv-source.md:705–706`).
 - The owner's 2026-12-06 carve-out still applies. It covers a kind code that shows a UCSB figure
   equals a Clerk figure, or a sum or difference of Clerk figures (`:656–658`, `:827–829`).
 - The report's output type gets its own field-set test, as `test_pv_overlap.py:127–137` does for
@@ -2709,7 +2707,7 @@ No option publishes a figure. E17-S21 publishes, and it already carries its `ba`
   - the state-year tier: the Republican and Democratic nominee lines, plus the state total where the
     Clerk prints one;
   - the line tier: every candidate both sources print;
-  - a candidate one side does not print is not scored (rule 5, `research-pv-source.md:785–787`);
+  - a candidate one side does not print is not scored (rule 5, `research-pv-source.md:792–794`);
   - kind codes, the count of state-years where the candidate with the most popular votes in the
     state differs, and the two-party margin (rules 8, 9 and 14; `:791–799`, `:811–812`).
 
@@ -2764,7 +2762,7 @@ S14 and S15, none built yet.
 - A ratchet would see either class only:
   - in state-years where the Clerk and UCSB agreed before the change (in §12.4's sample, 73.5% of
     344 state-years on the state-year tier and 87.2% of 1,083 lines on the line tier,
-    `research-pv-source.md:682–683`);
+    `research-pv-source.md:685–686`);
   - on a machine holding UCSB;
   - never in CI.
 - The guard that would see it everywhere, in CI, is a check that the loaded rows plus the
@@ -2948,7 +2946,8 @@ footnote is resolved or disclosed (`decisions.md`, "#735 is done").
 - **75 named figures (1932–1972): 74 confirmed, 1 unresolved and ruled by the owner.** The
   unresolved one is 1972 Florida's Democratic figure: its candidate list prints 2,718,117, its
   recapitulation and the national table print 718,117, and the owner ruled 718,117 (18.2). Three
-  of the 74 are confirmed on a best reading of a digit not fully legible on the page image (18.1).
+  of the 74 (1952 Colorado's, 1968 New York's and 1972 Idaho's totals) are confirmed on a best
+  reading of a digit not fully legible on the page image (18.1).
 - **1932's 48 state totals: all re-read from the same national-table cell** and equal to #727's
   transcription. The 1932 state sections print no total, so no second printing exists.
 - **No transcription error was found**, so no figure is corrected.
@@ -2990,14 +2989,14 @@ footnote is resolved or disclosed (`decisions.md`, "#735 is done").
   returned every line or cell as printed, marking what they could not read. The parent, the agent
   that ran the check, read with the transcription known, so its reading is not blind. Every
   confirmation rests on at least one blind reading.
-- **Routing.** A reading that was unreadable (a crop that cut off the figures), unclear, or that
-  left a row's assignment to inference went to the third reader on full-width page bands, and then
-  to the parent: eight items. Where the stated printing's reading was absent or unclear but the
-  item's other printing gave a clear blind reading, that reading was taken and no third read run:
-  two items (1948 Washington's Wallace figure, whose candidate-list crop missed the block, and 1972
-  New Jersey's Republican figure, whose candidate-list reading had an unclear digit consistent with
-  the figure). A reading that *contradicts* the figure goes to the owner as *unresolved*: one item,
-  1972 Florida's Democratic figure.
+- **Routing.** A reading that was unreadable (a crop that cut off the figures), unclear, that left a
+  row's assignment to inference, or that contradicted the figure went to the third reader on
+  full-width page bands, and then to the parent: eight items. Where the stated printing's reading
+  was absent or unclear but the item's other printing gave a clear blind reading, that reading was
+  taken and no third read run: two items (1948 Washington's Wallace figure, whose candidate-list
+  crop missed the block, and 1972 New Jersey's Republican figure, whose candidate-list reading had
+  an unclear digit consistent with the figure). A reading that *contradicts* the figure goes to the
+  third reader and then to the owner as *unresolved*: one item, 1972 Florida's Democratic figure.
 - **Digits not fully legible.** In three totals a digit is not fully legible on the page image: the
   last digit of 1952 Colorado (630,103) and 1972 Idaho (310,379), and the tens digit of 1968 New
   York (6,790,066). The edition reader's and the third reader's best readings are the transcribed
@@ -3015,8 +3014,9 @@ footnote is resolved or disclosed (`decisions.md`, "#735 is done").
   lines name each district's candidate and print no figure; the presidential and Senate lines
   print figures. The footnote does not say which lines it covers, so whether Georgia's
   presidential figures are among them cannot be identified from the page.
-- **1960 Florida.** The candidate list and recapitulation (p. 9) print Democratic 748,700 and
-  Republican 795,476 and a Total of 1,544,180, which is 4 above their sum. §12.4's "Inside the
+- **1960 Florida.** The candidate list (p. 9) prints Democratic 748,700 and Republican 795,476 and
+  no other line; the recapitulation prints the same two cells and a Total of 1,544,180, which is 4
+  above their sum. §12.4's "Inside the
   Clerk's editions" note stands.
 - **1972 Florida.** Candidate list (p. 10): Democratic 2,718,117. Recapitulation (same page):
   718,117, with a Total of 2,583,283, which equals 718,117 + 1,857,759 + 7,407. The national table
@@ -3042,7 +3042,7 @@ reported, not a test for adoption (§12.4, last paragraph). A third figure would
 ### 18.4 The owner's spot-check
 
 Twelve readings, listed in the companion's §5: the eight items that went to the third reader and
-four drawn at random from the other 136 (seed 735; the population and call are stated there). The
+four drawn at random from the rest (seed 735; the population and call are stated there). The
 owner compared each with the page and signed off on 2026-12-11: all 12 agree. The owner was shown
 each reading before comparing, so the check confirms readings rather than reading blind; for the
 three totals with a digit not fully legible it adds no independent reading of that digit. The owner
