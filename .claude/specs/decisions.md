@@ -8978,3 +8978,140 @@ vote. §15 sets out six forks; the owner accepted the recommendation on all six.
 - **Why an exemption set, not a status.** The District held an election, so `pv_status` stays
   `popular_vote` (D024 §4 closes the enum at three values); the set records a fact about the
   edition, not the election, and is checked both ways so a stale entry is caught.
+
+## D141: A Clerk figure goes to a candidate only where the national table's heading or the cell's own note says so; 1960 Alabama's Democratic figure goes to Kennedy whole (settles E17-S5)
+
+**Date:** 2026-12-10
+**Status:** Accepted by the owner on 2026-12-10, as the ruling E17-S5 (#741) adds to D137's
+acceptance preconditions, with forks re-ruled the same day after code review (F2 to option (b);
+F4 to the state's total with a path to cited exceptions; F6 widened to several electors and
+candidates). It takes effect with D137's acceptance
+(#742), and E17-S8, S9–S14, S19 and S20 build it.
+**Evidence:** `research-pv-source.md` §16 (#741): the parent's case search over the fourteen
+1920–1972 national tables, and the architect's design.
+**Amends (when D137 takes effect):** D139 (4) (the stored heading for a figure summed over several
+cells; exceptions checked both ways), D025 §3 (the definition of `EC_GETTERS_WITHOUT_POPULAR_VOTE`),
+D018 (a cell the edition prints as one figure is taken as printed).
+**Affected, not amended:** D077, D140 (3), D140 (4), D026.
+
+**Context.** A party column in a Clerk national table maps to its nominee by default (§12.5). Where a
+printed figure is not one candidate's (a fusion line inside a nominee's cell, a slate printed under
+Others or another party's heading, a slate whose electors did not all vote for the column's
+nominee), that default would answer a historical question without anyone deciding it. 1960 Alabama
+is the sharpest case: the edition prints one Democratic figure, 324,050, for a slate on which five
+electors voted for Kennedy and six voted for Byrd, and how much of it Kennedy is credited with
+decides the 1960 national popular-vote winner (§16.3). D139 (4) left the Clerk heading map's key,
+value and exception rule to this story. §16 sets out the cases and forks F0–F6; the owner accepted
+every recommendation, with F1 option (1), and after code review re-ruled F2 and F4 and widened F6.
+
+**Decision.**
+- **(1) The rule (F0).** Figures come from national-table cells only: a state section or
+  recapitulation never creates, splits or changes a figure, and a cell the edition prints as one
+  figure (a fused or combined line) is taken whole, with no part subtracted. A cell goes to the spine
+  candidate (D006) its column heading names; in a party-column edition, the nominee the edition's
+  electoral-vote heading pairs with the party (§12.5). The cell's own note ties it to a candidate
+  where the note says the votes were cast for that candidate or for "[party] candidates"; a note
+  recording a commitment made after the vote does not tie it. A cell with no tie stays in the
+  state's printed total, credited to no candidate. A cell the edition leaves empty is no cell. The
+  spine's electoral votes never assign a figure; they detect a conflict, and a conflict is the
+  owner's. D140 (3)'s 1920 total (the row's cells, summed before any mapping) is unaffected.
+- **(2) 1960 Alabama (F1, option (1)).** The whole Democratic figure, 324,050, goes to Kennedy, with
+  a served popular-vote figure note recording that six of the state's electors voted for Byrd
+  (wording through `ba`). No apportioned figure is built. Under the Clerk's figures Kennedy is
+  1960's popular-vote winner by 119,450 votes (the margin in percentage points waits on E17-S11's
+  New York and Florida corrections; no option's winner depends on them, §16.3). That served result is
+  on E17-S19's list of claims the owner checks before publication.
+- **(3) 1964 Alabama (F2, option (b)).** The Democratic figure, 210,732, stays in the state's total,
+  credited to no candidate, with a state-total note recording what the edition prints. The edition
+  prints the line as "Democratic" with no note (p. 2; national table p. 53); the owner ruled on
+  secondary sources that the May 5, 1964 Democratic primary chose an unpledged slate and that
+  neither Johnson nor electors pledged to him were on the November ballot. This is an owner
+  exception to (1)'s heading default, cited in the ruled-cells literal; an official public-domain
+  record found later is added to its citation.
+- **(4) 1960 Mississippi (F3).** The unpledged slate's 116,248 (Others, note 4) stays in the state's
+  total: its note records a commitment made after the vote ((1)).
+- **(5) Lines printed apart (F4).** 1936 New York American Labor; 1968 New York Liberal and Courage,
+  Kansas Conservative; 1972 New York Liberal and Conservative, Alabama National Democrat; 1960
+  Louisiana's 169,572 (§16.2 B4); and every other line §16.2 lists in group D: the state's total only.
+  B3–B6, C2 and group D's named lines each take a served state-total note, whether or not the edition
+  prints one; group D's other noted cells and state names (scattering, void, blank and minor-party
+  lines) take a ruled-case
+  entry with no served note. The editions' state sections print party labels only for these
+  lines, so no printing ties them. A line may later be credited whole to a candidate where an
+  official, public-domain record ties that line to him: an owner exception, approved line by line
+  with its citation, added in the line's transcription story. The figure stays the Clerk's; only
+  the tie comes from outside the edition.
+- **(6) 1952 South Carolina (F5).** The petition slate's 158,289 (Others, note 16, "for Republican
+  candidates") goes to Eisenhower with his own cell's 9,793.
+- **(7) Electors voting otherwise (F6).** Where the column's nominee received most of a state's
+  electoral votes and one or more other candidates received the rest (1948 Tennessee, 1956 Alabama,
+  1960 Oklahoma, 1968 North Carolina, 1972 Virginia, and the same shape from 1976, including 2016
+  Texas and Washington, two other candidates each), the figure goes to the column's nominee with a
+  popular-vote figure note recording the other electoral votes; each other candidate has no figure
+  in that state unless the edition prints one in a cell of his own.
+- **(8) 1972 Libertarian, and the getters set.** The Libertarian column's figures (Colorado,
+  Massachusetts, Washington) go to Hospers. `EC_GETTERS_WITHOUT_POPULAR_VOTE` is redefined as the
+  electoral-vote recipients with no popular-vote figure in any state where they received electoral
+  votes; every member satisfies it, Hospers included (his Virginia cell is empty). Its docstring,
+  `assert_winners_have_pv`'s, and UCSB's stale-exemption predicate change to match in E17-S11.
+- **(9) The heading map (D139 (4)).** Key: (year, column heading as transcribed); in a
+  candidate-column edition, the party the candidate's heading prints. Value: a frozenset of single
+  codes from `PARTY_COMPONENTS`, never `no_nomination`, empty for a heading that names no party in
+  the vocabulary; a set of more than one code carries a cited note. Total and exact, checked both
+  ways against the transcriptions' headings; every entry cites edition and page. Where a
+  candidate's figure is summed from several cells, the stored `party` is the heading of the largest
+  cell whose set is non-empty, or NULL if none is. Exceptions are keyed (year, state, candidate)
+  with a note and checked both ways (an exception whose stored heading's set already holds the
+  nominating party or a component is stale; a disagreement with none fails). The map lives in a
+  stdlib-only top-level module that E17-S8 creates empty; §16.4's first entries land in the
+  transcription story for their year.
+- **(10) The ruled cells and the notes.** One closed, hand-written literal of ruled cases, keyed
+  (year, state, locus), where the locus is one of three closed kinds: a cell (by its column
+  heading), a note printed on the state's name, or a candidate who received electoral votes in the
+  state and has no figure there. Each entry holds its outcome, one of a candidate, the state's total
+  only, or no figure; its citation; and its note grain, one of a popular-vote figure note (year,
+  state, candidate), a state-total note (year, state), or none. A locus of the third kind always takes
+  the outcome no figure, and only it does; a no-figure entry carries no note of its own, and its
+  (year, state) must have another entry whose note records the other electoral votes. It sits beside the heading map, created empty by E17-S8; entries
+  land in each transcription story. A detector, a stdlib function given the state's electoral-vote
+  recipients as an argument, flags every cell or state name carrying a note marker, every candidate
+  who received electoral votes in the state and has no non-empty cell mapped to him (skipping D140
+  (4)'s set), and every state whose electoral votes went to more than one candidate. Every flagged
+  locus must have an entry, or the build fails (which is how a new kind of case stops for the
+  owner); every entry must resolve to a transcribed locus. The "no figure" entries are covered by
+  existing exemptions (`EC_GETTERS_WITHOUT_POPULAR_VOTE`, D140 (4)), so `assert_winners_have_pv`
+  needs no new grain. Neither note is the *Nominating-party note* or goes in `nominating_party_note`;
+  nothing is added to `pv_votes`. Both are served, derived in process by the snapshot and pinned by
+  key both ways. No year's popular vote is served before its notes: E17-S14's pipeline runs the
+  detector over every loaded edition with the spine's electoral votes and fails the build on any
+  flagged locus with no entry; E17-S19 pins a hand-written set of every served note key (written from
+  §16, E17-S9/S10's companion notes and each owner exception), so an entry
+  the detector does not require cannot go missing silently. The field and the wording are
+  E17-S19's and S20's, through `ba`.
+- **(11) 1976–2024.** The same rule applies. Anything E17-S9/S10's detector flags that no class
+  ruling here covers stops for the owner. §11.3's candidate-list ties are outside the detector: E17-S9
+  and S10 list every line §11.3 tied to a nominee through the candidate list and put each line printed
+  apart from its nominee's cell to the owner before merge.
+- **(12) Served claims the owner checks.** Before a year's popular vote is served, the owner checks,
+  under the editorial guardrail, each served result this ruling shapes, recorded in E17-S19's PR:
+  the 1960 result and the 1960 Alabama note; 1964 Alabama in the state's total; Wallace's 1968
+  national figure without the Kansas and New York lines; Humphrey's 1968 Alabama figure (two lines as
+  printed); Nixon's and McGovern's 1972 New York figures without the Conservative and Liberal lines;
+  and every served note.
+
+**Rationale.**
+- **Why keyed on the printing.** Every assignment it makes rests on what the edition prints or the
+  spine records; a rule keyed on whom electors were pledged to would need a source outside the
+  edition for each slate, and would depart from §11.3's rule for 1976–2024. The two owner
+  exceptions it allows, 1964 Alabama and any cited tie under (5), are named, cited and checked.
+- **Why 1960 Alabama whole to Kennedy.** It is the figure the edition prints, under the heading the
+  edition pairs with Kennedy, and it equals the printed Democrat column total; an apportioned figure
+  is printed nowhere and assumes voters divided a slate they voted for whole (D005). The served note
+  keeps the six Byrd votes visible.
+- **Why 1964 Alabama differs.** Crediting Johnson would serve votes for a candidate the owner finds
+  was not on the state's ballot; the state's total keeps every printed vote.
+- **Why not match commonly cited totals.** Those totals come from compilations that differ from the
+  Clerk elsewhere, so matching them would replace the Clerk's figures (D137 (2), D005). A cited
+  official tie (5) moves a whole printed figure and keeps the source intact.
+- **Why no apportioning for electors voting otherwise.** Splitting off their share is the same unprinted
+  arithmetic as 1960 Alabama's option (2).

@@ -1901,3 +1901,488 @@ If the owner rejects every option on a fork, §15 goes back to a fresh architect
 - INFERRED points marked inline: Harding and Cox as 1920's only electoral-vote recipients; Johnson
   winning the District in 1964; (b)'s vacuous `assert_totals_not_exceeded`; D021's role; the
   `docs/pv-coverage.md` row change.
+
+## 16. How the Clerk's slate, fusion and relabeled lines map to candidates (#741)
+
+**Date:** 2026-12-10 · **Issue:** #741 (E17-S5), added to D137's acceptance preconditions by the
+owner on 2026-12-06 · **Settles:** the column-to-candidate mapping and the Clerk heading map's policy
+(D139 (4)), on the owner's ruling (recorded as a new D-entry) · **Authors:** the parent wrote the
+evidence (16.1–16.3); the `architect` agent drafted the design (16.0, 16.4–16.6, 16.8); the owner
+rules
+
+**Question.** A party column in a Clerk national table maps to its nominee by default (§12.5). Where
+a printed figure is not one candidate's, that default answers a historical question without anyone
+deciding it. Which candidate, if any, does each such figure go to? And what is the Clerk heading
+map's key, value and exception rule (D139 (4))? "Column-to-candidate mapping" here means which
+printed cells make up a candidate's figure (D140 (1) calls it the line-to-candidate mapping). The
+"heading map" is D139 (4)'s build check from a printed heading to party codes. They are separate
+artifacts: an entry `{democratic}` in the heading map does not say the figure is the Democratic
+nominee's. Design only; no code. Points worked out rather than read are marked INFERRED; a statement
+about whose electors a line carried that neither the edition nor the spine makes is marked **[HC]**,
+a historical claim for the owner's check.
+
+### 16.0 Verdict
+
+Numbered as the forks in 16.8. **Owner ruling (2026-12-10, D141):** every recommendation accepted, with
+F1 option (1); after code review the same day, F2 re-ruled to option (b), F4 to the state's total
+with a path to cited exceptions, and F6 widened to several electors and candidates (16.8). The items below state the ruling.
+
+0. **The principle: keyed on what the edition prints.** A national-table cell goes to the candidate
+   its column heading names; in a party-column edition, the nominee the edition's electoral-vote
+   heading pairs with the party (§12.5). The cell's own note ties it to a candidate where it says the
+   votes were cast for that candidate or for "[party] candidates"; a note recording a commitment made
+   after the vote does not. A cell with no tie stays in the state's total, credited to no candidate.
+   Figures come from national-table cells only, whole; a cell the edition leaves empty is no cell. The spine's electoral votes (D006) never assign a figure; they only
+   detect a conflict, and a conflict is the owner's. Rejected: a rule keyed on whom each slate's
+   electors were pledged to, since every assignment beyond the Clerk's notes would need a source
+   outside the edition, and it would depart from the rule §11.3 froze for 1976–2024.
+1. **1960 Alabama:** the whole figure to Kennedy, with a served popular-vote figure note (16.3, F1
+   option (1)). Never an apportioned figure.
+2. **1964 Alabama:** the state's total only, with a note on what the edition prints (F2 option (b),
+   an owner exception on secondary sources; 16.8).
+3. **1960 Mississippi's unpledged slate:** the state's total only (F3).
+4. **Lines printed apart from a nominee's figure** (1936, 1968, 1972 New York; 1968 Kansas; 1972
+   Alabama): the state's total only, with a note; a line may later be credited whole where an
+   official public-domain record ties it to a candidate, as an owner exception (F4).
+5. **1952 South Carolina's petition slate:** to Eisenhower, on the edition's note (F5).
+6. **Electors of a state voting for other candidates** (1948 Tennessee, 1956 Alabama, 1960
+   Oklahoma, 1968 North Carolina, 1972 Virginia; from 1976, 2016 Texas and Washington among others):
+   the column's nominee, with a note (F6).
+7. **Every other case follows from the rule** (16.2), including 1972's Libertarian figures to Hospers.
+8. **Two closed, hand-written literals** in a stdlib-only top-level module family: the heading map
+   (16.4) and the ruled cases (16.5), which carry the notes. E17-S14 checks that the ruled cases'
+   "no figure" outcomes are covered by existing exemptions; no new exemption grain is added. Both
+   literals are checked both ways against the transcriptions. A mapping applies to national-table
+   cells only, so D140 (3)'s 1920 total is unaffected.
+
+### 16.1 What counts as a case, and the search
+
+**Definition** (approved with the plan, 2026-12-09). A case is a **national-table cell whose column
+heading alone does not settle the candidate**: (a) a cell carrying a note; (b) an Others, Scattering
+or Write-in cell, or another party's cell, belonging to a slate for a candidate with electoral
+votes; (c) a nominee's empty cell where his party's line is printed elsewhere; (d) a cell on a line
+whose electors did not all vote for the column's nominee. The national table is the only printing a
+mapping applies to (D137 (2), D139 (4), D140 (3)); a state section or recapitulation explains a
+flagged cell and creates none.
+
+**Search.** All fourteen national tables, 1920–1972 (the pages in §12.2), were rendered at 300 dpi
+and read on the page image: every note, every cell carrying a note marker, every nominee's empty
+cell, every Others, Scattering and Write-in cell, and the electoral-vote columns. Three readers each
+took one era (1920–1936, 1940–1952, 1956–1972), and the parent then read each case's row on the page
+image itself. Fourteen of the twenty-four cases below were read twice that way; the other ten
+are listed with their readings in 16.9. OCR was used only to find candidates, never as evidence that
+a table holds no case. The list is closed against that search; a noted cell it missed fails its
+transcription story's build, because the detector requires an entry for every noted cell (16.5). The 1920–1940 tables print no electoral votes by candidate (1920–1932 print one electoral
+column per state; 1936 and 1940 print none), so for those years each candidate's electoral votes
+are the spine's.
+
+**What the search found that the issue did not list:** fusion lines in 1940, 1944 and 1960 New York;
+1944 Minnesota; 1924's combined La Follette lines; 1928 Mississippi; 1952 Mississippi; 1972's
+Libertarian figures; the one-elector cases; and footnoted minor-party cells (group D). **What it did
+not bear out:** 1948 Louisiana, Mississippi and South Carolina, whose States' Rights lines the
+national table prints in Thurmond's own column (group E); the 1920–1932 split
+Republican lines are state-section lines; the national cells carry no note (1920's table prints no
+notes at all), so only 1928 Mississippi is a case. 1960 Louisiana's 169,572 is printed under
+"National States Rights" with no note, and the edition does not call it unpledged (16.2, B4).
+
+### 16.2 The cases
+
+Page numbers are PDF pages; from 1944 the printed folio is one lower. "Read": E, the parent on the
+page image; R, a reader on the page image; T, #727's transcription. Notes are quoted as printed.
+
+**A. A fusion or combined line inside one candidate's cell.**
+
+| # | Year, state | Column | Figure | Note | Page | Read | Proposed |
+|---|---|---|---|---|---|---|---|
+| A1 | 1924: California, Colorado, Connecticut, Missouri, Montana, New York, North Dakota, Oklahoma, Pennsylvania, West Virginia | La Follette (Ind. Prog.) | e.g. New York 467,293 | e.g. "Socialist and Progressive vote combined." (New York); "Farmer-Labor and Progressive vote combined." (Montana); "Socialist and Liberal vote combined." (Missouri) | 23 | R; notes also OCR | La Follette |
+| A2 | 1928 Mississippi | Hoover (Republican) | 27,153 | "Includes 809 votes for electors headed by Ligon and Rogers." | 37 | E, R | Hoover |
+| A3 | 1940 New York | Roosevelt (Democrat) | 3,251,918 | "Includes 417,418 American Labor." | 38 | E, R | Roosevelt |
+| A4 | 1944 New York | Roosevelt (Democrat) | 3,304,238 | "Includes 496,405 American Labor Party votes and 329,235 Liberal Party votes." | 51–52 | E, R | Roosevelt |
+| A5 | 1944 Minnesota | Roosevelt (Democrat) | 589,864 | "Democratic-Farmer-Labor Party." | 51–52 | R | Roosevelt |
+| A6 | 1948 New York | Truman (Democrat) | 2,780,204 | "Includes 222,562 Liberal Party votes." | 49–50 | R, T | Truman |
+| A7 | 1952 New York | Stevenson (Democrat) | 3,104,601 | "Includes 416,711 Liberal Party votes." | 53–54 | E, R, T | Stevenson |
+| A8 | 1952 Mississippi | Eisenhower (Republican) | 112,966 | "For Independent electors pledged to Republican candidates." | 53–54 | E, R | Eisenhower |
+| A9 | 1960 New York | Democrat | 3,830,085 | "Includes 406,176 vote for Liberal Party." | 51–52 | E, R | Kennedy |
+| A10 | 1968 Alabama | Democrat | 196,579 | "Total vote for the Democratic and National Democratic Parties." | 53–54 | E, R | Humphrey; which line carried which candidate is [HC] |
+
+The Clerk prints each A-figure as one cell, so the mapping takes it as printed (D018 sums lines for a
+candidate; here the edition has already summed them). Subtracting a fused line would be arithmetic on
+a printed figure that no printing carries. The A1 markers for Colorado, Connecticut and Missouri are
+small and hard to read (² against ³; ⁵); every one of their notes names parties only, so the
+mapping does not turn on which.
+
+**B. A line for a candidate with electoral votes printed outside his own cell, or not at all.**
+
+| # | Year, state | Where printed | Figure | Note | Electoral votes in the state | Page | Read | Proposed |
+|---|---|---|---|---|---|---|---|---|
+| B1 | 1948 Alabama | Truman's cell empty; States' Rights Democrat 171,443 | — | none | Thurmond 11 | 49 | E, R | Thurmond's cell to Thurmond; Truman absent (D137 (1), §14.2) |
+| B2 | 1952 South Carolina | Others | 158,289 | "Separate set of electors, by petition, for Republican candidates." | Stevenson 8 | 53–54 | E, R | Eisenhower: Others 158,289 plus his own cell 9,793 (F5) |
+| B3 | 1960 Mississippi | Others | 116,248 | "Unpledged Democratic elector vote, who later agreed to support Senator Byrd." | Byrd 8 | 51–52 | E, T | the state's total only (F3) |
+| B4 | 1960 Louisiana | under "National States Rights", no note; #727 places it in Others because only there do the printed column totals add up | 169,572 | none | Kennedy 10 | 51 | E, T | the state's total only; the column placement is a printing difference for E17-S11's correction |
+| B5 | 1968 Kansas | Conservative; the American Independent cell is empty | 88,921 | none | Nixon 7 | 53 | E, R | the state's total only (F4) |
+| B6 | 1968 New York | Others; the American Independent cell is empty | 358,864 | "Courage Party." | Humphrey 43 | 54 | E, R | the state's total only (F4) |
+| B8 | 1972 Colorado 1,111, Massachusetts 43, Washington 1,537 | Libertarian (column total 2,691) | — | none | Hospers' one vote is Virginia's, where the Libertarian cell is empty | 52–53 | R, T | Hospers (16.8, B8 note) |
+
+**C. A nominee's cell holding a slate whose electors did not all vote for him.**
+
+| # | Year, state | Column and figure | Electoral votes in the state | Page | Read | Proposed |
+|---|---|---|---|---|---|---|
+| C1 | 1960 Alabama | Democrat 324,050 | Kennedy 5; six voted for Byrd | 51 | E, R | Kennedy, whole, with a note (F1 option (1)) |
+| C2 | 1964 Alabama | Democrat 210,732 | Goldwater 10 | 53 | E | the state's total only, with a note (F2 option (b), an owner exception) |
+| C3 | 1948 Tennessee | Truman 270,402 | Truman 11, Thurmond 1 | 50 | R | Truman, with a note (F6) |
+| C4 | 1956 Alabama | Democrat 280,844 | Stevenson 10, Walter B. Jones 1 | 51 | E, R | Stevenson, with a note (F6) |
+| C5 | 1960 Oklahoma | Republican | Nixon 7, Byrd 1 | 51 | R | Nixon, with a note (F6) |
+| C6 | 1968 North Carolina | Republican 627,192 | Nixon 12, Wallace 1 | 54 | E, R | Nixon, with a note (F6) |
+| C7 | 1972 Virginia | Republican | Nixon 11, Hospers 1 | 53 | R | Nixon, with a note (F6) |
+
+C1 differs in kind from C3–C7. In C3–C7 the column's nominee also received most of the state's
+electoral votes, so the column heading and the spine agree; in C1 they do not (Kennedy 5 of 11). In
+C2 the spine cannot detect a conflict, because the Democratic line's electors cast no electoral
+votes. The edition does not say whose electors they were: the national table prints "Democrat" with
+no note, and the state section (p. 2) prints "Democratic" and "Republican" lines only. The owner
+ruled F2 (b) on secondary sources that the May 5, 1964 Democratic primary chose an unpledged slate
+and that neither Johnson nor electors pledged to him were on the November ballot (16.8). Thurmond (1948 Tennessee,
+73,815) and Wallace (1968 North Carolina, 496,188) each have a figure of their own in those states.
+
+**D. Lines tied by the edition to no candidate with electoral votes (the state's total only).**
+Listed so the search is visible. Each named line below (every bullet but the last) takes a served
+state-total note, whether or not the edition prints a note; the last bullet's cells and state-name notes take a
+ruled-case entry with no served note (16.5).
+- 1956: Alabama "Independent" 20,323, no note (not tied to Walter B. Jones on the page); South
+  Carolina Others 88,509, "By petition."; Louisiana Others 44,520 and Kentucky 2,657, "States' Rights
+  votes."; Virginia Others 43,408, "Includes 42,964 votes for States' Rights Party and 444 votes for
+  Virginia Social Democratic Party."; Mississippi Others 4,313, "Mississippi Black and Tan Grand Old
+  Party votes."; Tennessee Others 19,820, no marker.
+- 1944: Mississippi Others 17,823, "Regular Democrats 9,964 votes and Independent Republicans 7,859
+  votes."; South Carolina Others 7,862, "Southern Democrats 7,799 votes and Republican (Tolbert
+  Faction) 63 votes."; Texas Others 135,689, "Texas Regulars 135,439 votes and America First 250
+  votes."
+- 1936 New York Other 274,924, "American Labor Party." (printed apart; 1940 and 1944 print the same
+  party's line inside Roosevelt's cell, A3, A4).
+- 1968 Alabama Others 10,960, "Alabama Independent Party."; 1968 New York Liberal 311,622 (its own
+  column).
+- 1972 Alabama Others 37,815, "National Democrat Party."; New York Others 183,128, "Liberal Party.",
+  and Conservative 368,136; Pennsylvania Others 70,593, "Constitutional Party." (the American
+  Independent cell is empty; no 1972 candidate with electoral votes is named; E, R).
+- 1928 Georgia and South Carolina: "Anti-Smith votes" (35,871; 2,670) in notes on the state's name,
+  "included in grand total"; no cell.
+- The state sections of 1936 (New York), 1968 (Kansas, New York) and 1972 (New York) print these
+  lines under party labels only ("American Labor", "Conservative", "Liberal", "Courage"), with no
+  candidate's name (#727's OCR of the state sections), so no printing in the edition ties them to a
+  candidate (D141 (5)).
+- Every other noted cell, each a minor-party, write-in, scattering or blank line that its note ties
+  to no candidate with electoral votes (R; a reader's page-image reading, with the parent's check of
+  1960's against #727's transcription):
+  - 1924: notes on the names of Iowa, New Jersey, Pennsylvania (scattering "included in grand
+    total").
+  - 1928: notes on the names of California, Connecticut, Florida, Iowa, Louisiana, Maine,
+    Massachusetts, New York, Pennsylvania, Rhode Island, Vermont, Wisconsin, Wyoming (scattering,
+    void, defective or blank ballots "included in grand total"); Foster in California (216), Kansas
+    (320), Pennsylvania (4,726); Reynolds in Maryland (906), Minnesota (1,921), Pennsylvania (380).
+  - 1932: Scattering in Indiana, Louisiana, Minnesota, New York (65,084, "Void and scattering"),
+    Pennsylvania, Texas; Reynolds in Pennsylvania; Foster in Wisconsin.
+  - 1936: Lemke in Michigan, Pennsylvania, South Dakota.
+  - 1944: Others in California, Georgia, Louisiana, Massachusetts, Michigan, Vermont; Thomas and
+    Teichert in California; Teichert in Minnesota, New York, Pennsylvania.
+  - 1948: Others in California, Illinois, Massachusetts, Michigan, Missouri, New York (97,318,
+    "Blanks, void, and scattering."), Pennsylvania, Vermont.
+  - 1952: Others in Arkansas, California, Colorado, Connecticut, Florida, Georgia, Illinois, Iowa,
+    Maine, Massachusetts, Michigan, Missouri, New Jersey, New Mexico, New York (178), North Dakota,
+    Oregon, Pennsylvania, Tennessee, Texas, Virginia, Washington; the minor candidates' cells in
+    California, Minnesota, New Mexico, New York, Pennsylvania, Wisconsin.
+  - 1956: Others in Arizona, Minnesota, New Jersey, New Mexico, North Dakota, Pennsylvania;
+    Scattering in California and New York; Constitution in Iowa; a note on Kentucky's name.
+  - 1960: Others in Alabama (1,485, "Independent Afro-American Party."), Michigan (2,306), Minnesota
+    (962, "Industrial Government Party."), Texas (18,169) and Washington (1,401, "Constitution
+    Party.").
+  - 1964: Others in California, Illinois, Minnesota, Oregon, Pennsylvania, South Carolina,
+    Tennessee, Texas.
+  - 1968: Others in Arizona, Colorado, Iowa, Michigan, Minnesota, Montana, New Hampshire, New
+    Mexico, North Dakota, Ohio, Vermont, Washington.
+  - 1972: Others in Iowa, Kentucky, Minnesota, New Jersey, South Carolina, Vermont, Washington
+    (2,644), Wisconsin; Socialist Labor in Minnesota.
+
+**E. Not cases.** 1948 Louisiana (204,290), Mississippi (167,538) and South Carolina (102,607): the
+national table prints Thurmond's figure in his own column, with no note (pp. 49–50; R, T); the
+States' Rights line on or beside the Democratic one is state-section printing (§12.2). The
+1920–1932 split Republican lines (state sections only; 16.1). 1964 District of
+Columbia (every popular-vote cell empty; D140 (4)). 1920 Virginia's two bracketed Prohibition
+figures, 774 over 857 (a transcription matter for E17-S13).
+
+**The getters set** (`EC_GETTERS_WITHOUT_POPULAR_VOTE`, `getters.py:46`). For its three 1920–1972
+members: the 1956 table prints no column for Walter B. Jones; the 1960 table prints none for Byrd,
+and B3 is the one figure a note ties to him; the 1972 table prints a Libertarian column (B8). B3 and
+B8 are where the set meets a printed figure.
+
+### 16.3 1960 Alabama: the options and what each gives
+
+From the 1960 national table, checked against its printed column totals (#727): Kennedy 34,227,096
+and Nixon 34,107,646 nationally. The denominator is `roll_up_national`'s sum of the loaded state
+totals (`hybrid.py:389–395`; the candidates' sums are at `:387`). The fifty printed state totals sum
+to 68,925,385; less New York's blank-and-void 88,996 (which its row total includes though the
+table's note excludes it) and Florida's 4 (§12.4), they come to 68,836,385, the printed national
+total. The table below assumes E17-S11's corrections follow the printed national total, which S11
+has not yet decided (INFERRED from §15.2); on the printed row totals, 68,925,385, `pv_margin` reads
+0.1733, 0.0831 and 0.2968 and `hybrid_margin` 7.9079, 7.7797 and 7.6728, and no winner changes. The
+denominator is the same under every option.
+Electoral votes: 537 appointed; Kennedy 303, Nixon 219, Byrd 15. `pv_margin` and `hybrid_margin` are
+in percentage points (`hybrid.py:914`); `hybrid_score` is the mean of the electoral and popular-vote
+shares (`hybrid.py:871`).
+
+| Option | Kennedy | Nixon | Byrd | Raw vote gap | `pv_winner` | `pv_margin` | `pv_flip` | `hybrid_winner` | `hybrid_margin` |
+|---|---|---|---|---|---|---|---|---|---|
+| (1) The whole figure to Kennedy | 34,227,096 | 34,107,646 | none | Kennedy +119,450 | Kennedy | 0.1735 | false | Kennedy | 7.9080 |
+| (2a) 5/11 to Kennedy, 6/11 in the total only | 34,050,341 (rounded) | 34,107,646 | none | Nixon +57,305 | Nixon | 0.0832 | true | Kennedy | 7.7796 |
+| (2b) 5/11 to Kennedy, 6/11 to Byrd | 34,050,341 (rounded) | 34,107,646 | 176,755 (rounded) | Nixon +57,305 | Nixon | 0.0832 | true | Kennedy | 7.7796 |
+| (3) None to any candidate | 33,903,046 | 34,107,646 | none | Nixon +204,600 | Nixon | 0.2972 | true | Kennedy | 7.6726 |
+
+Mississippi (B3) and Louisiana (B4) move only Byrd, under any option (+116,248 and +169,572 if they
+were credited to him). The figures and the arithmetic are the Clerk's; which candidate won 1960's
+popular vote is a historical claim, and a served `pv_flip=true` is one too (16.7). What each option
+costs in guards and contracts is in 16.8. The owner ruled option (1) (D141 (2)).
+
+### 16.4 The heading map
+
+- **Home.** A stdlib-only top-level module that imports only `usvote.party`, after
+  `party_catalog.py`'s pattern. Not under `usvote/clerk/`: E17-S14's check is top-level and may not
+  import a source subpackage (E17-S14's heading-check AC in `backlog-pv-clerk.md`). E17-S8 creates it
+  empty, with tests on synthetic editions; each transcription story (S9–S13) adds its year's entries
+  in the same PR that makes them checkable, so no check fails on an edition not yet transcribed.
+- **Key.** (year, the column heading as transcribed by E17-S8). In a candidate-column edition, the
+  party the candidate's heading prints (D139 (4)).
+- **Value.** A frozenset of single codes from `PARTY_COMPONENTS` (`party.py:60–81`), never a code
+  standing for two parties and never `no_nomination` (`party.py:54`). The set is empty for a heading
+  that names no party in the vocabulary (Others, Conservative, National States Rights, Liberal). A set
+  with more than one code carries a cited note saying why; none of the first entries needs one, because
+  a note on a cell (A1, A5, A10) never enters the map (the key is the column heading).
+- **Total and exact, checked both ways** over the transcribed editions, as `TABLE1_TOKEN_MAP` is: a
+  heading with no entry fails the build, and an entry whose heading is never printed fails as stale.
+  Every entry cites edition and page.
+- **Stored heading for a candidate summed over several cells** (amends D139 (4)'s "plurality line"):
+  the heading of the largest cell whose set is non-empty; NULL if none is (a NULL `party` is not
+  checked). B2's figure is summed from Others and the Republican cell, so it stores the Republican
+  heading.
+- **Exceptions.** (year, state, candidate) → note and citation, checked both ways: an exception whose
+  stored heading's set already contains `nominating_party` or one of its components is stale. None
+  is needed under the recommended options; (2b) would need (1960, Alabama, Byrd), since "Democrat"
+  maps to `{democratic}` and his nominating party is `no_nomination` (`party_catalog.py:754`).
+- **Pinned** by hand-written literal tests, as `tests/unit/test_party.py:37` and `:167` pin
+  `PARTY_COMPONENTS` and the Greeley correction.
+- **First entries** (AC5: the national-table headings the cases put on a loaded row). The strings are
+  E17-S8's transcriptions of the headings in 16.2; each is confirmed on the page when transcribed.
+
+| Key | Set | Case |
+|---|---|---|
+| (1924, La Follette's printed party, "Ind. Prog.") | {progressive_1924} | A1 |
+| (1928, "Republican") | {republican} | A2 |
+| (1940, "Democrat"), (1944, "Democrat") | {democratic} | A3–A5 |
+| (1948, "Democrat") | {democratic} | A6, C3 |
+| (1948, "States' Rights Democrat") | {states_rights_democratic} | B1 |
+| (1952, "Democrat") | {democratic} | A7 |
+| (1952, "Republican") | {republican} | A8, B2 |
+| (1952, "Others") | ∅ | B2 |
+| (1956, "Democrat") | {democratic} | C4 |
+| (1960, "Democrat") | {democratic} | A9, C1 |
+| (1960, "Republican") | {republican} | C5 |
+| (1964, "Democrat") | {democratic} | C2 |
+| (1968, "Democrat") | {democratic} | A10 |
+| (1968, "Republican") | {republican} | C6 |
+| (1972, "Republican") | {republican} | C7 |
+| (1972, "Libertarian") | {libertarian} | B8 |
+
+Headings on lines in the state's total only get empty-set entries in their transcription stories,
+because the map is total; they are not first entries under AC5.
+
+### 16.5 Where the notes live
+
+- **Two grains.** A *popular-vote figure note*, keyed (year, state, candidate), for a figure the
+  mapping gives to a candidate (A, B1, B2, B8, C1, C3–C7). A *state-total note*, keyed (year, state),
+  for a printed figure credited to no candidate (B3–B6, C2 and group D's named lines). Group D's last
+  bullet (scattering, blank and minor-party cells, and the notes on state names it lists, a locus of the
+  second kind) takes the grain *none*: a ruled-case entry with no
+  served note, its printed note recorded per cell or state name in E17-S8's format. The names are provisional; `ba`
+  names both served grains for readers. Neither is the *Nominating-party note* (`nominating_party_note`, grain (year,
+  candidate), `party.py:288`), and neither goes in it.
+- **One closed literal of ruled cases**, in the same module family as the heading map, created empty
+  by E17-S8 and filled by each transcription story. Each entry is keyed (year, state, locus), where
+  the locus is one of three closed kinds: a cell (by its column heading), a note printed on the
+  state's name (1928 Georgia and South Carolina), or a candidate who received electoral votes in the
+  state and has no figure there (Walter B. Jones 1956 Alabama; Byrd 1960 Alabama, Mississippi and
+  Oklahoma; Hospers 1972 Virginia). It holds the outcome, one of three closed values (a candidate,
+  the state's total only, or no figure), the citation (edition, page, the note quoted; for an owner
+  exception, its outside source), and the note's grain, one of three closed values (popular-vote
+  figure note, state-total note, none). A locus of the third kind always takes the outcome *no
+  figure*, and only it does (checked both ways). A no-figure entry carries no note of its own: its
+  (year, state) must have another entry whose note records the other electoral votes (Jones 1956
+  Alabama on C4's Stevenson note; Byrd 1960 Alabama on C1, Oklahoma on C5, Mississippi on B3's
+  state-total note; Hospers 1972 Virginia on C7).
+- **The detector**, a stdlib function given the state's electoral-vote recipients as an argument (the
+  module carries no electoral votes; D024 §5 keeps them out of committed fixtures), flags every cell
+  or state name carrying a note marker, every candidate who received electoral votes in the state and
+  has no non-empty cell mapped to him (a cell the edition leaves empty is no cell; D140 (4)'s pairs
+  are skipped, so 1964 District of Columbia is not flagged), and every state whose electoral votes
+  went to more than one candidate. Every flagged locus must have an entry, or the build fails; that
+  failure is how a new kind of case stops for the owner. Every entry must resolve to a transcribed
+  locus; entries the detector does not require (B1, B4, B5, C2, unmarked D lines) are allowed, as
+  documented outcomes. E17-S8 tests the detector on synthetic editions; the real-data run is in each
+  transcription story and in E17-S14's pipeline, which runs it over every loaded Clerk edition with the
+  spine's electoral votes and fails the build on any flagged locus with no entry. The detector reads
+  the national table only, so it does not see a line §11.3 ties to a nominee through the candidate
+  list; from 1976 those lines are E17-S9's and S10's list, put to the owner before merge (16.9).
+- **The guard.** E17-S14 checks that every "no figure" entry is covered by an existing exemption
+  (`EC_GETTERS_WITHOUT_POPULAR_VOTE`, D140 (4)'s set), so `assert_winners_have_pv` needs no new
+  grain, and checks the note keys both ways against the loaded rows.
+- **Note text** is not in this section or in the D-entry. `ba` writes it in E17-S8 or S19.
+- **No warehouse column.** Nothing is added to `pv_votes`, `SHARED_PV_COLUMNS` or D018. The snapshot
+  derives the notes in process from the literal, as it derives `pv_status` from `usvote/pv/absences.py`
+  (`snapshot.py:137`), and pins them by key, as `assert_nominating_party_matches_catalog` does
+  (`snapshot.py:718`), and the other way too: every literal note key in a served year is served.
+- **Serving.** Decided now: both served grains are served, and a year's popular vote is not served
+  before its notes are (1960 Alabama's above all). Two checks enforce it. E17-S14's pipeline
+  runs the detector over every loaded edition, so no flagged locus is loaded without its entry. The
+  detector does not require the unflagged entries (B1, B4, B5, C2, unmarked D lines), so E17-S19
+  pins a hand-written set of every served note key, written from 16.2 and 16.5, E17-S9's and S10's
+  ACs (their companion figure notes) and each owner-approved exception, rather than read from the
+  literal, against the served ones. Left to E17-S19 with `ba`: the field or table, whether a
+  state-total note rides on each candidate row or on a per-state structure, and the `DATA_COLUMNS`
+  append inside S19's schema bump (D047 §3).
+
+### 16.6 Impact list
+
+| File | Change | Story |
+|---|---|---|
+| `.claude/specs/decisions.md` | the D-entry recording the ruling | #741 |
+| `.claude/specs/backlog-pv-clerk.md` | S8: the format records each column's candidate (by heading, or the party-column pairing) and each cell's note marker and text; S8 creates the heading-map and ruled-cases modules and the pinned no-figure literal empty, the detector, and their both-ways checks, tested on synthetic editions. S9–S13 shared ACs: every locus the detector flags has a ruled-case entry; each story adds its year's entries. S11, S12: the real-row pins for the years they load (1960 Alabama Kennedy 324,050, no 1964 Alabama Johnson row, the guard's raise tests; 1952 South Carolina Eisenhower 168,082 with `party` "Republican"; S12 gains a dependency on S14). S14: the stored-heading rule, exception staleness, synthetic outcome pins, the "no figure" set covered by existing exemptions, the note-key checks, and the detector run over every loaded edition. S19: serve the notes, pinned both ways, with a hand-written set of every served note key; the owner's check list (D141 (12)). S20: the glossary and dashboard flags in 16.7. S9/S10: the list of §11.3's candidate-list-tied lines put to the owner (16.9) | #741, after the ruling |
+| new top-level module(s) (names are S8's) | the heading map, the ruled cases, the detector, pinned tests | S8 (empty); entries in S9–S13 |
+| `src/usvote/join.py:460–511` | no change: every "no figure" outcome is covered by an existing exemption (S14 checks it). Today only tests call the guard (`tests/unit/test_join.py:445`, `tests/integration/test_ec_pv_join.py:278`); S14 runs it over the Clerk (its winners-guard AC). Its docstring (`:483–486`) changes with the getters set's definition | S14; docstring S11 |
+| `src/usvote/getters.py:3–5`, `:25–27`, `:56`; `src/usvote/ucsb/reconcile.py:477–483` | the set is redefined as electoral-vote recipients with no popular-vote figure in any state where they received electoral votes (D141 (8)); the docstring, the comment and UCSB's stale-exemption predicate change to match. Hospers stays (his Virginia cell is empty) | S11 |
+| `src/usvote/snapshot.py` | the notes derived in process and pinned by key both ways | S19 |
+| `src/usvote/pv/schema.py` | no change under (1) or (3); under (2), the first `reliability='estimated'` Clerk row (`:77`) and a rounding rule | S11 |
+| `src/usvote/hybrid.py` | none under any option | — |
+| `src/usvote/party_catalog.py:305–308` | none under the recommendations; through `ba` under (2b) | — |
+| `docs/corrections.md` | one row per non-default ruled case (1952 South Carolina, 1964 Alabama), and the 1960 Louisiana column placement | S11–S13 |
+| `docs/glossary.md`, the dashboard | the entries flagged in 16.7 | S20 |
+| `.claude/skills/clerk-crosscheck/` | note that §11.3's tie through the candidate list differs from what is loaded (the S9/S10 list AC) | S9/S10 |
+
+### 16.7 Public sentences and served fields flagged for `ba` and the guardrail (E17-S19/S20)
+
+Flags only, not approved wording.
+- 1960's `pv_winner`, `pv_margin` and `pv_flip`, the dashboard's count of elections with a different
+  popular-vote winner, and charts C1 and C2 become computed public claims. Under any option that
+  makes 1960 a flip, the dashboard states a contested historical result and needs a basis note the
+  owner has checked. A served field is a claim under the guardrail, not only prose.
+- The other served results D141 shapes are claims too, each on E17-S19's owner check list (D141
+  (12)): 1964 Alabama in the state's total; Wallace's 1968 national figure without the Kansas and New
+  York lines (447,785 fewer than totals that include the Kansas and New York lines); Humphrey's 1968 Alabama figure (two lines as
+  printed); Nixon's and McGovern's 1972 New York figures without the Conservative and Liberal lines;
+  and every served note. Each needs a basis note a reader comparing with other references can find.
+- A pre-1976 figure that leaves a fusion line in the state's total sits beside 1976–2024 figures that
+  may include one (§11.3). The owner decides whether that difference between eras needs a served
+  sentence.
+- *Popular votes* ("votes a candidate received from voters") becomes untrue for a figure that
+  includes a slate's or another party's line (A, B2); D140 (1)'s qualifier already changes it.
+- *Total popular vote (nation)* and *State's total popular vote* will include figures credited to no
+  candidate (B3–B6, C2, D).
+- *No popular-vote figure in this dataset*: 1948 Alabama's Truman becomes the typical example, and
+  the owner's #693 note that an unpledged slate can return as an example when the window widens
+  becomes due.
+- *Unpledged electors* ("in this dataset the term appears in one note") goes stale if a new note uses
+  the word. The glossary entry (with D079) gives the six Alabama electors who voted for Byrd no kind,
+  and the published post on faithless electors calls them unpledged; the owner decides what follows.
+- Fusion: each such figure says whether it includes another party's line, without suggesting the
+  editions are inconsistent (New York prints the Liberal line inside the nominee's cell in 1948–1960
+  and apart in 1968–1972).
+- *Sources*: the credit to the Office of the Clerk and clerk.house.gov (D138 (c)).
+
+### 16.8 Options put to the owner
+
+**F0, the principle.** (a) Keyed on what the edition prints (recommended). (b) Keyed on whom each
+slate's electors were pledged to: needs a cited source for every line in A10, B3–B6, C2 and D, and
+departs from §11.3's frozen rule for 1976–2024.
+
+**F1, 1960 Alabama.**
+
+| Option | Guard and contract cost | Amends |
+|---|---|---|
+| (1) The whole figure to Kennedy (recommended), with a served popular-vote figure note | none | — |
+| (2a) 5/11 to Kennedy, 6/11 in the total only | a rounded figure no edition prints (`candidate_votes` is an integer, `pv/schema.py:72`); the first `estimated` Clerk row (`:77`); Kennedy's served national figure no longer equals the printed Democrat column total | D005, D018 |
+| (2b) 5/11 to Kennedy, 6/11 to Byrd | (2a)'s, plus Byrd gains a figure (the getters set's comment, `getters.py:55`) and a heading-map exception (1960, Alabama, Byrd) | (2a), D025 §3, D139 (4) |
+| (3) None to any candidate (the alternative) | Kennedy, who received five of Alabama's electoral votes, has no Alabama figure: `assert_winners_have_pv` needs a (year, state, candidate) exemption once S14 runs it over the Clerk. (1960, Alabama) cannot go in D140 (4)'s set, because the edition prints figures there and a listed pair with rows fails (E17-S14's D140 (4) set AC in `backlog-pv-clerk.md`) | D026 (the guard's grain) |
+
+The architect's recommendation, not a ruling: (1), or (3) if the owner judges crediting Kennedy with
+the whole figure the larger claim. Never (2): it assumes voters divided a slate they voted for whole,
+which no printing records (D005).
+
+**F2, 1964 Alabama.** (a) Johnson, by the rule, with a popular-vote figure note recording what the
+edition prints (recommended unless a citable source is found). (b) The state's total only, on a cited
+public-domain source for the [HC]. Neither costs a guard: Johnson received no Alabama electoral votes,
+the same shape as 1948 Truman. No winner changes. **Re-ruled 2026-12-10 after code review: (b).** No
+public-domain primary record was found (the edition's state section, p. 2, prints "Democratic" and
+"Republican" only; the National Archives' 1964 page is silent); the owner ruled on secondary sources,
+which agree that the May 5, 1964 Democratic primary chose an unpledged slate and that neither Johnson
+nor electors pledged to him were on the November ballot. An official record found later is added to
+the citation.
+
+**F3, 1960 Mississippi (B3).** (a) The state's total only (recommended): the note says the electors
+"later agreed to support" Byrd, a tie made after the vote, and the published `BYRD_1960_NOTE`
+(`party_catalog.py:305–308`) already describes these as votes for unpledged Democratic electors.
+(b) Byrd: amends D025 §3; the stored heading is NULL, so no heading-map exception.
+
+**F4, lines printed apart** (1936 New York American Labor; 1968 New York Liberal and Courage, Kansas
+Conservative; 1972 New York Liberal and Conservative, Alabama National Democrat). (a) The state's
+total only (recommended; consistent with §11.3). (b) Owner exceptions, line by line, each with a
+citation for the [HC]. **Re-ruled 2026-12-10 after code review:** (a), plus a written path to (b).
+Review showed (a)'s national effect: Wallace's 1968 figure is 447,785 fewer than totals that include
+the Kansas and New York lines (Kansas 88,921 and New York 358,864), and Nixon's and McGovern's 1972 New York figures lack the
+Conservative 368,136 and Liberal 183,128. Those totals come from compilations that differ from the
+Clerk elsewhere, so they cannot be matched on the Clerk's figures (D137 (2), D005), and the editions'
+state sections print these lines under party labels only, so no printing ties them. Each line takes a
+state-total note now; a line may later be credited whole to a candidate where an official,
+public-domain record ties it to him, as an owner exception approved line by line in its
+transcription story (D141 (5)).
+
+**F5, 1952 South Carolina (B2).** Confirm: Eisenhower, on the edition's note ("for Republican
+candidates").
+
+**F6, electors voting otherwise** (C3–C7, and 1976–2016 by 16.9). Confirm, as a class: the
+column's nominee, plus a popular-vote figure note recording the other electoral votes; each other
+candidate has no figure in that state. **Widened 2026-12-10 after code review** to any number of
+electors and other candidates (2016 Texas and Washington, two other candidates each; D141 (7)).
+
+**B8 (no fork; the rule settles it).** 1972's Libertarian figures go to Hospers: his nominating party
+is `libertarian` (`party_catalog.py:642`). This makes the getters set's comment untrue for the Clerk
+(amends D025 §3), and the set stays a guard exemption. UCSB's stale-exemption check reads UCSB's rows
+only (`ucsb/reconcile.py:477–483`), so it is not affected unless UCSB holds a Hospers row (INFERRED
+that it holds none, since local builds pass that check).
+
+**Note serving.** Confirm 16.5's "decided now".
+
+Under every option, D139 (4) (stored heading; exceptions) and D025 §3 (B8) are amended, and D018
+gains a sentence for a fused cell (taken as printed). D077 and D140 (3) are affected, not amended.
+
+### 16.9 Limits
+
+- **Readings.** Fourteen of the twenty-four cases were read twice on the page image (a reader and
+  the parent). Four were read once on the image and agree with #727's checksummed transcription
+  (A6, B3, B4, B8). A1 was read once on the image, its notes also by OCR; its markers for
+  Colorado, Connecticut and Missouri are uncertain. C2 was read once, by the parent; A5, C3, C5 and
+  C7 once, by a reader. The electoral-vote splits in C3, C5 and C7 were not cross-checked against the
+  spine here; the detector's real-data run does that (16.5). Group D's "every other noted cell" list
+  rests on the readers' single page-image readings.
+- **1964 Alabama** rests on secondary sources (16.8 F2); no public-domain primary record was found.
+- **One page-image tile** (1960, p. 51, the columns from Socialist-Labor to Total, Louisiana to Rhode
+  Island) could not be read in the tool as rendered; the same rows were read from a second crop.
+- **1920–1940 electoral votes** are not printed by candidate; the spine's are used.
+- **1976–2024.** The same rule applies, matching §11.3's frozen rule (`research-pv-source.md:330–334`)
+  except where §11.3 ties a line to a candidate through the candidate list, a printing this rule does
+  not read. The detector flags the 1976–2016 cases of electors voting otherwise (F6's class); anything it flags that no
+  class ruling covers stops for the owner. It cannot see §11.3's candidate-list ties, so E17-S9 and
+  S10 each list every line §11.3 tied to a nominee through the candidate list, say whether the
+  national table prints it inside the nominee's cell, and put each line printed apart to the owner
+  before merge.
+- **[HC] items** are named in 16.2 and 16.8. Settled by the owner's ruling on secondary sources:
+  whose electors 1964 Alabama's Democratic line carried (F2 (b)). Not settled here: which of 1968
+  Alabama's lines carried which candidate; whom 1960 Louisiana's and Mississippi's, 1968 Kansas's
+  and New York's lines were for (F4's path to cited exceptions).
+- What the 1920–1932 state sections print for the split Republican lines is recorded in §12.2 and is
+  outside this section (16.1).
