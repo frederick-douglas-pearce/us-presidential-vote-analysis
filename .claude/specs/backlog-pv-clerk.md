@@ -899,22 +899,31 @@ a D052-like coverage guard.
 
 - [ ] `pv/overlap.py` gates 1 and 2 compare Clerk raw rows with MIT raw rows over 1976–2024 with
   gate 2's relative difference as `|Clerk − MIT| ÷ max(MIT, 1) × 100` (D142 (1)); gate 3
-  (`hybrid.assert_margin_agreement`) compares the two national margins over the same window. The
-  gate-2 failure message and the error header name the Clerk and MIT, not UCSB.
-- [ ] A test pins gate 2's reference side in both directions with hand-written literals: Clerk 850
-  against MIT 1,000 does not fail; Clerk 1,160 against MIT 1,000 fails (D142 (1)).
+  (`hybrid.assert_margin_agreement`) compares the two national margins over the same Clerk–MIT
+  overlap years. The gate-2 failure message and the error header name the Clerk and MIT, not UCSB.
+- [ ] A test pins gate 2's reference side in both directions with hand-written literals, driven from
+  the read seam the warehouse calls, so that exchanging the Clerk's and MIT's frames fails it:
+  Clerk 850 against MIT 1,000 does not fail; Clerk 1,160 against MIT 1,000 fails (D142 (1)). Both
+  literals are needed: 1,160 alone passes a `/ max` divisor and 850 alone passes a `/ min` divisor.
 - [ ] The Clerk-vs-MIT result carries a difference list over 1976–2024: every (year, state,
   candidate) cell whose two figures are unequal and every (year, state) whose two state totals are
-  unequal, each with both figures, in a type only this pair builds; reported, never raised on
-  (D142 (2)). `OverlapKey` keeps no numeric field, its field-set test stays, and the no-magnitude
-  reason in `pv/overlap.py`, `test_pv_overlap.py` and `pv/CLAUDE.md` is restated per pair.
+  unequal, each with both figures, and every cell or state total only one side carries, with the
+  absent side's figure empty, in a type only this pair builds; reported, never raised on
+  (D142 (2)). A test pins the list's membership with hand-written literals: a cell one vote apart, a
+  state-year differing on the state total only, and a cell only one side carries are listed; a cell
+  and a state total that agree are not. `OverlapKey` keeps no numeric field, its field-set test
+  stays, and every site that states the no-magnitude reason (`research-pv-source.md` §17.4) is
+  restated per pair.
 - [ ] A test proves the gates read raw Clerk rows: a warehouse missing one Clerk year below the
   frontier fails gate 1, rather than scoring full agreement through MIT fall-through.
 - [ ] The Clerk-vs-UCSB comparison runs over 1920–2024, computes `research-pv-source.md` §12.7's
-  rule on the loaded rows (its bars are rules 13–14; no D051 gate 2), prints rates, counts and kind
-  codes only (`research-pv-overlap.md` §2), and skips when UCSB is absent (D142 (3), (4): no
-  ratchet). Its output type has a field-set test that keeps it free of figures and deltas. The plan
-  decides whether `grouping_differs` reads the transcriptions through a seam or is dropped.
+  rule on the loaded rows (its bars are rules 13–14; no D051 gate 2), prints rates, counts, kind
+  codes and keys only (`research-pv-overlap.md` §2), and skips when UCSB is absent (D142 (3), (4):
+  no ratchet). Its output type is distinct from the Clerk–MIT result's and reaches no type that
+  carries a figure; a test pins the name and type of every field reachable from it, nested ones
+  included, to a hand-written literal, and a test feeds it distinctive figures and asserts none
+  appears in its printed output. The plan decides whether `grouping_differs` reads the
+  transcriptions through a seam or is dropped.
 - [ ] The MIT-vs-UCSB gate is removed, with its tests, and `--no-validate-overlap` still names the
   right gate in its message.
 - [ ] A Clerk coverage guard at the Clerk read seam: hand-set lowest (1920) and newest (2024)
@@ -928,10 +937,16 @@ a D052-like coverage guard.
 - Architect at plan (`usvote/pv/`). The `OverlapKey` no-magnitude property: D142 (2) rules it does
   not bind on Clerk vs MIT (both public) and binds on the Clerk-vs-UCSB report as it did on MIT vs
   UCSB.
-- Measure D051 gate 1's 2020 and 2024 headroom at the loaded grain once S9 and S10 land
-  (`research-pv-source.md` §17.6 estimates 93.1% and 96.1% of 102 cells), and say what follows if a
-  cell of the New York shape (a line printed apart from the nominee's cell, which MIT includes)
-  crosses gate 2's fail line.
+- Measure D051 gate 1's 2020 and 2024 margin above its per-year floor at the loaded grain once S9
+  and S10 land (`research-pv-source.md` §17.6 estimates 95 and 98 of 102 cells exact, 93.1% and
+  96.1%: 13 and 16 cells above the 80% floor), and say what follows if a cell of the New York shape
+  (a line printed apart from the nominee's cell, which MIT includes) crosses gate 2's fail line.
+- Deferred here by D142's round-1 review: how the reference-side test is driven (e.g. keyword-only
+  `clerk_df`/`mit_df`, refusing a frame of the wrong source, a stub routed on the source rather than
+  the relation name); the UCSB report type's layout and the sentinel figures (which must not collide
+  with the counts it prints); whether the 1% flag line gets its own reference-side pair (Clerk
+  10,050 / MIT 9,950 flags at 1.005%; Clerk 9,950 / MIT 10,050 does not, at 0.995%); and a test that
+  the gate-2 message and header contain "Clerk" and "MIT" and not "UCSB".
 
 ### Dependencies
 

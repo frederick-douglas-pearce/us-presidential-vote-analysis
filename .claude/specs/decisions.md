@@ -9146,15 +9146,16 @@ once both sides of a pair are public.
     transcriptions committed under D138; MIT is CC0), so the rule against emitting a figure does
     not bind on this pair. The result gains a **difference list** over 1976–2024: every
     (year, state, candidate) cell whose two figures are unequal and every (year, state) whose two
-    state totals are unequal, each with both figures. It is reported, never raised on, and it is
-    E17-S21's instrument. The figures travel in a new type that only this pair builds.
-  - **`OverlapKey`** is unchanged and keeps no numeric field; its field-set test stays, and the
-    reason in its docstring and in `pv/overlap.py`'s module docstring is restated per pair.
+    state totals are unequal, each with both figures, and every cell or state total only one side
+    carries, with the absent side's figure empty (owner's clarification, 2026-12-10). It is
+    reported, never raised on, and it is E17-S21's instrument. The figures travel in a new type that only this pair builds.
+  - **`OverlapKey`** is unchanged and keeps no numeric field; its field-set test stays, and every
+    site that states the reason (`research-pv-source.md` §17.4) is restated per pair.
   - **Clerk vs UCSB.** The rule binds exactly as it did for MIT against UCSB: with the Clerk's
     figures public, an attributed relative difference would let a reader recover a UCSB figure. The
     report emits rates, counts, kind codes and keys only, under `research-pv-overlap.md` §2 and the
-    owner's 2026-12-06 carve-out for equality with a public Clerk figure, and its output type gets a
-    field-set test of its own.
+    owner's 2026-12-06 carve-out for equality with a public Clerk figure. Its output type is
+    distinct from the Clerk-vs-MIT result's and reaches no type that carries a figure.
 - **(3) What the Clerk-vs-UCSB report computes (F3).** `research-pv-source.md` §12.7's rule on the
   loaded rows: the state-year tier (the Republican and Democratic nominee lines, and the state total
   where the Clerk prints one), the line tier, the kind codes, the count of state-years where the
@@ -9162,7 +9163,8 @@ once both sides of a pair are public.
   §12.7's rules 13–14, already aligned with D051 gates 1 and 3; it computes no D051 gate 2, so the
   pair needs no basis. This is how D137 (4)'s "reported at D051's thresholds" is read. Whether
   `grouping_differs` reads the transcriptions through a seam or is dropped is E17-S15's plan.
-- **(4) No ratchet (F4).** The report is a printed measurement with no build or test consequence.
+- **(4) No ratchet (F4)** (a ratchet being a pinned per-year agreement count that a test checks
+  each run against). The report is a printed measurement with no build or test consequence.
   Revisit only if some output comes to read UCSB's 1920–2024 rows beyond D139 (7)'s two
   fall-through cases.
 
@@ -9179,21 +9181,27 @@ once both sides of a pair are public.
   one shape near the fail line, MIT's New York figure including lines the Clerk prints apart: 1992
   New York Republican reads 13.00% on MIT's basis (47,038 votes from the line) and 14.94% on the
   Clerk's (1,126 votes). D051 set the fail line at 15% to keep it off live data.
-- **Why a difference list.** Today's gates emit keys of cells above 1% only and compare no state
-  totals, so on §11's reading they would list none of the 22 state-years of 2020 and 2024 E17-S21
+- **Why a difference list.** Today's gates emit keys of one-sided cells and of cells above 1% only,
+  and compare no state totals, so on §11's reading they would list none of the 22 state-years of 2020 and 2024 E17-S21
   shows. Both figures are public, and listing every difference adds transparency.
 - **Why §12.7's rule.** It is the rule behind §12.4, the only published Clerk-vs-UCSB baseline, and
   it already yields the kind codes E17-S15 prints; D051's cell rule compares no totals and scores
   candidates UCSB prints no column for.
-- **Why no ratchet.** Every regression class in the Clerk's 1920–1972 rows a ratchet could see has a
-  Clerk-side guard (checksums, the coverage guard, the roster check, the D141 (10) detector, the
-  derived-total assert), except a transform or correction change that moves a loaded figure away
-  from its transcription. A ratchet would see that only on a machine holding UCSB and never in CI; a
-  check that loaded rows reproduce each edition's printed column totals would see it everywhere
-  (a suggestion for E17-S14's plan). A change in UCSB's figures is a single-source question (D052).
+- **Why no ratchet.** Every regression class a ratchet could see has a Clerk-side guard in E17-S8's,
+  S14's or S15's criteria, not yet built (checksums, the coverage guard, the roster check, the D141
+  (10) detector, the derived-total assert), except two. One is a transform or correction change that
+  moves a loaded Clerk figure away from its transcription; a check that loaded rows reproduce each
+  edition's printed column totals would see it everywhere, in CI (a suggestion for E17-S14's plan).
+  The other is a change in UCSB's parsed figures: no guard pins a UCSB figure (none can be committed
+  under D022), and E17-S15 retires the MIT–UCSB gate that sees one today. A ratchet would see
+  either only on a machine holding UCSB and never in CI. Nothing public reads UCSB's 1920–2024 rows
+  (D139 (7)), and the owner confirmed no ratchet on this rationale: UCSB is not re-scraped, any
+  re-parse reads the local copy, and pulling UCSB's 2028 figures is not planned.
 
 **Limits** (`research-pv-source.md` §17.6). §11.4's tier only approximates gate 2's cells, and
 E17-S9's national-table reading may add cells of the New York shape for 2000–2024; if one fails, the
 build fails on a convention D141 has ruled, and E17-S9's and S15's plans say what follows. D051
-gate 1's 2020 and 2024 headroom is estimated (93.1% and 96.1% of 102 cells) but not measured at the
-loaded grain; E17-S15's plan measures it.
+gate 1's 2020 and 2024 margin above its per-year floor is estimated (95 and 98 of 102 cells exact,
+93.1% and 96.1%: 13 and 16 cells above the 80% floor) but not measured at the loaded grain;
+E17-S15's plan measures it. The no-ratchet rationale rests on guards E17-S8, S14 and S15 have not
+yet built, as their criteria are written today.

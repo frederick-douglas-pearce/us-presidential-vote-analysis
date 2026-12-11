@@ -2434,13 +2434,14 @@ The items are numbered as the forks in 17.5.
 3. **What the Clerk–UCSB report computes (F3): §12.7's rule**, on the loaded rows. There is no
    D051 gate 2 for that pair, so the pair needs no basis. D137 (4)'s "reported at D051's thresholds"
    is read as §12.7's bars (rules 13–14), which are already aligned with D051 gates 1 and 3.
-4. **D-b (F4): no ratchet.** Every regression class in the Clerk's 1920–1972 rows that a ratchet
-   could see already has a guard on the Clerk side, except one:
-   - That class is a transform or correction change that moves a loaded figure away from its
+4. **D-b (F4): no ratchet.** Every regression class a ratchet could see has a guard in criteria
+   E17-S8, S14 and S15 set (none is built yet), except two:
+   - A transform or correction change that moves a loaded Clerk figure away from its
      transcription.
-   - A ratchet would see it only on a machine holding UCSB, never in CI, and only in state-years
-     that already agreed.
-   - A UCSB-side regression is a single-source question for UCSB's own guards (D052's principle).
+   - A change in UCSB's parsed figures: no guard pins a UCSB figure, and E17-S15 retires the
+     MIT–UCSB gate, the one check that sees one today (1976–2024, locally).
+   - A ratchet would see either only on a machine holding UCSB, never in CI, and only in
+     state-years that already agreed. Nothing public reads UCSB's 1920–2024 rows (D139 (7)).
    - The report stays a printed measurement with no build or test consequence.
 
 ### 17.1 D-e: D051 gate 2's basis, per pair
@@ -2460,9 +2461,10 @@ So the basis is chosen here on measurement grounds only. The no-magnitude proper
   (`overlap.py:370–375`, `:386–391`). Both lines are strict `>` (`:334–336`).
 - A key only one side carries enters neither list (`:400–402`).
 - The state total is not compared.
-- Only Electoral College recipients carry rows (D007, cited at `decisions.md:2803–2804`). In
-  1976–2024 the cells are therefore the two nominees in each of 51 jurisdictions, 102 a year
-  (`decisions.md:2788–2789`).
+- Only Electoral College recipients carry rows (D007, cited at `decisions.md:2803–2804`). Other
+  Electoral College recipients have no popular-vote line in either source
+  (`research-pv-source.md:336–339`), so they carry no cell. In 1976–2024 the cells are therefore the
+  two nominees in each of 51 jurisdictions, 102 a year (`decisions.md:2788–2789`).
 
 **What each option does to the lines.** Write the line as a share of the Clerk's figure. On the
 MIT basis with line L, a cell where the Clerk's figure is below MIT's fails at Δ/Clerk >
@@ -2535,9 +2537,10 @@ Virginia D: 1,617 ÷ 2,335,395 = 0.069%.
 **Where the New York cells come from.**
 - In 1980–1992, MIT's New York nominee figures add lines that neither of the Clerk's printings
   credits to a nominee (`research-pv-source.md:342–346`, `:454–457`).
-- Under D141 (5), a line printed apart from a nominee's cell stays in the state's total
-  (`decisions.md:9033–9043`). The Clerk's cells are therefore expected to stay as §11 read them
-  from the national table (INFERRED; E17-S10 re-transcribes).
+- Under D141 (1), applied to 1976–2024 by D141 (11), a line with no tie stays in the state's
+  total, and E17-S9 and S10 put each line printed apart to the owner before merge
+  (`decisions.md:9008–9017`, `:9091–9094`). The Clerk's cells are therefore expected to stay as §11
+  read them unless the owner credits a line (INFERRED; E17-S10 re-transcribes).
 - These are differences in what each source sums into a nominee's figure, both recorded, not a
   transcription fault on either side.
 
@@ -2582,7 +2585,10 @@ mechanical:
    states the UCSB basis without a reason (`decisions.md:2762–2765`;
    `research-pv-overlap.md:117–119`), so this is §17's reading, not something inherited from D051.
 4. *Cost.* The change is the same under every option: the divisor column (`overlap.py:386–391`)
-   and the two messages (`:457`, `:462`). The `max(…, 1)` guard stays (`:331–332`).
+   and the two messages (`:457`, `:462`). The `max(…, 1)` guard stays (`.clip(lower=1)`, `:389`).
+   The guard changes no outcome at either line: with MIT at 0, a Clerk figure of 1 or more reads at
+   least 100% with or without it, and 0 against 0 flags on neither. No test at the lines can observe
+   it; it is kept for finiteness only.
 
 **Rejected options.**
 - *Clerk basis:* the line moves with the figure under test, and 1992 New York has 0.06 pp of
@@ -2597,7 +2603,7 @@ mechanical:
 **The Clerk–UCSB pair.** Whether the report computes D051 gate 2 at all is fork F3. The sources
 read three ways:
 - D137 (4) says the pair is "reported at D051's thresholds" (`decisions.md:8641–8643`).
-- E17-S15 says the report "prints rates and kind codes only" (`backlog-pv-clerk.md:905–906`).
+- E17-S15, as written before this ruling, said the report "prints rates and kind codes only".
 - §12.7's kind codes carry "no magnitude, no direction" (`research-pv-source.md:795`).
 
 Under F3 (a), recommended, the report computes §12.7's rule. Its bars are aligned with D051 gates 1
@@ -2630,8 +2636,8 @@ Under F3 (b) or (c), UCSB would be the reference side:
   for that one row (`decisions.md:8866–8871`).
 
 **What the Clerk–MIT result emits, and E17-S21.** E17-S21 lists each differing 2020 and 2024
-state-year with the two figures and §11.4's category (`backlog-pv-clerk.md:1180–1181`). It names
-E17-S15's output as "the instrument that lists them" (`:1188`). Today the gates emit keys of
+state-year with the two figures and §11.4's category (`backlog-pv-clerk.md:1211–1212`). It names
+E17-S15's output as "the instrument that lists them" (`:1219`). Today the gates emit keys of
 one-sided cells and of cells above 1% (`overlap.py:400–402`). On §11's reading, that would list
 **none** of the 22 state-years E17-S21 needs:
 - 16 differ only on the state total, which is not compared (2020: 9; 2024: 7).
@@ -2641,7 +2647,9 @@ So E17-S21's dependency cannot hold on today's emission. Fork F2 options:
 - **(a) A separate difference list (recommended).** The Clerk–MIT result gains a list covering the
   Clerk–MIT overlap years. It is reported, never raised on.
   - Its entries are every (year, state, candidate) cell whose two figures are unequal, and every
-    (year, state) whose two state totals are unequal, each with both figures.
+    (year, state) whose two state totals are unequal, each with both figures; and every cell or
+    state total only one side carries, with the absent side's figure empty (the owner's
+    clarification, 2026-12-10; Nebraska 2000 Republican is the measured case).
   - It is a new type. `OverlapKey` and its field-set test are unchanged; only the reason in their
     docstrings is restated (17.4). A key type stays numeric-free for every pair, and the figures
     travel in a type only the Clerk–MIT pair builds.
@@ -2657,15 +2665,16 @@ So E17-S21's dependency cannot hold on today's emission. Fork F2 options:
   pair whose output must not carry one, which is what the field-set test exists to stop.
 
 No option publishes a figure. E17-S21 publishes, and it already carries its `ba` wording criterion
-(`backlog-pv-clerk.md:1183`), so this section has no `ba` flag section.
+(`backlog-pv-clerk.md:1214`), so this section has no `ba` flag section.
 
 **Clerk–UCSB: the property binds, as it did for MIT–UCSB.**
-- UCSB is `redistributable=false` (`overlap.py:34`; D022, `decisions.md:792–795`) and the Clerk's
+- UCSB is `redistributable=false` (`overlap.py:34`; D016, `decisions.md:381`; D022, `:779`) and the Clerk's
   figures are public. Any attributed relative difference therefore lets a reader recover a UCSB
   figure: `UCSB = Clerk ÷ (1 ± r)` on the UCSB basis, `Clerk × (1 ∓ r)` on the Clerk's. That is
   exactly what `UCSB = MIT ÷ (1 ± r)` did.
-- The report may emit what §2 allows (`research-pv-overlap.md:69–75`): rates, counts above
-  thresholds, kind codes and keys.
+- The report may emit what §2 allows (`research-pv-overlap.md:69–75`, `:109–115`): rates, counts
+  above thresholds and keys, plus §12.7's kind codes (rule 12, `research-pv-source.md:805–806`; the
+  owner's carve-out, `:827–829`).
 - It may never emit:
   - a per-cell difference;
   - a maximum relative difference or a per-year extreme (`:109–115`; the §5.3 chain, `:386–399`);
@@ -2681,8 +2690,8 @@ No option publishes a figure. E17-S21 publishes, and it already carries its `ba`
 ### 17.3 D-b: what the Clerk–UCSB report computes, the residual risk, and the ratchet
 
 **First, what the report computes (F3).** There are two candidate rules:
-- *D051's cell rule (gates 1 and 2):* a full outer join on `candidate_votes` at (year, state,
-  candidate), giving the per-cell exact-match rate per year and overall. A one-sided key lowers the
+- *D051's cell rule (gates 1 and 2):* a full outer join at (year, state, candidate), comparing
+  `candidate_votes`, giving the per-cell exact-match rate per year and overall. A one-sided key lowers the
   rate (`overlap.py:248–254`, `:370–402`).
 - *§12.7's rule,* per state-year:
   - the state-year tier: the Republican and Democratic nominee lines, plus the state total where the
@@ -2724,18 +2733,23 @@ in the same change. It earns its place only if it catches a regression no other 
 | Regression | Guard | Where |
 |---|---|---|
 | A misread or mistyped figure | column checksums; row checksums where printed; second readings | D137 Follow-on (`decisions.md:8706–8710`); E17-S9 to S13 shared criteria (`backlog-pv-clerk.md:636–638`) |
-| A missing year | the Clerk coverage guard | D137 (4) (`decisions.md:8645–8648`); E17-S15 (`backlog-pv-clerk.md:909–911`) |
+| A missing year | the Clerk coverage guard | D137 (4) (`decisions.md:8645–8648`); E17-S15 (`backlog-pv-clerk.md:929–931`) |
 | A missing state-year | the D024 roster check, per state-year | D139 (7) (`decisions.md:8858–8861`) |
 | A figure credited to another candidate, or an unruled case | the D141 (10) detector; the heading check against `nominating_party` | `decisions.md:9076–9086`; `backlog-pv-clerk.md:847–852` |
 | 1920's derived state totals | the derived-total assert | `backlog-pv-clerk.md:794–796` |
 | A Clerk row matching no Electoral College row | `assert_db_pv_matches_ec` | `backlog-pv-clerk.md:845–846` |
-| A change in UCSB's parsed figures | UCSB's own guards (roster, `_scope_years`, `TestRealCorpus`) | `pv/CLAUDE.md:11`, `:15` |
+| A change in UCSB's parsed figures | none pins a figure: UCSB's parse asserts (sums against the page's totals row, percent consistency, no zero, no residual cell) catch internal inconsistency only; the roster, `_scope_years` and `TestRealCorpus` check coverage and parseability. Until E17-S15 the MIT–UCSB gate sees it for 1976–2024, locally; S15 retires that gate | `src/usvote/ucsb/parse.py`; `pv/CLAUDE.md:11`, `:15` |
 
-**What is left.**
-- One class remains: a transform or correction change that moves a loaded 1920–1972 Clerk figure
-  away from its transcription while every check stays green. The checksums run on the
-  transcription, the heading stays right and the detector stays green.
-- A ratchet would see that class only:
+**What is left.** Two classes, and the guards above are criteria of E17-S8, S14 and S15, none
+built yet.
+- A transform or correction change that moves a loaded 1920–1972 Clerk figure away from its
+  transcription while every check stays green. The checksums run on the transcription, the heading
+  stays right and the detector stays green.
+- A change in UCSB's parsed figures, for example a parse or reconcile change that moves figures
+  between candidates while the page's sums and percents still hold. No guard pins a UCSB figure,
+  and none can be committed without committing UCSB-derived data (D022). Once E17-S15 retires the
+  MIT–UCSB gate, only a ratchet would see it.
+- A ratchet would see either class only:
   - in state-years where the Clerk and UCSB agreed before the change (in §12.4's sample, 73.5% of
     344 state-years on the state-year tier and 87.2% of 1,083 lines on the line tier,
     `research-pv-source.md:682–683`);
@@ -2745,13 +2759,17 @@ in the same change. It earns its place only if it catches a regression no other 
   non-candidate cells reproduce each edition's printed column totals. E17-S14's derived-total
   assert does this for 1920 (`backlog-pv-clerk.md:794–796`). Widening it is a suggestion for
   E17-S14's plan, not part of D-b (INFERRED).
-- A change in UCSB's figures is a single-source question. D052 places those at the source's own
-  seam, not in a cross-source comparison (`decisions.md:2878–2881`).
+- D052 places a single-source question at the source's own seam (`decisions.md:2878–2881`), but
+  that works for MIT because a committed constant remembers what MIT had; nothing at UCSB's seam
+  can, so no answer is built there.
 - Nothing on the public path reads UCSB's 1920–2024 rows. The Clerk ranks first (D139 (3)), and
   `pv_redistributable` never falls through. On `pv_preferred`, only 1964 District of Columbia and
   the interim partial load fall through to UCSB (`decisions.md:8858–8865`).
 
-The residual risk is small and better guarded elsewhere, so KISS favors no ratchet.
+The residual risk is small: the first class is better guarded by the column-total check, and the
+second reaches nothing public. KISS favors no ratchet. The owner confirmed this on the corrected
+rationale (2026-12-10): UCSB is not re-scraped, any re-parse reads the local copy, and pulling
+UCSB's 2028 figures is not planned.
 
 **Options (F4).**
 - **(a) No ratchet (recommended).** The report is a printed measurement with no build or test
@@ -2774,7 +2792,7 @@ The residual risk is small and better guarded elsewhere, so KISS favors no ratch
       under the equality carve-out (`:79–89`).
     - A pin moved by a named correction makes a chain across commits:
       - A rise says UCSB's figure equals the corrected Clerk figure.
-      - A fall says UCSB's figure equalled the earlier transcribed one.
+      - A fall says UCSB's figure equaled the earlier transcribed one.
       - Both are equalities with a public figure (INFERRED that the carve-out covers both), and
         each pin change gets the §2 check in review.
     - Rejected home: an uncommitted local file named by an environment variable, which would be per
@@ -2795,14 +2813,14 @@ The residual risk is small and better guarded elsewhere, so KISS favors no ratch
 | `src/usvote/pv/overlap.py:386–391` | the divisor becomes MIT's figure under F1's recommendation; `max(…, 1)` kept | S15 |
 | `src/usvote/pv/overlap.py:328–332` | the basis docstring restated for the Clerk–MIT pair | S15 |
 | `src/usvote/pv/overlap.py:457`, `:462` | "of the UCSB value" becomes "of the MIT figure"; "MIT/UCSB" becomes "Clerk/MIT" | S15 |
-| `src/usvote/pv/overlap.py:32–40`, `:175–178` | the no-magnitude reason restated per pair: no licensing reason for Clerk–MIT; binds on the Clerk–UCSB report's output | S15 |
-| `src/usvote/pv/overlap.py:193–217` | `OverlapReport` (or the Clerk–MIT result) gains the difference list, under F2 (a) | S15 |
+| `src/usvote/pv/overlap.py:32–40`, `:175–178`, `:194–196` | the no-magnitude reason restated per pair (module docstring, `OverlapKey`'s and `OverlapReport`'s): no licensing reason for Clerk–MIT; binds on the Clerk–UCSB report's output. This row, with the `test_pv_overlap.py`, `warehouse.py` and `pv/CLAUDE.md` rows, is the one list of sites that state the reason | S15 |
+| `src/usvote/pv/overlap.py:193–217` | `OverlapReport` (or the Clerk–MIT result) gains the difference list, under F2 (a); the Clerk–UCSB report's output type is distinct from it and reaches no type that carries a figure | S15 |
 | `tests/unit/test_pv_overlap.py:127–137` | the field-set test stays and its docstring reason (`:130–135`) is restated; a new field-set test on the UCSB report's output type; basis tests (17.5, F1) | S15 |
 | `src/usvote/warehouse.py:126–140`, `:366–369` | `WarehouseResult.overlap`'s comment restated per pair; the step adds the Clerk–UCSB report | S15 |
 | `src/usvote/hybrid.py:96`, `:510` | the shared `read_overlap_frames` read moves to the Clerk's own rows and MIT's, which moves D051 gate 3's input too; D-e does not touch gate 3, which is in percentage points | S15 |
 | `src/usvote/pv/CLAUDE.md:11` | the basis sentence and the "No magnitude leaves the module" sentence restated per pair | S15 |
-| `.claude/specs/backlog-pv-clerk.md:900–906`, `:917–918` | S15's criteria 1 and 3, and its implementation note, answered (17.5) | #740, after the ruling |
-| `.claude/specs/backlog-pv-clerk.md:1180–1188` | S21: the dependency holds under F2 (a); under F2 (b) it changes to "builds its own list" | #740, after the ruling |
+| `.claude/specs/backlog-pv-clerk.md:900–933`, `:937–949` | S15's criteria and implementation notes, answered (17.5) | #740, after the ruling |
+| `.claude/specs/backlog-pv-clerk.md:1195–1219` | S21: the dependency holds under F2 (a); under F2 (b) it changes to "builds its own list" | #740, after the ruling |
 | S9 to S13, S16 | affected only under F4 (c) | — |
 | S14; the Clerk coverage guard | not affected | — |
 
@@ -2828,10 +2846,10 @@ option:
 
 **F2, the no-magnitude property and E17-S21's instrument.**
 - (a) **Recommended.** `OverlapKey` is unchanged. The Clerk–MIT result gains a difference list
-  (every unequal cell and every unequal state total, with both figures), reported and never raised
-  on. Amends nothing.
+  (every unequal cell and every unequal state total, with both figures, and every one-sided one with
+  the absent figure empty), reported and never raised on. Amends nothing.
   - Story changes: E17-S15 gains criteria for the list, the restated reasons (17.4) and the UCSB
-    output type's field-set test. E17-S15's implementation note (`backlog-pv-clerk.md:917–918`) is
+    output type's field-set test. E17-S15's implementation note (`backlog-pv-clerk.md:937–939`) is
     answered: the property binds on the UCSB report, not on Clerk–MIT. E17-S21 is unchanged.
 - (b) No list. Amends nothing.
   - Story changes: E17-S21's dependency becomes "builds its own list from the loaded rows";
@@ -2879,9 +2897,9 @@ option:
     the Clerk's figure. The 1980–1992 cells of that shape reach 12.996% on the MIT basis and 14.94%
     on the Clerk basis.
   - If one fails, the build fails on a convention D141 has ruled. E17-S9 and S15's plans must say
-    what follows, for example the owner crediting the line under D141 (5)'s path. This section does
+    what follows, for example the owner crediting the line under D141 (5)'s path, through D141 (11). This section does
     not decide that.
-- **D051 gate 1's headroom in 2020 and 2024 is unmeasured at the loaded grain.** On §11's reading
+- **D051 gate 1's margin above its floor in 2020 and 2024 is unmeasured at the loaded grain.** On §11's reading
   (17.1's 25 non-matching cells), the per-cell exact-match rate is:
   - 2020: 95 of 102 cells (93.1%);
   - 2024: 98 of 102 (96.1%);
