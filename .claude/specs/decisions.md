@@ -9118,21 +9118,19 @@ every recommendation, with F1 option (1), and after code review re-ruled F2 and 
 
 ## D142: The Clerk-vs-MIT overlap gate measures differences as a share of MIT's figure and lists every difference; the Clerk-vs-UCSB comparison is reported by §12.7's rule, with no ratchet (settles D137's D-e and D-b)
 
-**Date:** 2026-12-10
-**Status:** Accepted by the owner on 2026-12-10, as a ruling on D137's open questions D-b and D-e
-(forks F1–F4, all option (a)). It takes effect with D137's acceptance (#742), and E17-S15 and S21
-build it.
-**Evidence:** `research-pv-source.md` §17 (#740), the architect's design.
-**Amends (when D137 takes effect):** D051 (the gate-2 basis clause, for the Clerk-vs-MIT pair).
-**Clarifies, not amends:** D137 (4) ("reported at D051's thresholds", for the Clerk-vs-UCSB pair).
-**Affected, not amended:** D022, D030, D052, D141.
+**Date:** 2026-12-10 **Status:** Accepted by the owner on 2026-12-10, as a ruling on D137's open
+questions D-b and D-e (forks F1–F4, all option (a)). It takes effect with D137's acceptance (#742),
+and E17-S15 and S21 build it. **Evidence:** `research-pv-source.md` §17 (#740), the architect's
+design. **Amends (when D137 takes effect):** D051 (the gate-2 basis clause, for the Clerk-vs-MIT
+pair). **Clarifies, not amends:** D137 (4) ("reported at D051's thresholds", for the Clerk-vs-UCSB
+pair). **Affected, not amended:** D022, D030, D052, D141.
 
 **Context.** D137 (4) keeps D051's three overlap gates for the Clerk against MIT over 1976–2024,
 failing the build, and reports the Clerk against UCSB over 1920–2024, locally. It left open which
 side D051 gate 2's relative difference is a share of for the Clerk-vs-MIT pair (D-e; D051 states
-`|MIT − UCSB| ÷ UCSB`, asymmetric by decision), and whether a ratchet guards the Clerk-vs-UCSB report
-(D-b). E17-S15 also asked whether `OverlapKey`'s rule against carrying a numeric field still binds
-once both sides of a pair are public.
+`|MIT − UCSB| ÷ UCSB`, asymmetric by decision), and whether a ratchet guards the Clerk-vs-UCSB
+report (D-b). E17-S15 also asked whether `OverlapKey`'s rule against carrying a numeric field still
+binds once both sides of a pair are public.
 
 **Decision.**
 - **(1) Gate 2's reference side for Clerk vs MIT (F1).** The relative difference is
@@ -9148,7 +9146,8 @@ once both sides of a pair are public.
     (year, state, candidate) cell whose two figures are unequal and every (year, state) whose two
     state totals are unequal, each with both figures, and every cell or state total only one side
     carries, with the absent side's figure empty (owner's clarification, 2026-12-10). It is
-    reported, never raised on, and it is E17-S21's instrument. The figures travel in a new type that only this pair builds.
+    reported, never raised on, and it is E17-S21's instrument. The figures travel in a new type
+    that only this pair builds.
   - **`OverlapKey`** is unchanged and keeps no numeric field; its field-set test stays, and every
     site that states the reason (`research-pv-source.md` §17.4) is restated per pair.
   - **Clerk vs UCSB.** The rule binds exactly as it did for MIT against UCSB: with the Clerk's
@@ -9177,31 +9176,33 @@ once both sides of a pair are public.
   figure checked against stays the reference and the newly served side is the one measured. This is
   a choice of which side the check guards, not a judgment on either source's figures.
 - **Why MIT and not the Clerk or a symmetric basis.** Every basis gives the same flag set (the seven
-  New York cells of 1980–1992) and an empty fail set on §11's figures. They differ in headroom on the
-  one shape near the fail line, MIT's New York figure including lines the Clerk prints apart: 1992
-  New York Republican reads 13.00% on MIT's basis (47,038 votes from the line) and 14.94% on the
-  Clerk's (1,126 votes). D051 set the fail line at 15% to keep it off live data.
+  New York cells of 1980–1992) and an empty fail set on §11's figures. They differ in headroom on
+  the one shape near the fail line, MIT's New York figure including lines the Clerk prints apart:
+  1992 New York Republican reads 13.00% on MIT's basis (47,038 votes from the line) and 14.94% on
+  the Clerk's (1,126 votes). D051 set the fail line at 15% to keep it off live data.
 - **Why a difference list.** Today's gates emit keys of one-sided cells and of cells above 1% only,
-  and compare no state totals, so on §11's reading they would list none of the 22 state-years of 2020 and 2024 E17-S21
-  shows. Both figures are public, and listing every difference adds transparency.
+  and compare no state totals, so on §11's reading they would list none of the 22 state-years of
+  2020 and 2024 E17-S21 shows. Both figures are public, and listing every difference adds
+  transparency.
 - **Why §12.7's rule.** It is the rule behind §12.4, the only published Clerk-vs-UCSB baseline, and
   it already yields the kind codes E17-S15 prints; D051's cell rule compares no totals and scores
   candidates UCSB prints no column for.
 - **Why no ratchet.** Every regression class a ratchet could see has a Clerk-side guard in E17-S8's,
-  S14's or S15's criteria, not yet built (checksums, the coverage guard, the roster check, the D141
-  (10) detector, the derived-total assert), except two. One is a transform or correction change that
-  moves a loaded Clerk figure away from its transcription; a check that loaded rows reproduce each
-  edition's printed column totals would see it everywhere, in CI (a suggestion for E17-S14's plan).
-  The other is a change in UCSB's parsed figures: no guard pins a UCSB figure (none can be committed
-  under D022), and E17-S15 retires the MIT–UCSB gate that sees one today. A ratchet would see
-  either only on a machine holding UCSB and never in CI. Nothing public reads UCSB's 1920–2024 rows
-  (D139 (7)), and the owner confirmed no ratchet on this rationale: UCSB is not re-scraped, any
-  re-parse reads the local copy, and pulling UCSB's 2028 figures is not planned.
+  S9 to S13's, S14's or S15's criteria, not yet built (checksums, the coverage guard, the roster
+  check, the D141 (10) detector, the derived-total assert), except two. One is a transform or
+  correction change that moves a loaded Clerk figure away from its transcription; a check that
+  loaded rows reproduce each edition's printed column totals would see it everywhere, in CI (a
+  suggestion for E17-S14's plan). The other is a change in UCSB's parsed figures: no guard pins a
+  UCSB figure (none can be committed under D022), and E17-S15 retires the MIT–UCSB gate that sees
+  one today. A ratchet would see either only on a machine holding UCSB and never in CI. Nothing
+  public reads UCSB's 1920–2024 rows (D139 (7)), and the owner confirmed no ratchet on this
+  rationale: UCSB is not re-scraped, any re-parse reads the local copy, and pulling UCSB's 2028
+  figures is not planned.
 
 **Limits** (`research-pv-source.md` §17.6). §11.4's tier only approximates gate 2's cells, and
 E17-S9's national-table reading may add cells of the New York shape for 2000–2024; if one fails, the
 build fails on a convention D141 has ruled, and E17-S9's and S15's plans say what follows. D051
 gate 1's 2020 and 2024 margin above its per-year floor is estimated (95 and 98 of 102 cells exact,
 93.1% and 96.1%: 13 and 16 cells above the 80% floor) but not measured at the loaded grain;
-E17-S15's plan measures it. The no-ratchet rationale rests on guards E17-S8, S14 and S15 have not
-yet built, as their criteria are written today.
+E17-S15's plan measures it. The no-ratchet rationale rests on Clerk-side guards E17-S8, S9 to S13,
+S14 and S15 have not yet built, as their criteria are written today.

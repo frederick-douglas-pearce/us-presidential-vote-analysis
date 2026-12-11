@@ -904,7 +904,8 @@ a D052-like coverage guard.
 - [ ] A test pins gate 2's reference side in both directions with hand-written literals, driven from
   the read seam the warehouse calls, so that exchanging the Clerk's and MIT's frames fails it:
   Clerk 850 against MIT 1,000 does not fail; Clerk 1,160 against MIT 1,000 fails (D142 (1)). Both
-  literals are needed: 1,160 alone passes a `/ max` divisor and 850 alone passes a `/ min` divisor.
+  literals are needed: 850 alone passes a `/ max` divisor (15.0%) and 1,160 alone passes a `/ min`
+  divisor (16.0%).
 - [ ] The Clerk-vs-MIT result carries a difference list over 1976–2024: every (year, state,
   candidate) cell whose two figures are unequal and every (year, state) whose two state totals are
   unequal, each with both figures, and every cell or state total only one side carries, with the
