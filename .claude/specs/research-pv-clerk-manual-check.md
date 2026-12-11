@@ -2,14 +2,16 @@
 
 > **Companion to [`research-pv-source.md`](research-pv-source.md) §18.** This file holds the
 > item-by-item record behind that section: every figure #727 read only once, every state
-> recapitulation OCR could not read, and the two open items, each with the page it was read from
-> and the result.
+> recapitulation OCR could not read, and the other items (the 1920 p. 3 footnote and 1960
+> Florida, which #727 listed, and 1972 Florida's two printings, found here), each with the page it
+> was read from and the result.
 
 ## Rights
 
 - **Every figure here** is from the Clerk of the U.S. House of Representatives' *Statistics of the
   Presidential and Congressional Election*, a work of the U.S. Government (17 U.S.C. §105),
-  compiled from official state returns. §12.1 records the licensing assessment.
+  compiled from official state returns except where the edition notes otherwise (1920 Georgia,
+  p. 3, note 1: §4). `research-pv-source.md` §12.1 records the licensing assessment.
 - The repository's license covers this file's arrangement and commentary only, not the figures.
 - No UCSB-derived content appears here.
 
@@ -19,17 +21,28 @@
   state's *candidate list* (its "For Presidential Electors" lines), the state's *recapitulation*
   table (from 1944), and the edition's *national table*. The candidate list prints no state total.
 - **Figure** is the national-table figure as #727 transcribed it. **Column** is the key #727's
-  transcription uses (§12.4 and the issue's column keys: `<surname>_<party>`, or a party code from
+  transcription uses (issue #735's column keys: `<surname>_<party>`, or a party code from
   1956; `total` is the state total; `others` and `scat` are the table's residual columns).
 - **Second reading** names the PDF page and the printing it was read from: a 1932–1972 candidate
   figure from the candidate list, a 1948–1972 state total from the recapitulation's "Presidential
-  electors" row. 1932's state sections print no total, so a 1932 total's second reading is a
+  electors" row. The exceptions are named in their Notes: three candidate figures read from the
+  recapitulation (1948 Washington `wallace_prog`, 1972 Florida `dem`, 1972 New Jersey `rep`), and
+  the District of Columbia's 1968 and 1972 totals, read from the candidate list because that section
+  prints no total. 1932's state sections print no total, so a 1932 total's second reading is a
   re-read of the same national-table cell.
-- **Result.** *confirmed*: the second reading equals the figure. *agree* (recapitulations): the
-  recapitulation's total equals the national table's. No item was *corrected* or left *unresolved*.
+- **Readers.** #727's transcription is the first reading. The *edition reader* (one subagent per
+  edition) gave each item's second reading; a *third reader* (a fresh subagent) re-read eight
+  doubtful items on full-width page bands; neither was shown any transcribed or earlier figure.
+  *The parent* is the agent that ran the check, and read with the transcription known.
+- **Result.** *confirmed*: a blind second reading equals the figure. *unresolved*: the second
+  printing reads another figure; the owner ruled (one item, 1972 Florida `dem`). *agree*
+  (recapitulations): the recapitulation's total equals the national table's. No figure was
+  *corrected*, and no recapitulation *differs*.
 - **Notes** record where the national figure is a sum of printed lines (a residual column, a brace
-  that joins two lines, or a state with no printed total), and where a digit is damaged in print.
-- Page numbers are PDF pages, as in §12; the printed page number is often one lower.
+  that joins two lines, two party lines a national-table note combines, or a state with no printed
+  total), and where a digit is not fully legible on the page image.
+- Page numbers are PDF pages, as in `research-pv-source.md` §12; the printed page number is often
+  one lower.
 
 ## 1. The 75 named figures
 
@@ -49,7 +62,7 @@
 | 1968 | 53–54 | Missouri | `rep` | 811,932 | 24, candidate list | confirmed |  |
 | 1968 | 53–54 | Nebraska | `total` | 536,851 | 26, recapitulation | confirmed |  |
 | 1968 | 53–54 | New Mexico | `total` | 327,281 | 29, recapitulation | confirmed |  |
-| 1968 | 53–54 | New York | `total` | 6,790,066 | 33, recapitulation | confirmed | tens digit damaged; best reading 6 by both readers and the parent (alternatives 3, 5); the row cells as printed sum to 6,790,066 |
+| 1968 | 53–54 | New York | `total` | 6,790,066 | 33, recapitulation | confirmed | tens digit not fully legible; best reading 6 by the edition reader, the third reader and the parent (alternatives 3, 5); the row's printed cells sum to 6,790,066, which is consistent with the reading but cannot settle the digit |
 | 1968 | 53–54 | North Dakota | `total` | 247,882 | 35, recapitulation | confirmed |  |
 | 1968 | 53–54 | Texas | `total` | 3,079,406 | 45, recapitulation | confirmed |  |
 | 1968 | 53–54 | District of Columbia | `total` | 170,578 | 52, candidate list | confirmed | the section prints no total; sum of Democratic 139,566 + Republican 31,012 |
@@ -73,16 +86,16 @@
 | 1948 | 49–50 | New Jersey | `total` | 1,949,555 | 27, recapitulation | confirmed | row label printed "Presidentail electors" |
 | 1948 | 49–50 | New York | `truman_d` | 2,780,204 | 28, candidate list | confirmed | brace joining Democratic 2,557,642 and Liberal 222,562 |
 | 1948 | 49–50 | New York | `others` | 97,318 | 28, candidate list | confirmed | sum of Blank 97,119 + Scattering 128 + Void 71 |
-| 1948 | 49–50 | Oklahoma | `total` | 721,599 | 35, recapitulation | confirmed | figures sit about a line below their labels on this page; both readers tie the row to "Presidential electors" by position and order (the 2,108 group is the Senator row); Democrat 452,782 + Republican 268,817 = 721,599 |
+| 1948 | 49–50 | Oklahoma | `total` | 721,599 | 35, recapitulation | confirmed | figures sit about a line below their labels on this page; the edition reader and the third reader tie the row to "Presidential electors" by position and order (the 2,108 group is the Senator row); Democrat 452,782 + Republican 268,817 = 721,599 |
 | 1948 | 49–50 | South Carolina | `total` | 142,571 | 39, recapitulation | confirmed |  |
 | 1948 | 49–50 | Texas | `total` | 1,147,245 | 42, recapitulation | confirmed |  |
-| 1948 | 49–50 | Washington | `wallace_prog` | 31,692 | 45, recapitulation | confirmed | read from the recapitulation, Progressive cell; the electors crop missed the block (wrong crop) |
+| 1948 | 49–50 | Washington | `wallace_prog` | 31,692 | 45, recapitulation | confirmed | read from the recapitulation, Progressive cell: the candidate-list crop missed the block (wrong page), and the recapitulation's blind reading was clear, so no third read was run |
 | 1952 | 53–54 | California | `others` | 6,753 | 4, candidate list | confirmed | sum of Christian Nationalist 3,326 + Constitution 178 + Scattering 3,249 |
-| 1952 | 53–54 | Colorado | `total` | 630,103 | 7, recapitulation | confirmed | final digit printed partly cut; best reading 3 by both readers and the parent; the row cells as printed sum to 630,103 |
+| 1952 | 53–54 | Colorado | `total` | 630,103 | 7, recapitulation | confirmed | final digit not fully legible; best reading 3 by the edition reader, the third reader and the parent; the row's printed cells sum to 630,103, which is consistent with the reading but cannot settle the digit |
 | 1952 | 53–54 | Connecticut | `others` | 1,471 | 7, candidate list | confirmed | sum of Peoples Party of Connecticut 1,466 + Write-in 5 |
 | 1952 | 53–54 | Massachusetts | `total` | 2,383,398 | 20, recapitulation | confirmed |  |
 | 1952 | 53–54 | Michigan | `total` | 2,798,592 | 22, recapitulation | confirmed |  |
-| 1952 | 53–54 | Missouri | `total` | 1,892,062 | 24, recapitulation | confirmed | first reader UNCLEAR (blotted); third reader clear |
+| 1952 | 53–54 | Missouri | `total` | 1,892,062 | 24, recapitulation | confirmed | edition reader UNCLEAR (blotted); third reader clear |
 | 1952 | 53–54 | New Jersey | `total` | 2,419,554 | 28, recapitulation | confirmed |  |
 | 1952 | 53–54 | New York | `stevenson_d` | 3,104,601 | 29, candidate list | confirmed | brace joining Democrat 2,687,890 and Liberal 416,711 |
 | 1952 | 53–54 | New York | `total` | 7,128,241 | 34, recapitulation | confirmed |  |
@@ -96,12 +109,12 @@
 | 1952 | 53–54 | Wisconsin | `total` | 1,607,370 | 50, recapitulation | confirmed |  |
 | 1972 | 52–53 | Connecticut | `total` | 1,384,277 | 9, recapitulation | confirmed |  |
 | 1972 | 52–53 | Delaware | `total` | 235,516 | 9, recapitulation | confirmed |  |
-| 1972 | 52–53 | Florida | `dem` | 718,117 | 10, recapitulation | confirmed | recapitulation prints 718,117 (both readers, parent); the candidate list on the same page prints Democratic 2,718,117 (two readers and the parent): an edition-internal difference; the recapitulation total 2,583,283 equals 718,117 + 1,857,759 + 7,407 |
+| 1972 | 52–53 | Florida | `dem` | 718,117 | 10, candidate list and recapitulation | unresolved; owner ruled 718,117 | the candidate list prints Democratic 2,718,117 (edition reader, third reader, parent); the recapitulation prints 718,117, and its Total 2,583,283 equals 718,117 + 1,857,759 + 7,407; the owner ruled 718,117 on 2026-12-11 (§5) |
 | 1972 | 52–53 | Florida | `total` | 2,583,283 | 10, recapitulation | confirmed |  |
-| 1972 | 52–53 | Idaho | `total` | 310,379 | 12, recapitulation | confirmed | final digit broken; best reading 9 by both readers and the parent (alternatives 3, 8); the row cells as printed sum to 310,379 |
+| 1972 | 52–53 | Idaho | `total` | 310,379 | 12, recapitulation | confirmed | final digit not fully legible; best reading 9 by the edition reader, the third reader and the parent (alternatives 3, 8); the row's printed cells sum to 310,379, which is consistent with the reading but cannot settle the digit |
 | 1972 | 52–53 | Minnesota | `total` | 1,741,002 | 24, recapitulation | confirmed |  |
 | 1972 | 52–53 | New Hampshire | `total` | 334,055 | 28, recapitulation | confirmed |  |
-| 1972 | 52–53 | New Jersey | `rep` | 1,845,502 | 30, recapitulation | confirmed | candidate list third digit UNCLEAR; recap cell clear |
+| 1972 | 52–53 | New Jersey | `rep` | 1,845,502 | 30, recapitulation | confirmed | candidate-list reading had its third digit UNCLEAR (5, alternative 3: consistent with 1,845,502); the recapitulation's blind reading was clear, so no third read was run |
 | 1972 | 52–53 | New Jersey | `others` | 7,098 | 28, candidate list | confirmed | sum of People's 5,355 + America First 1,743 |
 | 1972 | 52–53 | New Jersey | `total` | 2,997,229 | 30, recapitulation | confirmed |  |
 | 1972 | 52–53 | New Mexico | `total` | 385,931 | 31, recapitulation | confirmed |  |
@@ -114,9 +127,9 @@
 
 ## 2. 1932's 48 state totals
 
-The second reading of each is a re-read of the national table's Total cell (pp. 42–43), by a reader
-not shown the transcribed figure. It is not an independent printing; #727's check that each row's
-cells sum to its Total already covered all 48.
+The second reading of each is a re-read of the national table's Total cell (pp. 42–43), by a
+reader not shown the transcribed figure. It is not an independent printing; #727's check that each
+row's cells sum to its Total already covered all 48.
 
 | State | Total | Re-read: PDF p. | Result |
 |---|---|---|---|
@@ -183,7 +196,7 @@ Each compares the recapitulation's "Presidential electors" Total with the nation
 | 1968 | Colorado | 807,088 | 807,088: 8 | agree |
 | 1968 | Georgia | 1,236,728 | 1,236,728: 11 | agree |
 | 1968 | New Mexico | 327,281 | 327,281: 29 | agree |
-| 1968 | New York | 6,790,066 | 6,790,066: 33 | agree |
+| 1968 | New York | 6,790,066 | 6,790,066: 33 (tens digit not fully legible; see §1) | agree |
 | 1968 | Texas | 3,079,406 | 3,079,406: 45 | agree |
 | 1968 | Vermont | 161,403 | 161,403: 47 | agree |
 | 1948 | Georgia | 418,760 | 418,760: 9 | agree |
@@ -199,7 +212,7 @@ Each compares the recapitulation's "Presidential electors" Total with the nation
 | 1972 | South Carolina | 673,960 | 673,960: 42 | agree |
 
 
-## 4. Open items
+## 4. Other items
 
 - **1920 p. 3, footnote 1, "Statistics not furnished by State authorities."** The mark is printed
   once on the page, after the heading "GEORGIA." (right column). The footnote does not say which
@@ -207,32 +220,40 @@ Each compares the recapitulation's "Presidential electors" Total with the nation
   (Democratic 107,162; Republican 41,089), as do the "For United States Senator" lines (Thomas E.
   Watson 124,630; Harry S. Edwards 6,700). The "For Representatives" lines name a candidate for
   each district and print no figure. The national table prints both Georgia figures (Harding
-  41,089, Cox 107,162), so 1920 Georgia has a Clerk row.
+  41,089, Cox 107,162), so 1920 Georgia has a Clerk row. The footnote is **located and
+  disclosed**: which of Georgia's lines it covers cannot be identified from the page, so whether it
+  covers the presidential figures is not known.
 - **1960 Florida, a row total 4 above its two figures.** The candidate list (p. 9) prints two
   lines, Democratic 748,700 and Republican 795,476, and no other. The recapitulation prints the
-  same two cells (p. 9) and a Total of 1,544,180, the national table's figure. No printed line in the
-  state section accounts for the 4 votes; the difference is printed in the state section as in the
-  national table.
+  same two cells (p. 9) and a Total of 1,544,180, the national table's figure. No printed line in
+  the state section accounts for the 4 votes; the difference is printed in the state section as in
+  the national table.
 - **1972 Florida, the Democratic figure printed two ways on one page (p. 10).** The candidate list
   prints Democratic 2,718,117; the recapitulation prints 718,117, and its Total, 2,583,283, equals
-  718,117 + 1,857,759 + 7,407. The national table prints 718,117. Two readers and the parent read
-  each printing.
+  718,117 + 1,857,759 + 7,407. The national table prints 718,117. The edition reader, the third
+  reader and the parent read each printing. Recorded *unresolved*; the owner ruled 718,117 (§5).
 
 ## 5. The owner's spot-check
 
-Twelve readings, the eight that needed a third reading and four drawn at random from the rest
-(Python `random.seed(735)`). The owner compared each with the page image.
+Twelve readings: the eight items that went to a third reader, and four drawn at random from the
+other 136 items (`random.seed(735)` then `random.sample(rest, 4)`, over the rows of the work file
+`results.tsv` in its order; that file is kept outside the repository with the page images, D138,
+so the draw reproduces from it, not from this file). The two items whose stated printing was
+replaced by another printing's clear reading (1948 Washington `wallace_prog`, 1972 New Jersey
+`rep`) went to no third reader and are not in the sample. The owner compared each with the page
+image, and was shown the reading first: the check confirms readings rather than reading blind, and
+for #1, #5 and #8 it adds no independent reading of the illegible digit.
 
 | # | Year | State | Column | Reading | PDF p., where | Why drawn | Owner |
 |---|---|---|---|---|---|---|---|
-| 1 | 1968 | New York | `total` | 6,790,066 | 33, recapitulation | third reading | agrees |
-| 2 | 1932 | Virginia | `roosevelt_d` | 203,979 | 38, candidate list | third reading | agrees |
-| 3 | 1932 | West Virginia | `hoover_r` | 330,731 | 39, candidate list | third reading | agrees |
-| 4 | 1948 | Oklahoma | `total` | 721,599 | 35, recapitulation | third reading | agrees |
-| 5 | 1952 | Colorado | `total` | 630,103 | 7, recapitulation | third reading | agrees |
-| 6 | 1952 | Missouri | `total` | 1,892,062 | 24, recapitulation | third reading | agrees |
-| 7 | 1972 | Florida | `dem` | 718,117 (candidate list: 2,718,117) | 10, recapitulation and candidate list | third reading | agrees |
-| 8 | 1972 | Idaho | `total` | 310,379 | 12, recapitulation | third reading | agrees |
+| 1 | 1968 | New York | `total` | 6,790,066 | 33, recapitulation | third reader | agrees |
+| 2 | 1932 | Virginia | `roosevelt_d` | 203,979 | 38, candidate list | third reader | agrees |
+| 3 | 1932 | West Virginia | `hoover_r` | 330,731 | 39, candidate list | third reader | agrees |
+| 4 | 1948 | Oklahoma | `total` | 721,599 | 35, recapitulation | third reader | agrees |
+| 5 | 1952 | Colorado | `total` | 630,103 | 7, recapitulation | third reader | agrees |
+| 6 | 1952 | Missouri | `total` | 1,892,062 | 24, recapitulation | third reader | agrees |
+| 7 | 1972 | Florida | `dem` | 718,117 (candidate list: 2,718,117) | 10, recapitulation and candidate list | third reader | agrees |
+| 8 | 1972 | Idaho | `total` | 310,379 | 12, recapitulation | third reader | agrees |
 | 9 | 1932 | Minnesota | `total` | 1,002,843 | 42, national table | random | agrees |
 | 10 | 1932 | Pennsylvania | `scat` | 759 (725 + 34) | 30, candidate list | random | agrees |
 | 11 | 1960 | New Jersey | `total` | 2,773,111 | 30, recapitulation | random | agrees |
@@ -246,4 +267,5 @@ Twelve readings, the eight that needed a third reading and four drawn at random 
   line, Jobless 725. The national table has no Jobless column: its Scattering cell prints both
   figures, 725 (note 5, "Jobless") and 34, and #727 transcribed the cell as their sum, 759. The
   Reynolds (Socialist-Labor) cell likewise prints the Industrialist line's 659 (note 3). Whether a
-  transcription keeps a cell's two printed figures apart is E17-S8's layout question.
+  transcription keeps a cell's two printed figures apart is an open question for E17-S8's format and
+  E17-S13's 1932 transcription, not yet in their criteria (`research-pv-source.md` §18.4).
