@@ -2947,7 +2947,7 @@ footnote is resolved or disclosed (`decisions.md`, "#735 is done").
   2,718,117, while the recapitulation and national table print 718,117. The recapitulation's Total
   is consistent with 718,117 (disclosed).
 - **The *Congressional District Data Book* item is dropped** (owner, 2026-12-11; see 18.3).
-- **The owner's spot-check** of 12 readings: see 18.4.
+- **The owner's spot-check** of 12 readings agrees with the page on every one (18.4).
 
 ### 18.1 Method
 
@@ -2987,8 +2987,8 @@ footnote is resolved or disclosed (`decisions.md`, "#735 is done").
   Clerk's editions" note stands.
 - **1972 Florida.** Candidate list (p. 10): Democratic 2,718,117. Recapitulation (same page):
   718,117, with a Total of 2,583,283, which equals 718,117 + 1,857,759 + 7,407. The national table
-  prints 718,117 and 2,583,283. The transcription keeps the national table's figure; the
-  candidate-list figure is disclosed here.
+  prints 718,117 and 2,583,283. The transcription keeps the national table's figure, and the owner
+  ruled on 2026-12-11 that 718,117 is the figure used; the candidate-list figure is disclosed here.
 - **Readings that differ by layout, not by figure.** 1968 New York's recapitulation folds the
   national table's Peace and Freedom column into its Others cell (footnote 4: "Total vote for
   Courage Party and Peace and Freedom Party"). 1952 New York's recapitulation prints "Blank and
@@ -3007,7 +3007,11 @@ reported, not a test for adoption (§12.4, last paragraph). A third figure would
 ### 18.4 The owner's spot-check
 
 Twelve readings, listed in the companion's §5: the eight that needed a third reading and four drawn
-at random (seed 735). **Pending:** the owner's comparison with the page images and sign-off.
+at random (seed 735). The owner compared each with the page and signed off on 2026-12-11: all 12
+agree. The owner ruled that 1972 Florida's Democratic figure is 718,117 (18.2). For 1932
+Pennsylvania, the national table's Scattering cell prints Jobless 725 (note 5) and Scattering 34
+as one cell, transcribed as 759; whether the transcription keeps them apart is E17-S8's (the
+companion's §5).
 
 ### 18.5 Limits
 

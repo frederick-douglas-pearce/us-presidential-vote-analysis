@@ -225,17 +225,25 @@ Twelve readings, the eight that needed a third reading and four drawn at random 
 
 | # | Year | State | Column | Reading | PDF p., where | Why drawn | Owner |
 |---|---|---|---|---|---|---|---|
-| 1 | 1968 | New York | `total` | 6,790,066 | 33, recapitulation | third reading | pending |
-| 2 | 1932 | Virginia | `roosevelt_d` | 203,979 | 38, candidate list | third reading | pending |
-| 3 | 1932 | West Virginia | `hoover_r` | 330,731 | 39, candidate list | third reading | pending |
-| 4 | 1948 | Oklahoma | `total` | 721,599 | 35, recapitulation | third reading | pending |
-| 5 | 1952 | Colorado | `total` | 630,103 | 7, recapitulation | third reading | pending |
-| 6 | 1952 | Missouri | `total` | 1,892,062 | 24, recapitulation | third reading | pending |
-| 7 | 1972 | Florida | `dem` | 718,117 (candidate list: 2,718,117) | 10, recapitulation and candidate list | third reading | pending |
-| 8 | 1972 | Idaho | `total` | 310,379 | 12, recapitulation | third reading | pending |
-| 9 | 1932 | Minnesota | `total` | 1,002,843 | 42, national table | random | pending |
-| 10 | 1932 | Pennsylvania | `scat` | 759 (725 + 34) | 30, candidate list | random | pending |
-| 11 | 1960 | New Jersey | `total` | 2,773,111 | 30, recapitulation | random | pending |
-| 12 | 1932 | Rhode Island | `total` | 266,170 | 43, national table | random | pending |
+| 1 | 1968 | New York | `total` | 6,790,066 | 33, recapitulation | third reading | agrees |
+| 2 | 1932 | Virginia | `roosevelt_d` | 203,979 | 38, candidate list | third reading | agrees |
+| 3 | 1932 | West Virginia | `hoover_r` | 330,731 | 39, candidate list | third reading | agrees |
+| 4 | 1948 | Oklahoma | `total` | 721,599 | 35, recapitulation | third reading | agrees |
+| 5 | 1952 | Colorado | `total` | 630,103 | 7, recapitulation | third reading | agrees |
+| 6 | 1952 | Missouri | `total` | 1,892,062 | 24, recapitulation | third reading | agrees |
+| 7 | 1972 | Florida | `dem` | 718,117 (candidate list: 2,718,117) | 10, recapitulation and candidate list | third reading | agrees |
+| 8 | 1972 | Idaho | `total` | 310,379 | 12, recapitulation | third reading | agrees |
+| 9 | 1932 | Minnesota | `total` | 1,002,843 | 42, national table | random | agrees |
+| 10 | 1932 | Pennsylvania | `scat` | 759 (725 + 34) | 30, candidate list | random | agrees |
+| 11 | 1960 | New Jersey | `total` | 2,773,111 | 30, recapitulation | random | agrees |
+| 12 | 1932 | Rhode Island | `total` | 266,170 | 43, national table | random | agrees |
 
-**Sign-off:** pending.
+**Sign-off:** the owner, 2026-12-11: every reading agrees with the page. Two notes:
+
+- **#7, 1972 Florida.** The owner ruled that the national table's and recapitulation's 718,117 is
+  the Democratic figure; the candidate list's 2,718,117 is not used.
+- **#10, 1932 Pennsylvania `scat`.** The candidate list prints Scattering 34 and, as a separate
+  line, Jobless 725. The national table has no Jobless column: its Scattering cell prints both
+  figures, 725 (note 5, "Jobless") and 34, and #727 transcribed the cell as their sum, 759. The
+  Reynolds (Socialist-Labor) cell likewise prints the Industrialist line's 659 (note 3). Whether a
+  transcription keeps a cell's two printed figures apart is E17-S8's layout question.
