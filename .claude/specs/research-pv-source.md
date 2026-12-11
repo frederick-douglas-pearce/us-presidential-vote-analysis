@@ -2410,7 +2410,10 @@ Design only; no code. Points worked out rather than read are marked INFERRED.
 
 ### 17.0 Verdict
 
-The items are numbered as the forks in 17.5. They are recommendations, not rulings.
+**Owner's ruling (2026-12-10):** F1–F4, option (a) on each, as recommended below; recorded as
+D142.
+
+The items are numbered as the forks in 17.5.
 
 1. **D-e, Clerk–MIT (F1): MIT is the reference side**, `|Clerk − MIT| ÷ max(MIT, 1) × 100`, at
    D051's 1% flag line and 15% fail line, both strict.

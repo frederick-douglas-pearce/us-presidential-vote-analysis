@@ -898,12 +898,23 @@ a D052-like coverage guard.
 ### Acceptance Criteria
 
 - [ ] `pv/overlap.py` gates 1 and 2 compare Clerk raw rows with MIT raw rows over 1976–2024 with
-  E17-S4's gate-2 basis; gate 3 (`hybrid.assert_margin_agreement`) compares the two national
-  margins over the same window.
+  gate 2's relative difference as `|Clerk − MIT| ÷ max(MIT, 1) × 100` (D142 (1)); gate 3
+  (`hybrid.assert_margin_agreement`) compares the two national margins over the same window. The
+  gate-2 failure message and the error header name the Clerk and MIT, not UCSB.
+- [ ] A test pins gate 2's reference side in both directions with hand-written literals: Clerk 850
+  against MIT 1,000 does not fail; Clerk 1,160 against MIT 1,000 fails (D142 (1)).
+- [ ] The Clerk-vs-MIT result carries a difference list over 1976–2024: every (year, state,
+  candidate) cell whose two figures are unequal and every (year, state) whose two state totals are
+  unequal, each with both figures, in a type only this pair builds; reported, never raised on
+  (D142 (2)). `OverlapKey` keeps no numeric field, its field-set test stays, and the no-magnitude
+  reason in `pv/overlap.py`, `test_pv_overlap.py` and `pv/CLAUDE.md` is restated per pair.
 - [ ] A test proves the gates read raw Clerk rows: a warehouse missing one Clerk year below the
   frontier fails gate 1, rather than scoring full agreement through MIT fall-through.
-- [ ] The Clerk-vs-UCSB comparison runs over 1920–2024, prints rates and kind codes only
-  (`research-pv-overlap.md` §2), skips when UCSB is absent, and applies E17-S4's ratchet if any.
+- [ ] The Clerk-vs-UCSB comparison runs over 1920–2024, computes `research-pv-source.md` §12.7's
+  rule on the loaded rows (its bars are rules 13–14; no D051 gate 2), prints rates, counts and kind
+  codes only (`research-pv-overlap.md` §2), and skips when UCSB is absent (D142 (3), (4): no
+  ratchet). Its output type has a field-set test that keeps it free of figures and deltas. The plan
+  decides whether `grouping_differs` reads the transcriptions through a seam or is dropped.
 - [ ] The MIT-vs-UCSB gate is removed, with its tests, and `--no-validate-overlap` still names the
   right gate in its message.
 - [ ] A Clerk coverage guard at the Clerk read seam: hand-set lowest (1920) and newest (2024)
@@ -914,8 +925,13 @@ a D052-like coverage guard.
 
 ### Implementation Notes
 
-- Architect at plan (`usvote/pv/`). The `OverlapKey` no-magnitude property: E17-S4 says whether
-  it still binds when both sides are public.
+- Architect at plan (`usvote/pv/`). The `OverlapKey` no-magnitude property: D142 (2) rules it does
+  not bind on Clerk vs MIT (both public) and binds on the Clerk-vs-UCSB report as it did on MIT vs
+  UCSB.
+- Measure D051 gate 1's 2020 and 2024 headroom at the loaded grain once S9 and S10 land
+  (`research-pv-source.md` §17.6 estimates 93.1% and 96.1% of 102 cells), and say what follows if a
+  cell of the New York shape (a line printed apart from the nominee's cell, which MIT includes)
+  crosses gate 2's fail line.
 
 ### Dependencies
 
