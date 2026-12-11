@@ -591,7 +591,7 @@ PDF page numbers.
   - **1920 Florida, minor parties.** The state section prints Socialist 5,189 and Prohibitionist
     5,124; the national table's Debs and Watkins cells for Florida are empty.
   - **1920 p. 3, an open footnote:** "Statistics not furnished by State authorities", whose
-    referent was not identified (#735).
+    referent was not identified (#735). §18 resolves it: the mark is on the Georgia heading.
   - **1944 Texas:** a "Texas Regulars" line (p. 43).
   - **1948:** in Alabama the line is "States' Rights Democrats (Democratic)" and the national table
     prints no Truman figure for the state (p. 2; national table p. 49). Mississippi prints
@@ -650,7 +650,7 @@ PDF page numbers.
 checked against its own printed totals before any figure from the American Presidency Project
 (UCSB) was opened. A second reading of each figure from the edition's state sections confirmed
 1,598 of the 1,721 figures long enough to test (all of 1920's); the other 123 pass every checksum
-that covers them and are listed for a manual check (#735). The UCSB corpus is local only (D022,
+that covers them and are listed for a manual check (#735; all 123 confirmed, §18). The UCSB corpus is local only (D022,
 D030). What is published here follows `research-pv-overlap.md` §2's test (*does this figure let a
 reader reconstruct an individual record they would otherwise have to get from UCSB?*): rates,
 margins and kind codes. A kind code can show that a UCSB figure equals a Clerk figure, or a sum or
@@ -713,7 +713,7 @@ count against it.
   the printed national total does exclude it; Florida's row total is 4 more than its two printed
   figures (p. 51). For the states that differ from UCSB in 1948–1972, the national-table total also
   appears in 41 of the 62 states' own recapitulations; the other 21 could not be read by OCR and
-  are on the manual-check list.
+  are on the manual-check list (all 21 agree, §18).
 - **The threshold.** The rule set three bars in advance, aligned with D051 (§12.7, rule 13–14):
   - (a′) R and D nominees (and total) agree in ≥ 90% of state-years pooled and ≥ 80% in each year:
     **not met** pooled (73.5%); per year only 1952 (83.3%) meets it.
@@ -757,7 +757,7 @@ count against it.
 - 1920's national table prints no state total, and 1920 is compared on the two nominees only.
 - 123 figures have a single reading (48 of them 1932's state totals, which its state sections do
   not print), and 21 state recapitulations could not be read by OCR; both are on the manual-check
-  list (#735).
+  list (#735). §18 records the check: every figure confirmed, every recapitulation agrees.
 - No public third figure was obtained; the Census *Congressional District Data Book* (1963), the
   one federal candidate for 1952–1956, was not found in an online full-view copy.
 - Order of work: the 1920 and 1948 national tables were transcribed before the comparison rule was
@@ -1709,7 +1709,8 @@ on `hybrid_preferred` (`hybrid.py:586–640`), from the roster scoped to the vie
 | e | 1920 from UCSB (fall-through): real values; `pv_coverage` 1.0 | No 1920 rows: `pv_share`, `hybrid_score` NULL; `pv_coverage` NULL (no Clerk roster year, `hybrid.py:604–606`, `:638–639`) | 1920 before the window: `pv_share`, `hybrid_score` NULL; `pv_coverage` 1.0 (catalog); D098 and guard **hold**; reader told: before the popular-vote window |
 
 **A further 1920 case.** The 1920 p. 3 footnote, "Statistics not furnished by State authorities",
-has no identified referent (#735; `research-pv-source.md:593–594`). If it marks a state whose
+has no identified referent (#735; `research-pv-source.md:593–594`). §18 later identified it: the
+Georgia heading, whose national-table row prints both nominees' figures. If it marks a state whose
 national-table row prints no figure at all, that state-year has no Clerk row, and D024 check 1
 raises (§14.6, `research-pv-source.md:1239–1246`). It would then need 15.4's mechanism. Under (a1),
 a row with some empty cells is summed over the cells it prints.
@@ -1886,7 +1887,8 @@ If the owner rejects every option on a fork, §15 goes back to a fresh architect
 - Designed from the code and the record, not run.
 - 1964 DC: "no District section" is an OCR finding only (`research-pv-source.md:581–582`). The empty
   national-table cells were read (p. 53). Fork 6 closes this.
-- The 1920 p. 3 footnote's referent is open (#735). If it names a state whose row prints no figure,
+- The 1920 p. 3 footnote's referent is open (#735). (§18 later found it on the Georgia heading;
+  Georgia's row prints its figures.) If it names a state whose row prints no figure,
   that state-year needs 15.4's mechanism (15.3).
 - The 1920 national table's full column list, including any Others or Scattering column, is not
   recorded in §12.2. (a1) sums whatever popular-vote columns it prints.
@@ -2919,3 +2921,101 @@ option:
   of a sample, not a baseline the report must reproduce.
 - **Guards not yet built.** The residual-risk table's Clerk-side rows rest on criteria for guards
   that E17-S8, S9 to S13, S14 and S15 have not yet built, as those criteria are written today.
+
+## 18. House Clerk "Statistics" — the manual check of #727's single readings (#735)
+
+**Date:** 2026-12-11 · **Issue:** #735 · **Companion:**
+[`research-pv-clerk-manual-check.md`](research-pv-clerk-manual-check.md) (every item, its page and
+its result)
+
+**Question.** §12.4 and §12.6 left 123 figures with a single reading and 21 state recapitulations
+OCR could not read, and §12.2 left the 1920 p. 3 footnote's referent open. D137's precondition is
+that every one has a recorded second reading or eye check, every recapitulation is read, and the
+footnote is resolved or disclosed (`decisions.md`, "#735 is done").
+
+### 18.0 Result
+
+- **All 123 single readings confirmed**: 75 named figures from 1932–1972 and 1932's 48 state
+  totals. No transcription error was found, so no figure is corrected.
+- **All 21 recapitulations read**, and each "Presidential electors" Total equals the national
+  table's Total.
+- **The 1920 p. 3 footnote is resolved**: it is printed on the Georgia heading. Georgia's
+  presidential lines carry figures, so 1920 Georgia has a Clerk row (§4 of the companion).
+- **1960 Florida's 4 votes are not explained** by any printed line. The state section prints the
+  same total over the same two lines, so the difference is the edition's own (disclosed).
+- **One new edition-internal difference**: 1972 Florida's candidate list prints Democratic
+  2,718,117, while the recapitulation and national table print 718,117. The recapitulation's Total
+  is consistent with 718,117 (disclosed).
+- **The *Congressional District Data Book* item is dropped** (owner, 2026-12-11; see 18.3).
+- **The owner's spot-check** of 12 readings: see 18.4.
+
+### 18.1 Method
+
+- **Where the second reading comes from.** A candidate figure (1932–1972) is read from the state's
+  candidate list ("For Presidential Electors"). A 1948–1972 state total is read from the state's
+  recapitulation, "Presidential electors" row. Of the 75 named figures, 31 were read from a
+  candidate list and 44 from a recapitulation. 1932's state sections print no total (§12.2), so
+  each 1932 total was re-read from the national table's Total cell. That re-read is not an
+  independent printing; #727's row checksums already covered all 48.
+- **Sums of printed lines.** 15 of the 75 national figures are the sum of lines the state section
+  prints separately: a residual column (`others`, `scat`), two lines joined by a brace (a fusion
+  line, e.g. 1948 New York's Democratic and Liberal), or a state section with no printed total
+  (District of Columbia 1968 and 1972). Each is confirmed when the printed lines sum to the
+  national figure, and the companion names the lines.
+- **Blind readers.** Each located page was rendered at 300 dpi. The state's block was cropped by
+  word position, or the page was cut into overlapping bands where a block could not be located.
+  Seven read-only subagents read the images: one per edition, and one for 1920 p. 3. Each was
+  given the state and the block to read, never the transcribed figure, and returned every line or
+  cell as printed, marking what it could not read.
+- **Disagreement and doubt.** A reading that was unreadable (a crop that cut off the figures or
+  missed the block), unclear, or that left a row's assignment to inference went to a fresh third
+  reader on full-width page bands, and then to the parent. A figure is confirmed when a second
+  reading equals #727's; none of the 145 items needed the corrected or unresolved outcome. Eight items
+  went to the third reader. In three totals a digit is damaged in print: the last digit of 1952
+  Colorado (630,103) and 1972 Idaho (310,379), and the tens digit of 1968 New York (6,790,066).
+  Every reader's best reading of each is the transcribed figure, and the row's printed cells sum
+  to it.
+- **No UCSB figure was opened.** Every comparison is between two readings of the Clerk's own pages.
+
+### 18.2 What the edition prints, beyond the figures
+
+- **1920 Georgia.** The footnote mark follows the heading "GEORGIA." The "For Representatives"
+  lines name each district's candidate and print no figure; the presidential and Senate lines
+  print figures. The footnote does not say which lines it covers.
+- **1960 Florida.** The candidate list and recapitulation (p. 9) print Democratic 748,700 and
+  Republican 795,476 and a Total of 1,544,180, which is 4 above their sum. §12.4's "Inside the
+  Clerk's editions" note stands.
+- **1972 Florida.** Candidate list (p. 10): Democratic 2,718,117. Recapitulation (same page):
+  718,117, with a Total of 2,583,283, which equals 718,117 + 1,857,759 + 7,407. The national table
+  prints 718,117 and 2,583,283. The transcription keeps the national table's figure; the
+  candidate-list figure is disclosed here.
+- **Readings that differ by layout, not by figure.** 1968 New York's recapitulation folds the
+  national table's Peace and Freedom column into its Others cell (footnote 4: "Total vote for
+  Courage Party and Peace and Freedom Party"). 1952 New York's recapitulation prints "Blank and
+  void" 87,813 where the candidate list prints Blank 87,766 and Void 47; blank and void ballots
+  are excluded from the total. Neither changes a compared figure.
+
+### 18.3 The *Congressional District Data Book* (dropped)
+
+#735's third item asked for a third figure for 1952–1956 from the Census Bureau's *Congressional
+District Data Book* (1963). The owner dropped it on 2026-12-11, as recommended. The owner ruled on
+2026-12-06 that the Clerk is the source the project adopts, and that the UCSB comparison is
+reported, not a test for adoption (§12.4, last paragraph). A third figure would only classify
+1952's differences from UCSB, and would change no decision. No online full-view copy was found
+(§12.6).
+
+### 18.4 The owner's spot-check
+
+Twelve readings, listed in the companion's §5: the eight that needed a third reading and four drawn
+at random (seed 735). **Pending:** the owner's comparison with the page images and sign-off.
+
+### 18.5 Limits
+
+- Each reader is a model reading a scan, as #727's first reading was. Withholding the transcribed
+  figure guards against anchoring, and the third read guards against a single misread. The owner's
+  spot-check is the human check.
+- 1932's 48 totals have one printing; their second reading is of the same cell.
+- Three totals rest on a damaged digit (18.1). The printed cells of each row fix the digit, but no
+  reader saw it whole.
+- The page images and readers' returns are kept outside the repository with #727's working files
+  (D138), not committed.
