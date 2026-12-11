@@ -2617,7 +2617,7 @@ read three ways:
 - §12.7's kind codes carry "no magnitude, no direction" (`research-pv-source.md:802`).
 
 Under F3 (a), recommended, the report computes §12.7's rule. Its bars are aligned with D051 gates 1
-and 3 (rules 13–14, `:808–812`), it has no gate-2 analogue, and the pair needs no basis.
+and 3 (rules 13–14, `:815–819`), it has no gate-2 analogue, and the pair needs no basis.
 
 Under F3 (b) or (c), UCSB would be the reference side:
 - It follows the same pattern as F1, where the side checked against is the reference.
@@ -2684,13 +2684,13 @@ No option publishes a figure. E17-S21 publishes, and it already carries its `ba`
   exactly what `UCSB = MIT ÷ (1 ± r)` did.
 - The report may emit what §2 allows (`research-pv-overlap.md:69–75`, `:109–115`): rates, counts
   above thresholds and keys, plus §12.7's kind codes (rule 12, `research-pv-source.md:812–813`; the
-  owner's carve-out, `:827–829`).
+  owner's carve-out, `:834–836`).
 - It may never emit:
   - a per-cell difference;
   - a maximum relative difference or a per-year extreme (`:109–115`; the §5.3 chain, `:386–399`);
   - any description below §12.4's level (`research-pv-source.md:705–706`).
 - The owner's 2026-12-06 carve-out still applies. It covers a kind code that shows a UCSB figure
-  equals a Clerk figure, or a sum or difference of Clerk figures (`:656–658`, `:827–829`).
+  equals a Clerk figure, or a sum or difference of Clerk figures (`:659–661`, `:834–836`).
 - The report's output type gets its own field-set test, as `test_pv_overlap.py:127–137` does for
   `OverlapKey` today.
 - The report is local only. Its output reaches the public repository if it is pasted into a PR body
@@ -2709,11 +2709,11 @@ No option publishes a figure. E17-S21 publishes, and it already carries its `ba`
   - the line tier: every candidate both sources print;
   - a candidate one side does not print is not scored (rule 5, `research-pv-source.md:792–794`);
   - kind codes, the count of state-years where the candidate with the most popular votes in the
-    state differs, and the two-party margin (rules 8, 9 and 14; `:791–799`, `:811–812`).
+    state differs, and the two-party margin (rules 8, 9 and 14; `:798–806`, `:818–819`).
 
 The two rules measure different things before 1976:
 - §12.7's tiers include the state total, and D051's cell rule does not. §12.4 found most
-  differences in the total (74 state-years, `:686–687`).
+  differences in the total (74 state-years, `:689–690`).
 - A one-sided candidate lowers the exact-match rate but is not scored under §12.7.
 - The bases differ: cells against state-years and lines.
 
@@ -2730,7 +2730,7 @@ Even under (a), a run on the loaded rows will not reproduce §12.4's rates:
 - The loaded rows follow D141: 1960 Alabama's whole figure goes to Kennedy and 1964 Alabama's stays
   in the state's total (`decisions.md:9018–9030`). They also follow E17-S9 to S13's corrections
   (INFERRED).
-- The code `grouping_differs` tests against Clerk figures in other columns (rule 9, `:798–799`).
+- The code `grouping_differs` tests against Clerk figures in other columns (rule 9, `:805–806`).
   `dwh.pv_votes` does not carry those columns (`SHARED_PV_COLUMNS`,
   `src/usvote/pv/schema.py:36–44`). E17-S15's plan decides whether the report reads the
   transcriptions through a seam or drops that code.
