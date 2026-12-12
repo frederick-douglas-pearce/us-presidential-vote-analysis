@@ -9213,7 +9213,8 @@ S14 and S15 have not yet built, as their criteria are written today.
 D137's acceptance; D137 is not edited. **Evidence:** the precondition table below,
 `research-pv-source.md` §11 (#730, #732) and §18 (#735), `research-pv-clerk-overlap.md`,
 `research-pv-clerk-manual-check.md`, and D138–D142. **Amends:** D140 (7) ((4) below); D141 (11)
-(each line it puts to the owner comes with a search for an official tie, (5) below). **Takes
+(it also puts to the owner the 1976–2024 lines printed apart that MIT credits to a nominee, and each
+line it puts to the owner comes with a search for an official tie, (5) below). **Takes
 effect with it:** D137 and D138–D142, as (2) lists. **Affected, not amended:** D141 (5) (kept as
 written, (5) below); D140 (4) (how membership of its set is judged, (4) below).
 
@@ -9288,16 +9289,22 @@ with every Clerk-vs-MIT difference attributed, #735 done, and open questions D-a
   from a nominee's cell counts in the state's total only, unless an official, public-domain record
   ties it to a candidate: an owner exception, approved line by line with its citation. No class of
   lines is credited by default. D141 (11) has E17-S9 and S10 put to the owner every 1976–2024 line
-  that §11.3 ties to a nominee through the candidate list and the national table prints apart; it
-  is amended so that each such line comes with a search for an official, public-domain tie, and
-  the owner is told the tie found, or that none was found. The duty covers 1976–2024 only: the
-  1920–1972 lines D141 (5) and (12) rule to the state's total stay there, and a tie found for one
-  later is an owner exception under D141 (5). For E17-S10, the New York lines of #732 and #730 are
-  such lines: FEC *Federal Elections 84* (p. 15) and *Federal Elections 88* (p. 17) are the
-  candidate ties for 1984 and 1988, and FEC *Federal Elections 92* for 1992's Conservative,
-  Right-To-Life and Liberal lines (MIT and FEC add the first two to Bush and Liberal to Clinton;
-  `research-pv-clerk-overlap.md`). 1980 has no FEC report; MIT adds only its Conservative line, to
-  Reagan, so the search there first establishes which nominee, if any, each 1980 line backed.
+  that §11.3 ties to a nominee through the candidate list and the national table prints apart. It
+  is amended in two ways. First, it also puts to the owner each 1976–2024 line the national table
+  prints apart that MIT credits to a nominee: lines §11.3 leaves out because the candidate list
+  names no candidate for them (New York 1980–1992, `research-pv-clerk-overlap.md`). MIT is read
+  for this only after the slice's transcription passes its checksums. Second, each line put to the
+  owner comes with a search for an official, public-domain tie, and the owner is told the tie
+  found, or that none was found. The duty covers 1976–2024 only: the 1920–1972 lines D141 (5)
+  rules to the state's total stay there (D141 (12) has the owner check their served results), and
+  a tie found for one later is an owner exception under D141 (5). For E17-S10, the New York lines
+  of #732 and #730 are lines of the second kind: FEC *Federal Elections 84* (p. 15) and *Federal
+  Elections 88* (p. 17) are the candidate ties for 1984 and 1988, and FEC *Federal Elections 92*
+  for 1992's Conservative, Right-To-Life and Liberal lines (MIT and FEC add the first two to Bush
+  and Liberal to Clinton). 1980 has no FEC report. MIT credits only its Conservative line, to
+  Reagan; the owner adds its Liberal (467,801) and Right-to-Life (24,159) lines by name, so the
+  search covers all three and establishes which candidate, if any, an official record ties each
+  to. A line tied to a candidate who is not a spine candidate stays in the state's total.
 - **(6) Disclosures.**
   - **1920 Georgia.** The public path discloses that the 1920 edition's footnote "Statistics not
     furnished by State authorities" is printed on Georgia's heading, and that the page does not
@@ -9325,4 +9332,4 @@ only, covers every correction found so far (1960 New York, Florida and Louisiana
 1920 Florida), so it governs 1964 District of Columbia too instead of carrying one exception. The New
 York lines keep the cited-tie rule because the Clerk does not print which candidate a line backed,
 and every historical claim the project publishes is checked; the FEC reports are the ties
-available for 1984 and 1988.
+available for 1984, 1988 and 1992.

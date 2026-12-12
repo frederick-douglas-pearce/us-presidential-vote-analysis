@@ -647,7 +647,9 @@ E17-S17's publication gate reads.
   ruling would be a second record of the same fact); a qualifier for a figure read on a digit not
   fully legible (1952 Colorado's, 1968 New York's and 1972 Idaho's totals); and how a second
   reading that is a sum of printed lines is recorded (`research-pv-source.md` §18.1: 15 of #735's
-  75 figures).
+  75 figures); and what `eye_check` means against D137's Follow-on gate: a figure eye-checked
+  only from its own cell, with no second printing, is a named single reading, so `eye_check` lets
+  nothing past the gate unnamed.
 - The plan says whether the LICENSE edit amends D065 (D138 (g)).
 - Open question for this story's plan: how a correction constant that changes no national-table
   figure (1972 Florida; any 1964 District section, D143 (4)) is tied to the second reading it
@@ -679,9 +681,10 @@ _Story of epic E17. Phase 1._
   locus has an entry (D141 (10)); a case of a kind D141 does not cover stops for the owner, and an
   owner exception (D141 (3), (5)) carries its citation and a `docs/corrections.md` row.
 - [ ] Lines printed apart (D141 (5), (11); D143 (5)): in E17-S9 and S10, for every line §11.3 ties
-  to a nominee through the candidate list that the national table prints apart, the PR seeks an
-  official, public-domain tie and puts each line to the owner with the tie found, or none, before
-  merge. In E17-S11 to S13 the lines D141 (5) lists stay in the state's total; a tie found later is
+  to a nominee through the candidate list that the national table prints apart, and every line the
+  national table prints apart that MIT credits to a nominee (New York 1980–1992; MIT read only after
+  the slice's checksums pass), the PR seeks an official, public-domain tie and puts each line to the
+  owner with the tie found, or none, before merge. In E17-S11 to S13 the lines D141 (5) lists stay in the state's total; a tie found later is
   an owner exception under D141 (5). None is credited by default.
 - [ ] No UCSB figure is opened in the course of the transcription (the order-of-work rule of §12.7).
 - [ ] Headings mapped: every party heading on a loaded row in the slice has an entry in the Clerk
@@ -731,13 +734,15 @@ the owner before merge, as E17-S9; and its years' no-figure entries, as the dete
 (expected: 1976 Washington Reagan; 1988 West Virginia Bentsen), added to the pinned no-figure literal
 and the ruled-cases literal, with each state's companion figure-note entry on the nominee (1976
 Washington Ford; 1988 West Virginia Dukakis; D141 (7)). 1976's national table has candidate
-columns, not party columns (D139 (4); §11.3). New York's lines printed apart (#732, #730; D143
-(1), (5)): FEC *Federal Elections 84* (p. 15) and *Federal Elections 88* (p. 17) are the candidate
-ties for 1984's and 1988's Conservative and Liberal lines, and FEC *Federal Elections 92* for
-1992's Conservative, Right-To-Life and Liberal lines (`research-pv-clerk-overlap.md`), each put to
-the owner; 1980 has no FEC report, and MIT adds only its Conservative line, to Reagan, so the
-search first establishes which nominee, if any, each 1980 line backed. Dependencies: E17-S8, #732; D139, D140,
-D141, D143.
+columns, not party columns (D139 (4); §11.3). New York's lines printed apart that MIT credits to a
+nominee (#732, #730; D143 (1), (5)): FEC *Federal Elections 84* (p. 15) and *Federal Elections 88*
+(p. 17) are the candidate ties for 1984's and 1988's Conservative and Liberal lines, and FEC
+*Federal Elections 92* for 1992's Conservative, Right-To-Life and Liberal lines
+(`research-pv-clerk-overlap.md`), each put to the owner. 1980 has no FEC report: the search covers
+its Conservative line (MIT credits it to Reagan) and, by the owner's addition, its Liberal
+(467,801) and Right-to-Life (24,159) lines, and establishes which candidate, if any, an official
+record ties each to; a line tied to a candidate who is not a spine candidate stays in the state's
+total. Dependencies: E17-S8, #732; D139, D140, D141, D143.
 
 ### E17-S11: Transcribe the 1956–1972 editions (party columns)
 
@@ -808,8 +813,9 @@ D143.
 
 **Body:** Summary: port 1920 and 1932 from #727; transcribe 1924, 1928, 1936 and 1940. No
 recapitulations before 1944, so second readings come from the state sections only; 1932's 48 state
-totals have no second printing and were eye-checked from the same cell by #735 (status
-`eye_check`; §12.6, §18.0; D143 (1)). Known: 1920 Florida (national
+totals have no second printing, so they are named single readings (status `single`; D137
+Follow-on, §12.6), with #735's re-read of each from the same cell (§18.0) recorded beside it as
+E17-S8's format settles. Known: 1920 Florida (national
 table omits Socialist 5,189 and Prohibitionist 5,124 the state section prints); the 1920 p. 3
 footnote, "Statistics not furnished by State authorities", printed on Georgia's heading without
 saying which of Georgia's lines it covers (#735, `research-pv-source.md` §18.2), which the
@@ -1056,8 +1062,9 @@ floor; others stay on `MIT_PV_YEAR_MIN` (1976) as MIT-scoped. `assert_mit_year_f
   and (b) no non-redistributable source leaked into the redistributable years, at the new floor.
 - [ ] The test pinning `MIT_PV_YEAR_MIN == 1976` (`tests/unit/test_snapshot.py`) is re-pointed to
   the new floor where it guards the window; a new literal pin for the 1920 floor.
-- [ ] If E17-S15 left the Clerk coverage guard off by default, this PR turns it on at the 1920
-  floor; a test that removes one Clerk year from the real set fails the build (D139 (7)).
+- [ ] This PR leaves the Clerk coverage guard on at the hand-set 1920 floor, whether E17-S15 left
+  it off by default or on an interim floor; a test that removes one Clerk year from the real set
+  fails the build (D139 (7)).
 - [ ] The `hybrid_redistributable` view's pre-1976 NULL `pv_coverage` divergence from the snapshot
   (D053) is re-stated at the new floor in `src/usvote/CLAUDE.md`.
 - [ ] `docs/pv-coverage.md` and `docs/api-snapshot.md` state the new window.
@@ -1300,8 +1307,9 @@ D137 (1) and D143 (6): the public path serves the Clerk's figures for every year
 where the Clerk and MIT differ from 1976 to 2024 is disclosed, with both figures. D142 (2)'s
 difference list, built by E17-S15 from the loaded rows, is the instrument. In 2020 MIT took its
 returns from state canvasses, and for 2024 it states no source; for 1976–2016 MIT compiled from
-these same editions. `research-pv-source.md` §11.4 and §11.5 record what is known of each
-difference's origin (New Mexico 1988's Libertarian line, which FEC prints as the Clerk does, is
+these same editions. `research-pv-source.md` §11.4 and §11.5 summarize, and
+`research-pv-clerk-overlap.md` records per difference, what is known of each difference's origin
+(New Mexico 1988's Libertarian line, which FEC prints as the Clerk does, is
 one; D143 (1)). Both sources are public (CC0 and U.S. public domain), so the figures themselves
 may be shown.
 
@@ -1312,9 +1320,9 @@ may be shown.
   is derived from the list, not written as a frozen number. Open question for this story's plan:
   how the page is kept equal to the list (generated, or tested row-for-row and skipped without
   MIT's CSV, which is not in CI).
-- [ ] Each listed difference carries a category: §11.4's where §11.4 has one, and one assigned here
-  where it has none (the list comes from the national table, so it may hold differences §11.4
-  never categorized). No category says which source is right.
+- [ ] Each listed difference carries a category: the one `research-pv-clerk-overlap.md` gives it
+  (§11.4's categories), and one assigned here where it has none (the list comes from the national
+  table, so it may hold differences the research never categorized). No category says which source is right.
 - [ ] Wording by `ba`, checked against the glossary; nothing critical of either source.
 - [ ] The page names its linkers: the dashboard's source note (E17-S20) and the API's provenance
   text (E17-S19) link it; this story does not edit either.
