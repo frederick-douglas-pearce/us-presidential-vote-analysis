@@ -9292,7 +9292,10 @@ with every Clerk-vs-MIT difference attributed, #735 done, and open questions D-a
   that §11.3 ties to a nominee through the candidate list and the national table prints apart. It
   is amended in two ways. First, it also puts to the owner each 1976–2024 line the national table
   prints apart that MIT credits to a nominee: lines §11.3 leaves out because the candidate list
-  names no candidate for them (New York 1980–1992, `research-pv-clerk-overlap.md`). MIT is read
+  names no candidate for them (found so far by #730 and #732: New York's Conservative lines of
+  1980–1992, its Liberal lines of 1984–1992 and its 1992 Right-To-Life line, and Maryland 2016's
+  "Write-in (Republican)" and "Write-in (Democratic)" lines, which MIT gives Trump and Clinton;
+  `research-pv-clerk-overlap.md`). MIT is read
   for this only after the slice's transcription passes its checksums. Second, each line put to the
   owner comes with a search for an official, public-domain tie, and the owner is told the tie
   found, or that none was found. The duty covers 1976–2024 only: the 1920–1972 lines D141 (5)

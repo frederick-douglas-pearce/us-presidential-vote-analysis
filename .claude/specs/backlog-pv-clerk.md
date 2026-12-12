@@ -645,7 +645,7 @@ E17-S17's publication gate reads.
   reading-status set needs a value for "printings disagree, owner ruled" (1972 Florida's Democratic
   figure, which also gets a correction constant under the shared ACs, so a status recording the
   ruling would be a second record of the same fact); a qualifier for a figure read on a digit not
-  fully legible (1952 Colorado's, 1968 New York's and 1972 Idaho's totals); and how a second
+  fully legible (1952 Colorado's, 1968 New York's and 1972 Idaho's totals); how a second
   reading that is a sum of printed lines is recorded (`research-pv-source.md` §18.1: 15 of #735's
   75 figures); and what `eye_check` means against D137's Follow-on gate: a figure eye-checked
   only from its own cell, with no second printing, is a named single reading, so `eye_check` lets
@@ -682,10 +682,11 @@ _Story of epic E17. Phase 1._
   owner exception (D141 (3), (5)) carries its citation and a `docs/corrections.md` row.
 - [ ] Lines printed apart (D141 (5), (11); D143 (5)): in E17-S9 and S10, for every line §11.3 ties
   to a nominee through the candidate list that the national table prints apart, and every line the
-  national table prints apart that MIT credits to a nominee (New York 1980–1992; MIT read only after
-  the slice's checksums pass), the PR seeks an official, public-domain tie and puts each line to the
-  owner with the tie found, or none, before merge. In E17-S11 to S13 the lines D141 (5) lists stay in the state's total; a tie found later is
-  an owner exception under D141 (5). None is credited by default.
+  national table prints apart that MIT credits to a nominee (found so far: New York 1980–1992,
+  Maryland 2016; MIT read only after the slice's checksums pass), the PR seeks an official,
+  public-domain tie and puts each line to the owner with the tie found, or none, before merge. In
+  E17-S11 to S13 the lines D141 (5) lists stay in the state's total; a tie found later is an owner
+  exception under D141 (5). None is credited by default.
 - [ ] No UCSB figure is opened in the course of the transcription (the order-of-work rule of §12.7).
 - [ ] Headings mapped: every party heading on a loaded row in the slice has an entry in the Clerk
   heading map (D139 (4)), keyed (year, heading) to a set of vocabulary codes and citing edition
@@ -710,6 +711,9 @@ findings: Nebraska 2000 (no Republican line in the candidate list), Indiana, New
 Carolina 2008 (§11.5). Shared ACs above. Also (D141 (11)): the PR lists every line §11.3 tied to a
 nominee through the candidate list in its slice, says for each whether the national table prints it
 inside the nominee's cell, and puts each line printed apart to the owner as a question before merge;
+it does the same for each line the national table prints apart that MIT credits to a nominee (D143
+(5); expected: Maryland 2016's "Write-in (Republican)" 259 and "Write-in (Democratic)" 78, which MIT
+gives Trump and Clinton), with a search for an official, public-domain tie and the tie found, or none;
 it adds its years' no-figure entries, as the detector flags them (expected from
 `EC_GETTERS_WITHOUT_POPULAR_VOTE`: 2004 Edwards; 2016 Powell, Spotted Eagle, Sanders, Paul, Kasich,
 each in the state that gave him electoral votes), to the pinned no-figure literal (E17-S8) and the
@@ -1322,7 +1326,8 @@ may be shown.
   MIT's CSV, which is not in CI).
 - [ ] Each listed difference carries a category: the one `research-pv-clerk-overlap.md` gives it
   (§11.4's categories), and one assigned here where it has none (the list comes from the national
-  table, so it may hold differences the research never categorized). No category says which source is right.
+  table, so it may hold differences the research never categorized). No category says which source
+  is right.
 - [ ] Wording by `ba`, checked against the glossary; nothing critical of either source.
 - [ ] The page names its linkers: the dashboard's source note (E17-S20) and the API's provenance
   text (E17-S19) link it; this story does not edit either.
