@@ -9206,3 +9206,112 @@ gate 1's 2020 and 2024 margin above its per-year floor is estimated (95 and 98 o
 93.1% and 96.1%: 13 and 16 cells above the 80% floor) but not measured at the loaded grain;
 E17-S15's plan measures it. The no-ratchet rationale rests on Clerk-side guards E17-S8, S9 to S13,
 S14 and S15 have not yet built, as their criteria are written today.
+
+## D143: D137 is accepted: the House Clerk's "Statistics" become the public popular-vote source for 1920–2024, with D138–D142 in effect and D140 (7) amended
+
+**Date:** 2026-12-11 **Status:** Accepted by the owner on 2026-12-11, on #742 (E17-S6). It records
+D137's acceptance; D137 is not edited. **Evidence:** the precondition table below,
+`research-pv-source.md` §11 (#730, #732) and §18 (#735), `research-pv-clerk-overlap.md`,
+`research-pv-clerk-manual-check.md`, and D138–D142. **Amends:** D140 (7) ((4) below). **Takes
+effect with it:** D137 and D138–D142, as (2) lists. **Affected, not amended:** D141 (5) (kept as
+written, (5) below).
+
+**Context.** D137 (proposed 2026-12-06) makes the Clerk of the House's *Statistics of the
+Presidential and Congressional Election* the public popular-vote source for 1920–2024, and states
+that its acceptance is recorded in a later, separate entry once its preconditions hold: #732 done
+with every Clerk-vs-MIT difference attributed, #735 done, and open questions D-a to D-e settled. On
+2026-12-06 the owner added a sixth precondition, the slate-to-candidate mapping (E17-S5, OQ3 in
+`backlog-pv-clerk.md`). Each of D138–D142 says it takes effect with D137's acceptance.
+
+**Decision.**
+- **(1) D137 is accepted.** Every precondition holds:
+
+  | Precondition | Met by | Evidence |
+  |---|---|---|
+  | #732: every Clerk-vs-MIT difference in 1980, 1984, 1988 and 1996 attributed; no uncorrected project transcription error | #732 (PR #754) | `research-pv-source.md` §11.4, §11.5; `research-pv-clerk-overlap.md`'s 1980, 1984 and 1988 discrepancy notes. No transcription error was found; 1996 agrees in all 51 jurisdictions. The attributions are in the table after this one. |
+  | #735: every listed figure has a second reading or eye check; every recapitulation read; the 1920 p. 3 footnote resolved or disclosed | #735 (PR #761) | `research-pv-source.md` §18.0; `research-pv-clerk-manual-check.md`. 74 of 75 named figures confirmed, three of them (1952 Colorado's, 1968 New York's and 1972 Idaho's totals) on a best reading of a digit not fully legible; 1972 Florida's Democratic figure ruled 718,117 by the owner; 1932's 48 state totals eye-checked from the same cell, since no second printing exists; 21 of 21 recapitulations agree; the footnote located on the Georgia heading and disclosed in research, its public disclosure ruled in (6). |
+  | D-d: how the ingestion acquires the corpus | D138 | accepted 2026-12-07 |
+  | D-a: per-(year, state) precedence and the floor's encoding | D139 | accepted 2026-12-09 |
+  | D-c: the measure and each edition's denominator, 1920's included | D140 | accepted 2026-12-09 |
+  | Slate-to-candidate mapping (E17-S5; added by the owner 2026-12-06) | D141 | accepted 2026-12-10 |
+  | D-b and D-e: the Clerk-vs-UCSB ratchet and gate 2's basis for Clerk vs MIT | D142 | accepted 2026-12-10 |
+
+  #732 sorted its differences by #730's categories; D137 names four attribution classes. Each
+  difference, in both:
+
+  | State-year | What differs | #730 category | D137 class |
+  |---|---|---|---|
+  | New York 1980 | MIT adds the Conservative line (256,131) to Reagan; the Clerk's national table counts it in Other. Carter's figure and the totals agree. | candidate grouped differently | an MIT figure |
+  | New York 1984 | MIT, and FEC *Federal Elections 84*, add the Conservative line (288,244) to Reagan and the Liberal line (118,324) to Mondale; the Clerk counts both in Other Parties. Totals agree. | candidate grouped differently | an MIT figure |
+  | New York 1988 | MIT, and FEC *Federal Elections 88*, add the Conservative line (243,457) to Bush and the Liberal line (92,395) to Dukakis; the Clerk counts both in Other Parties. Totals agree. | candidate grouped differently | an MIT figure |
+  | New Mexico 1988 | The Clerk prints the Libertarian line (Paul) as 3,268 and the state total as 521,287, in its candidate list, recapitulation and national table; MIT has 3,368 and 521,387; FEC *Federal Elections 88* prints the Clerk's figures. Paul is not a spine candidate, so no nominee figure differs. | figures differ, origin not settled | unexplained (listed) |
+
+  "An MIT figure" says what MIT's figure holds; it is not a judgment that either source is wrong.
+  The New York differences persist after ingestion by design (D141 (5), (11)). The New Mexico
+  difference is not researched further: the public path serves the Clerk's figures, and the
+  difference is listed in D142 (2)'s difference list and disclosed on E17-S21's page ((6)).
+- **(2) What takes effect.** D137's amendments of D014, D016, D017, D030, D048 and D051; D138 in
+  full (it amends nothing); D139's amendment of D017 (its per-candidate resolution grain and
+  MIT-only series); D140's amendments of D018 and D024 §4 and §7; D141's amendments of D139 (4),
+  D025 §3 and D018; and D142's amendment of D051's gate-2 basis clause for the Clerk-vs-MIT pair.
+  D018, which D137 lists as "affected, not amended", is amended by D140 and D141.
+- **(3) What D138–D143 settle, narrow or clarify in D137.** None of D138–D142 amends D137 by its
+  own header; this records what they do to it, so D137 is read with them.
+  - *Settle* choices D137 left open: D139 (1)–(3) the precedence grain and ranks (D-a), and D139 (6) hand-set
+    constants rather than a per-source `year_min` column (D137 (5)); D140 (1) carries D137 (3)'s
+    qualified measure as per-edition metadata, with no new column.
+  - *Narrow*: D139 (7) makes `pv_redistributable` Clerk-only for 1920–2024 and designs
+    fall-through to MIT out, so D137's "Clerk, then MIT, then UCSB" order (its D017 bullet) holds
+    on the analysis view only, D137 (7)'s disclosure is met by each public row's `source`, and
+    D137 (6)'s provenance pair per source is not needed. D141 (1) narrows D137 (2): a correction
+    sets a national-table cell or total only from that table's own cells, totals or notes, never
+    from a state section or recapitulation, so the printing a correction constant names is the one
+    that disagreed, not a free choice. (4) narrows D140 (7).
+  - *Clarify*: D142 clarifies D137 (4) ("reported at D051's thresholds" for Clerk vs UCSB means
+    §12.7's rules) and adds the Clerk-vs-MIT difference list; D140 (5) clarifies D017's re-sum
+    rule.
+- **(4) D140 (7) is amended: D141 (1) governs 1964 District of Columbia.** The owner still checks
+  the 1964 edition by eye for a District section before E17-S11, but the finding no longer changes
+  the data path. (1964, District of Columbia) goes into D140 (4)'s "edition prints no figure" set
+  either way. If a District section prints figures, they are recorded as a Clerk-side finding (a
+  correction constant that follows the national table, a test and a `docs/corrections.md` row) and
+  disclosed in `research-pv-source.md` §12.4's "Inside the Clerk's editions" note. The cost,
+  accepted by the owner: the public surfaces show no 1964 popular vote for the District even if
+  the edition prints one in a state section. A named exception to D141 (1) was declined, because
+  it would reopen the rule for every edition.
+- **(5) New York's lines printed apart keep D141 (5).** A line the edition prints apart from a
+  nominee's cell (the New York Conservative and Liberal lines of 1980–1988 among them) counts in
+  the state's total only, unless an official, public-domain record ties it to a candidate: an
+  owner exception, approved line by line with its citation. Each transcription story (E17-S9 to
+  S13) seeks such a tie for every line it prints apart, and puts each to the owner (D141 (5), (11)).
+  For E17-S10, FEC *Federal Elections 84* (p. 15) and *Federal Elections 88* (p. 17) are the
+  candidate ties for 1984 and 1988; 1980 has no FEC report, so its tie needs another official
+  source. No class of lines is credited by default.
+- **(6) Disclosures.**
+  - **1920 Georgia.** The public path discloses that the 1920 edition's footnote "Statistics not
+    furnished by State authorities" is printed on Georgia's heading, and that the page does not
+    say which of Georgia's lines it covers. E17-S13 records it with the transcription; E17-S19
+    and S20 carry the public wording, through `ba`.
+  - **Clerk vs MIT, 1976–2024.** E17-S21's page lists every difference in D142 (2)'s list for
+    1976–2024, not only 2020 and 2024, with both figures. The public path serves the Clerk's
+    figures throughout, and no category on the page says which source is right.
+- **(7) The backlog's open questions.** OQ1: one cutover. Snapshot, API and dashboard move to the
+  Clerk together (E17-S22) once all 27 editions pass the publication gate. OQ4: #606 and #495 are
+  not bundled into E17-S19's schema bump; they ship on their own. OQ2 and OQ3 were ruled on 2026-12-06,
+  and OQ5's label (`epic:clerk-ingestion`) is in use (`backlog-pv-clerk.md`).
+- **(8) The build stories are released.** Phases 1–4 of `backlog-pv-clerk.md` (E17-S7 to S22) are
+  filed, each body citing the decisions it depends on. D142's check that the loaded rows reproduce
+  each edition's printed column totals goes into E17-S14 as an Implementation Note, not an
+  acceptance criterion. The loop config's `BACKLOG_SOURCE` row is the owner's edit, made between
+  runs.
+
+**Rationale.** Each precondition D137 set, and the one the owner added, is met by a closed issue
+or an accepted decision, so the conditions D137 made for its own acceptance hold. Recording what
+D138–D142 settle, narrow and clarify in one place keeps an append-only log readable: none of them
+names D137 in an Amends line, and a reader of D137 alone would otherwise assume the fall-through
+and correction rules it states. D141 (1)'s single rule, that figures come from national-table cells
+only, covers every correction found so far (1960 New York and Florida, 1972 Florida, 1920
+Florida), so it governs 1964 District of Columbia too instead of carrying one exception. The New
+York lines keep the cited-tie rule because the Clerk does not print which candidate a line backed,
+and every historical claim the project publishes is checked; the FEC reports are the ties
+available for 1984 and 1988.
