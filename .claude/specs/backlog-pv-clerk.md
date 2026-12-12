@@ -122,27 +122,39 @@ filed from the backlog.
 ### Checklist
 
 **Phase 0: acceptance gate (D137 preconditions)**
-- [ ] #733 (carried): cross-check skill, scoped to what #732 needs
-- [ ] #732 (carried): Clerk vs MIT, 1980/1984/1988/1996
-- [ ] #735 (carried): hand check of #727's single readings
-- [ ] #737 E17-S1: corpus acquisition and transcription storage (D-d)
-- [ ] #738 E17-S2: per-(year, state) precedence and the floor's encoding (D-a)
-- [ ] #739 E17-S3: the figure's measure, each edition's denominator, 1920's denominator (D-c)
-- [ ] #740 E17-S4: overlap-gate parameters for the Clerk pairs (D-b, D-e)
-- [ ] #741 E17-S5: slate-to-candidate mapping (precondition, owner ruling 2026-12-06)
-- [ ] #742 E17-S6: record D137's acceptance or rejection
+- [x] #733 (carried): cross-check skill, scoped to what #732 needs
+- [x] #732 (carried): Clerk vs MIT, 1980/1984/1988/1996
+- [x] #735 (carried): hand check of #727's single readings
+- [x] #737 E17-S1: corpus acquisition and transcription storage (D-d)
+- [x] #738 E17-S2: per-(year, state) precedence and the floor's encoding (D-a)
+- [x] #739 E17-S3: the figure's measure, each edition's denominator, 1920's denominator (D-c)
+- [x] #740 E17-S4: overlap-gate parameters for the Clerk pairs (D-b, D-e)
+- [x] #741 E17-S5: slate-to-candidate mapping (precondition, owner ruling 2026-12-06)
+- [ ] #742 E17-S6: record D137's acceptance or rejection (D143)
 
-**Phase 1: foundation** (filed after S6)
-- [ ] E17-S7 scaffold `usvote/clerk/` + corpus manifest · E17-S8 transcription format + checksum validator
+**Phase 1: foundation** (filed 2026-12-12, after D143)
+- [ ] #763 E17-S7: scaffold `usvote/clerk/` + corpus manifest
+- [ ] #764 E17-S8: transcription format + checksum validator
 
 **Phase 2: transcription**
-- [ ] E17-S9 2000–2024 · E17-S10 1976–1996 · E17-S11 1956–1972 · E17-S12 1944–1952 · E17-S13 1920–1940
+- [ ] #765 E17-S9: 2000–2024
+- [ ] #766 E17-S10: 1976–1996
+- [ ] #767 E17-S11: 1956–1972
+- [ ] #768 E17-S12: 1944–1952
+- [ ] #769 E17-S13: 1920–1940
 
 **Phase 3: warehouse integration**
-- [ ] E17-S14 load + precedence · E17-S15 overlap gates + coverage guard · E17-S16 floor to 1920 · E17-S17 publication gate · E17-S18 USGOV parties
+- [ ] #770 E17-S14: load + precedence
+- [ ] #771 E17-S15: overlap gates + coverage guard
+- [ ] #772 E17-S16: floor to 1920
+- [ ] #773 E17-S17: publication gate
+- [ ] #774 E17-S18: USGOV parties
 
 **Phase 4: public surface and cutover**
-- [ ] E17-S21 Clerk-vs-MIT disclosure, 1976–2024 · E17-S19 snapshot + API · E17-S20 dashboard + glossary · E17-S22 joint cutover (owner)
+- [ ] #777 E17-S21: Clerk-vs-MIT disclosure, 1976–2024
+- [ ] #775 E17-S19: snapshot + API
+- [ ] #776 E17-S20: dashboard + glossary
+- [ ] #778 E17-S22: joint cutover (owner)
 
 ---
 
@@ -159,22 +171,22 @@ filed from the backlog.
 | 0.7 | E17-S4 (#740) | Gate parameters (D-b, D-e) | high | research | **yes** | — |
 | any | #735 | Hand check (carried) | **high** | owner + research | no | — |
 | 0.8 | E17-S6 (#742) | Record D137 acceptance | high | docs | no | all of Phase 0 |
-| 1 | E17-S7 | Scaffold `usvote/clerk/` + manifest | high | code | **yes** | S6, S1 |
-| 2 | E17-S8 | Transcription format + checksum validator | high | code | **yes** | S7, S3, S5 |
-| 3 | E17-S9 | Transcribe 2000–2024 | high | code | yes (corrections) | S8 |
-| 4 | E17-S10 | Transcribe 1976–1996 | high | code | yes (corrections) | S8, #732 |
-| 5 | E17-S14 | Load + pv_source + per-state-year views | high | code | **yes** | S2, S8, S9, S10 |
-| 6 | E17-S15 | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14 |
-| 7 | E17-S11 | Transcribe 1956–1972 | high | code | yes (corrections) | S8, S5, S14 |
-| 8 | E17-S12 | Transcribe 1944–1952 | high | code | yes (corrections) | S8, S5, S14 |
-| 9 | E17-S13 | Transcribe 1920–1940 | high | code | yes (corrections) | S8, S3, S14 |
-| 10 | E17-S17 | Per-edition publication gate in the snapshot build | high | code | **yes** | S8, S14 |
-| 11 | E17-S16 | Floor to 1920; split `assert_mit_year_floor` | high | code | **yes** | S2, S14, S15, S9–S13 |
-| 12 | E17-S18 | Clerk as a D077 `USGOV` party source | medium | code | yes | S14 |
-| 13 | E17-S21 | Disclose Clerk-vs-MIT differences, 1976–2024 | high | docs (`ba`) | no | S15 |
-| 14 | E17-S19 | Snapshot + API: Clerk window and provenance | high | code | **yes** | S15, S16, S17, S21 |
-| 15 | E17-S20 | Dashboard + glossary wording for the 1920 window | high | code (`ba`) | no | S19, S21 |
-| 16 | E17-S22 | Joint cutover (snapshot + API + dashboard) | high | owner | no | S19, S20, S21 |
+| 1 | E17-S7 (#763) | Scaffold `usvote/clerk/` + manifest | high | code | **yes** | S6, S1 |
+| 2 | E17-S8 (#764) | Transcription format + checksum validator | high | code | **yes** | S7, S3, S5 |
+| 3 | E17-S9 (#765) | Transcribe 2000–2024 | high | code | yes (corrections) | S8 |
+| 4 | E17-S10 (#766) | Transcribe 1976–1996 | high | code | yes (corrections) | S8, #732 |
+| 5 | E17-S14 (#770) | Load + pv_source + per-state-year views | high | code | **yes** | S2, S8, S9, S10 |
+| 6 | E17-S15 (#771) | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14 |
+| 7 | E17-S11 (#767) | Transcribe 1956–1972 | high | code | yes (corrections) | S8, S5, S14 |
+| 8 | E17-S12 (#768) | Transcribe 1944–1952 | high | code | yes (corrections) | S8, S5, S14 |
+| 9 | E17-S13 (#769) | Transcribe 1920–1940 | high | code | yes (corrections) | S8, S3, S14 |
+| 10 | E17-S17 (#773) | Per-edition publication gate in the snapshot build | high | code | **yes** | S8, S14 |
+| 11 | E17-S16 (#772) | Floor to 1920; split `assert_mit_year_floor` | high | code | **yes** | S2, S14, S15, S9–S13 |
+| 12 | E17-S18 (#774) | Clerk as a D077 `USGOV` party source | medium | code | yes | S14 |
+| 13 | E17-S21 (#777) | Disclose Clerk-vs-MIT differences, 1976–2024 | high | docs (`ba`) | no | S15 |
+| 14 | E17-S19 (#775) | Snapshot + API: Clerk window and provenance | high | code | **yes** | S15, S16, S17, S21 |
+| 15 | E17-S20 (#776) | Dashboard + glossary wording for the 1920 window | high | code (`ba`) | no | S19, S21 |
+| 16 | E17-S22 (#778) | Joint cutover (snapshot + API + dashboard) | high | owner | no | S19, S20, S21 |
 
 **Ordering edges worth stating.**
 - The Clerk-vs-MIT gate (S15) can only go live once 1976–2024 is transcribed (S9, S10): a year the
@@ -506,6 +518,8 @@ _Story of epic E17. Phase 0._
 
 ### E17-S7: Scaffold `usvote/clerk/` with its corpus manifest and acquisition command
 
+**Filed:** #763 (2026-12-12)
+
 **Issue title:** Add the usvote/clerk source subpackage with its corpus manifest
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `infrastructure`, `priority:high`
 
@@ -557,6 +571,8 @@ _Story of epic E17. Phase 1._
 ---
 
 ### E17-S8: Build the transcription format and the checksum validator
+
+**Filed:** #764 (2026-12-12)
 
 **Issue title:** Define the Clerk transcription format and validate every edition against its printed totals
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
@@ -701,6 +717,8 @@ Architect fires on each (ARCHITECT_TRIGGERS: "a new historical data correction")
 
 ### E17-S9: Transcribe the 2000–2024 editions (text layer)
 
+**Filed:** #765 (2026-12-12)
+
 **Issue title:** Transcribe the Clerk's 2000–2024 national tables from their text layers
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
 
@@ -726,6 +744,8 @@ may cross D051 gate 2's fail line; this PR lists any it finds, and E17-S15's pla
 
 ### E17-S10: Transcribe the 1976–1996 editions (scanned)
 
+**Filed:** #766 (2026-12-12)
+
 **Issue title:** Transcribe the Clerk's 1976–1996 national tables in full
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
 
@@ -749,6 +769,8 @@ record ties each to; a line tied to a candidate who is not a spine candidate sta
 total. Dependencies: E17-S8, #732; D139, D140, D141, D143.
 
 ### E17-S11: Transcribe the 1956–1972 editions (party columns)
+
+**Filed:** #767 (2026-12-12)
 
 **Issue title:** Transcribe the Clerk's 1956–1972 national tables
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
@@ -793,6 +815,8 @@ Dependencies: E17-S8, E17-S14 (which creates the set S11 adds to); D139, D140, D
 
 ### E17-S12: Transcribe the 1944–1952 editions
 
+**Filed:** #768 (2026-12-12)
+
 **Issue title:** Transcribe the Clerk's 1944–1952 national tables
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
 
@@ -811,6 +835,8 @@ Dependencies: E17-S8, E17-S14 (the transform that sums the two cells); D139, D14
 D143.
 
 ### E17-S13: Transcribe the 1920–1940 editions
+
+**Filed:** #769 (2026-12-12)
 
 **Issue title:** Transcribe the Clerk's 1920–1940 national tables
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
@@ -844,6 +870,8 @@ D140 (E17-S3), D141, D143.
 ## Phase 3 — warehouse integration
 
 ### E17-S14: Load the Clerk through `pv/load.py` and resolve precedence per (year, state)
+
+**Filed:** #770 (2026-12-12)
 
 **Issue title:** Load the Clerk's figures into dwh.pv_votes and prefer them per state-year
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
@@ -963,6 +991,8 @@ _Story of epic E17. Phase 3._
 
 ### E17-S15: Re-point the overlap gates to the Clerk and add its coverage guard
 
+**Filed:** #771 (2026-12-12)
+
 **Issue title:** Gate the Clerk against MIT, report it against UCSB, and guard the Clerk's year coverage
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `testing`, `priority:high`
 
@@ -1045,6 +1075,8 @@ _Story of epic E17. Phase 3._
 
 ### E17-S16: Move the popular-vote floor to a hand-set 1920 and split `assert_mit_year_floor`
 
+**Filed:** #772 (2026-12-12)
+
 **Issue title:** Move the public popular-vote floor from 1976 to 1920
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
 
@@ -1089,6 +1121,8 @@ _Story of epic E17. Phase 3._
 
 ### E17-S17: Enforce the per-edition publication gate in the snapshot build
 
+**Filed:** #773 (2026-12-12)
+
 **Issue title:** Refuse to publish any Clerk edition that has not passed its checksums and second readings
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
 
@@ -1126,6 +1160,8 @@ _Story of epic E17. Phase 3._
 
 ### E17-S18: Register the Clerk as a D077 `USGOV` source for nominating parties
 
+**Filed:** #774 (2026-12-12)
+
 **Issue title:** Cite the Clerk's editions as a USGOV source for nominating parties
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:medium`
 
@@ -1161,6 +1197,8 @@ _Story of epic E17. Phase 3._
 ## Phase 4 — public surface and cutover
 
 ### E17-S19: Serve the Clerk window and provenance from the snapshot and API
+
+**Filed:** #775 (2026-12-12)
 
 **Issue title:** Serve the 1920–2024 popular-vote window and the Clerk's provenance from the snapshot and API
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
@@ -1251,6 +1289,8 @@ _Story of epic E17. Phase 4._
 
 ### E17-S20: Update the dashboard and glossary for the 1920 window and the Clerk source
 
+**Filed:** #776 (2026-12-12)
+
 **Issue title:** Bring the dashboard and glossary in line with the Clerk source and the 1920 popular-vote window
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
 
@@ -1300,6 +1340,8 @@ _Story of epic E17. Phase 4._
 
 ### E17-S21: Disclose where the Clerk and MIT differ, 1976–2024
 
+**Filed:** #777 (2026-12-12)
+
 **Issue title:** Publish where the Clerk's figures differ from MIT's, 1976–2024
 **Labels:** `epic:clerk-ingestion`, `documentation`, `priority:high`
 
@@ -1342,6 +1384,8 @@ _Story of epic E17. Phase 4._
 ---
 
 ### E17-S22: Cut over the snapshot, API and dashboard together
+
+**Filed:** #778 (2026-12-12)
 
 **Issue title:** Deploy the Clerk snapshot, API image and dashboard as one cutover
 **Labels:** `epic:clerk-ingestion`, `infrastructure`, `priority:high`
