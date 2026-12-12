@@ -9212,15 +9212,16 @@ S14 and S15 have not yet built, as their criteria are written today.
 **Date:** 2026-12-11 **Status:** Accepted by the owner on 2026-12-11, on #742 (E17-S6). It records
 D137's acceptance; D137 is not edited. **Evidence:** the precondition table below,
 `research-pv-source.md` §11 (#730, #732) and §18 (#735), `research-pv-clerk-overlap.md`,
-`research-pv-clerk-manual-check.md`, and D138–D142. **Amends:** D140 (7) ((4) below). **Takes
+`research-pv-clerk-manual-check.md`, and D138–D142. **Amends:** D140 (7) ((4) below); D141 (11)
+(each line it puts to the owner comes with a search for an official tie, (5) below). **Takes
 effect with it:** D137 and D138–D142, as (2) lists. **Affected, not amended:** D141 (5) (kept as
-written, (5) below).
+written, (5) below); D140 (4) (how membership of its set is judged, (4) below).
 
 **Context.** D137 (proposed 2026-12-06) makes the Clerk of the House's *Statistics of the
 Presidential and Congressional Election* the public popular-vote source for 1920–2024, and states
 that its acceptance is recorded in a later, separate entry once its preconditions hold: #732 done
 with every Clerk-vs-MIT difference attributed, #735 done, and open questions D-a to D-e settled. On
-2026-12-06 the owner added a sixth precondition, the slate-to-candidate mapping (E17-S5, OQ3 in
+2026-12-06 the owner added a further precondition, the slate-to-candidate mapping (E17-S5, OQ3 in
 `backlog-pv-clerk.md`). Each of D138–D142 says it takes effect with D137's acceptance.
 
 **Decision.**
@@ -9247,7 +9248,8 @@ with every Clerk-vs-MIT difference attributed, #735 done, and open questions D-a
   | New Mexico 1988 | The Clerk prints the Libertarian line (Paul) as 3,268 and the state total as 521,287, in its candidate list, recapitulation and national table; MIT has 3,368 and 521,387; FEC *Federal Elections 88* prints the Clerk's figures. Paul is not a spine candidate, so no nominee figure differs. | figures differ, origin not settled | unexplained (listed) |
 
   "An MIT figure" says what MIT's figure holds; it is not a judgment that either source is wrong.
-  The New York differences persist after ingestion by design (D141 (5), (11)). The New Mexico
+  The New York differences persist after ingestion unless the owner approves an official tie for
+  a line under (5) (D141 (5), (11)). The New Mexico
   difference is not researched further: the public path serves the Clerk's figures, and the
   difference is listed in D142 (2)'s difference list and disclosed on E17-S21's page ((6)).
 - **(2) What takes effect.** D137's amendments of D014, D016, D017, D030, D048 and D051; D138 in
@@ -9260,33 +9262,42 @@ with every Clerk-vs-MIT difference attributed, #735 done, and open questions D-a
   - *Settle* choices D137 left open: D139 (1)–(3) the precedence grain and ranks (D-a), and D139 (6) hand-set
     constants rather than a per-source `year_min` column (D137 (5)); D140 (1) carries D137 (3)'s
     qualified measure as per-edition metadata, with no new column.
-  - *Narrow*: D139 (7) makes `pv_redistributable` Clerk-only for 1920–2024 and designs
-    fall-through to MIT out, so D137's "Clerk, then MIT, then UCSB" order (its D017 bullet) holds
-    on the analysis view only, D137 (7)'s disclosure is met by each public row's `source`, and
-    D137 (6)'s provenance pair per source is not needed. D141 (1) narrows D137 (2): a correction
-    sets a national-table cell or total only from that table's own cells, totals or notes, never
-    from a state section or recapitulation, so the printing a correction constant names is the one
-    that disagreed, not a free choice. (4) narrows D140 (7).
+  - *Narrow*: D139 (7) makes `pv_redistributable` Clerk-only for 1920–2024 and designs fall-through
+    to MIT out, so D137's "Clerk, then MIT, then UCSB" order (its D017 bullet) holds on the analysis
+    view only, D137 (7)'s disclosure is met by each public row's `source`, and D137 (6)'s provenance
+    pair per source is not needed. D141 (1) and this entry narrow D137 (2): a correction sets a
+    national-table cell or total only from that table's own cells, totals or notes (D141 (1)); its
+    constant names the cell and what it disagreed with: another printing (candidate list,
+    recapitulation or state section), or the national table's own cells, total or note. D137 (2)'s
+    "names which printing it follows" would then always name the national table, so this entry
+    replaces it with what the correction disagreed with.
   - *Clarify*: D142 clarifies D137 (4) ("reported at D051's thresholds" for Clerk vs UCSB means
     §12.7's rules) and adds the Clerk-vs-MIT difference list; D140 (5) clarifies D017's re-sum
     rule.
 - **(4) D140 (7) is amended: D141 (1) governs 1964 District of Columbia.** The owner still checks
   the 1964 edition by eye for a District section before E17-S11, but the finding no longer changes
   the data path. (1964, District of Columbia) goes into D140 (4)'s "edition prints no figure" set
-  either way. If a District section prints figures, they are recorded as a Clerk-side finding (a
+  either way: membership in D140 (4)'s set is judged on the national table (D141 (1)). If a
+  District section prints figures, they are recorded as a Clerk-side finding (a
   correction constant that follows the national table, a test and a `docs/corrections.md` row) and
   disclosed in `research-pv-source.md` §12.4's "Inside the Clerk's editions" note. The cost,
   accepted by the owner: the public surfaces show no 1964 popular vote for the District even if
   the edition prints one in a state section. A named exception to D141 (1) was declined, because
   it would reopen the rule for every edition.
-- **(5) New York's lines printed apart keep D141 (5).** A line the edition prints apart from a
-  nominee's cell (the New York Conservative and Liberal lines of 1980–1988 among them) counts in
-  the state's total only, unless an official, public-domain record ties it to a candidate: an
-  owner exception, approved line by line with its citation. Each transcription story (E17-S9 to
-  S13) seeks such a tie for every line it prints apart, and puts each to the owner (D141 (5), (11)).
-  For E17-S10, FEC *Federal Elections 84* (p. 15) and *Federal Elections 88* (p. 17) are the
-  candidate ties for 1984 and 1988; 1980 has no FEC report, so its tie needs another official
-  source. No class of lines is credited by default.
+- **(5) Lines printed apart keep D141 (5); D141 (11) is amended.** A line the edition prints apart
+  from a nominee's cell counts in the state's total only, unless an official, public-domain record
+  ties it to a candidate: an owner exception, approved line by line with its citation. No class of
+  lines is credited by default. D141 (11) has E17-S9 and S10 put to the owner every 1976–2024 line
+  that §11.3 ties to a nominee through the candidate list and the national table prints apart; it
+  is amended so that each such line comes with a search for an official, public-domain tie, and
+  the owner is told the tie found, or that none was found. The duty covers 1976–2024 only: the
+  1920–1972 lines D141 (5) and (12) rule to the state's total stay there, and a tie found for one
+  later is an owner exception under D141 (5). For E17-S10, the New York lines of #732 and #730 are
+  such lines: FEC *Federal Elections 84* (p. 15) and *Federal Elections 88* (p. 17) are the
+  candidate ties for 1984 and 1988, and FEC *Federal Elections 92* for 1992's Conservative,
+  Right-To-Life and Liberal lines (MIT and FEC add the first two to Bush and Liberal to Clinton;
+  `research-pv-clerk-overlap.md`). 1980 has no FEC report; MIT adds only its Conservative line, to
+  Reagan, so the search there first establishes which nominee, if any, each 1980 line backed.
 - **(6) Disclosures.**
   - **1920 Georgia.** The public path discloses that the 1920 edition's footnote "Statistics not
     furnished by State authorities" is printed on Georgia's heading, and that the page does not
@@ -9310,8 +9321,8 @@ or an accepted decision, so the conditions D137 made for its own acceptance hold
 D138–D142 settle, narrow and clarify in one place keeps an append-only log readable: none of them
 names D137 in an Amends line, and a reader of D137 alone would otherwise assume the fall-through
 and correction rules it states. D141 (1)'s single rule, that figures come from national-table cells
-only, covers every correction found so far (1960 New York and Florida, 1972 Florida, 1920
-Florida), so it governs 1964 District of Columbia too instead of carrying one exception. The New
+only, covers every correction found so far (1960 New York, Florida and Louisiana, 1972 Florida,
+1920 Florida), so it governs 1964 District of Columbia too instead of carrying one exception. The New
 York lines keep the cited-tie rule because the Clerk does not print which candidate a line backed,
 and every historical claim the project publishes is checked; the FEC reports are the ties
 available for 1984 and 1988.
