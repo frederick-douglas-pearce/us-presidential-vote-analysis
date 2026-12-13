@@ -423,8 +423,9 @@ def test_a_re_pin_with_a_matching_file_refreshes_the_record(tmp_path: Path) -> N
 
 
 #: Manifests another tool wrote: the owner's list-shaped one, an Archives-shaped one
-#: (keyed by year, like this tool's, but recording archives.gov URLs) and a
-#: Census-shaped one (keyed by source id).
+#: (keyed by year, like this tool's, but recording archives.gov URLs), a
+#: Census-shaped one (keyed by source id), and two year-keyed ones whose records this
+#: tool would never write (one per clause of ``_is_clerk_record``).
 FOREIGN_MANIFESTS = {
     "owner list": [{"year": 1920, "file": "1920election.pdf"}],
     "archives": {
@@ -441,6 +442,9 @@ FOREIGN_MANIFESTS = {
             "http_status": 200,
         }
     },
+    # Keyed by year like this tool's, but a record is not a JSON object, or has no url.
+    "record not an object": {"1920": "1920election.pdf"},
+    "record with no url": {"1920": {"file": "1920election.pdf"}},
 }
 
 
