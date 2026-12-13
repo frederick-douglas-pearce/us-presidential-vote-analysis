@@ -6,7 +6,8 @@ pipelines + :func:`rebuild_views`) monkeypatched to recorders, so the test asser
 source additive), the explicit UCSB and census skips, and the :class:`WarehouseResult`
 receipt — without touching a real DB or the stage
 internals (those have their own tests). Also enforces the D015/D027 composition-root
-invariant: nothing under ``usvote/{mit,ucsb,pv,census}/`` imports ``usvote.warehouse``.
+invariant: nothing under ``usvote/{mit,ucsb,pv,census,clerk}/`` imports
+``usvote.warehouse``.
 """
 
 from __future__ import annotations
@@ -377,12 +378,12 @@ def test_close_forwarded_only_after_views(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_no_pv_source_imports_the_warehouse_composition_root() -> None:
-    """D015/D027: ``warehouse`` imports from every source; a back-import inverts D015.
+    """D015/D027: no source imports ``warehouse``, which imports the sources it loads.
 
     ``warehouse.py`` is a composition root (allowed to import EC, both PV subpackages
     and census), but the exemption only stays honest if the dependency never runs the
     other way. Mirror the greppable ``dwh.votes`` invariant with an enforced test: no
-    module under ``usvote/{mit,ucsb,pv,census}/`` may import ``usvote.warehouse``.
+    module under ``usvote/{mit,ucsb,pv,census,clerk}/`` may import ``usvote.warehouse``.
 
     **Parsed, not grepped** — via ``test_layering.imports``, whose own docstring makes
     the argument: a regex over ``import usvote.warehouse|from usvote.warehouse`` misses
@@ -395,7 +396,7 @@ def test_no_pv_source_imports_the_warehouse_composition_root() -> None:
     pkg_root = Path(warehouse.__file__).parent
     offenders = [
         py.relative_to(pkg_root).as_posix()
-        for sub in ("mit", "ucsb", "pv", "census")
+        for sub in ("mit", "ucsb", "pv", "census", "clerk")
         for py in (pkg_root / sub).rglob("*.py")
         if imports(py.read_text(), "usvote.warehouse")
     ]

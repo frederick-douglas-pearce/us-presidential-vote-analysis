@@ -2,10 +2,11 @@
 
 Every local source snapshot in this project keeps the same two things on disk: the
 fetched files themselves, and a ``manifest.json`` recording where each came from
-(url, byte count, sha256, HTTP status, fetch timestamp). Three consumers now do it —
-the Archives corpus (:mod:`usvote.scrape`, #89), the UCSB snapshot
-(:mod:`usvote.ucsb.scrape`, D023) and the Census corpus (:mod:`usvote.census.scrape`,
-#181) — and this module is the one implementation of the mechanical half.
+(url, byte count, sha256, HTTP status, fetch timestamp). Every corpus does it — the
+Archives corpus (:mod:`usvote.scrape`, #89), the UCSB snapshot
+(:mod:`usvote.ucsb.scrape`, D023), the Census corpus (:mod:`usvote.census.scrape`,
+#181) and the Clerk PDF corpus (:mod:`usvote.clerk.scrape`, #763) — and this module is
+the one implementation of the mechanical half.
 
 **Why this module exists, and why it did not until now.** ``usvote/scrape.py`` carried
 the reason verbatim: the EC corpus duplicated ~40 lines of UCSB's manifest helpers
@@ -49,7 +50,7 @@ from pathlib import Path
 from typing import Any
 
 #: Provenance record for a corpus: per-file sha256 + byte count + fetch timestamp.
-#: One spelling, so the three corpora stay diffable against each other on disk.
+#: One spelling, so every corpus stays diffable against the others on disk.
 MANIFEST_FILENAME = "manifest.json"
 
 
@@ -69,7 +70,7 @@ def utc_timestamp() -> str:
 def atomic_write_bytes(path: Path, body: bytes) -> None:
     """Write ``body`` to ``path`` atomically (unique temp file, fsync, then replace).
 
-    Used for **both** saved files and the manifest, in all three corpora. An earlier
+    Used for **both** saved files and the manifest, in every corpus. An earlier
     version of the EC corpus wrote pages with a plain ``write_bytes`` while going to
     real trouble for the manifest, which left the more valuable artifact less
     protected: two concurrent snapshot runs interleaved into one saved page, and the
@@ -80,7 +81,7 @@ def atomic_write_bytes(path: Path, body: bytes) -> None:
     UCSB's *page* write was the last holdout — it stayed a plain ``write_bytes`` when
     its manifest writer moved here, so this sentence was briefly untrue of it. It was
     switched over in the same review that caught the discrepancy (#181), which is what
-    makes "all three" a claim rather than an aspiration.
+    makes "every corpus" a claim rather than an aspiration.
 
     ``mkstemp`` gives a **unique** temp name, not a fixed ``<name>.tmp``: two concurrent
     runs sharing one temp path would interleave writes into it and then *atomically
@@ -130,7 +131,8 @@ def read_manifest(
         raise error_cls(f"{path} is not valid JSON ({exc}). {remedy}".strip()) from exc
     if not isinstance(loaded, dict):
         raise error_cls(
-            f"{path} must contain a JSON object, got {type(loaded).__name__}."
+            f"{path} must contain a JSON object, got {type(loaded).__name__}. "
+            f"{remedy}".strip()
         )
     manifest: dict[str, Any] = loaded
     return manifest
@@ -160,8 +162,12 @@ def provenance_entry(
 
     The one definition of the per-entry field set the corpora share —
     ``{bytes, file, http_status, sha256, timestamp, url}``. It is asserted identical
-    across corpora by the entry-shape parity tests, which previously had to drive two
-    independent writers to compare them; now they guard one.
+    across the Archives and Census corpora by
+    ``tests/unit/test_census_scrape.py``'s
+    ``test_the_entry_shape_matches_the_ec_corpus_entry_shape``, which previously had to
+    drive two independent writers to compare them; now it guards one. The Clerk corpus
+    (#763) adds an ``acquisition`` field to this shape, and writes a record with no
+    ``http_status`` for a file confirmed on disk without a request.
 
     The sha256 is taken over the bytes **as received**, which is the same object the
     caller writes to disk, so the record cannot describe a different payload than the

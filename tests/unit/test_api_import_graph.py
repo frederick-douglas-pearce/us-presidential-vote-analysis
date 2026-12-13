@@ -30,7 +30,10 @@ import usvote.api as api
 #: serve dependency group only, so such an import fails at *runtime*, not at test time.
 #: ``usvote.census`` joined in #181 for exactly the stated reason: it is a source
 #: subpackage whose stages import pandas and :mod:`usvote.db`, so reaching it from the
-#: serve layer drags the build stack across D028's boundary. This list is a **deny**
+#: serve layer drags the build stack across D028's boundary. ``usvote.clerk`` joined in
+#: #763 for the same reason: its fetch stage imports ``requests``, and its load stage
+#: (E17-S14) will import the build stack. This regex scan does not see
+#: ``from usvote import X`` (#783). This list is a **deny**
 #: list, not an allow-list, so a new subpackage is permitted by default until it is
 #: named here.
 _FORBIDDEN = (
@@ -39,6 +42,7 @@ _FORBIDDEN = (
     "usvote.snapshot",
     "usvote.hybrid",
     "usvote.census",
+    "usvote.clerk",
     "pandas",
 )
 

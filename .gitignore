@@ -33,6 +33,9 @@ test-results/
 # keeps it in the build context).
 /api_snapshot.sqlite
 *.sqlite
+# The House Clerk's Statistics PDFs are never committed (D138 (b)); they live in
+# USVOTE_CLERK_CORPUS_DIR, outside the repository. test_layering.py checks no PDF is tracked.
+*.pdf
 
 # Claude Code local settings
 .claude/settings.local.json

@@ -4,17 +4,18 @@ Module-specific guidance for the `usvote` package. Claude Code loads this file o
 
 ## Entry points
 
-Every package `__main__` dispatches subcommands (#84b, D027). The bare spellings differ by package, but each is a *named default subcommand*:
+Every package `__main__` dispatches subcommands (#84b, D027). The bare spellings differ by package, but each, except `usvote.clerk` until it gains `load`, is a *named default subcommand*:
 - `python -m usvote` — bare is **EC** (`--replace` works bare). Subcommands: `ec` (the default) and `all` (the whole-warehouse build via `usvote/warehouse.py`: EC + MIT + optional UCSB + optional census + views).
 - `python -m usvote.ucsb` — bare is **snapshot** (the D023 network refresh into `USVOTE_UCSB_HTML_DIR`), kept for backward compatibility; `load` runs `run_ucsb_pipeline`.
 - `python -m usvote.mit` — a single `load` subcommand (the default). MIT reads a local CSV, so there is deliberately no `snapshot`.
 - `python -m usvote.census` — bare is **load**; `snapshot` (into `USVOTE_CENSUS_CORPUS_DIR`) is its only network command. Census takes MIT's default, leaving UCSB the documented exception.
+- `python -m usvote.clerk` — **no bare default yet**: bare prints usage and exits 2. `corpus` (its only network command) fetches into `USVOTE_CLERK_CORPUS_DIR` each edition absent or differing from its pin and checks all 27; `verify` checks a local corpus against the Clerk edition catalog, offline. E17-S14 is expected to add `load` as the bare default, a pure addition (recorded on #770, following D059 (10)); a bare `verify` now would change the bare spelling's meaning then, and a bare `corpus` would make the bare spelling a network fetch, UCSB's default, which D059 (10) calls backward compatibility rather than principle.
 
 `usvote all` is the only cross-source orchestrator, so there is no top-level `mit`/`ucsb` subcommand (one spelling per action). Both PV `load`s reconcile against `dwh`, so load the EC spine first.
 
 ## `warehouse.py` — the composition root
 
-`usvote/warehouse.py` is a **composition root** (E6-S3, #84b). `run_warehouse` sequences EC → MIT → (optional) UCSB → (optional) census → view rebuild → the #167 overlap gates, and it is the one top-level module that imports from every source. A composition root sits **above** EC and PV, like `__main__`, so this does not break D015 (D027). The exemption holds only one way: **nothing under `usvote/{mit,ucsb,pv,census}/` may import `usvote.warehouse`** (`test_no_pv_source_imports_the_warehouse_composition_root`).
+`usvote/warehouse.py` is a **composition root** (E6-S3, #84b). `run_warehouse` sequences EC → MIT → (optional) UCSB → (optional) census → view rebuild → the #167 overlap gates, and it is the one top-level module that imports from every source it loads (the Clerk joins in E17-S14). A composition root sits **above** EC and PV, like `__main__`, so this does not break D015 (D027). The exemption holds only one way: **nothing under `usvote/{mit,ucsb,pv,census,clerk}/` may import `usvote.warehouse`** (`test_no_pv_source_imports_the_warehouse_composition_root`).
 
 `rebuild_views` is the one place view ordering is expressed: the chain `build_pv_union → create_ec_pv_views → create_hybrid_views`, then `create_per_capita_view` as a **non-chain** step that **skips rather than raises** when `dwh.election_population` is absent, so a public EC + MIT clone still builds (D064(e)). It probes for the table rather than for this build's corpus, so an `all` build with no census corpus still refreshes the view over a previous census load's facts. Because `run_ec_pipeline(replace=True)` runs `DROP SCHEMA dwh CASCADE`, the views are **always rebuilt** as the final step. `python -m usvote.census load` creates the per-capita view itself, from `usvote/census/__main__.py`: each entry point's composition layer owns view creation, and the shared pipelines stay view-free (D064(c-bis)).
 

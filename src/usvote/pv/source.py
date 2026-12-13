@@ -9,12 +9,14 @@ per source, not per fact row — so they live in a tiny reference table keyed on
 what keeps D017's forward-compat guarantee literally true: a UCSB redistribution grant,
 or adding a third source, is a **one-row edit** with no view or DDL change.
 
-This module is also the home of the two **source-name literals** ``SOURCE_MIT`` /
-``SOURCE_UCSB``. They were defined inside ``usvote.mit.transform`` / ``usvote.ucsb.
-transform``; they move here so ``usvote.pv`` (which must key ``pv_source`` and the
-resolution views on them) can name them without importing a source subpackage — that
-would invert the D006 ``source -> pv`` dependency. Both transforms now import them from
-here (the allowed direction), so the string ``"UCSB"`` has exactly one definition.
+This module is also the home of the **source-name literals** ``SOURCE_MIT`` /
+``SOURCE_UCSB`` / ``SOURCE_CLERK`` (the last added by #763, with no ``pv_source`` row
+until E17-S14). The first two were defined inside ``usvote.mit.transform`` /
+``usvote.ucsb.transform``; they move here so ``usvote.pv`` (which must key
+``pv_source`` and the resolution views on them) can name them without importing a
+source subpackage — that would invert the D006 ``source -> pv`` dependency. Both
+transforms now import them from here (the allowed direction), so the string ``"UCSB"``
+has exactly one definition.
 
 Consumed by :mod:`usvote.pv.views` (``precedence_rank`` drives ``pv_preferred``'s
 ``DISTINCT ON``; ``redistributable`` defines ``pv_redistributable``) and loaded by
@@ -35,6 +37,12 @@ from usvote.pv.schema import PV_SCHEMA
 #: pv``), so a source's ``"MIT"``/``"UCSB"`` tag and this table can never disagree.
 SOURCE_MIT = "MIT"
 SOURCE_UCSB = "UCSB"
+#: The House Clerk's *Statistics* (E17, D137/D143), defined here for the same reason as
+#: MIT's and UCSB's. It has **no** :data:`PV_SOURCE_ROWS` row yet: no Clerk figure loads
+#: until E17-S14, which adds its precedence, redistributable flag and license (D139).
+#: A union holding a source with no row already fails loud
+#: (:func:`usvote.pv.views.assert_provenance_coverage`).
+SOURCE_CLERK = "CLERK"
 
 #: The first election MIT's file covers — the floor of the **redistributable** popular
 #: vote. Provenance is the filename itself: ``1976-2024-president.csv``.

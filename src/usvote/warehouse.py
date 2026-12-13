@@ -1,4 +1,4 @@
-"""Whole-warehouse composition root — build the entire ``dwh`` from every source.
+"""Whole-warehouse composition root — build the entire ``dwh`` from every loaded source.
 
 :func:`run_warehouse` sequences the five source/join steps into one runnable build:
 the EC spine (:func:`usvote.pipeline.run_ec_pipeline`), the MIT PV source
@@ -10,11 +10,12 @@ programmatic entry point behind ``python -m usvote all`` (#84b).
 
 **This is a composition root, not part of the EC spine.** It lives at the top level
 alongside the source-namespaced ``usvote/`` modules, but unlike them it imports *from*
-every source (EC, both PV subpackages, and census) to wire them together. That is
+every source it loads (EC, MIT, UCSB and census; the Clerk joins in E17-S14) to wire
+them together. That is
 allowed for the same reason :mod:`usvote.__main__` is: a composition root sits
 **above** both EC and PV, so it is exempt from the D015 source-to-source prohibition
 exactly as ``__main__`` is (D027). The invariant that keeps the exemption honest is
-the reverse one — nothing under ``usvote/{mit,ucsb,pv,census}/`` may import
+the reverse one — nothing under ``usvote/{mit,ucsb,pv,census,clerk}/`` may import
 :mod:`usvote.warehouse` (a back-import would invert D015 into a cycle); a unit test
 enforces it.
 
@@ -205,7 +206,7 @@ def run_warehouse(
     load_geo: Callable[[str], pd.DataFrame] = load_state_geo,
     close: bool = False,
 ) -> WarehouseResult:
-    """Build the whole ``dwh`` warehouse from every source and return a build receipt.
+    """Build the ``dwh`` warehouse from EC, MIT, UCSB and census and return a receipt.
 
     Sequences EC -> MIT -> (optional) UCSB -> (optional) census -> views on a single
     ``dbc``:
