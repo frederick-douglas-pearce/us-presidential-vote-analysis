@@ -729,7 +729,6 @@ def test_the_party_modules_are_top_level() -> None:
         assert (PKG_ROOT / name).is_file()
         for sub in _LOWER_SUBPACKAGES:
             assert not (PKG_ROOT / sub / name).exists(), f"usvote/{sub}/{name}"
-
 # --- the Clerk source (#763, E17-S7) --------------------------------------------
 
 #: The source subpackages, as dotted modules. ``pv`` is not one: it is the shared,
@@ -739,9 +738,16 @@ _SOURCES = ("usvote.mit", "usvote.ucsb", "usvote.census", "usvote.clerk")
 #: The two composition roots, which sit above every source (D027).
 _COMPOSITION_ROOTS = frozenset({"warehouse.py", "__main__.py"})
 
+#: The repository root, for the checks that read files outside the package.
+REPO_ROOT = PKG_ROOT.parents[1]
+
 
 def _top_level_modules() -> list[Path]:
     return sorted(PKG_ROOT.glob("*.py"))
+
+
+def _all_package_modules() -> list[Path]:
+    return sorted(PKG_ROOT.rglob("*.py"))
 
 
 @pytest.mark.parametrize("source", _SOURCES)
@@ -755,25 +761,25 @@ def test_no_top_level_module_but_the_roots_imports_a_source(source: str) -> None
     modules = [p for p in _top_level_modules() if p.name not in _COMPOSITION_ROOTS]
     assert modules, "found no top-level modules — the guard would pass vacuously"
     offenders = [p.name for p in modules if imports(p.read_text(), source)]
-    assert not offenders, (
-        f"only warehouse.py/__main__.py may import {source}: {offenders}"
-    )
+    assert not offenders, f"only warehouse.py/__main__.py may import {source}: {offenders}"
 
 
+#: What nothing under ``usvote/clerk/`` may import: the two composition roots, the
+#: hybrid core, and every other source (D015: source → shared, never source → source).
 _CLERK_MUST_NOT_IMPORT = (
     "usvote.warehouse",
+    "usvote.__main__",
     "usvote.hybrid",
     "usvote.mit",
     "usvote.ucsb",
+    "usvote.census",
 )
 
 
 def test_nothing_under_clerk_imports_the_roots_or_another_source() -> None:
     """D015: dependencies run source → shared, never source → source or upward."""
     modules = _modules_under("clerk")
-    assert modules, (
-        "found no modules under usvote/clerk/ — the guard would pass vacuously"
-    )
+    assert modules, "found no modules under usvote/clerk/ — the guard would pass vacuously"
     offenders = sorted(
         f"{py.relative_to(PKG_ROOT).as_posix()}: {m}"
         for py in modules
@@ -797,22 +803,48 @@ def test_no_other_lower_subpackage_imports_clerk() -> None:
     assert not offenders, f"these must not import usvote.clerk: {offenders}"
 
 
+#: Each guard above, by the list of modules it forbids.
+_CLERK_GUARD_LISTS: dict[str, tuple[str, ...]] = {
+    "top-level": _SOURCES,
+    "clerk-down": _CLERK_MUST_NOT_IMPORT,
+    "reverse": ("usvote.clerk",),
+}
+
+
 @pytest.mark.parametrize(
-    "line",
+    ("line", "module", "guard"),
     [
-        "from usvote import clerk",
-        "import usvote.clerk",
-        "from usvote.clerk.sources import CLERK_EDITIONS",
-        "from usvote import config, clerk",
-        "from usvote.mit import read",
-        "from usvote import ucsb",
-        "import usvote.warehouse as w",
-        "from usvote.hybrid import build_hybrid_frame",
+        ("from usvote import clerk", "usvote.clerk", "top-level"),
+        ("import usvote.clerk", "usvote.clerk", "reverse"),
+        ("from usvote.clerk.sources import CLERK_EDITIONS", "usvote.clerk", "reverse"),
+        ("from usvote import config, census", "usvote.census", "clerk-down"),
+        ("from usvote.mit import read", "usvote.mit", "clerk-down"),
+        ("from usvote import ucsb", "usvote.ucsb", "clerk-down"),
+        ("import usvote.warehouse as w", "usvote.warehouse", "clerk-down"),
+        ("from usvote import __main__", "usvote.__main__", "clerk-down"),
+        ("from usvote.hybrid import build_hybrid_frame", "usvote.hybrid", "clerk-down"),
     ],
 )
-def test_the_clerk_import_guards_see_every_spelling(line: str) -> None:
-    """Non-vacuity for the three guards above: each spelling is caught by one."""
-    assert any(imports(line, m) for m in (*_SOURCES, *_CLERK_MUST_NOT_IMPORT))
+def test_each_clerk_import_guard_catches_its_spellings(
+    line: str, module: str, guard: str
+) -> None:
+    """Non-vacuity, per guard: the module is on that guard's own list, and the
+    spelling is caught. Removing a module from a list turns its case red."""
+    assert module in _CLERK_GUARD_LISTS[guard]
+    assert imports(line, module)
+
+
+@pytest.mark.parametrize(
+    ("line", "module"),
+    [
+        ("import usvote.clerkish", "usvote.clerk"),
+        ("from usvote.mit import read", "usvote.ucsb"),
+        ("from usvote import config", "usvote.census"),
+        ('"""from usvote import clerk"""', "usvote.clerk"),
+    ],
+)
+def test_the_clerk_import_guards_do_not_over_match(line: str, module: str) -> None:
+    assert not imports(line, module)
 
 
 def test_clerk_reads_no_ucsb_artifact() -> None:
@@ -820,18 +852,16 @@ def test_clerk_reads_no_ucsb_artifact() -> None:
 
     The Clerk becomes *the* public popular-vote source (E17-S19), so it must never
     read UCSB's corpus or name it. Over :func:`code_only`, so docstrings may explain
-    the relationship. (A subprocess proof with ``usvote.ucsb`` unimportable waits for
-    E17-S14, when there is a Clerk pipeline to prove it on.)
+    the relationship. The needle ``ucsb`` covers ``USVOTE_UCSB_HTML_DIR`` too. (A
+    subprocess proof with ``usvote.ucsb`` unimportable waits for E17-S14, when there is
+    a Clerk pipeline to prove it on.)
     """
     modules = _modules_under("clerk")
-    assert modules, (
-        "found no modules under usvote/clerk/ — the guard would pass vacuously"
-    )
+    assert modules, "found no modules under usvote/clerk/ — the guard would pass vacuously"
     offenders = sorted(
-        f"{py.relative_to(PKG_ROOT).as_posix()}: {needle}"
+        py.relative_to(PKG_ROOT).as_posix()
         for py in modules
-        for needle in ("ucsb", "usvote_ucsb_html_dir")
-        if needle in code_only(py.read_text()).lower()
+        if "ucsb" in code_only(py.read_text()).lower()
     )
     assert not offenders, f"usvote/clerk/ names UCSB in code: {offenders}"
 
@@ -855,6 +885,65 @@ def test_the_clerk_edition_catalog_is_stdlib_only() -> None:
     assert not third_party, f"sources.py must stay stdlib-only; found {third_party}"
 
 
+def _assigns(source: str, name: str) -> bool:
+    """Whether ``source`` binds ``name`` at any level (plain or annotated assignment)."""
+    for node in ast.walk(ast.parse(source)):
+        targets: list[ast.expr] = []
+        if isinstance(node, ast.Assign):
+            targets = list(node.targets)
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        if any(isinstance(t, ast.Name) and t.id == name for t in targets):
+            return True
+    return False
+
+
+def test_the_clerk_source_literal_lives_in_pv_source() -> None:
+    """AC: ``SOURCE_CLERK`` is defined in ``usvote/pv/source.py``, not in the subpackage
+    (the D006 ``source -> pv`` direction), and its value is pinned."""
+    from usvote.pv.source import SOURCE_CLERK
+
+    assert SOURCE_CLERK == "CLERK"
+    assert _assigns((PKG_ROOT / "pv" / "source.py").read_text(), "SOURCE_CLERK")
+    offenders = [
+        py.relative_to(PKG_ROOT).as_posix()
+        for py in _modules_under("clerk")
+        if _assigns(py.read_text(), "SOURCE_CLERK")
+    ]
+    assert not offenders, f"SOURCE_CLERK must not be defined under clerk/: {offenders}"
+
+
+def test_the_assignment_scan_sees_both_forms() -> None:
+    """Non-vacuity for the scan above."""
+    assert _assigns('SOURCE_CLERK = "CLERK"\n', "SOURCE_CLERK")
+    assert _assigns('SOURCE_CLERK: str = "CLERK"\n', "SOURCE_CLERK")
+    assert not _assigns("from usvote.pv.source import SOURCE_CLERK\n", "SOURCE_CLERK")
+
+
+def _tracked(pattern: str) -> list[str]:
+    result = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "ls-files", "--", pattern],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout.split()
+
+
+def test_no_pdf_is_tracked() -> None:
+    """D138 (b): the Clerk's PDFs are never committed.
+
+    ``.gitignore`` ignores ``*.pdf``, but ``git add -f`` bypasses an ignore rule, so
+    this reads what git actually tracks.
+    """
+    assert _tracked("*.pdf") == []
+
+
+def test_the_tracked_file_listing_lists_tracked_files() -> None:
+    """Non-vacuity for the scan above: the same call finds this very file."""
+    assert "tests/unit/test_layering.py" in _tracked("*.py")
+
+
 # The D138 (e) guard: the PDF corpus is a verification input, never a build input.
 
 #: Which modules may import each corpus-facing Clerk module. Everything else under
@@ -866,8 +955,12 @@ _CORPUS_IMPORTERS = {
 }
 
 
-def _all_package_modules() -> list[Path]:
-    return sorted(PKG_ROOT.rglob("*.py"))
+def _importers(module: str) -> set[str]:
+    return {
+        py.relative_to(PKG_ROOT).as_posix()
+        for py in _all_package_modules()
+        if imports(py.read_text(), module)
+    }
 
 
 @pytest.mark.parametrize("module", sorted(_CORPUS_IMPORTERS))
@@ -875,15 +968,14 @@ def test_only_the_corpus_commands_reach_the_clerk_corpus(module: str) -> None:
     """D138 (e): no warehouse-build step, pipeline or snapshot can come to need the PDFs.
 
     Only ``python -m usvote.clerk`` may import the fetch/verify stage, and only it and
-    that stage may import the corpus-directory config. A build stage requiring the
-    corpus would have to import one of them, in some spelling, which this catches.
-    It survives E17-S14 wiring the Clerk's *transcription* load into the warehouse.
+    that stage may import the corpus-directory config. The scan is **one hop**, not a
+    transitive closure: the one way round it, importing the command module itself, is
+    closed by :func:`test_nothing_imports_the_clerk_command`, and relative imports,
+    which :func:`imports` does not resolve, by
+    :func:`test_no_module_under_usvote_uses_a_relative_import`. It survives E17-S14
+    wiring the Clerk's *transcription* load into the warehouse.
     """
-    importers = {
-        py.relative_to(PKG_ROOT).as_posix()
-        for py in _all_package_modules()
-        if imports(py.read_text(), module)
-    }
+    importers = _importers(module)
     allowed = _CORPUS_IMPORTERS[module]
     assert importers & allowed, (
         f"no allowed importer of {module} found — the guard would pass vacuously"
@@ -894,14 +986,52 @@ def test_only_the_corpus_commands_reach_the_clerk_corpus(module: str) -> None:
     )
 
 
-def test_the_corpus_guard_sees_every_spelling() -> None:
-    """Non-vacuity: each spelling of reaching the fetch stage is caught."""
-    for line in (
-        "from usvote.clerk import scrape",
-        "from usvote.clerk.scrape import verify_clerk_corpus",
-        "import usvote.clerk.scrape",
-    ):
-        assert imports(line, "usvote.clerk.scrape"), line
+def test_nothing_imports_the_clerk_command() -> None:
+    """``usvote.clerk.__main__`` reaches the fetch stage, so importing it would bypass
+    the one-hop guard above. Nothing under ``usvote/`` may."""
+    assert _importers("usvote.clerk.__main__") == set()
+
+
+@pytest.mark.parametrize(
+    ("line", "module"),
+    [
+        ("from usvote.clerk import scrape", "usvote.clerk.scrape"),
+        ("from usvote.clerk.scrape import verify_clerk_corpus", "usvote.clerk.scrape"),
+        ("import usvote.clerk.scrape", "usvote.clerk.scrape"),
+        ("from usvote.clerk import config", "usvote.clerk.config"),
+        ("from usvote.clerk import __main__", "usvote.clerk.__main__"),
+        ("from usvote.clerk.__main__ import main", "usvote.clerk.__main__"),
+    ],
+)
+def test_the_corpus_guards_see_every_spelling(line: str, module: str) -> None:
+    """Non-vacuity for the two guards above, including the empty allow-list one."""
+    assert imports(line, module)
+
+
+def _relative_imports(source: str) -> list[str]:
+    return [
+        ast.unparse(node)
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.ImportFrom) and node.level > 0
+    ]
+
+
+def test_no_module_under_usvote_uses_a_relative_import() -> None:
+    """:func:`imports` matches absolute dotted names only, so a relative import would
+    walk past every guard in this file that uses it. The package has none; keep it so."""
+    offenders = sorted(
+        f"{py.relative_to(PKG_ROOT).as_posix()}: {imp}"
+        for py in _all_package_modules()
+        for imp in _relative_imports(py.read_text())
+    )
+    assert not offenders, f"use absolute imports under usvote/: {offenders}"
+
+
+def test_the_relative_import_scan_sees_both_forms() -> None:
+    """Non-vacuity for the scan above."""
+    assert _relative_imports("from . import scrape\n")
+    assert _relative_imports("from .scrape import verify_clerk_corpus\n")
+    assert not _relative_imports("from usvote.clerk import scrape\n")
 
 
 def test_the_corpus_variable_is_named_in_code_only_by_the_clerk_config() -> None:
@@ -914,3 +1044,19 @@ def test_the_corpus_variable_is_named_in_code_only_by_the_clerk_config() -> None
         if CLERK_CORPUS_DIR_VAR in code_only(py.read_text())
     )
     assert naming == ["clerk/config.py"], naming
+
+
+def test_no_ci_workflow_reaches_the_clerk_corpus() -> None:
+    """D138 (e) and #763's AC: no CI job requires the PDF corpus."""
+    from usvote.clerk.config import CLERK_CORPUS_DIR_VAR
+
+    workflows = sorted((REPO_ROOT / ".github" / "workflows").glob("*.y*ml"))
+    assert workflows, "found no CI workflows — the guard would pass vacuously"
+    needles = (CLERK_CORPUS_DIR_VAR, "usvote.clerk corpus", "usvote.clerk verify")
+    offenders = sorted(
+        f"{wf.name}: {needle}"
+        for wf in workflows
+        for needle in needles
+        if needle in wf.read_text(encoding="utf-8")
+    )
+    assert not offenders, f"no CI job may reach the Clerk PDF corpus: {offenders}"

@@ -31,8 +31,9 @@ import usvote.api as api
 #: ``usvote.census`` joined in #181 for exactly the stated reason: it is a source
 #: subpackage whose stages import pandas and :mod:`usvote.db`, so reaching it from the
 #: serve layer drags the build stack across D028's boundary. ``usvote.clerk`` joined in
-#: #763 for the same reason: its fetch stage imports ``requests``, and its later stages
-#: (E17-S8, S14) the build stack. This list is a **deny**
+#: #763 for the same reason: its fetch stage imports ``requests``, and its load stage
+#: (E17-S14) will import the build stack. This regex scan does not see
+#: ``from usvote import X`` (#783). This list is a **deny**
 #: list, not an allow-list, so a new subpackage is permitted by default until it is
 #: named here.
 _FORBIDDEN = (

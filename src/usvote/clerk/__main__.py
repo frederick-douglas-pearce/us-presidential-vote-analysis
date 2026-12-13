@@ -2,19 +2,21 @@
 
 Two subcommands (D027):
 
-- ``python -m usvote.clerk corpus``: download every edition in the Clerk edition
-  catalog from clerk.house.gov into ``USVOTE_CLERK_CORPUS_DIR`` and check each against
-  its pin (:func:`usvote.clerk.scrape.snapshot_clerk_corpus`). The only command here
-  that touches the network.
+- ``python -m usvote.clerk corpus``: bring ``USVOTE_CLERK_CORPUS_DIR`` to the pins in
+  the Clerk edition catalog, downloading from clerk.house.gov each ``fetch`` edition
+  that is absent or differs from its pin, and checking every file
+  (:func:`usvote.clerk.scrape.snapshot_clerk_corpus`). The only command here that
+  touches the network.
 - ``python -m usvote.clerk verify``: check an existing corpus against the catalog,
   offline (:func:`usvote.clerk.scrape.verify_clerk_corpus`).
 
-**There is no bare default yet.** D027 gives a source package a named default
-subcommand, and the default MIT and Census take is ``load``. The Clerk has no ``load``
-until E17-S14, which adds it as the bare default: a pure addition. Making ``verify``
-the default now would change the bare spelling's meaning then, and making ``corpus``
-the default would make the bare spelling a network fetch, the UCSB exception D027
-records as history rather than principle. So bare prints usage and exits 2.
+**There is no bare default yet.** D027 gives each package a named default subcommand;
+MIT's is ``load`` (D027), and Census took the same (D059 (10)). The Clerk has no
+``load`` until E17-S14, which is expected to add it as the bare default, a pure
+addition (recorded on #770). Making ``verify`` the default now would change the bare
+spelling's meaning then, and making ``corpus`` the default would make the bare spelling
+a network fetch: the UCSB default D059 (10) records as backward compatibility rather
+than principle. So bare prints usage and exits 2.
 """
 
 from __future__ import annotations
@@ -42,10 +44,10 @@ def _run_corpus() -> int:
         return 2
     try:
         snapshot_clerk_corpus(corpus_dir)
-    except ClerkCorpusError as e:
+        summary = describe_corpus(corpus_dir)
+    except (ClerkCorpusError, OSError) as e:
         print(f"Corpus fetch stopped: {e}", file=sys.stderr)
         return 1
-    summary = describe_corpus(corpus_dir)
     print(f"Clerk corpus at {corpus_dir} matches the catalog: {summary}")
     return 0
 
@@ -57,11 +59,17 @@ def _run_verify() -> int:
         print(f"Configuration error: {e}", file=sys.stderr)
         return 2
     try:
-        count = verify_clerk_corpus(corpus_dir)
-    except ClerkCorpusError as e:
+        result = verify_clerk_corpus(corpus_dir)
+    except (ClerkCorpusError, OSError) as e:
         print(f"Verify failed: {e}", file=sys.stderr)
         return 1
+    count = result.editions
     print(f"Clerk corpus at {corpus_dir}: all {count} editions match their pins")
+    if not result.records_checked:
+        print(
+            "Note: its manifest.json was not written by this tool, so only the files "
+            "were checked."
+        )
     return 0
 
 
@@ -73,7 +81,8 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser(
         "corpus",
-        help="download every edition from clerk.house.gov and check it against its pin",
+        help="fetch any edition missing or differing from its pin from "
+        "clerk.house.gov, and check every file against its pin",
     )
     sub.add_parser(
         "verify", help="check a local corpus against the catalog's pins (offline)"

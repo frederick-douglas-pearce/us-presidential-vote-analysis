@@ -16,7 +16,9 @@ catalog; it is never a second authority (D138 (d)).
 
 **Stdlib-only by contract.** The transcription validator (E17-S8) and the transform
 (E17-S14) will import this catalog to bind each transcription to its pin, and neither
-may pull in ``requests`` to do it. ``tests/unit/test_clerk_sources.py`` enforces it.
+may pull in ``requests`` to do it.
+``tests/unit/test_layering.py::test_the_clerk_edition_catalog_is_stdlib_only`` enforces
+it.
 
 **The values** come from the owner's corpus manifest (sha256, size, pages; the owner's
 saved copies, 2026-12-05) and the 2026-12-07 fetch from clerk.house.gov that
@@ -24,8 +26,9 @@ saved copies, 2026-12-05) and the 2026-12-07 fetch from clerk.house.gov that
 1920–2012 editions are served at ``/member_info/electionInfo/<year>election.pdf`` and
 2016–2024 at ``/member_info/electionInfo/<year>/statistics<year>.pdf``.
 
-E17-S15 adds a test tying this catalog's year range to the Clerk floor pair D139 (6)
-puts in :mod:`usvote.pv.source`; this module cannot import that one, which needs pandas.
+E17-S15, which adds the Clerk floor pair D139 (6) puts in :mod:`usvote.pv.source`, is
+expected to add a test tying this catalog's year range to it (recorded on #771). This
+module cannot import that one, which needs pandas.
 """
 
 from __future__ import annotations
@@ -47,7 +50,7 @@ CLERK_HOST_PREFIX = "https://clerk.house.gov/"
 
 _URL_BASE = "https://clerk.house.gov/member_info/electionInfo/"
 
-#: The first and last editions the project reads, and the spacing between them.
+#: The first and last editions the project reads.
 FIRST_EDITION_YEAR = 1920
 LAST_EDITION_YEAR = 2024
 

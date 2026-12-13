@@ -125,3 +125,25 @@ def test_each_check_refuses_its_defect(
 ) -> None:
     with pytest.raises(ClerkCatalogError, match=message):
         check_catalog(editions)
+
+
+def test_the_catalog_checks_itself_at_import() -> None:
+    """``sources.py`` calls ``check_catalog(CLERK_EDITIONS)`` at module top level, so a bad
+    edit fails the first import rather than the first fetch."""
+    import ast
+    from pathlib import Path
+
+    import usvote.clerk.sources as sources
+
+    tree = ast.parse(Path(sources.__file__).read_text(encoding="utf-8"))
+    calls = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
+    ]
+    assert any(
+        isinstance(call.func, ast.Name)
+        and call.func.id == "check_catalog"
+        and [ast.unparse(a) for a in call.args] == ["CLERK_EDITIONS"]
+        for call in calls
+    ), "sources.py must call check_catalog(CLERK_EDITIONS) at import"

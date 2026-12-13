@@ -15,11 +15,13 @@ What is here today (E17-S7):
   offline check of a local corpus (``python -m usvote.clerk verify``), D138 (a).
 
 Which story adds the rest: E17-S8 the transcription format and its validator; E17-S14
-the load into ``dwh.pv_votes`` and precedence, and with it the ``load`` command; E17-S15
-the overlap gates and coverage guard. Where their modules live is theirs to decide.
+the load into ``dwh.pv_votes`` and precedence, and is expected to add the ``load``
+command (recorded on #770); E17-S15 the overlap gates and coverage guard. Where their
+modules live is theirs to decide.
 
 **No figures load from here yet**, and the PDF corpus is a verification input, never a
-build input (D138 (e)): the pipeline reads the committed transcriptions only.
+build input (D138 (e)): the pipeline will read the committed transcriptions only
+(E17-S8, S14).
 
 **No code here names the EC votes fact.** EC facts reach a popular-vote source through
 :mod:`usvote.spine`; ``tests/unit/test_layering.py`` scans this subpackage for it.

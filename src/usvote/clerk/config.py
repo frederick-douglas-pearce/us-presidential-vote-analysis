@@ -4,10 +4,12 @@ Per-source inputs live in the subpackage's own config module, as
 ``USVOTE_CENSUS_CORPUS_DIR`` does in :mod:`usvote.census.config`. Importing *up* into
 the source-agnostic :mod:`usvote.config` is the D006-allowed direction.
 
-The corpus is a **verification input, not a build input** (D138 (e)): the pipeline,
-CI and ``python -m usvote all`` read the committed transcriptions only. So only the
-fetch and verify commands read this variable, and
-``tests/unit/test_clerk_scrape.py`` keeps it that way.
+The corpus is a **verification input, not a build input** (D138 (e)): no build step,
+CI job or ``python -m usvote all`` reads the PDFs; the pipeline will read the committed
+transcriptions only (E17-S8, S14). So only the fetch and verify commands reach this
+variable, and ``tests/unit/test_layering.py`` keeps it that way
+(``test_the_corpus_variable_is_named_in_code_only_by_the_clerk_config``,
+``test_only_the_corpus_commands_reach_the_clerk_corpus``).
 """
 
 from __future__ import annotations

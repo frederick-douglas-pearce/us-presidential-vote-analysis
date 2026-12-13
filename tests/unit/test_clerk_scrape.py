@@ -1,13 +1,15 @@
 """The Clerk corpus fetch and verify (D138 (a), (d)), offline.
 
-Every test injects ``fetch`` and ``sleep`` and builds a tiny catalog in-test whose pins
-are the sha256 of synthetic ``%PDF-`` bodies, so nothing reaches the network.
+Every test that runs the fetch injects ``fetch`` and ``sleep``; the ``http_get`` tests
+monkeypatch ``requests.get``. Tests build a tiny catalog in-test whose pins are the
+sha256 of synthetic ``%PDF-`` bodies, so nothing reaches the network.
 ``TestRealCorpus`` is the one exception to "synthetic": it checks a real local corpus
 against the real catalog, and skips unless ``USVOTE_CLERK_CORPUS_DIR`` is set.
 """
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 from collections.abc import Callable
@@ -18,6 +20,7 @@ from typing import Any
 import pytest
 import requests
 
+from usvote import config
 from usvote.clerk import scrape
 from usvote.clerk.config import CLERK_CORPUS_DIR_VAR
 from usvote.clerk.scrape import (
@@ -39,14 +42,16 @@ _PDF = "application/pdf"
 BODIES = {1920: b"%PDF-1.4 first edition", 1924: b"%PDF-1.4 second edition, longer"}
 
 
-def _edition(year: int, acquisition: str = "fetch") -> Edition:
-    body = BODIES[year]
+def _edition(
+    year: int, acquisition: str = "fetch", body: bytes | None = None
+) -> Edition:
+    pinned = BODIES[year] if body is None else body
     return Edition(
         year=year,
         source_url=f"{_BASE}{year}election.pdf",
         filename=f"{year}election.pdf",
-        sha256=sha256(body).hexdigest(),
-        size_bytes=len(body),
+        sha256=sha256(pinned).hexdigest(),
+        size_bytes=len(pinned),
         pages=1,
         acquisition=acquisition,  # type: ignore[arg-type]
         access_date="2026-12-07",
@@ -72,7 +77,7 @@ class FakeWeb:
         return answer
 
 
-def _web(robots: Response = ROBOTS_404, **overrides: Response) -> FakeWeb:
+def _web(robots: Response = ROBOTS_404, **overrides: Response | Exception) -> FakeWeb:
     responses: dict[str, Response | Exception] = {ROBOTS_URL: robots}
     for edition in EDITIONS:
         responses[edition.source_url] = Response(200, _PDF, BODIES[edition.year])
@@ -102,6 +107,10 @@ def _manifest(corpus: Path) -> dict[str, Any]:
     return loaded
 
 
+def _write_manifest(corpus: Path, manifest: object) -> None:
+    (corpus / "manifest.json").write_text(json.dumps(manifest))
+
+
 def _fill(corpus: Path) -> None:
     corpus.mkdir(exist_ok=True)
     for edition in EDITIONS:
@@ -123,12 +132,19 @@ def test_a_fresh_corpus_is_fetched_robots_first_and_recorded(tmp_path: Path) -> 
         assert record["http_status"] == 200
         assert record["acquisition"] == "fetch"
         assert record["url"] == edition.source_url
-    # A delay between the two editions, none before the first.
-    assert sleeps == [CRAWL_DELAY_SECONDS]
+    # A delay before every edition request, the first included: robots.txt has just
+    # been requested from the same host.
+    assert sleeps == [CRAWL_DELAY_SECONDS, CRAWL_DELAY_SECONDS]
 
 
 def test_the_delay_is_ten_seconds() -> None:
     assert CRAWL_DELAY_SECONDS == 10.0
+
+
+def test_production_fetches_go_through_the_no_redirect_getter() -> None:
+    """Every test injects ``fetch``, so pin what production uses when nobody does."""
+    for function in (snapshot_clerk_corpus, check_robots):
+        assert inspect.signature(function).parameters["fetch"].default is http_get
 
 
 def test_a_complete_corpus_makes_no_request_at_all(tmp_path: Path) -> None:
@@ -164,6 +180,15 @@ def test_a_missing_parent_directory_is_refused(tmp_path: Path) -> None:
         _run(tmp_path / "unmounted" / "clerk", _no_network)
 
 
+def test_a_corpus_path_that_is_a_file_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "clerk"
+    path.write_text("not a directory")
+    with pytest.raises(ClerkCorpusError, match="is not a directory"):
+        _run(path, _no_network)
+    with pytest.raises(ClerkCorpusError, match="is not a directory"):
+        verify_clerk_corpus(path, editions=EDITIONS)
+
+
 def test_the_directory_comes_from_the_environment(tmp_path: Path) -> None:
     corpus = tmp_path / "clerk"
     snapshot_clerk_corpus(
@@ -177,51 +202,32 @@ def test_the_directory_comes_from_the_environment(tmp_path: Path) -> None:
     ]
 
 
-# --- robots.txt (D138 (a): re-read before fetching) ----------------------------
+# --- robots.txt (D138 (a): re-read before fetching; halt on any change) ----------
 
 
 @pytest.mark.parametrize("status", [404, 410])
-def test_no_robots_txt_means_no_restriction(status: int) -> None:
-    delay = check_robots(
-        [EDITIONS[0].source_url],
-        fetch=FakeWeb({ROBOTS_URL: Response(status, "text/html", b"")}),
-    )
-    assert delay == CRAWL_DELAY_SECONDS
+def test_no_robots_txt_passes(status: int) -> None:
+    check_robots(fetch=FakeWeb({ROBOTS_URL: Response(status, "text/html", b"")}))
 
 
-def _robots(text: str) -> FakeWeb:
-    return FakeWeb({ROBOTS_URL: Response(200, "text/plain", text.encode())})
-
-
-def test_a_robots_txt_that_allows_is_obeyed_and_passes() -> None:
-    web = _robots("User-agent: *\nDisallow: /private/\n")
-    assert check_robots([EDITIONS[0].source_url], fetch=web) == CRAWL_DELAY_SECONDS
-
-
-def test_a_robots_txt_that_disallows_halts_before_any_edition(tmp_path: Path) -> None:
-    web = _web(
-        robots=Response(200, "text/plain", b"User-agent: *\nDisallow: /member_info/\n")
-    )
-    with pytest.raises(ClerkCorpusError, match="now disallows 2 edition URL"):
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"User-agent: *\nAllow: /\n",
+        b"User-agent: *\nDisallow:\n",
+        b"",
+        b"User-agent: *\nDisallow: /member_info/\n",
+    ],
+)
+def test_any_robots_txt_that_appears_halts_whatever_it_says(
+    tmp_path: Path, body: bytes
+) -> None:
+    """A 200 is a change from the 404 D138 ruled on; even a permissive one halts."""
+    web = _web(robots=Response(200, "text/plain", body))
+    with pytest.raises(ClerkCorpusError, match=r"now returns a robots\.txt"):
         _run(tmp_path / "clerk", web)
     assert web.calls == [ROBOTS_URL]
     assert not list((tmp_path / "clerk").glob("*.pdf"))
-
-
-def test_a_crawl_delay_longer_than_ours_is_honored(tmp_path: Path) -> None:
-    text = b"User-agent: *\nCrawl-delay: 30\nDisallow: /private/\n"
-    sleeps: list[float] = []
-    _run(
-        tmp_path / "clerk",
-        _web(robots=Response(200, "text/plain", text)),
-        sleeps=sleeps,
-    )
-    assert sleeps == [30.0]
-
-
-def test_a_crawl_delay_shorter_than_ours_does_not_lower_it() -> None:
-    web = _robots("User-agent: *\nCrawl-delay: 1\nDisallow: /private/\n")
-    assert check_robots([EDITIONS[0].source_url], fetch=web) == CRAWL_DELAY_SECONDS
 
 
 @pytest.mark.parametrize("status", [301, 302, 401, 403, 429, 500, 503])
@@ -266,11 +272,35 @@ def test_a_refused_response_halts_writes_nothing_and_is_recorded(
     web = _web(y1924=response)
     with pytest.raises(ClerkCorpusError, match="stops the run for a human ruling"):
         _run(corpus, web)
-    assert not (corpus / EDITIONS[1].filename).exists()
+    # Exactly what the run wrote: the accepted edition and the manifest, nothing for
+    # the refused one (no file, no temp file).
+    assert {p.name for p in corpus.iterdir()} == {"1920election.pdf", "manifest.json"}
     record = _manifest(corpus)["1924"]
     assert reason in record["error"]
     assert record["http_status"] == response.status
     assert "sha256" not in record
+
+
+def test_a_refusal_stops_the_run_at_that_edition(tmp_path: Path) -> None:
+    """D138 (a): the run stops at the refused edition; nothing after it is requested."""
+    corpus = tmp_path / "clerk"
+    web = _web(y1920=Response(404, "text/html", b""))
+    sleeps: list[float] = []
+    with pytest.raises(ClerkCorpusError, match="1920: not accepted"):
+        _run(corpus, web, sleeps=sleeps)
+    assert web.calls == [ROBOTS_URL, EDITIONS[0].source_url]
+    assert sleeps == [CRAWL_DELAY_SECONDS]
+    assert not (corpus / "1924election.pdf").exists()
+
+
+def test_a_network_error_on_an_edition_halts_with_no_record(tmp_path: Path) -> None:
+    """As the module docstring says: a network error is reported in the message only."""
+    corpus = tmp_path / "clerk"
+    web = _web(y1924=ClerkCorpusError("Network error fetching 1924"))
+    with pytest.raises(ClerkCorpusError, match="Network error"):
+        _run(corpus, web)
+    assert "1924" not in _manifest(corpus)
+    assert not (corpus / "1924election.pdf").exists()
 
 
 def test_a_pin_mismatch_names_both_hashes_and_the_owner_remedy(tmp_path: Path) -> None:
@@ -306,6 +336,17 @@ def test_an_absent_owner_edition_is_never_fetched_and_halts(tmp_path: Path) -> N
     assert str(corpus / "1920election.pdf") in str(caught.value)
 
 
+def test_an_owner_copy_differing_from_its_pin_halts_and_is_not_recorded(
+    tmp_path: Path,
+) -> None:
+    corpus = tmp_path / "clerk"
+    corpus.mkdir()
+    (corpus / "1920election.pdf").write_bytes(BODIES[1920][:-1] + b"X")
+    with pytest.raises(ClerkCorpusError, match="owner's saved copy"):
+        _run(corpus, _no_network, editions=(_edition(1920, "owner"),))
+    assert not (corpus / "manifest.json").exists()
+
+
 def test_a_placed_owner_copy_is_recorded_without_a_request(tmp_path: Path) -> None:
     corpus = tmp_path / "clerk"
     corpus.mkdir()
@@ -329,7 +370,95 @@ def test_the_flip_to_owner_path_end_to_end(tmp_path: Path) -> None:
     (corpus / "1924election.pdf").write_bytes(BODIES[1924])  # the owner's copy
     _run(corpus, _no_network, editions=flipped)
     assert _manifest(corpus)["1924"]["acquisition"] == "owner"
-    assert verify_clerk_corpus(corpus, editions=flipped) == 2
+    assert verify_clerk_corpus(corpus, editions=flipped).editions == 2
+
+
+# --- keeping the manifest record current for files already on disk ----------------
+
+
+def test_a_matching_file_with_no_record_gets_one(tmp_path: Path) -> None:
+    """A run killed between writing a file and its record leaves exactly this."""
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    _run(corpus, _no_network)
+    record = _manifest(corpus)["1920"]
+    assert record["acquisition"] == "fetch"
+    assert record["sha256"] == EDITIONS[0].sha256
+    assert "http_status" not in record
+
+
+def test_a_stale_error_record_for_a_matching_file_is_replaced(tmp_path: Path) -> None:
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    _write_manifest(
+        corpus, {"1920": {"url": EDITIONS[0].source_url, "error": "HTTP 503"}}
+    )
+    _run(corpus, _no_network)
+    assert "error" not in _manifest(corpus)["1920"]
+
+
+def test_a_record_left_by_a_flip_back_to_fetch_is_rewritten(tmp_path: Path) -> None:
+    corpus = tmp_path / "clerk"
+    corpus.mkdir()
+    (corpus / "1920election.pdf").write_bytes(BODIES[1920])
+    _run(corpus, _no_network, editions=(_edition(1920, "owner"),))
+    _run(corpus, _no_network, editions=(EDITIONS[0],))
+    assert _manifest(corpus)["1920"]["acquisition"] == "fetch"
+
+
+def test_a_re_pin_with_a_matching_file_refreshes_the_record(tmp_path: Path) -> None:
+    """After a ruling re-pins an edition, the placed new bytes verify; nothing sticks."""
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    _run(corpus, _no_network)
+    new = b"%PDF-1.7 re-issued 1920"
+    repinned = (_edition(1920, body=new), EDITIONS[1])
+    (corpus / "1920election.pdf").write_bytes(new)
+    _run(corpus, _no_network, editions=repinned)
+    assert _manifest(corpus)["1920"]["sha256"] == sha256(new).hexdigest()
+    assert verify_clerk_corpus(corpus, editions=repinned).records_checked
+
+
+# --- a manifest.json this tool did not write ---------------------------------------
+
+
+def test_corpus_refuses_a_foreign_manifest_and_leaves_it_alone(tmp_path: Path) -> None:
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    foreign = [{"year": 1920, "file": "1920election.pdf"}]
+    _write_manifest(corpus, foreign)
+    with pytest.raises(ClerkCorpusError, match="separate directory"):
+        _run(corpus, _no_network)
+    assert json.loads((corpus / "manifest.json").read_text()) == foreign
+
+
+def test_verify_checks_only_the_files_beside_a_foreign_manifest(tmp_path: Path) -> None:
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    _write_manifest(corpus, [{"year": 1920}])
+    result = verify_clerk_corpus(corpus, editions=EDITIONS)
+    assert result.editions == 2
+    assert not result.records_checked
+
+
+def test_verify_still_fails_a_bad_file_beside_a_foreign_manifest(
+    tmp_path: Path,
+) -> None:
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    _write_manifest(corpus, [{"year": 1920}])
+    (corpus / "1920election.pdf").write_bytes(BODIES[1920][:-1] + b"X")
+    with pytest.raises(ClerkCorpusError, match="1920: 1920election.pdf differs"):
+        verify_clerk_corpus(corpus, editions=EDITIONS)
+
+
+def test_an_unparseable_manifest_names_a_non_destructive_remedy(tmp_path: Path) -> None:
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    (corpus / "manifest.json").write_text("{not json")
+    with pytest.raises(ClerkCorpusError, match="Move it aside") as caught:
+        verify_clerk_corpus(corpus, editions=EDITIONS)
+    assert "Delete" not in str(caught.value)
 
 
 # --- verify (the check that a local corpus matches the catalog) -----------------
@@ -338,7 +467,9 @@ def test_the_flip_to_owner_path_end_to_end(tmp_path: Path) -> None:
 def test_a_matching_corpus_verifies(tmp_path: Path) -> None:
     corpus = tmp_path / "clerk"
     _fill(corpus)
-    assert verify_clerk_corpus(corpus, editions=EDITIONS) == 2
+    result = verify_clerk_corpus(corpus, editions=EDITIONS)
+    assert result.editions == 2
+    assert result.records_checked
 
 
 def test_verify_reports_a_missing_file(tmp_path: Path) -> None:
@@ -357,21 +488,32 @@ def test_verify_reports_one_altered_byte(tmp_path: Path) -> None:
         assert_corpus_matches_catalog(corpus, EDITIONS)
 
 
-def test_verify_checks_the_manifest_record_against_the_catalog(tmp_path: Path) -> None:
+def test_verify_checks_the_record_s_sha256_against_the_catalog(tmp_path: Path) -> None:
     corpus = tmp_path / "clerk"
     _fill(corpus)
-    (corpus / "manifest.json").write_text(
-        json.dumps({"1920": {"url": EDITIONS[0].source_url, "sha256": "0" * 64}})
+    _write_manifest(
+        corpus, {"1920": {"url": EDITIONS[0].source_url, "sha256": "0" * 64}}
     )
     with pytest.raises(ClerkCorpusError, match="1920: manifest sha256"):
+        assert_corpus_matches_catalog(corpus, EDITIONS)
+
+
+def test_verify_checks_the_record_s_url_against_the_catalog(tmp_path: Path) -> None:
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    _write_manifest(
+        corpus,
+        {"1920": {"url": f"{_BASE}moved.pdf", "sha256": EDITIONS[0].sha256}},
+    )
+    with pytest.raises(ClerkCorpusError, match="1920: manifest url"):
         assert_corpus_matches_catalog(corpus, EDITIONS)
 
 
 def test_verify_reads_a_stale_error_record_as_stale(tmp_path: Path) -> None:
     corpus = tmp_path / "clerk"
     _fill(corpus)
-    (corpus / "manifest.json").write_text(
-        json.dumps({"1920": {"url": EDITIONS[0].source_url, "error": "HTTP 503"}})
+    _write_manifest(
+        corpus, {"1920": {"url": EDITIONS[0].source_url, "error": "HTTP 503"}}
     )
     assert_corpus_matches_catalog(corpus, EDITIONS)
 
@@ -392,6 +534,10 @@ class _FakeRequestsResponse:
     content = b"%PDF-1.4"
 
 
+def test_the_user_agent_is_the_project_s_truthful_one() -> None:
+    assert scrape.USER_AGENT is config.USER_AGENT
+
+
 def test_http_get_follows_no_redirect_and_sends_the_user_agent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -404,7 +550,7 @@ def test_http_get_follows_no_redirect_and_sends_the_user_agent(
     monkeypatch.setattr(scrape.requests, "get", fake_get)
     assert http_get("https://clerk.house.gov/x.pdf") == Response(200, _PDF, b"%PDF-1.4")
     assert seen["allow_redirects"] is False
-    assert seen["headers"] == {"User-Agent": scrape.USER_AGENT}
+    assert seen["headers"] == {"User-Agent": config.USER_AGENT}
     assert seen["timeout"] == scrape.FETCH_TIMEOUT_SECONDS
 
 
@@ -428,4 +574,4 @@ def test_http_get_turns_a_network_error_into_a_corpus_error(
 )
 class TestRealCorpus:
     def test_the_real_corpus_matches_every_pin(self) -> None:
-        assert verify_clerk_corpus(environ=os.environ) == 27
+        assert verify_clerk_corpus(environ=os.environ).editions == 27
