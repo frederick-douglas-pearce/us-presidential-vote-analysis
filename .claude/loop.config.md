@@ -75,8 +75,12 @@ Fire `DESIGN_AGENT` (`architect`) when a plan touches any of the following; bias
   `status.py` roster/enum, `pv/load.py` write seams), or the `dwh` DDL / star-schema grain.
 - **Source-namespacing boundary (D006/D015/D027):** a new top-level EC-domain module, a new PV
   subpackage stage, or any change to the composition root (`usvote/warehouse.py`) or the
-  `spine.py`/`years.py`/`join.py` family. The greppable invariant (nothing under `usvote/{mit,ucsb,pv}/`
-  imports `usvote.warehouse`; nothing under `usvote/pv/` names `dwh.votes`) must not regress.
+  `spine.py`/`years.py`/`join.py` family. The enforced invariant must not regress: no source
+  subpackage or `pv` imports `usvote.warehouse` (the set scanned by
+  `test_no_pv_source_imports_the_warehouse_composition_root` in `tests/unit/test_warehouse.py`),
+  and no subpackage scanned by `test_no_lower_subpackage_names_the_ec_votes_fact_in_code` in
+  `tests/unit/test_layering.py` names `dwh.votes` in code. Both are parsed scans, not greps;
+  the tests, not this bullet, hold the current set.
 - **The EC↔PV join seam (D017/D026):** changes to `join.py`, the `ec_pv_preferred` /
   `ec_pv_redistributable` views, or the EC-left / dense-fact assumptions.
 - **The API serving boundary (D028/D031):** the snapshot contract (`snapshot_schema.py`,
