@@ -49,8 +49,8 @@ python -m usvote --replace       # destructive: drop and recreate the dwh schema
 python -m usvote all             # build the whole warehouse (EC + MIT + optional UCSB/census + views)
 python -m usvote.census snapshot # fetch the published Census tables to USVOTE_CENSUS_CORPUS_DIR (#181)
 python -m usvote.census          # load both census tables + rebuild the per-capita view (bare = load)
-python -m usvote.clerk corpus    # fetch any House Clerk Statistics PDF missing from USVOTE_CLERK_CORPUS_DIR; check all 27 against their pins (#763)
-python -m usvote.clerk verify    # check a local Clerk corpus against the Clerk edition catalog, offline (no bare default until E17-S14)
+python -m usvote.clerk corpus    # fetch each House Clerk Statistics PDF absent from USVOTE_CLERK_CORPUS_DIR or differing from its pin; check all 27 (#763)
+python -m usvote.clerk verify    # check a local Clerk corpus against the Clerk edition catalog, offline (bare usvote.clerk prints usage; E17-S14 is expected to add load)
 python -m usvote.snapshot        # build the read-only API SQLite snapshot (E8; needs the warehouse incl. census)
 python -m usvote.api             # serve the snapshot over HTTP (E8-S2; no live DB — reads the snapshot)
 uv run jupyter lab               # or open the step-1 notebook interactively
