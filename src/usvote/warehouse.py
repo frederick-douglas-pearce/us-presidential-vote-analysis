@@ -206,7 +206,7 @@ def run_warehouse(
     load_geo: Callable[[str], pd.DataFrame] = load_state_geo,
     close: bool = False,
 ) -> WarehouseResult:
-    """Build the whole ``dwh`` warehouse from every source and return a build receipt.
+    """Build the ``dwh`` warehouse from EC, MIT, UCSB and census and return a receipt.
 
     Sequences EC -> MIT -> (optional) UCSB -> (optional) census -> views on a single
     ``dbc``:

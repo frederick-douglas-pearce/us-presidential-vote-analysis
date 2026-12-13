@@ -378,7 +378,7 @@ def test_close_forwarded_only_after_views(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_no_pv_source_imports_the_warehouse_composition_root() -> None:
-    """D015/D027: ``warehouse`` imports from every source; a back-import inverts D015.
+    """D015/D027: no source imports ``warehouse``, which imports the sources it loads.
 
     ``warehouse.py`` is a composition root (allowed to import EC, both PV subpackages
     and census), but the exemption only stays honest if the dependency never runs the

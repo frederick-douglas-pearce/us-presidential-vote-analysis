@@ -53,6 +53,17 @@ class TestReadManifest:
         with pytest.raises(_CallerError, match="must contain a JSON object"):
             corpus.read_manifest(tmp_path, error_cls=_CallerError)
 
+    def test_a_wrong_shape_carries_the_caller_s_remedy(self, tmp_path: Path) -> None:
+        """The remedy reaches this branch too, as it does the unparseable one (#763)."""
+        (tmp_path / corpus.MANIFEST_FILENAME).write_text("[1]", encoding="utf-8")
+        with pytest.raises(_CallerError) as excinfo:
+            corpus.read_manifest(
+                tmp_path, error_cls=_CallerError, remedy="Rebuild with Y."
+            )
+        message = str(excinfo.value)
+        assert "got list" in message
+        assert message.endswith("Rebuild with Y.")
+
     def test_the_default_error_class_is_used_when_a_caller_passes_none(
         self, tmp_path: Path
     ) -> None:

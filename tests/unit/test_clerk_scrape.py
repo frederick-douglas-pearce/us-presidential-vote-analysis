@@ -422,14 +422,77 @@ def test_a_re_pin_with_a_matching_file_refreshes_the_record(tmp_path: Path) -> N
 # --- a manifest.json this tool did not write ---------------------------------------
 
 
-def test_corpus_refuses_a_foreign_manifest_and_leaves_it_alone(tmp_path: Path) -> None:
+#: Manifests another tool wrote: the owner's list-shaped one, an Archives-shaped one
+#: (keyed by year, like this tool's, but recording archives.gov URLs) and a
+#: Census-shaped one (keyed by source id).
+FOREIGN_MANIFESTS = {
+    "owner list": [{"year": 1920, "file": "1920election.pdf"}],
+    "archives": {
+        "index": {"url": "https://www.archives.gov/electoral-college/results"},
+        "1920": {
+            "url": "https://www.archives.gov/electoral-college/1920",
+            "http_status": 200,
+            "sha256": "0" * 64,
+        },
+    },
+    "census": {
+        "resident_1790_1990": {
+            "url": "https://www2.census.gov/library/x/tabs15-65.xlsx",
+            "http_status": 200,
+        }
+    },
+}
+
+
+@pytest.mark.parametrize("shape", sorted(FOREIGN_MANIFESTS))
+def test_corpus_refuses_a_foreign_manifest_and_leaves_it_alone(
+    tmp_path: Path, shape: str
+) -> None:
     corpus = tmp_path / "clerk"
     _fill(corpus)
-    foreign = [{"year": 1920, "file": "1920election.pdf"}]
-    _write_manifest(corpus, foreign)
+    _write_manifest(corpus, FOREIGN_MANIFESTS[shape])
+    before = (corpus / "manifest.json").read_bytes()
     with pytest.raises(ClerkCorpusError, match="separate directory"):
         _run(corpus, _no_network)
-    assert json.loads((corpus / "manifest.json").read_text()) == foreign
+    assert (corpus / "manifest.json").read_bytes() == before
+
+
+def test_verify_checks_only_the_files_beside_an_archives_manifest(
+    tmp_path: Path,
+) -> None:
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    _write_manifest(corpus, FOREIGN_MANIFESTS["archives"])
+    assert not verify_clerk_corpus(corpus, editions=EDITIONS).records_checked
+
+
+def test_an_empty_manifest_is_not_foreign(tmp_path: Path) -> None:
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    _write_manifest(corpus, {})
+    _run(corpus, _no_network)
+    assert set(_manifest(corpus)) == {"1920", "1924"}
+
+
+def test_a_wrong_clerk_url_record_for_a_matching_file_is_rewritten(
+    tmp_path: Path,
+) -> None:
+    """The ``url`` clause of the record refresh. The URL stays on clerk.house.gov: one
+    off the host would make the manifest foreign and test the refusal instead."""
+    corpus = tmp_path / "clerk"
+    _fill(corpus)
+    _write_manifest(
+        corpus,
+        {
+            "1920": {
+                "url": f"{_BASE}moved.pdf",
+                "sha256": EDITIONS[0].sha256,
+                "acquisition": "fetch",
+            }
+        },
+    )
+    _run(corpus, _no_network)
+    assert _manifest(corpus)["1920"]["url"] == EDITIONS[0].source_url
 
 
 def test_verify_checks_only_the_files_beside_a_foreign_manifest(tmp_path: Path) -> None:

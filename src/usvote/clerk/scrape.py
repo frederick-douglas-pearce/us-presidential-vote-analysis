@@ -31,8 +31,9 @@ network error or a missing owner copy is reported in the error message only.
 
 The corpus is a **verification input, not a build input** (D138 (e)).
 ``tests/unit/test_layering.py::test_only_the_corpus_commands_reach_the_clerk_corpus``
-holds that only :mod:`usvote.clerk.__main__` imports this module, and that nothing
-imports :mod:`usvote.clerk.__main__`.
+holds that only :mod:`usvote.clerk.__main__` imports this module, and
+``test_nothing_imports_the_clerk_command`` that nothing imports
+:mod:`usvote.clerk.__main__`.
 
 Named ``scrape.py`` so the loop config's ``usvote/**/scrape.py`` security rule covers
 this network stage, as it covers the Archives, UCSB and Census fetchers.
@@ -51,7 +52,7 @@ import requests
 
 from usvote import config, corpus
 from usvote.clerk.config import CLERK_CORPUS_DIR_VAR, clerk_corpus_dir_from_env
-from usvote.clerk.sources import CLERK_EDITIONS, Edition
+from usvote.clerk.sources import CLERK_EDITIONS, CLERK_HOST_PREFIX, Edition
 
 __all__ = [
     "CRAWL_DELAY_SECONDS",
@@ -109,7 +110,7 @@ class Verification(NamedTuple):
     """What :func:`verify_clerk_corpus` checked.
 
     ``records_checked`` is false when the corpus ``manifest.json`` was not written by
-    this tool (it is not a JSON object), so only the files were checked.
+    this tool (see :func:`_manifest_is_foreign`), so only the files were checked.
     """
 
     editions: int
@@ -269,16 +270,30 @@ def _resolve(
 
 
 _FOREIGN_MANIFEST = (
-    "holds a manifest.json this tool did not write (it is not a JSON object)"
+    "holds a manifest.json this tool did not write (it is not a JSON object, or it "
+    "holds a record whose url is not on clerk.house.gov)"
 )
 
 
-def _manifest_is_foreign(directory: Path) -> bool:
-    """Whether the corpus ``manifest.json`` exists and is not a JSON object.
+def _is_clerk_record(record: object) -> bool:
+    """Whether ``record`` is a dict whose ``url`` is on clerk.house.gov."""
+    if not isinstance(record, dict):
+        return False
+    url = record.get("url")
+    return isinstance(url, str) and url.startswith(CLERK_HOST_PREFIX)
 
-    The owner's own corpus carries such a file (a JSON list, written by another
-    tool). A file that does not parse at all is left to :func:`read_manifest` to
-    report.
+
+def _manifest_is_foreign(directory: Path) -> bool:
+    """Whether the corpus ``manifest.json`` exists and holds anything this tool does not
+    write: a value that is not a JSON object (the owner's own corpus carries a JSON
+    list, written by another tool), or a record that is not a dict whose ``url``
+    begins :data:`usvote.clerk.sources.CLERK_HOST_PREFIX`.
+
+    Every record this tool writes, error records included, carries a catalog
+    ``source_url``, and the catalog refuses one off that host. The Archives, UCSB and
+    Census corpora record their own hosts' URLs, so pointing the variable at one of
+    them is refused rather than overwriting its records. A file that does not parse is
+    left to :func:`read_manifest` to report.
     """
     path = directory / corpus.MANIFEST_FILENAME
     if not path.is_file():
@@ -287,7 +302,9 @@ def _manifest_is_foreign(directory: Path) -> bool:
         loaded = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return False
-    return not isinstance(loaded, dict)
+    if not isinstance(loaded, dict):
+        return True
+    return not all(_is_clerk_record(record) for record in loaded.values())
 
 
 def read_manifest(corpus_dir: str | Path) -> dict[str, Any]:
@@ -424,9 +441,9 @@ def assert_corpus_matches_catalog(
       matches its pin, the record is stale (the edition was repaired or flipped to
       ``owner`` after the failure); if it does not, the file check has already failed.
 
-    A ``manifest.json`` this tool did not write (not a JSON object) has no records to
-    check, so the record check is skipped and only the files are checked. Returns
-    whether the record check ran.
+    A ``manifest.json`` this tool did not write (:func:`_manifest_is_foreign`) has no
+    records to check, so the record check is skipped and only the files are checked.
+    Returns whether the record check ran.
     """
     directory = Path(corpus_dir)
     foreign = _manifest_is_foreign(directory)

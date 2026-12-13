@@ -51,6 +51,7 @@ from pathlib import Path
 import pytest
 
 import usvote
+from usvote.clerk.config import CLERK_CORPUS_DIR_VAR
 
 PKG_ROOT = Path(usvote.__file__).parent
 
@@ -729,6 +730,8 @@ def test_the_party_modules_are_top_level() -> None:
         assert (PKG_ROOT / name).is_file()
         for sub in _LOWER_SUBPACKAGES:
             assert not (PKG_ROOT / sub / name).exists(), f"usvote/{sub}/{name}"
+
+
 # --- the Clerk source (#763, E17-S7) --------------------------------------------
 
 #: The source subpackages, as dotted modules. ``pv`` is not one: it is the shared,
@@ -789,6 +792,10 @@ def test_nothing_under_clerk_imports_the_roots_or_another_source() -> None:
     assert not offenders, f"usvote/clerk/ must not import these: {offenders}"
 
 
+#: The one module the reverse guard below forbids, shared with its twin.
+_CLERK = ("usvote.clerk",)
+
+
 def test_no_other_lower_subpackage_imports_clerk() -> None:
     """The reverse direction. Above all ``pv/overlap.py``: when E17-S15 compares the
     Clerk with MIT there, it takes frames by injection and names ``SOURCE_CLERK``; it
@@ -798,7 +805,8 @@ def test_no_other_lower_subpackage_imports_clerk() -> None:
     offenders = [
         py.relative_to(PKG_ROOT).as_posix()
         for py in modules
-        if imports(py.read_text(), "usvote.clerk")
+        for m in _CLERK
+        if imports(py.read_text(), m)
     ]
     assert not offenders, f"these must not import usvote.clerk: {offenders}"
 
@@ -807,7 +815,7 @@ def test_no_other_lower_subpackage_imports_clerk() -> None:
 _CLERK_GUARD_LISTS: dict[str, tuple[str, ...]] = {
     "top-level": _SOURCES,
     "clerk-down": _CLERK_MUST_NOT_IMPORT,
-    "reverse": ("usvote.clerk",),
+    "reverse": _CLERK,
 }
 
 
@@ -1036,8 +1044,6 @@ def test_the_relative_import_scan_sees_both_forms() -> None:
 
 def test_the_corpus_variable_is_named_in_code_only_by_the_clerk_config() -> None:
     """D138 (e), the literal half: no module spells the variable to read it directly."""
-    from usvote.clerk.config import CLERK_CORPUS_DIR_VAR
-
     naming = sorted(
         py.relative_to(PKG_ROOT).as_posix()
         for py in _all_package_modules()
@@ -1046,17 +1052,42 @@ def test_the_corpus_variable_is_named_in_code_only_by_the_clerk_config() -> None
     assert naming == ["clerk/config.py"], naming
 
 
+#: What a CI workflow would have to name to reach the Clerk PDF corpus.
+_CI_CORPUS_NEEDLES = (
+    CLERK_CORPUS_DIR_VAR,
+    "usvote.clerk corpus",
+    "usvote.clerk verify",
+)
+
+
+def _ci_corpus_hits(text: str) -> list[str]:
+    return [needle for needle in _CI_CORPUS_NEEDLES if needle in text]
+
+
 def test_no_ci_workflow_reaches_the_clerk_corpus() -> None:
     """D138 (e) and #763's AC: no CI job requires the PDF corpus."""
-    from usvote.clerk.config import CLERK_CORPUS_DIR_VAR
-
     workflows = sorted((REPO_ROOT / ".github" / "workflows").glob("*.y*ml"))
     assert workflows, "found no CI workflows — the guard would pass vacuously"
-    needles = (CLERK_CORPUS_DIR_VAR, "usvote.clerk corpus", "usvote.clerk verify")
     offenders = sorted(
         f"{wf.name}: {needle}"
         for wf in workflows
-        for needle in needles
-        if needle in wf.read_text(encoding="utf-8")
+        for needle in _ci_corpus_hits(wf.read_text(encoding="utf-8"))
     )
     assert not offenders, f"no CI job may reach the Clerk PDF corpus: {offenders}"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "run: uv run python -m usvote.clerk corpus",
+        "env:\n  USVOTE_CLERK_CORPUS_DIR: /x",
+        "run: uv run python -m usvote.clerk verify",
+    ],
+)
+def test_the_ci_corpus_scan_sees_each_way_in(text: str) -> None:
+    """Non-vacuity for the workflow scan above: each needle is found."""
+    assert _ci_corpus_hits(text)
+
+
+def test_the_ci_corpus_scan_passes_an_ordinary_job() -> None:
+    assert _ci_corpus_hits("run: uv run pytest") == []
