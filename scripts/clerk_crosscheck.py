@@ -52,8 +52,8 @@ finished. That order (freeze the rule, transcribe, checksum, then read MIT) is a
 human step; the skill states it.
 
 **Seams for E17.** :func:`checksum` is the one function ``compare`` calls; E17-S8's
-in-package validator replaces it. :func:`edition_file` derives an edition's file
-name from its year; E17-S7's corpus manifest (D138) replaces it.
+in-package validator replaces it. :func:`edition_file` reads an edition's file
+name from the Clerk edition catalog (:mod:`usvote.clerk.sources`, E17-S7, D138).
 
 No UCSB input is read (D022/D030).
 """
@@ -73,6 +73,7 @@ from typing import Any
 
 import pandas as pd
 
+from usvote.clerk.sources import EDITIONS_BY_YEAR
 from usvote.config import ConfigError
 from usvote.mit.read import MITReadError, load_mit_president_csv
 from usvote.mit.reconcile import (
@@ -543,19 +544,14 @@ def _unpaired(
 
 # --- render ----------------------------------------------------------------------
 
-#: The edition-file naming switch: the Clerk's own host names files
-#: ``statistics<year>.pdf`` from 2016; earlier editions are ``<year>election.pdf``.
-_STATISTICS_NAMING_FROM = 2016
 #: The ``classify.json`` key holding each year's Electoral College recipients
 #: with no popular-vote line.
 NO_PV_LINE_KEY = "no_popular_vote_line"
 
 
 def edition_file(year: int) -> str:
-    """The edition's file name as published. E17-S7's manifest replaces this."""
-    if year >= _STATISTICS_NAMING_FROM:
-        return f"statistics{year}.pdf"
-    return f"{year}election.pdf"
+    """The edition's file name as published, from the Clerk edition catalog."""
+    return EDITIONS_BY_YEAR[year].filename
 
 
 def _fmt(v: int | None) -> str:

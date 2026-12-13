@@ -35,6 +35,12 @@ from usvote.pv.schema import PV_SCHEMA
 #: pv``), so a source's ``"MIT"``/``"UCSB"`` tag and this table can never disagree.
 SOURCE_MIT = "MIT"
 SOURCE_UCSB = "UCSB"
+#: The House Clerk's *Statistics* (E17, D137/D143), defined here for the same reason as
+#: the two above. It has **no** :data:`PV_SOURCE_ROWS` row yet: no Clerk figure loads
+#: until E17-S14, which adds its precedence, redistributable flag and license (D139).
+#: A union holding a source with no row already fails loud
+#: (:func:`usvote.pv.views.assert_provenance_coverage`).
+SOURCE_CLERK = "CLERK"
 
 #: The first election MIT's file covers — the floor of the **redistributable** popular
 #: vote. Provenance is the filename itself: ``1976-2024-president.csv``.

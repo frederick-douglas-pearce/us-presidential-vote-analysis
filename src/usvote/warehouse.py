@@ -14,7 +14,7 @@ every source (EC, both PV subpackages, and census) to wire them together. That i
 allowed for the same reason :mod:`usvote.__main__` is: a composition root sits
 **above** both EC and PV, so it is exempt from the D015 source-to-source prohibition
 exactly as ``__main__`` is (D027). The invariant that keeps the exemption honest is
-the reverse one — nothing under ``usvote/{mit,ucsb,pv,census}/`` may import
+the reverse one — nothing under ``usvote/{mit,ucsb,pv,census,clerk}/`` may import
 :mod:`usvote.warehouse` (a back-import would invert D015 into a cycle); a unit test
 enforces it.
 

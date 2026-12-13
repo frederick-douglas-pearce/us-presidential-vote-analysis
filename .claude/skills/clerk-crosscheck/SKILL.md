@@ -135,5 +135,5 @@ and 47 of 51 for 1992 (Florida, New York, Virginia, Wisconsin), as §11.4 does.
 ## What replaces what (E17)
 
 - E17-S8's in-package checksum validator replaces `checksum`; `compare` calls whichever is current.
-- E17-S7's corpus manifest (D138) replaces `edition_file`'s file-name rule.
+- `edition_file` reads each edition's file name from the Clerk edition catalog (`usvote/clerk/sources.py`, E17-S7, D138), which replaced its file-name rule.
 - #750 tracks the OCR and second-reading aids (`second_read`, `band`, `ocr_halves`) left out here.
