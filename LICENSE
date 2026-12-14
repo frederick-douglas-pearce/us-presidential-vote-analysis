@@ -25,15 +25,27 @@ SOFTWARE.
 **Scope:** This MIT license applies to everything committed to this repository
 **except** (a) everything committed under `posts/` and `docs/`, whatever its format,
 which is licensed under CC-BY-4.0 instead — see [LICENSE-prose.md](LICENSE-prose.md) —
-and (b) third-party material quoted anywhere in this repository, which is not the
-licensor's to license onward. The two exceptions are worded to match that file's grant
+and (b) third-party material quoted, reproduced or transcribed anywhere in this
+repository, which is not the licensor's to license onward. The two exceptions are worded to match that file's grant
 exactly, so no file can fall under both or under neither. What it does cover is the code and the material that documents it: `src/`,
 `tests/`, `tooling/`, `scripts/`, `deploy/`, `.claude/specs/`, the step-1 notebook,
 `db_tools.py`, the `Dockerfile`, the CI workflows under `.github/`, and the root
 `README.md` and `CLAUDE.md`.
 
-**On quoted material.** Quoted National Archives text is a work of the U.S. Government
-and is in the public domain. Material quoted from the MIT Election Lab is CC0 1.0 at
-the source. Material quoted from the UCSB American Presidency Project carries no reuse
-grant; it is quoted here for identification and commentary only and is not
-redistributed or sublicensed by either license in this repository.
+**On quoted material.** Exception (b) states the footing of third-party material that
+is here; it permits committing nothing. Quoted National Archives text, and the National
+Archives pages saved whole under `tests/fixtures/`, are public domain, as a work of the
+U.S. Government. So are the House Clerk's *Statistics of the Presidential and
+Congressional Election*, whose national tables are committed as transcriptions under
+`data/clerk/`. They are credited to the Office of the Clerk, U.S. House of
+Representatives, and clerk.house.gov, and each edition's URL is its `source_url` in
+`src/usvote/clerk/sources.py`. The figures and headings transcribed from them are the
+Clerk's; what those files add (per-edition metadata, notes, corrections and their layout)
+is the licensor's, under this license. The Census Bureau tables saved under
+`tests/fixtures/` are public domain, as a work of the U.S. Government, and the Natural
+Earth outlines saved there, and those built from them under `dashboard/explore/assets/`,
+are public domain at the source. Material quoted or reproduced from the MIT Election Lab,
+including the sample rows under `tests/fixtures/`, is CC0 1.0 at the source. Material
+quoted from the UCSB American Presidency Project carries no reuse grant; it is quoted
+here for identification and commentary only and is not redistributed or sublicensed by
+either license in this repository, and no UCSB page is reproduced here (D022).

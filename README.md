@@ -290,8 +290,9 @@ Dual-licensed:
 
 Copyright &copy; 2021-2026 Frederick Douglas Pearce.
 
-Neither license covers third-party material quoted in this repository; `LICENSE-prose.md`
-says which sources those are and on what footing each is quoted.
+Neither license covers third-party material quoted, reproduced or transcribed in this
+repository; the "On quoted material" paragraph of `LICENSE`, and `LICENSE-prose.md`, say
+which sources those are and on what footing each is here.
 
 **"MIT" is overloaded here, and only one of the two meanings is a license.** The *code* is
 MIT-licensed. Everywhere else in this repository &mdash; in the API's `meta.provenance`, in

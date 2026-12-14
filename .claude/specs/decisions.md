@@ -9336,3 +9336,64 @@ only, covers every correction found so far (1960 New York, Florida and Louisiana
 York lines keep the cited-tie rule because the Clerk does not print which candidate a line backed,
 and every historical claim the project publishes is checked; the FEC reports are the ties
 available for 1984, 1988 and 1992.
+
+## D144: LICENSE's exception (b) reaches third-party material quoted, reproduced or transcribed, and names the House Clerk's "Statistics" (settles D138 (g); amends D065 (b))
+
+**Date:** 2026-12-14 **Status:** Accepted by the owner on 2026-12-14, at #785's plan gate
+(E17-S8d). **Amends:** D065 (b), the wording of the exclusion inside both grants. **Settles:**
+D138 (g), and LICENSE's share of D138 (c)'s credit. **Affected, not amended:** D065 (a)'s path
+split, (c)'s schematic rule for `docs/`, (e); D022 and D030.
+
+**Context.** D065 put the same exclusion in both licenses: LICENSE's Scope block excepts "(b)
+third-party material quoted anywhere in this repository", and LICENSE-prose.md's grant sentence
+excepts "third-party material quoted within it". D138 (g) left to E17-S8 whether "quoted" also
+covers wholesale transcriptions of U.S. Government tables and the Archives HTML committed in
+`tests/fixtures/`. Read plainly, "quoted" means an excerpt for identification or commentary, and
+the repository already holds more than excerpts: the National Archives pages saved whole
+(`tests/fixtures/www_archives_gov_electoral_college_*.html`), two Census Bureau tables
+(`census_*.xlsx`), two MIT Election Lab sample CSVs (`mit_*_sample.csv`), and the Natural Earth
+source (`tests/fixtures/natural_earth/`, D121) with the outlines built from it under
+`dashboard/explore/assets/`. E17-S8a (#764) commits the first transcription of a House Clerk
+table under `data/clerk/` (D138 (f)), and the transcription stories after it commit the national
+tables of all 27 editions.
+
+**Decision.**
+- **(1) Exception (b) widens to "quoted, reproduced or transcribed", in both files.** LICENSE:
+  "third-party material quoted, reproduced or transcribed anywhere in this repository".
+  LICENSE-prose.md: "third-party material quoted, reproduced or transcribed within it". The same
+  three words in the same order, so D065's guarantee that no file falls under both grants or under
+  neither still holds by construction. This amends D065 (b)'s wording; its reasoning (a closed
+  grant with the exclusion inside the operative sentence) is unchanged.
+- **(2) The exception states footing; it permits committing nothing.** Whether a source's bytes may
+  be committed is still D014, D022 and D030's question. UCSB pages stay out (D022), and LICENSE
+  now says so beside the UCSB sentence.
+- **(3) LICENSE's "On quoted material" paragraph says, source by source, on what footing the
+  material is here.** National Archives (quoted text and the pages saved whole) and the House
+  Clerk's *Statistics of the Presidential and Congressional Election* are public domain, as a work
+  of the U.S. Government (the `Sources` wording in `docs/glossary.md`). The Clerk is credited to
+  the Office of the Clerk, U.S. House of Representatives, and clerk.house.gov, with each edition's
+  URL as its `source_url` in `src/usvote/clerk/sources.py` (D138 (c), (d)). The Census Bureau
+  tables are public domain, as a work of the U.S. Government; the Natural Earth outlines are public
+  domain at the source; MIT Election Lab material, quoted or reproduced, is CC0 1.0 at the source.
+  The paragraph keeps its heading, which D138 (g) and #785 name.
+- **(4) `data/clerk/` is MIT by path, and the figures in it are the Clerk's.** What a transcription
+  file adds (per-edition metadata, notes, corrections and the layout) is the licensor's, under MIT,
+  as D138 (g) said. The figures and headings transcribed are third-party material under (b).
+  LICENSE names `data/clerk/` before #764 creates it, by owner ruling.
+- **(5) LICENSE-prose.md** gains a House Clerk bullet under "Quoted material", so a post or doc
+  that quotes a Clerk figure has its footing stated, and a `data/` pointer under "What this license
+  does not cover". README's license note takes the same three words. `CLAUDE.md`'s sentence
+  ("Quoted third-party material is excluded from both grants") stays true and is not edited.
+
+**Rationale.**
+- **Why change the word rather than read it wider.** A reuser reads LICENSE, not this log. Declaring
+  in a paragraph that a whole-table transcription "counts as quoted" leans on a reading the word
+  does not carry, and leaving (b) alone has MIT purport to grant public-domain and CC0 material the
+  licensor does not own, the over-inclusion direction D065 (b) names as the dangerous one. The
+  figures would stay public domain either way; the point is that the license says so.
+- **Why name the Census Bureau and Natural Earth here.** Their files are already reproduced under
+  `tests/fixtures/` (and Natural Earth's outlines ship with the dashboard), so once (b) reaches
+  reproductions, a paragraph that names the sources it reaches would otherwise leave them out.
+- **Why credit the Clerk in LICENSE.** clerk.house.gov's terms permit distribution and copying
+  "using the citation information provided on each page" (`research-pv-source.md` §11.1, §12.1), and
+  D138 (c) lists LICENSE among the places the project credits the site.
