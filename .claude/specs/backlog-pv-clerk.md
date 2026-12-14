@@ -770,7 +770,7 @@ _Story of epic E17. Phase 1 (E17-S8c)._
 
 Split from #764 (E17-S8) on 2026-12-13, by owner ruling on the dev loop's size guard. Wherever D138–D143, `.claude/specs/backlog-pv-clerk.md` or an issue body names E17-S8, it means E17-S8a–S8d together (#764 is S8a).
 
-Settle the license that applies to committed wholesale transcriptions of U.S. Government tables, before #765 commits the first Clerk edition to this public repo, and credit the House Clerk's *Statistics* (D138 (c), (g)).
+Settle the license that applies to committed wholesale transcriptions of U.S. Government tables, before #764 commits the first Clerk transcription (its real-edition fixture) to this public repo, and credit the House Clerk's *Statistics* (D138 (c), (g)).
 
 ### Acceptance Criteria
 
