@@ -893,6 +893,20 @@ def test_the_clerk_edition_catalog_is_stdlib_only() -> None:
     assert not third_party, f"sources.py must stay stdlib-only; found {third_party}"
 
 
+def test_the_transcription_module_is_stdlib_only() -> None:
+    """``usvote/transcription.py`` imports nothing outside the standard library (#764).
+
+    It is top-level so that E17-S8c's checks, E17-S14's load and E17-S17's gate in the
+    snapshot build can all read transcriptions, which no top-level module could do from
+    under ``usvote/clerk/``; the edition pins are passed in, not imported (D145).
+    """
+    imported = _imported_names((PKG_ROOT / "transcription.py").read_text())
+    usvote_imports = sorted(n for n in imported if n.split(".")[0] == "usvote")
+    assert not usvote_imports, f"transcription.py imports {usvote_imports}"
+    third_party = _non_stdlib_imports(imported)
+    assert not third_party, f"transcription.py must stay stdlib-only; {third_party}"
+
+
 def _assigns(source: str, name: str) -> bool:
     """Whether ``source`` binds ``name`` at any level (plain or annotated assignment)."""
     for node in ast.walk(ast.parse(source)):

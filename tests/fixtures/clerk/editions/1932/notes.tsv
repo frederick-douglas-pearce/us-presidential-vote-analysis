@@ -1,0 +1,9 @@
+marker	state	locus	column_id	part	text	page
+1	Indiana	cell	scat		National.	43
+2	Louisiana	cell	scat		Independent.	43
+3	Minnesota	cell	scat		Industrialist.	43
+4	New York	cell	scat		Void and scattering.	43
+3	Pennsylvania	cell	reynolds_sl		Industrialist.	43
+5	Pennsylvania	cell	scat	1	Jobless.	43
+6	Texas	cell	scat	1	Jacksonian.	43
+7	Wisconsin	cell	foster_comm		Independent Communist.	43

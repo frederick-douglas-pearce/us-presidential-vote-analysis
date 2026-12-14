@@ -1,0 +1,17 @@
+key	value
+year	1960
+source_url	https://clerk.house.gov/synthetic/1960.pdf
+sha256	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+citation	Synthetic edition. Office of the Clerk, U.S. House of Representatives; clerk.house.gov
+table_title	Synthetic national table
+table_title_page	5
+table_pages	5-6
+column_type	party
+measure_heading	Showing the highest vote for presidential electors
+measure_heading_page	1
+denominator_wording	Blank and void ballots are excluded from all totals.
+denominator_page	6
+denominator_note	note 3
+denominator_none	
+denominator_kind	printed
+denominator_rule	

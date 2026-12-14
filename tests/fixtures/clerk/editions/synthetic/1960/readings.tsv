@@ -1,0 +1,16 @@
+state	column_id	part	status	printing	printing_page	lines	qualifier	reading_note
+Alabama	dem	1	second_reading	candidate_list	2			
+Alabama	rep	1	second_reading	candidate_list	2			
+Alaska	dem	1	second_reading	candidate_list	2			
+Alaska	rep	1	second_reading	candidate_list	2			
+Arizona	dem	1	second_reading	candidate_list	2			
+Arizona	rep	1	second_reading	candidate_list	2			
+District of Columbia	dem	1	second_reading	candidate_list	2			
+District of Columbia	rep	1	second_reading	candidate_list	2			
+Alabama	others	1	second_reading	recapitulation	2	Independent 15 + Scattering 5		
+Arizona	others	1	eye_check					Re-read on the page; no second printing of the line.
+Arizona	others	2	single					Not found in the state section.
+Alabama	total	1	second_reading	recapitulation	2		digit_unclear	Last digit not fully legible.
+Alaska	total	1	second_reading	recapitulation	3			
+Arizona	total	1	second_reading	recapitulation	3			
+District of Columbia	total	1	single					The section prints no total.

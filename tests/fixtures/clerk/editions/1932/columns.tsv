@@ -1,0 +1,11 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev	Electoral vote	42	electoral			
+roosevelt_d	Roosevelt (Democrat)	42	popular	Democrat	Franklin D. Roosevelt	
+hoover_r	Hoover (Republican)	42	popular	Republican	Herbert C. Hoover	
+thomas_soc	Thomas (Socialist)	42	popular	Socialist		
+reynolds_sl	Reynolds (Socialist-Labor)	42	popular	Socialist-Labor		
+upshaw_prohib	Upshaw (Prohibition)	42	popular	Prohibition		
+foster_comm	Foster (Communist)	42	popular	Communist		
+harvey_lib	Harvey (Liberty)	42	popular	Liberty		
+coxey_fl	Coxey (Farm-Labor)	42	popular	Farm-Labor		
+scat	Scattering	42	popular			

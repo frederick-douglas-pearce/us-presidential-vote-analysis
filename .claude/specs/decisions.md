@@ -9419,3 +9419,108 @@ after it commit the national tables of all 27 editions there.
 - **Why credit the Clerk in LICENSE.** clerk.house.gov's terms permit distribution and copying
   "using the citation information provided on each page" (`research-pv-source.md` §11.1, §12.1), and
   D138 (c) lists LICENSE among the places the project credits the site.
+
+## D145: The Clerk transcription format: five TSV files per edition, read by a top-level stdlib module (settles E17-S8a)
+
+**Date:** 2026-12-14
+**Status:** Accepted by the owner on 2026-12-14, on #764's plan (all rulings as recommended).
+**Evidence:** #764's plan and the architect's review of it; `research-pv-source.md` §12.2, §12.5,
+§13.4, §18.1, §18.6; the 1932 national table (pp. 42–43).
+**Builds:** D138 (c), (d), (f); D139 (4); D140 (1), (2); D141 (1), (10); D143 (1); D144 (4).
+
+**Context.** D138 (f) commits the Clerk transcriptions under `data/clerk/` as TSV grids and leaves
+the layout, the per-edition metadata, how second readings are carried and how code locates the
+directory to E17-S8. #764 (E17-S8a) settles them, with the questions §18.6 and D143 (1) left
+open: two-figure cells, an owner-ruled disagreement between printings, a digit not fully legible,
+a second reading that is a sum of printed lines, and what `eye_check` means. Four later stories
+read the format: #786 (checksums and corrections), #787 (heading map, ruled cases, detector),
+E17-S14 (load) and E17-S17 (the publication gate in the snapshot build).
+
+**Decision.**
+- **(1) Five files per edition** in `data/clerk/<year>/`: `edition.tsv` (key/value metadata),
+  `columns.tsv`, `table.tsv`, `notes.tsv`, `readings.tsv`; tab-separated, UTF-8, unquoted, whole
+  numbers with no separators. `data/clerk/README.md` documents every field.
+- **(2) Metadata.** `edition.tsv` carries the pin the transcription was read from (`sha256`,
+  `source_url`, each equal to the catalog's), a `citation` crediting the Office of the Clerk, U.S.
+  House of Representatives, and clerk.house.gov (D138 (c)), the national table's title and pages,
+  the column type (`candidate` or `party`), the measure heading quoted with its page (D140 (1)),
+  and the denominator wording quoted with page and note, or a `denominator_none` statement, with
+  the closed kind `printed` or `derived` and, for `derived` only, a one-sentence rule (D140 (2)).
+  A state-year printed note (1932 New York, "Void and scattering") is a `notes.tsv` row on its
+  cell. There is no per-row measure field and no `reliability` field.
+- **(3) The grid and the cell address.** `table.tsv` holds one row per state and a `TOTAL` row;
+  `state` is the state dimension's full name and the key in every file (`state_printed` keeps a
+  differing printed label). `state`, `state_printed`, `page` and `total` are reserved. **A cell
+  printing two figures holds both, `;`-separated in print order** (1932 Pennsylvania Scattering
+  `725;34`), each a numbered part. One address names a figure: (year, state, `column_id`, part).
+  #786's corrections and #787's heading-keyed loci resolve through it. **A cell's parts take one
+  outcome**: #787's cell locus does not address a part, so a case needing split outcomes stops for
+  the owner.
+- **(4) Columns and the mapping (D141 (1), D139 (4)).** `columns.tsv` gives each printed column
+  its heading as printed on one line (a line-end hyphen the printer added to break a word is
+  dropped), its page, `vote_kind` (`popular` or `electoral`), the party its heading prints, and on
+  a popular column the spine candidate it maps to, spelled as the Archives spell it (the form
+  `party_catalog` keys use), or empty. In a party-column edition `ev_column_id` names the
+  electoral-vote column whose heading pairs the party with its nominee. Popular-vote headings are
+  unique within an edition. Per-cell departures from a column's mapping are #787's ruled cases
+  only, never a second record here.
+- **(5) Electoral-vote cells** are transcribed as printed, because AC1 asks for every national-table
+  cell, and **no code reads one as an electoral-vote fact**: the spine supplies electoral votes
+  (D006, D141 (1)), as D024 §5 requires of any second record. They take no reading status.
+- **(6) Notes** (`notes.tsv`): a marker on a cell (with a part where it marks one figure of a
+  two-figure cell) or on a state's name, with its text as printed and the page that prints the
+  text. A recurring marker has one text.
+- **(7) Reading status** (`readings.tsv`), one row per popular-vote figure part in a state row,
+  the `total` cell included; none for the `TOTAL` row (its printed column totals are confirmed by
+  #786's checksums against the cells) and none for electoral-vote cells. The statuses:
+  - `second_reading` names its printing (`candidate_list` or `recapitulation`) and page, and,
+    where the second reading is a sum of printed lines (§18.1), the lines in `lines`;
+  - `eye_check` is a re-read on the page where no second printing exists;
+  - `single` is any other single reading.
+  `eye_check` and `single` must say why in `reading_note`, and E17-S17's gate treats both as a
+  named single reading, so `eye_check` lets nothing past the gate unnamed. A digit not fully
+  legible takes `qualifier` `digit_unclear`, with the digit named in `reading_note`; it changes
+  no status and blocks nothing. **There is no "printings disagree, owner ruled" status**: 1972
+  Florida's Democratic figure takes the status of the printing that agrees with the national table
+  (the recapitulation), and #786's correction constant records the candidate list's figure and the
+  owner's ruling, so the fact has one record.
+- **(8) The reader is top-level and stdlib-only.** `src/usvote/transcription.py` holds the
+  vocabularies, the reader, the structural checks (`validate_transcription`) and the locator,
+  because #787's checks, E17-S14 and E17-S17's gate in `usvote/snapshot.py` all read transcriptions,
+  and no top-level module but the composition roots may import `usvote.clerk`. It imports no
+  `usvote` module: **the catalog pins are passed in** (`Pin`, `pins_from_catalog`) by callers that
+  may import `usvote.clerk.sources`. E17-S17's plan decides whether the snapshot build re-checks the
+  pins or relies on CI and E17-S14. The module is named without a `clerk_` prefix, so the older
+  substring import guard cannot mistake it for the subpackage.
+- **(9) Locating the directory.** `clerk_data_dir()` resolves `data/clerk/` from the module's
+  path in a checkout, with no environment override; readers take a `data_dir` argument. It is not in
+  `usvote/clerk/config.py`, which only the corpus commands may import (D138 (e)).
+  `python -m usvote.clerk check <year|path>` runs the checks with the catalog's pins.
+- **(10) Validation in CI.** `TRANSCRIBED_YEARS`, a hand-set literal (empty until E17-S9), is checked
+  both ways against the `data/clerk/<year>/` directories, and each listed edition is validated
+  against its pin. Each transcription story adds its years in the same change.
+- **(11) The real-edition fixture.** The 1932 national table in this format is
+  `tests/fixtures/clerk/editions/1932/`, validated against the catalog pin; #786 reuses it.
+  `data/clerk/` holds only its README until E17-S9, so #787's two-way checks never meet a year
+  before its ruled cases. **E17-S13 moves the fixture to `data/clerk/1932/` with `git mv`**,
+  confirms its reading statuses, and points the tests that read it there. The 1932 edition prints
+  34 in Pennsylvania's electoral-vote cell, and the electoral column's cells sum to 529 against its
+  printed total of 531. The fixture records the cell as printed; whether #786's checksums cover
+  electoral columns, or a correction names the cell, is #786's ruling.
+- **(12) D144 (4) fits the format.** The Clerk's material, under LICENSE's exception (b): the
+  figures, the headings, the note text and the quoted metadata (title, measure heading,
+  denominator wording). The repository's, under MIT: the column ids, `vote_kind`, the candidate
+  mapping, the reading statuses and their notes, the page references, the canonical state key and
+  the file structure.
+
+**Rationale.**
+- **Why parts rather than a summed cell.** The grid would otherwise hold a figure the edition does
+  not print. Two parts keep every printed figure, let each carry its own note and reading, and still
+  sum for the column checksum; D141 (1)'s "taken whole" governs a cell printed as one figure.
+- **Why no owner-ruled status.** A status recording the ruling would be a second record of the
+  correction constant's fact.
+- **Why top-level.** The alternative, reading statuses from the warehouse, cannot serve the
+  publication gate's "fails its validator", which needs the whole printed grid, electoral and
+  non-spine cells included, and it would add a `dwh` table for build metadata.
+- **Why a fixture rather than `data/clerk/1932/` now.** Committed under `data/clerk/`, 1932 would
+  meet #787's two-way checks before E17-S13 adds its ruled cases.
