@@ -9353,33 +9353,50 @@ the repository already holds more than excerpts: the National Archives pages sav
 (`tests/fixtures/www_archives_gov_electoral_college_*.html`), two Census Bureau tables
 (`census_*.xlsx`), two MIT Election Lab sample CSVs (`mit_*_sample.csv`), and the Natural Earth
 source (`tests/fixtures/natural_earth/`, D121) with the outlines built from it under
-`dashboard/explore/assets/`. E17-S8a (#764) commits the first transcription of a House Clerk
-table under `data/clerk/` (D138 (f)), and the transcription stories after it commit the national
-tables of all 27 editions.
+`dashboard/explore/assets/`. E17-S8a (#764) commits the first Clerk transcription (its
+real-edition fixture) and fixes the `data/clerk/` layout (D138 (f)); the transcription stories
+after it commit the national tables of all 27 editions there.
 
 **Decision.**
 - **(1) Exception (b) widens to "quoted, reproduced or transcribed", in both files.** LICENSE:
   "third-party material quoted, reproduced or transcribed anywhere in this repository".
   LICENSE-prose.md: "third-party material quoted, reproduced or transcribed within it". The same
-  three words in the same order, so D065's guarantee that no file falls under both grants or under
-  neither still holds by construction. This amends D065 (b)'s wording; its reasoning (a closed
-  grant with the exclusion inside the operative sentence) is unchanged.
-- **(2) The exception states footing; it permits committing nothing.** Whether a source's bytes may
-  be committed is still D014, D022 and D030's question. UCSB pages stay out (D022), and LICENSE
-  now says so beside the UCSB sentence.
-- **(3) LICENSE's "On quoted material" paragraph says, source by source, on what footing the
-  material is here.** National Archives (quoted text and the pages saved whole) and the House
-  Clerk's *Statistics of the Presidential and Congressional Election* are public domain, as a work
-  of the U.S. Government (the `Sources` wording in `docs/glossary.md`). The Clerk is credited to
-  the Office of the Clerk, U.S. House of Representatives, and clerk.house.gov, with each edition's
-  URL as its `source_url` in `src/usvote/clerk/sources.py` (D138 (c), (d)). The Census Bureau
-  tables are public domain, as a work of the U.S. Government; the Natural Earth outlines are public
-  domain at the source; MIT Election Lab material, quoted or reproduced, is CC0 1.0 at the source.
-  The paragraph keeps its heading, which D138 (g) and #785 name.
-- **(4) `data/clerk/` is MIT by path, and the figures in it are the Clerk's.** What a transcription
-  file adds (per-edition metadata, notes, corrections and the layout) is the licensor's, under MIT,
-  as D138 (g) said. The figures and headings transcribed are third-party material under (b).
-  LICENSE names `data/clerk/` before #764 creates it, by owner ruling.
+  three words in the same order, so the two exclusions match. D065's "no file under both or under
+  neither" assumed every file was the licensor's; it is restated on D065 (a)'s path axis: the
+  licensor's own material in any file is under exactly one grant, and third-party material is
+  under neither, now including files that are wholly third-party (the saved Archives pages, the
+  census, MIT and Natural Earth fixtures). LICENSE's Scope block says so in place of its former
+  "worded to match … exactly" sentence, whose scope tails always differed. #785's AC phrase "so no
+  file falls under both grants or under neither" is read on the same axis (owner ruling,
+  2026-12-14). This amends D065 (b)'s wording; its reasoning (a closed grant with the exclusion
+  inside the operative sentence) is unchanged.
+- **(2) The exception states footing; it is not a permission to commit.** Whether a source's bytes
+  may be committed is still D014, D022 and D030's question. UCSB pages stay out (D022), and
+  LICENSE now says so beside the UCSB sentence.
+- **(3) LICENSE's "On quoted material" paragraph names the sources (b) reaches most, and is not
+  exhaustive.** Third-party material it does not name is excepted the same way, and a third-party
+  asset copied into the dashboard carries its own notice in the file that ships it (D085; the
+  paragraph points to the Tabler Icons in `dashboard/explore/assets/style.css`; the notice itself
+  stays in that file). National Archives quoted text, and the Archives' own content in the pages
+  saved whole, and the House Clerk's *Statistics of the Presidential and Congressional Election*
+  are public domain, as a work of the U.S. Government (the `Sources` wording in
+  `docs/glossary.md`); code the saved pages embed from other parties is not the Archives' and is
+  excepted by (b). The Clerk is credited to the Office of the Clerk, U.S. House of
+  Representatives, and clerk.house.gov, with each edition's URL as its `source_url` in
+  `src/usvote/clerk/sources.py` (D138 (c), (d)). The Census Bureau tables are public domain, as a
+  work of the U.S. Government; the Natural Earth data is public domain at the source; MIT Election
+  Lab material, quoted or reproduced, is CC0 1.0 at the source. One general rule covers what the
+  repository trims, adjusts, transcribes or builds from a source (the census and MIT samples, the
+  Clerk transcriptions, the state outlines under `dashboard/explore/assets/`): what it adds is
+  under MIT, and the source's material in the result is not. The paragraph keeps its heading,
+  which D138 (g) and #785 name.
+- **(4) `data/clerk/` is MIT by path (D138 (g)), and the Clerk's material in it is not.** The
+  figures, headings and printed notes transcribed from an edition are third-party material under
+  (b); what the repository adds is the licensor's, under MIT. LICENSE does not list what a
+  transcription file adds, because #764 has not yet fixed the format; (3)'s general rule states
+  it, and #764's plan confirms the rule fits the format it settles. LICENSE says the national
+  tables "are transcribed here under `data/clerk/`", naming the path before #764 creates it, by
+  owner ruling.
 - **(5) LICENSE-prose.md** gains a House Clerk bullet under "Quoted material", so a post or doc
   that quotes a Clerk figure has its footing stated, and a `data/` pointer under "What this license
   does not cover". README's license note takes the same three words. `CLAUDE.md`'s sentence
@@ -9394,6 +9411,11 @@ tables of all 27 editions.
 - **Why name the Census Bureau and Natural Earth here.** Their files are already reproduced under
   `tests/fixtures/` (and Natural Earth's outlines ship with the dashboard), so once (b) reaches
   reproductions, a paragraph that names the sources it reaches would otherwise leave them out.
+- **Why the paragraph is not exhaustive.** (b) is the operative exclusion; the paragraph only
+  states footing. A closed list would go stale with every new fixture or copied asset, and a
+  stale list reads as a claim that whatever it omits is the licensor's. The general rule in (3)
+  covers each future trimmed fixture, built asset and Clerk transcription without another LICENSE
+  edit.
 - **Why credit the Clerk in LICENSE.** clerk.house.gov's terms permit distribution and copying
   "using the citation information provided on each page" (`research-pv-source.md` §11.1, §12.1), and
   D138 (c) lists LICENSE among the places the project credits the site.
