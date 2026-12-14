@@ -9361,11 +9361,11 @@ after it commit the national tables of all 27 editions there.
 - **(1) Exception (b) widens to "quoted, reproduced or transcribed", in both files.** LICENSE:
   "third-party material quoted, reproduced or transcribed anywhere in this repository".
   LICENSE-prose.md: "third-party material quoted, reproduced or transcribed within it". The same
-  three words in the same order, so the two exclusions match. D065's "no file under both or under
-  neither" assumed every file was the licensor's; it is restated on D065 (a)'s path axis: the
-  licensor's own material in any file is under exactly one grant, and third-party material is
-  under neither, now including files that are wholly third-party (the saved Archives pages, the
-  census, MIT and Natural Earth fixtures). LICENSE's Scope block says so in place of its former
+  three words in the same order, so the two exclusions match. D065 (b)'s guarantee that "the pair
+  cannot leave a file claimed by both or by neither" assumed every file was the licensor's; it is
+  restated on D065 (a)'s path axis: the licensor's own material in any file is under exactly one
+  grant, and third-party material is under neither, now including files that are wholly
+  third-party (the saved Archives pages and the Natural Earth source). LICENSE's Scope block says so in place of its former
   "worded to match … exactly" sentence, whose scope tails always differed. #785's AC phrase "so no
   file falls under both grants or under neither" is read on the same axis (owner ruling,
   2026-12-14). This amends D065 (b)'s wording; its reasoning (a closed grant with the exclusion

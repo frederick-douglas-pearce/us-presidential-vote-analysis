@@ -30,10 +30,10 @@ repository, which is not the licensor's to license onward. Exception (a) divides
 repository by path, and LICENSE-prose.md's grant excepts third-party material "quoted,
 reproduced or transcribed" in the same words, so the licensor's own material in any file
 falls under exactly one of the two licenses, and third-party material falls under
-neither, even where it makes up a whole file. What it does cover is the code and the
-material that documents it: `src/`, `tests/`, `tooling/`, `scripts/`, `deploy/`,
-`.claude/specs/`, the step-1 notebook, `db_tools.py`, the `Dockerfile`, the CI workflows
-under `.github/`, and the root `README.md` and `CLAUDE.md`.
+neither, even where it makes up a whole file. What this MIT license does cover is the
+code and the material that documents it: `src/`, `tests/`, `tooling/`, `scripts/`,
+`deploy/`, `.claude/specs/`, the step-1 notebook, `db_tools.py`, the `Dockerfile`, the CI
+workflows under `.github/`, and the root `README.md` and `CLAUDE.md`.
 
 **On quoted material.** Exception (b) says on what footing third-party material here
 stands; it is not a permission to commit any. This paragraph names the sources it
