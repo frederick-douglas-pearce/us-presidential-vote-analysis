@@ -1,9 +1,10 @@
 # US Presidential Vote Analysis — House Clerk Popular-Vote Ingestion Backlog (E17)
 
 > **Status: Phase 0 DONE; D137 ACCEPTED (D143, 2026-12-11).** This file is the durable record
-> of all 22 stories. E17-S6 (#742) recorded D137's acceptance in D143 and updated the Phase 1–4
-> bodies below with the decisions Phase 0 produced (D138–D143); they are filed from this file as
-> written. Issue numbers for filed stories are in the Story map.
+> of every story (E17-S8 was split four ways on 2026-12-13; see Phase 1). E17-S6 (#742) recorded
+> D137's acceptance in D143 and updated the Phase 1–4 bodies below with the decisions Phase 0
+> produced (D138–D143); they are filed from this file as written. Issue numbers for filed
+> stories are in the Story map.
 >
 > **Original status: DRAFT (2026-12-06).** Scoped by the `pm` agent from D137 (proposed),
 > `research-pv-source.md` §11–§12, and #727/#730/#732/#733/#735. **D137 is proposed, not
@@ -130,11 +131,15 @@ filed from the backlog.
 - [x] #739 E17-S3: the figure's measure, each edition's denominator, 1920's denominator (D-c)
 - [x] #740 E17-S4: overlap-gate parameters for the Clerk pairs (D-b, D-e)
 - [x] #741 E17-S5: slate-to-candidate mapping (precondition, owner ruling 2026-12-06)
-- [ ] #742 E17-S6: record D137's acceptance or rejection (D143)
+- [x] #742 E17-S6: record D137's acceptance or rejection (D143)
 
 **Phase 1: foundation** (filed 2026-12-12, after D143)
-- [ ] #763 E17-S7: scaffold `usvote/clerk/` + corpus manifest
-- [ ] #764 E17-S8: transcription format + checksum validator
+- [x] #763 E17-S7: scaffold `usvote/clerk/` + corpus manifest
+- [ ] #788 record the E17-S8 split in the backlog spec
+- [ ] #785 E17-S8d: LICENSE settlement for committed transcriptions (owner ruling)
+- [ ] #764 E17-S8a: transcription format, metadata, `data/clerk/` layout, column mapping
+- [ ] #786 E17-S8b: checksum validator + corrections + skill on the validator
+- [ ] #787 E17-S8c: heading map, ruled cases, note detector
 
 **Phase 2: transcription**
 - [ ] #765 E17-S9: 2000–2024
@@ -172,15 +177,18 @@ filed from the backlog.
 | any | #735 | Hand check (carried) | **high** | owner + research | no | — |
 | 0.8 | E17-S6 (#742) | Record D137 acceptance | high | docs | no | all of Phase 0 |
 | 1 | E17-S7 (#763) | Scaffold `usvote/clerk/` + manifest | high | code | **yes** | S6, S1 |
-| 2 | E17-S8 (#764) | Transcription format + checksum validator | high | code | **yes** | S7, S3, S5 |
-| 3 | E17-S9 (#765) | Transcribe 2000–2024 | high | code | yes (corrections) | S8 |
-| 4 | E17-S10 (#766) | Transcribe 1976–1996 | high | code | yes (corrections) | S8, #732 |
-| 5 | E17-S14 (#770) | Load + pv_source + per-state-year views | high | code | **yes** | S2, S8, S9, S10 |
+| 2.1 | E17-S8d (#785) | License for committed U.S. Government transcriptions | high | docs | no (owner ruling) | — |
+| 2.2 | E17-S8a (#764) | Transcription format, metadata, `data/clerk/` layout, column mapping | high | code | **yes** | S7, S3, S5, S8d |
+| 2.3 | E17-S8b (#786) | Checksum validator + corrections + skill on the validator | high | code | yes | S8a |
+| 2.4 | E17-S8c (#787) | Heading map, ruled cases, note detector | high | code | **yes** | S8a |
+| 3 | E17-S9 (#765) | Transcribe 2000–2024 | high | code | yes (corrections) | S8a–S8d |
+| 4 | E17-S10 (#766) | Transcribe 1976–1996 | high | code | yes (corrections) | S8a–S8d, #732 |
+| 5 | E17-S14 (#770) | Load + pv_source + per-state-year views | high | code | **yes** | S2, S8a–S8c, S9, S10 |
 | 6 | E17-S15 (#771) | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14 |
-| 7 | E17-S11 (#767) | Transcribe 1956–1972 | high | code | yes (corrections) | S8, S5, S14 |
-| 8 | E17-S12 (#768) | Transcribe 1944–1952 | high | code | yes (corrections) | S8, S5, S14 |
-| 9 | E17-S13 (#769) | Transcribe 1920–1940 | high | code | yes (corrections) | S8, S3, S14 |
-| 10 | E17-S17 (#773) | Per-edition publication gate in the snapshot build | high | code | **yes** | S8, S14 |
+| 7 | E17-S11 (#767) | Transcribe 1956–1972 | high | code | yes (corrections) | S8a–S8d, S5, S14 |
+| 8 | E17-S12 (#768) | Transcribe 1944–1952 | high | code | yes (corrections) | S8a–S8d, S5, S14 |
+| 9 | E17-S13 (#769) | Transcribe 1920–1940 | high | code | yes (corrections) | S8a–S8d, S3, S14 |
+| 10 | E17-S17 (#773) | Per-edition publication gate in the snapshot build | high | code | **yes** | S8a, S8b, S14 |
 | 11 | E17-S16 (#772) | Floor to 1920; split `assert_mit_year_floor` | high | code | **yes** | S2, S14, S15, S9–S13 |
 | 12 | E17-S18 (#774) | Clerk as a D077 `USGOV` party source | medium | code | yes | S14 |
 | 13 | E17-S21 (#777) | Disclose Clerk-vs-MIT differences, 1976–2024 | high | docs (`ba`) | no | S15 |
@@ -189,6 +197,9 @@ filed from the backlog.
 | 16 | E17-S22 (#778) | Joint cutover (snapshot + API + dashboard) | high | owner | no | S19, S20, S21 |
 
 **Ordering edges worth stating.**
+- S8a–S8d all precede S9. S8d (#785) runs before any Clerk transcription is committed. Within
+  Phase 1 the order is S8d → S8a → S8b → S8c: S8b and S8c depend on S8a only, and S8c follows
+  S8b by the owner's order.
 - The Clerk-vs-MIT gate (S15) can only go live once 1976–2024 is transcribed (S9, S10): a year the
   Clerk lacks below the spine frontier reads 0% and fails gate 1 (D051). So 1976–2024 is transcribed
   **first**, and the pre-1976 eras are transcribed alongside S14/S15 (S11, S12 and S13 merge after
@@ -216,8 +227,8 @@ filed from the backlog.
   returns against MIT.* Its comments add #727's scanned-edition scripts and a reusable
   `compare_ucsb.py` (design notes only, UCSB-touching). **Placement: before #732**, scoped to
   what #732 uses (hand-transcription column checks, `hand_compare`, `linediff`, the companion
-  renderer), so #732 is its first user rather than another scratchpad run. **Note for E17-S8:**
-  the in-package checksum validator supersedes the skill's checksum script; S8 updates the skill
+  renderer), so #732 is its first user rather than another scratchpad run. **Note for E17-S8b (#786):**
+  the in-package checksum validator supersedes the skill's checksum script; S8b updates the skill
   to call it. **Priority: low → medium.**
 - **#732** (`epic:pv-source-research`): *Cross-check 1980, 1984, 1988, 1996 against MIT.* Now a
   D137 precondition: every difference attributed, no uncorrected transcription error.
@@ -570,21 +581,28 @@ _Story of epic E17. Phase 1._
 
 ---
 
-### E17-S8: Build the transcription format and the checksum validator
+**E17-S8 was split four ways on 2026-12-13** (owner ruling on the dev loop's size guard).
+E17-S8, wherever D138–D143, this spec or an issue body names it, means E17-S8a–S8d together, so
+no append-only decision entry needs editing and no new D-entry is owed. #764 now tracks S8a only;
+an earlier reference to #764 means all of E17-S8. The four run S8d → S8a → S8b → S8c, and all
+four precede E17-S9. The original E17-S8 body is kept, collapsed, at the end of #764's body.
 
-**Filed:** #764 (2026-12-12)
+---
 
-**Issue title:** Define the Clerk transcription format and validate every edition against its printed totals
+### E17-S8a: Define the transcription format, its per-edition metadata and the `data/clerk/` layout
+
+**Filed:** #764 (2026-12-12; narrowed to E17-S8a 2026-12-13)
+
+**Issue title:** Define the Clerk transcription format, its per-edition metadata and the data/clerk/ layout
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
 
 **Body:**
 
 ### Summary
 
-The "parser" is a transcription-and-checksum tool, not OCR (§12.3). This story defines the
-committed per-edition transcription file and the validator that makes it trustworthy: column
-totals, row totals where printed, the national total, and a per-figure second-reading ledger that
-E17-S17's publication gate reads.
+**Split 2026-12-13** (owner ruling on the dev loop's size guard). This issue is now **E17-S8a**. The rest of the original E17-S8 moved to #785 (E17-S8d, the LICENSE settlement), #786 (E17-S8b, the checksum validator and corrections) and #787 (E17-S8c, the heading map, ruled cases and detector). Wherever D138–D143, `.claude/specs/backlog-pv-clerk.md` or an issue body names E17-S8, it means E17-S8a–S8d together. Order: #785 → #764 → #786 → #787 → #765.
+
+The "parser" is a transcription-and-checksum tool, not OCR (§12.3). This story defines the committed per-edition transcription file, its per-edition metadata, where it lives, and the validator's entry point with its structural checks (the arithmetic checks are #786's).
 
 ### Acceptance Criteria
 
@@ -599,22 +617,8 @@ E17-S17's publication gate reads.
   `derived` the rule in one sentence (the validator requires a rule sentence for `derived` and none
   for `printed`); and state-year printed notes quoted against their state-year
   (1932 New York, "Void and scattering"). No per-row measure field, and nothing in `reliability`.
-- [ ] A validator that fails on any column, row or national total that does not add up, unless a
-  correction constant names the cell (D137 (2), as D141 (1) and D143 (3) narrow it).
-- [ ] The correction mechanism: a provenance-carrying constant per edition inconsistency (the repo
-  convention: constant + test + `docs/corrections.md` row). A correction sets a national-table cell
-  or total only from that table's own cells, totals or notes (D141 (1)); its constant names the cell
-  and what it disagreed with: another printing (candidate list, recapitulation or state section), or
-  the national table's own cells, total or note (D143 (3)). No silent resolution.
 - [ ] Tests on a synthetic edition and on one real edition already transcribed (the Clerk is a
-  U.S. Government work, so a real excerpt may be a fixture, §11.1).
-- [ ] #733's skill is updated to call this validator instead of its scratch checksum script.
-- [ ] The LICENSE edit D138(g) assigns: settle whether the Scope block's exception (b), which
-  reaches "quoted" third-party material, covers wholesale transcriptions of U.S. Government tables
-  and the Archives HTML already committed in `tests/fixtures/`; make the matching edit to
-  LICENSE-prose.md, so no file falls under both grants or under neither; and name the House Clerk's
-  *Statistics* in LICENSE's "On quoted material" paragraph, crediting the Office of the Clerk, U.S.
-  House of Representatives, and clerk.house.gov (D138(c)).
+  U.S. Government work, so a real excerpt may be a fixture, §11.1). (Scoped here to the format, the metadata checks, the layout and the mapping; this story commits the real-edition fixture, which #786 reuses.)
 - [ ] The layout D138(f) assigns: transcriptions as plain-text, delimited (TSV) grids, grouped by
   edition, under a top-level `data/clerk/`, with `data/` added to `.dockerignore`, and a stated way
   for code to locate the directory; any README there may point to `LICENSE` but states no license
@@ -623,6 +627,96 @@ E17-S17's publication gate reads.
   candidate its heading names or, in a party-column edition, the nominee the edition's
   electoral-vote heading pairs with the party (§12.5), or none; and per cell, and per state name,
   its note marker and the note's text as printed.
+
+### Implementation Notes
+
+- Architect at plan: the format is effectively a new source contract.
+- Seed from #733's scripts and #727's working set (comment 2 on #733).
+- Open questions from #735 for this story's plan (`research-pv-source.md` §18.6; D143 (1)): how
+  the format keeps a two-figure cell's figures apart (1932 Pennsylvania's Scattering cell prints
+  Jobless 725 and Scattering 34; its Reynolds cell prints the Industrialist line's 659); whether the
+  reading-status set needs a value for "printings disagree, owner ruled" (1972 Florida's Democratic
+  figure, which also gets a correction constant under the shared ACs, so a status recording the
+  ruling would be a second record of the same fact); a qualifier for a figure read on a digit not
+  fully legible (1952 Colorado's, 1968 New York's and 1972 Idaho's totals); how a second
+  reading that is a sum of printed lines is recorded (`research-pv-source.md` §18.1: 15 of #735's
+  75 figures); and what `eye_check` means against D137's Follow-on gate: a figure eye-checked
+  only from its own cell, with no second printing, is a named single reading, so `eye_check` lets
+  nothing past the gate unnamed.
+- #786 depends on this story's ruling on a "printings disagree, owner ruled" status, so its correction constants are not a second record of the same fact.
+
+### Dependencies
+
+- E17-S7 (#763); D138 (f); D139 (4); D140 (E17-S3); D141 (1) (E17-S5); D143 (1).
+- #785 (E17-S8d): this story commits the first Clerk transcription (the real-edition fixture),
+  so the license is settled first (D138 (g)).
+
+_Story of epic E17. Phase 1 (E17-S8a)._
+
+---
+
+### E17-S8b: Check every edition against its printed totals, with provenance-carrying corrections
+
+**Filed:** #786 (2026-12-13, split from E17-S8)
+
+**Issue title:** Check every Clerk edition against its printed totals, with provenance-carrying corrections
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:**
+
+### Summary
+
+Split from #764 (E17-S8) on 2026-12-13, by owner ruling on the dev loop's size guard. Wherever D138–D143, `.claude/specs/backlog-pv-clerk.md` or an issue body names E17-S8, it means E17-S8a–S8d together (#764 is S8a).
+
+The checksum half of the transcription tool: a validator that fails when a column, row or national total does not add up, the provenance-carrying correction mechanism that is the only way past it, and #733's skill moved onto the validator. Builds on the format and validator entry point #764 (E17-S8a) defines.
+
+### Acceptance Criteria
+
+- [ ] A validator that fails on any column, row or national total that does not add up, unless a
+  correction constant names the cell (D137 (2), as D141 (1) and D143 (3) narrow it).
+- [ ] The correction mechanism: a provenance-carrying constant per edition inconsistency (the repo
+  convention: constant + test + `docs/corrections.md` row). A correction sets a national-table cell
+  or total only from that table's own cells, totals or notes (D141 (1)); its constant names the cell
+  and what it disagreed with: another printing (candidate list, recapitulation or state section), or
+  the national table's own cells, total or note (D143 (3)). No silent resolution.
+- [ ] Tests on a synthetic edition and on one real edition already transcribed (the Clerk is a
+  U.S. Government work, so a real excerpt may be a fixture, §11.1). (Scoped here to the validator and the correction mechanism; the real-edition fixture is #764's.)
+- [ ] #733's skill is updated to call this validator instead of its scratch checksum script.
+
+### Implementation Notes
+
+- Seed from #733's scripts and #727's working set (comment 2 on #733).
+- Open question for this story's plan: how a correction constant that changes no national-table
+  figure (1972 Florida; any 1964 District section, D143 (4)) is tied to the second reading it
+  records, so its test is not self-referential; and how the validator shows a correction drew only
+  on the national table's own cells, totals or notes (D141 (1)).
+- Must stay consistent with #764's ruling on whether the reading-status set gets a "printings disagree, owner ruled" value (1972 Florida).
+
+### Dependencies
+
+- #764 (E17-S8a); D137 (2); D141 (1); D143 (3), (4).
+
+_Story of epic E17. Phase 1 (E17-S8b)._
+
+---
+
+### E17-S8c: Add the heading map, the ruled-cases literal and the note detector
+
+**Filed:** #787 (2026-12-13, split from E17-S8)
+
+**Issue title:** Add the Clerk heading map, the ruled-cases literal and the note detector
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:**
+
+### Summary
+
+Split from #764 (E17-S8) on 2026-12-13, by owner ruling on the dev loop's size guard. Wherever D138–D143, `.claude/specs/backlog-pv-clerk.md` or an issue body names E17-S8, it means E17-S8a–S8d together (#764 is S8a).
+
+The stdlib module family that carries the Clerk heading map and the closed literal of ruled cases, both created empty, plus the detector that flags every locus needing a ruled case and the two-way check of the heading map against the transcriptions (D141 (9), (10)).
+
+### Acceptance Criteria
+
 - [ ] D141 (9), (10): a stdlib-only top-level module family (not under `usvote/clerk/`) holds the
   Clerk heading map and the closed literal of ruled cases, both created **empty**, with tests on
   synthetic editions; each transcription story (S9–S13) adds its year's entries from
@@ -633,7 +727,7 @@ E17-S17's publication gate reads.
   figure note, state-total note, none). Synthetic tests: a third-kind locus with an outcome other
   than no figure fails; a no-figure outcome on another locus kind fails; a no-figure entry whose note
   grain is not none fails; a no-figure entry whose (year, state) has no other entry carrying a note
-  fails. E17-S8 also creates the pinned no-figure literal, empty: a hand-written test literal asserted
+  fails. This story (E17-S8c) also creates the pinned no-figure literal, empty: a hand-written test literal asserted
   equal to the ruled-cases literal's no-figure set.
 - [ ] The detector (D141 (10)): a stdlib function, given each state's electoral-vote recipients as an
   argument, flags every cell or state name carrying a note marker, every candidate who received
@@ -650,33 +744,55 @@ E17-S17's publication gate reads.
 
 ### Implementation Notes
 
-- Architect at plan: the format is effectively a new source contract, and it fixes how candidate
-  notes (E17-S5, D141 (10)) reach a closed in-repo catalog the snapshot may ship. Note text is
+- Architect at plan: this story fixes how candidate notes (E17-S5, D141 (10)) reach the closed
+  in-repo catalog the snapshot may ship, the ruled-cases literal. Note text is
   `ba`'s (§16.5). No electoral votes are committed with the module (D024 §5); the detector's
   real-data run is in each transcription story and in E17-S14's pipeline.
-- Seed from #733's scripts and #727's working set (comment 2 on #733).
-- Open questions from #735 for this story's plan (`research-pv-source.md` §18.6; D143 (1)): how
-  the format keeps a two-figure cell's figures apart (1932 Pennsylvania's Scattering cell prints
-  Jobless 725 and Scattering 34; its Reynolds cell prints the Industrialist line's 659); whether the
-  reading-status set needs a value for "printings disagree, owner ruled" (1972 Florida's Democratic
-  figure, which also gets a correction constant under the shared ACs, so a status recording the
-  ruling would be a second record of the same fact); a qualifier for a figure read on a digit not
-  fully legible (1952 Colorado's, 1968 New York's and 1972 Idaho's totals); how a second
-  reading that is a sum of printed lines is recorded (`research-pv-source.md` §18.1: 15 of #735's
-  75 figures); and what `eye_check` means against D137's Follow-on gate: a figure eye-checked
-  only from its own cell, with no second printing, is a named single reading, so `eye_check` lets
-  nothing past the gate unnamed.
-- The plan says whether the LICENSE edit amends D065 (D138 (g)).
-- Open question for this story's plan: how a correction constant that changes no national-table
-  figure (1972 Florida; any 1964 District section, D143 (4)) is tied to the second reading it
-  records, so its test is not self-referential; and how the validator shows a correction drew only
-  on the national table's own cells, totals or notes (D141 (1)).
 
 ### Dependencies
 
-- E17-S7; D137 (2); D138; D139 (4); D140 (E17-S3); D141 (E17-S5); D143.
+- #764 (E17-S8a) for the format's columns and note markers; D141 (9), (10); D024 §5. Its validator checks hook into #764's entry point; run after #786 (E17-S8b) by the owner's order.
 
-_Story of epic E17. Phase 1._
+_Story of epic E17. Phase 1 (E17-S8c)._
+
+---
+
+### E17-S8d: Settle the license for committed U.S. Government transcriptions and credit the Clerk
+
+**Filed:** #785 (2026-12-13, split from E17-S8)
+
+**Issue title:** Settle the license for committed U.S. Government transcriptions and credit the Clerk
+**Labels:** `epic:clerk-ingestion`, `documentation`, `priority:high`
+
+**Body:**
+
+### Summary
+
+Split from #764 (E17-S8) on 2026-12-13, by owner ruling on the dev loop's size guard. Wherever D138–D143, `.claude/specs/backlog-pv-clerk.md` or an issue body names E17-S8, it means E17-S8a–S8d together (#764 is S8a).
+
+Settle the license that applies to committed wholesale transcriptions of U.S. Government tables, before #764 commits the first Clerk transcription (its real-edition fixture) to this public repo, and credit the House Clerk's *Statistics* (D138 (c), (g)).
+
+### Acceptance Criteria
+
+- [ ] The LICENSE edit D138(g) assigns: settle whether the Scope block's exception (b), which
+  reaches "quoted" third-party material, covers wholesale transcriptions of U.S. Government tables
+  and the Archives HTML already committed in `tests/fixtures/`; make the matching edit to
+  LICENSE-prose.md, so no file falls under both grants or under neither; and name the House Clerk's
+  *Statistics* in LICENSE's "On quoted material" paragraph, crediting the Office of the Clerk, U.S.
+  House of Representatives, and clerk.house.gov (D138(c)).
+
+### Implementation Notes
+
+- The plan says whether the LICENSE edit amends D065 (D138 (g)).
+- Needs an owner ruling on exception (b) at the plan gate.
+
+### Dependencies
+
+- D065; D138 (c), (g). No issue dependency.
+- Blocks #764 (its real-edition fixture is the first committed Clerk transcription), and so
+  every transcription story: run before any Clerk transcription is committed.
+
+_Story of epic E17. Phase 1 (E17-S8d)._
 
 ---
 
@@ -919,7 +1035,7 @@ columns contribute to the state total), load them through `load_pv_records`, reg
 - [ ] D141 (10): the note keys in the ruled-cases literal are checked both ways against the loaded
   Clerk rows (every popular-vote figure note names a loaded (year, state, candidate) row, every
   state-total note a loaded state-year, and every such loaded row the literal rules has its note).
-- [ ] D141 (10): the pinned no-figure literal (created empty by E17-S8, asserted equal to the
+- [ ] D141 (10): the pinned no-figure literal (created empty by E17-S8c, asserted equal to the
   ruled-cases literal's no-figure set) grows with each transcription story, which adds its entries
   to both in the same PR (E17-S9/S10 the 1976–2016 recipients, E17-S11 the five 1956–1972 ones). Each is covered by
   `EC_GETTERS_WITHOUT_POPULAR_VOTE` or D140 (4)'s set, so `assert_winners_have_pv` needs no new
@@ -983,7 +1099,7 @@ columns contribute to the state total), load them through `load_pv_records`, reg
 
 ### Dependencies
 
-- D139 (E17-S2), D140, D141, D143; E17-S8, E17-S9, E17-S10.
+- D139 (E17-S2), D140, D141, D143; E17-S8a–S8c, E17-S9, E17-S10.
 
 _Story of epic E17. Phase 3._
 
@@ -1141,18 +1257,18 @@ another printing where one exists, with any single reading named. The snapshot b
 - [ ] Named single readings pass, and are listed in the build's output (derived, not frozen).
 - [ ] A doctored transcription (one cell off; one figure with no status) is refused in a test; the
   real set passes.
-- [ ] The gate reads the transcriptions by the contract S8 defines, without `usvote/api/`
+- [ ] The gate reads the transcriptions by the contract S8a defines, without `usvote/api/`
   importing anything new (D028).
 
 ### Implementation Notes
 
 - Architect at plan (snapshot contract). The gate belongs to the build, not the API.
-- How the gate treats any reading status or qualifier E17-S8's plan adds for #735's open questions
+- How the gate treats any reading status or qualifier E17-S8a's plan adds for #735's open questions
   (a disagreement the owner ruled; a digit not fully legible) is this story's plan's to decide.
 
 ### Dependencies
 
-- E17-S8, E17-S14; D137 (Follow-on), D143.
+- E17-S8a, E17-S8b, E17-S14; D137 (Follow-on), D143.
 
 _Story of epic E17. Phase 3._
 
