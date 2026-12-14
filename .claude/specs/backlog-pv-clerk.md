@@ -3,7 +3,8 @@
 > **Status: Phase 0 DONE; D137 ACCEPTED (D143, 2026-12-11).** This file is the durable record
 > of every story (E17-S8 was split four ways on 2026-12-13; see Phase 1). E17-S6 (#742) recorded
 > D137's acceptance in D143 and updated the Phase 1–4 bodies below with the decisions Phase 0
-> produced (D138–D143); they are filed from this file as written. Issue numbers for filed stories are in the Story map.
+> produced (D138–D143); they are filed from this file as written. Issue numbers for filed
+> stories are in the Story map.
 >
 > **Original status: DRAFT (2026-12-06).** Scoped by the `pm` agent from D137 (proposed),
 > `research-pv-source.md` §11–§12, and #727/#730/#732/#733/#735. **D137 is proposed, not
@@ -130,10 +131,10 @@ filed from the backlog.
 - [x] #739 E17-S3: the figure's measure, each edition's denominator, 1920's denominator (D-c)
 - [x] #740 E17-S4: overlap-gate parameters for the Clerk pairs (D-b, D-e)
 - [x] #741 E17-S5: slate-to-candidate mapping (precondition, owner ruling 2026-12-06)
-- [ ] #742 E17-S6: record D137's acceptance or rejection (D143)
+- [x] #742 E17-S6: record D137's acceptance or rejection (D143)
 
 **Phase 1: foundation** (filed 2026-12-12, after D143)
-- [ ] #763 E17-S7: scaffold `usvote/clerk/` + corpus manifest
+- [x] #763 E17-S7: scaffold `usvote/clerk/` + corpus manifest
 - [ ] #788 record the E17-S8 split in the backlog spec
 - [ ] #785 E17-S8d: LICENSE settlement for committed transcriptions (owner ruling)
 - [ ] #764 E17-S8a: transcription format, metadata, `data/clerk/` layout, column mapping
@@ -177,7 +178,7 @@ filed from the backlog.
 | 0.8 | E17-S6 (#742) | Record D137 acceptance | high | docs | no | all of Phase 0 |
 | 1 | E17-S7 (#763) | Scaffold `usvote/clerk/` + manifest | high | code | **yes** | S6, S1 |
 | 2.1 | E17-S8d (#785) | License for committed U.S. Government transcriptions | high | docs | no (owner ruling) | — |
-| 2.2 | E17-S8a (#764) | Transcription format, metadata, `data/clerk/` layout, column mapping | high | code | **yes** | S7, S3, S5 |
+| 2.2 | E17-S8a (#764) | Transcription format, metadata, `data/clerk/` layout, column mapping | high | code | **yes** | S7, S3, S5, S8d |
 | 2.3 | E17-S8b (#786) | Checksum validator + corrections + skill on the validator | high | code | yes | S8a |
 | 2.4 | E17-S8c (#787) | Heading map, ruled cases, note detector | high | code | **yes** | S8a |
 | 3 | E17-S9 (#765) | Transcribe 2000–2024 | high | code | yes (corrections) | S8a–S8d |
@@ -580,7 +581,11 @@ _Story of epic E17. Phase 1._
 
 ---
 
-**E17-S8 was split four ways on 2026-12-13** (owner ruling on the dev loop's size guard). E17-S8, wherever D138–D143, this spec or an issue body names it, means E17-S8a–S8d together, so no append-only decision entry needs editing and no new D-entry is owed. #764 now tracks S8a only; an earlier reference to #764 means all of E17-S8. The four run S8d → S8a → S8b → S8c, and all four precede E17-S9. The original E17-S8 body is kept, collapsed, at the end of #764's body.
+**E17-S8 was split four ways on 2026-12-13** (owner ruling on the dev loop's size guard).
+E17-S8, wherever D138–D143, this spec or an issue body names it, means E17-S8a–S8d together, so
+no append-only decision entry needs editing and no new D-entry is owed. #764 now tracks S8a only;
+an earlier reference to #764 means all of E17-S8. The four run S8d → S8a → S8b → S8c, and all
+four precede E17-S9. The original E17-S8 body is kept, collapsed, at the end of #764's body.
 
 ---
 
@@ -643,6 +648,8 @@ The "parser" is a transcription-and-checksum tool, not OCR (§12.3). This story 
 ### Dependencies
 
 - E17-S7 (#763); D138 (f); D139 (4); D140 (E17-S3); D141 (1) (E17-S5); D143 (1).
+- #785 (E17-S8d): this story commits the first Clerk transcription (the real-edition fixture),
+  so the license is settled first (D138 (g)).
 
 _Story of epic E17. Phase 1 (E17-S8a)._
 
@@ -720,7 +727,7 @@ The stdlib module family that carries the Clerk heading map and the closed liter
   figure note, state-total note, none). Synthetic tests: a third-kind locus with an outcome other
   than no figure fails; a no-figure outcome on another locus kind fails; a no-figure entry whose note
   grain is not none fails; a no-figure entry whose (year, state) has no other entry carrying a note
-  fails. E17-S8 also creates the pinned no-figure literal, empty: a hand-written test literal asserted
+  fails. This story (E17-S8c) also creates the pinned no-figure literal, empty: a hand-written test literal asserted
   equal to the ruled-cases literal's no-figure set.
 - [ ] The detector (D141 (10)): a stdlib function, given each state's electoral-vote recipients as an
   argument, flags every cell or state name carrying a note marker, every candidate who received
@@ -737,8 +744,8 @@ The stdlib module family that carries the Clerk heading map and the closed liter
 
 ### Implementation Notes
 
-- Architect at plan: the format is effectively a new source contract, and it fixes how candidate
-  notes (E17-S5, D141 (10)) reach a closed in-repo catalog the snapshot may ship. Note text is
+- Architect at plan: this story fixes how candidate notes (E17-S5, D141 (10)) reach the closed
+  in-repo catalog the snapshot may ship, the ruled-cases literal. Note text is
   `ba`'s (§16.5). No electoral votes are committed with the module (D024 §5); the detector's
   real-data run is in each transcription story and in E17-S14's pipeline.
 
@@ -782,7 +789,8 @@ Settle the license that applies to committed wholesale transcriptions of U.S. Go
 ### Dependencies
 
 - D065; D138 (c), (g). No issue dependency.
-- Blocks #765: run before any Clerk transcription is committed.
+- Blocks #764 (its real-edition fixture is the first committed Clerk transcription), and so
+  every transcription story: run before any Clerk transcription is committed.
 
 _Story of epic E17. Phase 1 (E17-S8d)._
 
@@ -1027,7 +1035,7 @@ columns contribute to the state total), load them through `load_pv_records`, reg
 - [ ] D141 (10): the note keys in the ruled-cases literal are checked both ways against the loaded
   Clerk rows (every popular-vote figure note names a loaded (year, state, candidate) row, every
   state-total note a loaded state-year, and every such loaded row the literal rules has its note).
-- [ ] D141 (10): the pinned no-figure literal (created empty by E17-S8, asserted equal to the
+- [ ] D141 (10): the pinned no-figure literal (created empty by E17-S8c, asserted equal to the
   ruled-cases literal's no-figure set) grows with each transcription story, which adds its entries
   to both in the same PR (E17-S9/S10 the 1976–2016 recipients, E17-S11 the five 1956–1972 ones). Each is covered by
   `EC_GETTERS_WITHOUT_POPULAR_VOTE` or D140 (4)'s set, so `assert_winners_have_pv` needs no new
@@ -1091,7 +1099,7 @@ columns contribute to the state total), load them through `load_pv_records`, reg
 
 ### Dependencies
 
-- D139 (E17-S2), D140, D141, D143; E17-S8, E17-S9, E17-S10.
+- D139 (E17-S2), D140, D141, D143; E17-S8a–S8c, E17-S9, E17-S10.
 
 _Story of epic E17. Phase 3._
 
@@ -1249,18 +1257,18 @@ another printing where one exists, with any single reading named. The snapshot b
 - [ ] Named single readings pass, and are listed in the build's output (derived, not frozen).
 - [ ] A doctored transcription (one cell off; one figure with no status) is refused in a test; the
   real set passes.
-- [ ] The gate reads the transcriptions by the contract S8 defines, without `usvote/api/`
+- [ ] The gate reads the transcriptions by the contract S8a defines, without `usvote/api/`
   importing anything new (D028).
 
 ### Implementation Notes
 
 - Architect at plan (snapshot contract). The gate belongs to the build, not the API.
-- How the gate treats any reading status or qualifier E17-S8's plan adds for #735's open questions
+- How the gate treats any reading status or qualifier E17-S8a's plan adds for #735's open questions
   (a disagreement the owner ruled; a digit not fully legible) is this story's plan's to decide.
 
 ### Dependencies
 
-- E17-S8, E17-S14; D137 (Follow-on), D143.
+- E17-S8a, E17-S8b, E17-S14; D137 (Follow-on), D143.
 
 _Story of epic E17. Phase 3._
 
