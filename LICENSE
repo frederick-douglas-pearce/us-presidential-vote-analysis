@@ -25,15 +25,35 @@ SOFTWARE.
 **Scope:** This MIT license applies to everything committed to this repository
 **except** (a) everything committed under `posts/` and `docs/`, whatever its format,
 which is licensed under CC-BY-4.0 instead — see [LICENSE-prose.md](LICENSE-prose.md) —
-and (b) third-party material quoted anywhere in this repository, which is not the
-licensor's to license onward. The two exceptions are worded to match that file's grant
-exactly, so no file can fall under both or under neither. What it does cover is the code and the material that documents it: `src/`,
-`tests/`, `tooling/`, `scripts/`, `deploy/`, `.claude/specs/`, the step-1 notebook,
-`db_tools.py`, the `Dockerfile`, the CI workflows under `.github/`, and the root
-`README.md` and `CLAUDE.md`.
+and (b) third-party material quoted, reproduced or transcribed anywhere in this
+repository, which is not the licensor's to license onward. Exception (a) divides the
+repository by path, and LICENSE-prose.md's grant excepts third-party material "quoted,
+reproduced or transcribed" in the same words, so the licensor's own material in any file
+falls under exactly one of the two licenses, and third-party material falls under
+neither, even where it makes up a whole file. What this MIT license does cover is the
+code and the material that documents it: `src/`, `tests/`, `tooling/`, `scripts/`,
+`deploy/`, `.claude/specs/`, the step-1 notebook, `db_tools.py`, the `Dockerfile`, the CI
+workflows under `.github/`, and the root `README.md` and `CLAUDE.md`.
 
-**On quoted material.** Quoted National Archives text is a work of the U.S. Government
-and is in the public domain. Material quoted from the MIT Election Lab is CC0 1.0 at
-the source. Material quoted from the UCSB American Presidency Project carries no reuse
-grant; it is quoted here for identification and commentary only and is not
-redistributed or sublicensed by either license in this repository.
+**On quoted material.** Exception (b) says on what footing third-party material here
+stands; it is not a permission to commit any. This paragraph names the sources it
+reaches most; third-party material it does not name is excepted the same way, and a
+third-party asset copied into the dashboard carries its own notice in the file that ships
+it, as the Tabler Icons in `dashboard/explore/assets/style.css` do. Quoted National
+Archives text, and the Archives' own content in the pages saved whole under
+`tests/fixtures/`, are public domain, as a work of the U.S. Government; code those pages
+embed from other parties is not the Archives' and is excepted by (b). The House Clerk's
+*Statistics of the Presidential and Congressional Election*, whose national tables are
+transcribed here under `data/clerk/`, are public domain on the same footing. The
+*Statistics* are credited to the Office of the Clerk, U.S. House of Representatives, and
+clerk.house.gov, and each edition's URL is its `source_url` in
+`src/usvote/clerk/sources.py`. The Census Bureau tables saved under `tests/fixtures/` are
+public domain, as a work of the U.S. Government, and the Natural Earth data saved there is
+public domain at the source. Material quoted or reproduced from the MIT Election Lab,
+including the sample rows under `tests/fixtures/`, is CC0 1.0 at the source. Where this
+repository trims, adjusts, transcribes or builds from a source (the census and MIT
+samples, the Clerk transcriptions, the state outlines under `dashboard/explore/assets/`),
+what it adds is under this license; the source's material in the result is not. Material
+quoted from the UCSB American Presidency Project carries no reuse grant; it is quoted
+here for identification and commentary only and is not redistributed or sublicensed by
+either license in this repository, and no UCSB page is reproduced here (D022).

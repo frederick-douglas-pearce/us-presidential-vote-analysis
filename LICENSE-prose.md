@@ -1,6 +1,6 @@
 # Prose License: CC-BY-4.0
 
-**Grant.** Everything committed under [`posts/`](posts/) and [`docs/`](docs/), whatever its format, is licensed under the [Creative Commons Attribution 4.0 International License (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/) — **except third-party material quoted within it, which is not the licensor's to license onward**, as described under [Quoted material](#quoted-material) below.
+**Grant.** Everything committed under [`posts/`](posts/) and [`docs/`](docs/), whatever its format, is licensed under the [Creative Commons Attribution 4.0 International License (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/) — **except third-party material quoted, reproduced or transcribed within it, which is not the licensor's to license onward**, as described under [Quoted material](#quoted-material) below.
 
 Copyright (c) 2021-2026 Frederick Douglas Pearce.
 
@@ -29,6 +29,7 @@ The complete license: https://creativecommons.org/licenses/by/4.0/legalcode
 This repository is a data project, and both directories it licenses quote from sources it does not own. The exclusion in the grant above is what keeps this license from claiming otherwise:
 
 - **National Archives** (electoral-college results and their Notes sections) — a work of the U.S. Government, in the public domain under 17 U.S.C. § 105. Quoted freely; no grant from this repository is needed or offered.
+- **House Clerk** (*Statistics of the Presidential and Congressional Election*, popular-vote returns from 1920) — a work of the U.S. Government, in the public domain under 17 U.S.C. § 105. Credited to the Office of the Clerk, U.S. House of Representatives, and clerk.house.gov, as the site's terms ask; each edition's URL is its `source_url` in [`src/usvote/clerk/sources.py`](src/usvote/clerk/sources.py); not granted by this file.
 - **MIT Election Lab** (popular-vote data) — CC0 1.0 at the source. Likewise unencumbered, and likewise not granted by this file.
 - **UCSB / American Presidency Project** — **no reuse grant exists.** The project's snapshot is deliberately kept outside this repository for that reason, and the reasoning is recorded in the decision log as D014, D016, D022, and D030. Where a sentence of UCSB prose is quoted in a post to make a point about the source record, it is quoted for identification and commentary. It is not redistributed, and this license does not purport to let anyone else redistribute or adapt it.
 
@@ -43,5 +44,6 @@ This repository is a data project, and both directories it licenses quote from s
 Pointers, not carve-outs — the grant above is closed, so nothing here needs to subtract from it.
 
 - Code and the material that documents it — `src/`, `tests/`, `tooling/`, `scripts/`, `deploy/`, the step-1 notebook, `db_tools.py`, the `Dockerfile`, the CI workflows, and the root `README.md` and `CLAUDE.md` — are under [MIT](LICENSE).
+- `data/`, where transcriptions of source tables go (the House Clerk's under `data/clerk/`), is under [MIT](LICENSE) by path. The figures transcribed into it are the source's and fall under neither license; [LICENSE](LICENSE)'s "On quoted material" says on what footing each source is here.
 - `.claude/specs/` — the decision log, research files, and backlogs — is also under MIT. It documents the codebase, and adding a third licensing surface for it would buy nothing.
 - `social/images/` holds the tracked Open Graph share cards and the TOML briefs they render from. They sit outside `posts/` and stay under MIT with the `tooling/` script that produces them, even though each card publishes alongside a CC-BY post.
