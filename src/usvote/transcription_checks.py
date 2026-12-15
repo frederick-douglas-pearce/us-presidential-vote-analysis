@@ -219,6 +219,8 @@ def correction_shape_problems(c: ClerkCorrection) -> list[str]:
         problems.append(f"{label}: part {c.address.part} is not 1 or more")
     if not c.address.column_id and c.kind != "differs":
         problems.append(f"{label}: only a differs correction may name a whole row")
+    if not c.address.column_id and c.address.part is not None:
+        problems.append(f"{label}: a whole-row correction names no part")
     fields = {
         "corrected": c.corrected,
         "basis": c.basis,

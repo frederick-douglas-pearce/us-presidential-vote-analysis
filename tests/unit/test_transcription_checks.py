@@ -836,6 +836,26 @@ CASES += [
         ],
         id="differs-tied-to-its-own-part",
     ),
+    pytest.param(
+        1960,
+        [],
+        (_differs("Delaware", "", None, 70, "state_section", part=1),),
+        ["correction 1960 'Delaware' '' part 1: a whole-row correction names no part"],
+        id="whole-row-differs-with-a-part",
+    ),
+    pytest.param(
+        1920,
+        [
+            (
+                T,
+                "TOTAL\tTotal\t9\t15\t1070\t1895\t20",
+                "TOTAL\tTotal\t9\t15\t1070\t1895\t",
+            )
+        ],
+        (_mismatch("Alabama", "brown_s", 20, 1, year=1920),),
+        ["column 'brown_s': the figures sum to 20, and the edition prints no total"],
+        id="mismatch-in-a-column-printing-no-total",
+    ),
 ]
 
 

@@ -129,9 +129,9 @@ on a partial grid for a research year.
 
    `render` prints; paste its output into the overlap file. No discrepancy may print
    `UNCLASSIFIED`, no year `not recorded`, and no row may lack its candidate-list page when the
-   tables land there. A row whose figures have no second reading in the candidate list prints
-   "no candidate-list reading" in its page column: explain it in the overlap file, or stop for
-   the owner. The edition's corrections of all three kinds (`printed_mismatch`, `set`,
+   tables land there unless the overlap file explains why (below). A row whose figures have no
+   second reading in the candidate list prints "no candidate-list reading" in its page column:
+   explain it in the overlap file, or stop for the owner. The edition's corrections of all three kinds (`printed_mismatch`, `set`,
    `differs`) are disclosed under the year's table. Add
    the agreement rate and summary to `research-pv-source.md` beside §11.
 
