@@ -763,6 +763,29 @@ CASES += [
     ),
     pytest.param(
         1960,
+        [ALABAMA_OTHERS_21, _add_note("5\tArizona\tcell\tothers\t\tAbout 20.\t6")],
+        (NOTE_20,),
+        [
+            "correction 1960 'Alabama' 'others': no note on the cell prints 20",
+            *OTHERS_OFF,
+        ],
+        id="note-on-the-same-column-of-another-state",
+    ),
+    pytest.param(
+        1960,
+        [
+            ALABAMA_OTHERS_21,
+            _add_note("5\tAlabama\tstate_name\tothers\t\tCertified 20.\t6"),
+        ],
+        (NOTE_20,),
+        [
+            "note '5' on 'Alabama' 'others': a state-name note names a column or part",
+            *OTHERS_OFF,
+        ],
+        id="state-name-note-naming-the-column-is-not-the-cells",
+    ),
+    pytest.param(
+        1960,
         [
             ARIZONA_OTHERS_12_4,
             (N, ARIZONA_NOTE, "4\tArizona\tcell\tothers\t1\t3 votes.\t6"),
