@@ -4,9 +4,11 @@ The fixtures are under ``tests/fixtures/clerk/editions/``: two synthetic edition
 (``synthetic/1960``, a ``printed`` party-column edition; ``synthetic/1920``, a
 ``derived`` candidate-column edition) with invented figures, and the 1932 national
 table as the Clerk printed it (``1932/``), the real-edition fixture #786 reuses.
-Each structural check has a mutation of a synthetic edition whose problem list is
-asserted exactly: the check's own message, and any other message the mutation must
-also raise, listed by name.
+Each structural check has a mutation of a synthetic edition (a row of ``MUTATIONS``,
+or a test of its own for the reader's errors) whose problem list is asserted exactly:
+the check's own message, and any other message the mutation must also raise. The
+non-UTF-8 and unreadable-file tests match the message's start, since its tail is the
+codec's or the csv module's own text.
 """
 
 from __future__ import annotations
@@ -907,6 +909,24 @@ MUTATIONS = [
         ],
         id="lines-on-single",
     ),
+    pytest.param(
+        1920,
+        [(E, "denominator_page\t\n", "denominator_page\t9\n")],
+        ["denominator_page or denominator_note set with no wording"],
+        id="page-without-wording",
+    ),
+    pytest.param(
+        1960,
+        [(C, "others\tOthers\t5", "others\t\t5")],
+        ["column 'others': heading empty or not on one spaced line"],
+        id="empty-heading",
+    ),
+    pytest.param(
+        1960,
+        [(C, "\tev_doe\n", "\tev_zzz\n")],
+        ["column 'dem': ev_column_id names no electoral column"],
+        id="ev-names-no-column",
+    ),
 ]
 
 
@@ -968,16 +988,21 @@ def test_a_wrong_header_is_refused(
 ) -> None:
     path = _copy(1960, tmp_path)
     _edit(path / name, old, new)
-    problems = validate_transcription(path, pins=SYNTHETIC_PINS)
-    assert len(problems) == 1 and "header" in problems[0], problems
+    expected = {E: ("key", "value"), C: tr.COLUMNS_HEADER, N: tr.NOTES_HEADER}.get(
+        name, tr.READINGS_HEADER
+    )
+    header = (path / name).read_text(encoding="utf-8").splitlines()[0].split("\t")
+    assert validate_transcription(path, pins=SYNTHETIC_PINS) == [
+        f"{name} header is {header}, expected {list(expected)}"
+    ]
 
 
 def test_an_edition_key_missing_or_unknown_is_refused(tmp_path: Path) -> None:
     path = _copy(1960, tmp_path)
     _edit(path / E, "table_title\t", "table_titel\t")
-    (problem,) = validate_transcription(path, pins=SYNTHETIC_PINS)
-    assert "missing keys ['table_title']" in problem
-    assert "unknown keys ['table_titel']" in problem
+    assert validate_transcription(path, pins=SYNTHETIC_PINS) == [
+        "edition.tsv: missing keys ['table_title'], unknown keys ['table_titel']"
+    ]
 
 
 def test_an_unpinned_year_is_refused() -> None:
@@ -988,8 +1013,27 @@ def test_an_unpinned_year_is_refused() -> None:
 def test_a_directory_named_for_another_year_is_refused(tmp_path: Path) -> None:
     dest = tmp_path / "1964"
     shutil.copytree(SYNTHETIC / "1960", dest)
-    problems = validate_transcription(dest, pins=SYNTHETIC_PINS)
-    assert "directory 1964 holds year 1960" in problems
+    assert validate_transcription(dest, pins=SYNTHETIC_PINS) == [
+        "directory 1964 holds year 1960"
+    ]
+
+
+def test_an_empty_file_is_refused(tmp_path: Path) -> None:
+    path = _copy(1960, tmp_path)
+    (path / N).write_text("", encoding="utf-8")
+    assert validate_transcription(path, pins=SYNTHETIC_PINS) == ["notes.tsv is empty"]
+
+
+def test_a_file_the_csv_reader_rejects_is_reported_not_raised(tmp_path: Path) -> None:
+    """A field longer than the csv module's limit raises ``csv.Error``, which the
+    reader reports as a problem rather than letting it escape ``check``."""
+    path = _copy(1960, tmp_path)
+    _edit(path / N, "Jobless line.", "x" * 200_000)
+    problems = validate_transcription(path, pins=SYNTHETIC_PINS)
+    assert len(problems) == 1, problems
+    assert problems[0].startswith("notes.tsv cannot be read: field larger than"), (
+        problems
+    )
 
 
 def test_assert_transcription_valid_lists_every_problem(tmp_path: Path) -> None:

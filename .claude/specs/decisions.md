@@ -9541,6 +9541,9 @@ E17-S14 (load) and E17-S17 (the publication gate in the snapshot build).
   - The cells never reach `dwh`: E17-S14's derived total excludes the electoral-vote cell, and
     its acceptance criteria test that it does.
 - **(2)** The citation also carries the edition's `source_url`, and the check requires it.
+- **(4)** In a party-column edition, a popular column that names a candidate must carry
+  `ev_column_id`: the mapping runs only through the electoral-vote heading (D141 (1)). Whether
+  two popular columns may name the same electoral-vote column is #767's question.
 - **(6)** A marker is keyed by its page: it has one text on each page that prints it.
 - **(8)** A sentence giving a reason for the module's name was withdrawn: no import guard could
   have mistaken a `clerk_`-prefixed module for the subpackage.

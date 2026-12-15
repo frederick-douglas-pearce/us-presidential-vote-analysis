@@ -931,9 +931,13 @@ def _names_attribute(source: str, attr: str) -> bool:
 
 
 def test_only_allowlisted_modules_read_electoral_cells() -> None:
-    """No module outside :data:`_ELECTORAL_CELL_READERS` names ``electoral_cells``, so
-    no popular-vote reader, load or snapshot path can take a transcribed
-    electoral-vote cell for a fact (#764). Scans ``usvote/`` and ``dashboard/``."""
+    """No module outside :data:`_ELECTORAL_CELL_READERS` names ``electoral_cells``
+    (#764). Scans ``usvote/`` and ``dashboard/``.
+
+    This proves only that the name is absent elsewhere. A generic serializer
+    (``dataclasses.asdict``, ``vars``) would still carry the field without naming it,
+    and ``scripts/`` is not scanned; E17-S14's acceptance criteria cover the load path.
+    """
     roots = [PKG_ROOT, PKG_ROOT.parents[1] / "dashboard"]
     readers = {
         py.relative_to(PKG_ROOT).as_posix() if py.is_relative_to(PKG_ROOT) else str(py)

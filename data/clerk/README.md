@@ -77,7 +77,8 @@ numbers with no separators.
 - `candidate` is the spine candidate the column maps to under D141 (1), spelled as the
   Archives spell it, or empty where the column names no spine candidate. In a
   party-column edition, `ev_column_id` names the electoral-vote column whose heading pairs
-  the party with its nominee.
+  the party with its nominee, and a popular column that names a candidate must carry
+  one: there the mapping runs only through the electoral-vote heading (D141 (1)).
 - Popular-vote headings are unique within an edition.
 
 **`notes.tsv`.** `locus` is `cell` (with `column_id`, and `part` when the note marks one
