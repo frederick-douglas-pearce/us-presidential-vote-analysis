@@ -1,0 +1,6 @@
+state	column_id	part	status	printing	printing_page	lines	qualifier	reading_note
+Alabama	smith_r	1	second_reading	candidate_list	2			
+Alabama	jones_d	1	second_reading	candidate_list	2			
+Alabama	brown_s	1	single					Too short to match.
+Arizona	smith_r	1	second_reading	candidate_list	3			
+Arizona	jones_d	1	second_reading	candidate_list	3			

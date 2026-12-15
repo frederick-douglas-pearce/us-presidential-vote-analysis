@@ -1,0 +1,5 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev	Electoral vote	9	electoral			
+smith_r	Smith (Rep.)	9	popular	Rep.	John Smith	
+jones_d	Jones (Dem.)	9	popular	Dem.	Jane Jones	
+brown_s	Brown (Soc.)	9	popular	Soc.		

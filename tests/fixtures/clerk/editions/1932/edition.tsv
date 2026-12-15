@@ -1,0 +1,17 @@
+key	value
+year	1932
+source_url	https://clerk.house.gov/member_info/electionInfo/1932election.pdf
+sha256	b28a55cbb94ee4a1103f03394d9a176145ffa2226dd00ecb3e698f7e5a8fb34c
+citation	Statistics of the Congressional and Presidential Election of November 8, 1932. Office of the Clerk, U.S. House of Representatives; clerk.house.gov, https://clerk.house.gov/member_info/electionInfo/1932election.pdf
+table_title	Electoral and popular vote for President and Vice President, election of November 8, 1932
+table_title_page	42
+table_pages	42-43
+column_type	candidate
+measure_heading	Showing the Highest Vote for Presidential Elector of Each Political Party, the Vote for Each Nominee for United States Senator, and for Each Nominee for Representative to the Seventy-third Congress
+measure_heading_page	1
+denominator_wording	
+denominator_page	
+denominator_note	
+denominator_none	The 1932 edition prints no wording on what its state totals count; the New York Scattering cell's note 4, "Void and scattering", is quoted in notes.tsv.
+denominator_kind	printed
+denominator_rule	

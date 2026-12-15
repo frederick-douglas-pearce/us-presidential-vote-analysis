@@ -1,0 +1,17 @@
+key	value
+year	1920
+source_url	https://clerk.house.gov/synthetic/1920.pdf
+sha256	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+citation	Synthetic edition. Office of the Clerk, U.S. House of Representatives; clerk.house.gov, https://clerk.house.gov/synthetic/1920.pdf
+table_title	Synthetic national table
+table_title_page	9
+table_pages	9
+column_type	candidate
+measure_heading	Showing the Highest Vote for Presidential Elector of Each Political Party
+measure_heading_page	1
+denominator_wording	
+denominator_page	
+denominator_note	
+denominator_none	The edition prints no state total and no wording on what a total counts.
+denominator_kind	derived
+denominator_rule	A state's total is the sum of every popular-vote cell its national-table row prints.

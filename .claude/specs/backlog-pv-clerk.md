@@ -691,6 +691,15 @@ The checksum half of the transcription tool: a validator that fails when a colum
   records, so its test is not self-referential; and how the validator shows a correction drew only
   on the national table's own cells, totals or notes (D141 (1)).
 - Must stay consistent with #764's ruling on whether the reading-status set gets a "printings disagree, owner ruled" value (1972 Florida).
+- From #764's code review (D145):
+  - The 1932 real-edition fixture prints 34 in Pennsylvania's electoral-vote cell, and its
+    electoral-vote column sums to 529 against the printed 531. This story rules whether its
+    checksums cover electoral-vote columns. If they do, its module reads `Row.electoral_cells`
+    and adds itself to `_ELECTORAL_CELL_READERS` in `tests/unit/test_layering.py`, with that
+    ruling; if not, the electoral columns are left unchecked by design.
+  - 1932's p. 1 "IMPORTANT" notice says the grand totals were "corrected accordingly" after the
+    figures were reconciled with the governors' certificates. That may bear on what the
+    `TOTAL` row's checksums should expect.
 
 ### Dependencies
 
@@ -929,6 +938,14 @@ Alabama Walter B. Jones; 1960 Alabama, Mississippi and Oklahoma Byrd; 1972 Virgi
 pinned no-figure literal and the ruled-cases literal together.
 Dependencies: E17-S8, E17-S14 (which creates the set S11 adds to); D139, D140, D141 (E17-S5), D143.
 
+### Added by #764's code review (D145)
+
+- Decide, with this slice's party-column tables in hand, whether the validator should refuse two
+  popular-vote columns whose `ev_column_id` names the same electoral-vote column. #764 deferred
+  it: an edition that prints one nominee's votes under two party headings would pair both with
+  his one electoral-vote heading. #764 already requires every party column that names a
+  candidate to carry an `ev_column_id` (D141 (1)).
+
 ### E17-S12: Transcribe the 1944–1952 editions
 
 **Filed:** #768 (2026-12-12)
@@ -959,8 +976,8 @@ D143.
 
 **Body:** Summary: port 1920 and 1932 from #727; transcribe 1924, 1928, 1936 and 1940. No
 recapitulations before 1944, so second readings come from the state sections only; 1932's 48 state
-totals have no second printing, so they are named single readings (status `single`; D137
-Follow-on, §12.6), with #735's re-read of each from the same cell (§18.0) recorded beside it as
+totals have no second printing, so they are named single readings (status `eye_check`, which E17-S17 treats as a named single reading,
+D145 (7); D137 Follow-on, §12.6), with #735's re-read of each from the same cell (§18.0) recorded beside it as
 E17-S8's format settles. Known: 1920 Florida (national
 table omits Socialist 5,189 and Prohibitionist 5,124 the state section prints); the 1920 p. 3
 footnote, "Statistics not furnished by State authorities", printed on Georgia's heading without
@@ -980,6 +997,23 @@ pins 1920 Florida's total as a literal that excludes 5,189 and 5,124, and a test
 editions whose transcriptions are kind `derived` to the literal {1920}, equal to E17-S14's declared
 set. Shared ACs above. Dependencies: E17-S8, E17-S14 (the transform that derives 1920's totals);
 D140 (E17-S3), D141, D143.
+
+#764 (E17-S8a; D145 (11)) committed the 1932 national table in the transcription format as the real-edition fixture `tests/fixtures/clerk/editions/1932/`. This story moves it to `data/clerk/1932/` with `git mv` rather than transcribing 1932 again, confirms its reading statuses (its 48 state totals are `eye_check`, which E17-S17 treats as a named single reading, D145 (7)), adds 1932 to `TRANSCRIBED_YEARS`, and points the tests that read the fixture at the new path.
+
+### Added by #764's code review (D145, owner-approved 2026-12-14)
+
+- [ ] 1932's reading statuses are confirmed, not carried over. Every `second_reading` in the
+  fixture is checked against its figure on the presidential-elector line in the state's own
+  section, because #764's OCR match searched a window starting on the previous state's heading
+  page and two of its first hits fell in a neighboring state's race (fixed in #764: Delaware's
+  Socialist and New Mexico's Communist figures). Each figure under three digits is checked by
+  eye, and promoted to `second_reading` where the state section prints it.
+- [ ] Decide whether an edition-level printed notice needs a home in the format: 1932's p. 1
+  "IMPORTANT" notice (February 3, 1933: figures reconciled with the governors' certificates, the
+  grand totals corrected) concerns provenance, not what the totals count, so #764 left it out of
+  `denominator_none` (D145 (11)). Record the ruling in D145's successor or a new entry.
+- [ ] If 1920's `derived` rule needs it, widen `usvote.transcription._is_one_sentence` to accept an
+  abbreviation such as "U.S." and a rule ending in a closing quote (#764 review, deferred).
 
 ---
 
@@ -1084,6 +1118,10 @@ columns contribute to the state total), load them through `load_pv_records`, reg
   warehouse with all three sources.
 - [ ] `src/usvote/pv/CLAUDE.md` and `src/usvote/CLAUDE.md` (`warehouse.py`, `join.py` sections)
   describe the new resolution.
+- [ ] Roster completeness for the Clerk's tables: every state in the Electoral College roster for a
+  loaded edition's year is a row of that edition's national table, except the (year, state) pairs
+  in D140 (4)'s set. #764's tests check only that a committed edition's states are roster states
+  (containment), because the set lives in `usvote/clerk/` and lands here.
 
 ### Implementation Notes
 

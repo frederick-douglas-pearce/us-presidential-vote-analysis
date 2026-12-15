@@ -1,6 +1,6 @@
 """Runnable entry point: ``python -m usvote.clerk``.
 
-Two subcommands (D027):
+Three subcommands (D027):
 
 - ``python -m usvote.clerk corpus``: bring ``USVOTE_CLERK_CORPUS_DIR`` to the pins in
   the Clerk edition catalog, downloading from clerk.house.gov each ``fetch`` edition
@@ -9,6 +9,11 @@ Two subcommands (D027):
   touches the network.
 - ``python -m usvote.clerk verify``: check an existing corpus against the catalog,
   offline (:func:`usvote.clerk.scrape.verify_clerk_corpus`).
+- ``python -m usvote.clerk check <year|path> ...``: run the transcription format's
+  structural checks (:func:`usvote.transcription.validate_transcription`, #764) on
+  each named edition: a year reads ``data/clerk/<year>/``, a path reads that directory.
+  It reads committed transcriptions, never the PDF corpus, and passes the edition
+  catalog's pins in, since :mod:`usvote.transcription` may not import them.
 
 **There is no bare default yet.** D027 gives each package a named default subcommand;
 MIT's is ``load`` (D027), and Census took the same (D059 (10)). The Clerk has no
@@ -25,6 +30,7 @@ import argparse
 import os
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from usvote.clerk.config import clerk_corpus_dir_from_env
 from usvote.clerk.scrape import (
@@ -33,7 +39,14 @@ from usvote.clerk.scrape import (
     snapshot_clerk_corpus,
     verify_clerk_corpus,
 )
+from usvote.clerk.sources import CLERK_EDITIONS
 from usvote.config import ConfigError
+from usvote.transcription import (
+    TranscriptionError,
+    edition_dir,
+    pins_from_catalog,
+    validate_transcription,
+)
 
 
 def _run_corpus() -> int:
@@ -73,10 +86,36 @@ def _run_verify() -> int:
     return 0
 
 
+def _edition_path(target: str) -> Path:
+    """A bare year names ``data/clerk/<year>/``; anything else is a directory."""
+    return edition_dir(int(target)) if target.isdigit() else Path(target)
+
+
+def _run_check(targets: Sequence[str]) -> int:
+    pins = pins_from_catalog(CLERK_EDITIONS)
+    failed = 0
+    for target in targets:
+        try:
+            path = _edition_path(target)
+        except TranscriptionError as e:
+            print(f"Configuration error: {e}", file=sys.stderr)
+            return 2
+        problems = validate_transcription(path, pins=pins)
+        if problems:
+            failed += 1
+            print(f"{path}: {len(problems)} problems", file=sys.stderr)
+            for problem in problems:
+                print(f"- {problem}", file=sys.stderr)
+        else:
+            print(f"{path}: well formed")
+    return 1 if failed else 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m usvote.clerk",
-        description="The House Clerk's Statistics: fetch and verify the PDF corpus.",
+        description="The House Clerk's Statistics: fetch and verify the PDF corpus, "
+        "and check committed transcriptions.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser(
@@ -87,6 +126,12 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser(
         "verify", help="check a local corpus against the catalog's pins (offline)"
     )
+    check = sub.add_parser(
+        "check",
+        help="run the transcription format's structural checks on each edition "
+        "(a year reads data/clerk/<year>/; a path reads that directory)",
+    )
+    check.add_argument("editions", nargs="+", metavar="YEAR_OR_PATH")
     return parser
 
 
@@ -95,6 +140,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "corpus":
         return _run_corpus()
+    if args.command == "check":
+        return _run_check(args.editions)
     return _run_verify()
 
 

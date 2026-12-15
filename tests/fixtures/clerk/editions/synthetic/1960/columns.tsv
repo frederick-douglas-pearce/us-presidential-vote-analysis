@@ -1,0 +1,6 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_doe	John Doe (Democrat)	5	electoral			
+ev_roe	Richard Roe (Republican)	5	electoral			
+dem	Democratic	5	popular	Democratic	John Doe	ev_doe
+rep	Republican	5	popular	Republican	Richard Roe	ev_roe
+others	Others	5	popular			

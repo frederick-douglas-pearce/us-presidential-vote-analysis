@@ -40,3 +40,7 @@ build/
 # the Dockerfile COPYs in. Ignore any OTHER stray sqlite files, but keep that one.
 *.sqlite
 !api_snapshot.sqlite
+
+# The committed Clerk transcriptions (D138 (f)). The Dockerfile copies no data/ path, so
+# they never reach the image; ignoring them only keeps the build context small.
+data/

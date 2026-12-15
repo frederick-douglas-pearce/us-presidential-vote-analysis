@@ -893,6 +893,94 @@ def test_the_clerk_edition_catalog_is_stdlib_only() -> None:
     assert not third_party, f"sources.py must stay stdlib-only; found {third_party}"
 
 
+def test_the_transcription_module_is_stdlib_only() -> None:
+    """``usvote/transcription.py`` imports nothing outside the standard library (#764).
+
+    It is top-level so that E17-S8c's checks, E17-S14's load and E17-S17's gate in the
+    snapshot build can all read transcriptions, which no top-level module could do from
+    under ``usvote/clerk/``; the edition pins are passed in, not imported (D145).
+    """
+    imported = _imported_names((PKG_ROOT / "transcription.py").read_text())
+    usvote_imports = sorted(n for n in imported if n.split(".")[0] == "usvote")
+    assert not usvote_imports, f"transcription.py imports {usvote_imports}"
+    third_party = _non_stdlib_imports(imported)
+    assert not third_party, f"transcription.py must stay stdlib-only; {third_party}"
+
+
+#: The modules that may read the transcribed electoral-vote cells (D145 (5), as
+#: clarified during #764's review). Each is a record of the print, never an
+#: electoral-vote fact: the spine supplies those (D006), and D024 §5 keeps elector
+#: counts out of structured warehouse columns. A story that needs the cells (#786, if
+#: it rules that its checksums cover the electoral columns) adds itself here, with the
+#: ruling that lets it.
+_ELECTORAL_CELL_READERS = frozenset({"transcription.py"})
+
+
+def _names_attribute(source: str, attr: str) -> bool:
+    """Whether ``source`` names ``attr`` as an attribute, a name or a string."""
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Attribute) and node.attr == attr:
+            return True
+        if isinstance(node, ast.Name) and node.id == attr:
+            return True
+        if isinstance(node, ast.Constant) and node.value == attr:
+            return True
+        if isinstance(node, ast.keyword) and node.arg == attr:
+            return True
+    return False
+
+
+def test_only_allowlisted_modules_read_electoral_cells() -> None:
+    """No module outside :data:`_ELECTORAL_CELL_READERS` names ``electoral_cells``
+    (#764). Scans ``usvote/`` and ``dashboard/``.
+
+    This proves only that the name is absent elsewhere. A generic serializer
+    (``dataclasses.asdict``, ``vars``) would still carry the field without naming it,
+    and ``scripts/`` is not scanned; E17-S14's acceptance criteria cover the load path.
+    """
+    roots = [PKG_ROOT, PKG_ROOT.parents[1] / "dashboard"]
+    readers = {
+        py.relative_to(PKG_ROOT).as_posix() if py.is_relative_to(PKG_ROOT) else str(py)
+        for root in roots
+        for py in root.rglob("*.py")
+        if _names_attribute(py.read_text(), "electoral_cells")
+    }
+    assert "transcription.py" in readers, "the guard found no reader: it scans nothing"
+    assert _electoral_reader_problems(readers) == []
+
+
+def _electoral_reader_problems(readers: set[str]) -> list[str]:
+    """Every reader outside :data:`_ELECTORAL_CELL_READERS`, and every stale entry whose
+    module no longer reads the field."""
+    unexpected = sorted(readers - _ELECTORAL_CELL_READERS)
+    stale = sorted(_ELECTORAL_CELL_READERS - readers)
+    return [f"not allowlisted: {m}" for m in unexpected] + [
+        f"stale allowlist entry: {m}" for m in stale
+    ]
+
+
+def test_the_electoral_reader_comparison_runs_both_ways() -> None:
+    """Non-vacuity for the comparison: a planted reader and a stale entry each fail."""
+    assert _electoral_reader_problems({"transcription.py", "clerk/load.py"}) == [
+        "not allowlisted: clerk/load.py"
+    ]
+    assert _electoral_reader_problems(set()) == [
+        "stale allowlist entry: transcription.py"
+    ]
+
+
+def test_the_electoral_cell_scan_catches_each_spelling() -> None:
+    """Non-vacuity for the scan above: each way of reaching the field is caught."""
+    for source in (
+        "row.electoral_cells",
+        "getattr(row, 'electoral_cells')",
+        "electoral_cells = 1",
+        "Row(electoral_cells={})",
+    ):
+        assert _names_attribute(source, "electoral_cells"), source
+    assert not _names_attribute("row.cells", "electoral_cells")
+
+
 def _assigns(source: str, name: str) -> bool:
     """Whether ``source`` binds ``name`` at any level (plain or annotated assignment)."""
     for node in ast.walk(ast.parse(source)):
