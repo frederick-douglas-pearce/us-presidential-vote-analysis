@@ -61,8 +61,10 @@ numbers with no separators.
   separated by `;` in print order (1932 Pennsylvania's Scattering cell is `725;34`). An
   empty cell is one the edition leaves empty. No note marker is written in the grid.
 - `state`, `state_printed`, `page` and `total` are reserved names.
-- A cell's address is (year, state, `column_id`, part). Part 1 is the first or only
-  figure.
+- A cell's address is (year, state, `column_id`, part). A part names one figure of a cell
+  that prints two, numbered from 1 in print order; a cell that prints one figure (or none)
+  is addressed with no part, and `notes.tsv` gives it none (D146 (4)). `readings.tsv` keys
+  every figure by part, so a one-figure cell's reading is part 1.
 
 **`columns.tsv`.**
 - `heading` is the printed heading on one line. A hyphen the printer added to break a word
@@ -125,11 +127,13 @@ Every edition is added up against its own printed totals:
   Electoral-vote cells are never in a row sum.
 
 A sum that does not add up fails unless a constant in `CLERK_CORRECTIONS`
-(`src/usvote/transcription_checks.py`) names a cell in it. Each constant has a test and a
-row in `docs/corrections.md`, which lists the three kinds: `set` (replaces a popular-vote
-figure, only with one the table itself yields), `printed_mismatch` (the figure stands, at
-the difference the page shows) and `differs` (another printing disagrees; no figure
-changes). The sums run as soon as `columns.tsv` and `table.tsv` are well formed, so a
+(`src/usvote/transcription_checks.py`) accounts for it: a valid `printed_mismatch` on a cell
+in the sum (the figure stands, at the difference the page shows), or a `set` that replaces a
+popular-vote figure with one the table itself yields. A `differs` (another printing
+disagrees; no figure changes) clears no sum. Each constant has a test and a row in
+`docs/corrections.md`. A sum whose printed cell is empty while a summed cell prints a figure
+fails as printing no total, and no constant clears it; a sum with both sides empty ties.
+Neither a `set` nor a `printed_mismatch` may name an empty cell. The sums run as soon as `columns.tsv` and `table.tsv` are well formed, so a
 transcription can be added up before its readings are finished.
 
 A reader that uses the figures goes through `load_checked_edition`, which validates the

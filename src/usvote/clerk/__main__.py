@@ -13,9 +13,10 @@ Three subcommands (D027):
   structural checks (#764) and its checksums and corrections (#786) on each named
   edition (:func:`usvote.transcription_checks.validate_edition`): a year reads
   ``data/clerk/<year>/``, a path reads that directory. It reads committed
-  transcriptions, never the PDF corpus, and passes in the edition catalog's pins and
-  :data:`~usvote.transcription_checks.CLERK_CORRECTIONS`, since the top-level modules
-  may not import :mod:`usvote.clerk`.
+  transcriptions, never the PDF corpus. It passes in the edition catalog's pins, since
+  the top-level modules may not import :mod:`usvote.clerk`, and
+  :data:`~usvote.transcription_checks.CLERK_CORRECTIONS`, a required argument
+  (D146 (8)).
 
 **There is no bare default yet.** D027 gives each package a named default subcommand;
 MIT's is ``load`` (D027), and Census took the same (D059 (10)). The Clerk has no

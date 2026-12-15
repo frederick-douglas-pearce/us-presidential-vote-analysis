@@ -683,6 +683,15 @@ MUTATIONS = [
     ),
     pytest.param(
         1960,
+        [(N, "Alabama\tcell\tothers\t", "Alabama\tcell\tothers\t1")],
+        [
+            "note '1' on 'Alabama' 'others': a part names a figure of a cell printing "
+            "more than one"
+        ],
+        id="note-part-on-a-one-figure-cell",
+    ),
+    pytest.param(
+        1960,
         [(N, "Arizona\tcell\tothers\t1", "Arizona\tcell\tothers\t3")],
         ["note '4' on 'Arizona' 'others': the cell has no part 3"],
         id="note-part-missing",

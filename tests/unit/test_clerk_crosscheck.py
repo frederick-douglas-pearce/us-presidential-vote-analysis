@@ -9,6 +9,7 @@ UCSB value. The script is loaded by path, as the other ``scripts/`` tools' tests
 from __future__ import annotations
 
 import ast
+import dataclasses
 import importlib.util
 import json
 import sys
@@ -366,6 +367,42 @@ class TestCompare:
             f"IOWA:carter_d printed {d + 1:,}, corrected to {d:,} (column_remainder)"
         ]
 
+    def test_a_differs_correction_is_disclosed(self, tmp_path: Path) -> None:
+        d = _figures(STATES.index("IOWA"))[0]
+        fix = _correction(
+            "Iowa",
+            "carter_d",
+            kind="differs",
+            disagrees_with="recapitulation",
+            printed=d,
+            other_figure=d + 10,
+            other_page=20,
+        )
+        rec = _compare(_write_edition(tmp_path), corrections=(fix,))
+        assert rec["differing_printings"] == [
+            f"IOWA:carter_d national table {d:,}, the recapitulation (p. 20) {d + 10:,}"
+        ]
+
+    def test_an_empty_cell_or_a_whole_row_is_described(self) -> None:
+        """A ``differs`` may name an empty cell or a state the table has no row for;
+        its description must not fail on the empty figure."""
+        empty = _correction(
+            "Iowa",
+            "other",
+            kind="differs",
+            disagrees_with="state_section",
+            printed=None,
+            other_figure=7,
+            other_page=3,
+        )
+        row = dataclasses.replace(empty, address=CellAddress(YEAR, "Iowa", ""))
+        assert tool._describe(empty) == (
+            "IOWA:other national table empty, the state_section (p. 3) 7"
+        )
+        assert tool._describe(row) == (
+            "IOWA national table empty, the state_section (p. 3) 7"
+        )
+
     def test_list_page_comes_from_the_candidate_list_readings(
         self, tmp_path: Path
     ) -> None:
@@ -412,8 +449,35 @@ class TestCompare:
         _mit_frame().to_csv(mit, index=False)
         out = tmp_path / "cmp.json"
         assert tool.main(self._argv(_write_edition(tmp_path), mit, out)) == 0
-        assert json.loads(out.read_text())[str(YEAR)]["match"] == 51
+        rec = json.loads(out.read_text())[str(YEAR)]
+        assert rec["match"] == 51
+        # CLERK_CORRECTIONS holds 1932's constant, which a 1980 record never carries.
+        assert rec["accepted_mismatches"] == []
+        assert rec["corrected_figures"] == rec["differing_printings"] == []
         assert tool.load_cmp(out)[YEAR]["compared"] == 51
+
+    def test_cli_passes_the_packages_corrections(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An edition that needs a correction passes only if ``compare`` is handed
+        ``CLERK_CORRECTIONS``."""
+        d = _figures(STATES.index("IOWA"))[0]
+        fix = _correction(
+            "Iowa",
+            "carter_d",
+            kind="set",
+            disagrees_with="national_total",
+            printed=d + 1,
+            corrected=d,
+            basis="column_remainder",
+        )
+        monkeypatch.setattr(tool, "CLERK_CORRECTIONS", (fix,))
+        mit = tmp_path / "mit.csv"
+        _mit_frame().to_csv(mit, index=False)
+        out = tmp_path / "cmp.json"
+        edition = _write_edition(tmp_path, typo={"IOWA": 1})
+        assert tool.main(self._argv(edition, mit, out)) == 0
+        assert json.loads(out.read_text())[str(YEAR)]["match"] == 51
 
     def test_cli_mit_errors_exit_2(self, tmp_path: Path) -> None:
         mit = tmp_path / "mit.csv"
@@ -562,7 +626,10 @@ class TestRender:
         out = tool.render(classify, {1980: _year_record("ALASKA")})
         assert "(`1980election.pdf`)" in out
         assert "**1 of 2** jurisdictions" in out
-        assert "| Alaska ⚑ | 11 | 10 | +1 | 7 | 6 | +1 | 4 | 4 | 0 | table 9 |" in out
+        assert (
+            "| Alaska ⚑ | 11 | 10 | +1 | 7 | 6 | +1 | 4 | 4 | 0 | "
+            "no candidate-list reading; table 9 |" in out
+        )
         assert "| District of Columbia | 10 | 10 | 0 |" in out
         assert "- **Alaska** — *candidate grouped differently.* Synthetic:" in out
         assert "Electoral College recipients with no popular-vote line: none." in out
@@ -598,6 +665,19 @@ class TestRender:
         out = tool.render({}, {1980: rec})
         assert (
             "does not add up at 1 cell(s), recorded as found: TOTAL:Total: sum 11 vs printed 10 (+1)."
+            in out
+        )
+
+    def test_differing_printings_disclosed(self) -> None:
+        rec = _year_record()
+        rec["differing_printings"] = [
+            "IOWA:carter_d national table 1,000, the candidate_list (p. 14) 1,010"
+        ]
+        out = tool.render({}, {1980: rec})
+        assert (
+            "Another printing of the edition shows a different figure at 1 place(s); "
+            "the comparison follows the national table (docs/corrections.md): "
+            "IOWA:carter_d national table 1,000, the candidate_list (p. 14) 1,010."
             in out
         )
 

@@ -17,7 +17,8 @@ applies is `.claude/specs/research-pv-source.md` §11.3, and the results go in
 the package's transcription format (D145) and checks it with the package's validator, whose
 corrections are constants in `src/usvote/transcription_checks.py` (`CLERK_CORRECTIONS`), each
 with a row in `docs/corrections.md`. A printed table that does not add up can be recorded only
-there, and a constant is checked against an edition committed under `data/clerk/`. So the skill
+there, and a constant is checked against its edition under `data/clerk/` (or the 1932 test
+fixture until E17-S13). So the skill
 belongs inside the transcription stories (E17-S9 to S13), on an edition being committed, not
 on a partial grid for a research year.
 
@@ -58,8 +59,9 @@ on a partial grid for a research year.
    uv run python -m usvote.clerk check <edition_dir>
    ```
 
-   It runs the format's structural checks, then adds up every column, every state's row and the
-   grand total against the edition's printed totals. A mismatch is first a transcription error:
+   It runs the format's structural checks, then adds up every column against the edition's
+   printed totals, and, where the edition prints row totals, every state's row and the grand
+   total. A mismatch is first a transcription error:
    re-read the cell. If the **printed table itself** does not add up (D137 (2); 1960 New York and
    Florida are the known cases), confirm it on the page, then add a constant to
    `CLERK_CORRECTIONS`, with its test and its `docs/corrections.md` row (D146): a
@@ -127,8 +129,10 @@ on a partial grid for a research year.
 
    `render` prints; paste its output into the overlap file. No discrepancy may print
    `UNCLASSIFIED`, no year `not recorded`, and no row may lack its candidate-list page when the
-   tables land there. The edition's `printed_mismatch` and `set` corrections are disclosed under
-   the year's table. Add
+   tables land there. A row whose figures have no second reading in the candidate list prints
+   "no candidate-list reading" in its page column: explain it in the overlap file, or stop for
+   the owner. The edition's corrections of all three kinds (`printed_mismatch`, `set`,
+   `differs`) are disclosed under the year's table. Add
    the agreement rate and summary to `research-pv-source.md` beside §11.
 
 ## Regression check

@@ -768,6 +768,10 @@ def _check_notes(t: Transcription) -> list[str]:
                 problems.append(f"{label}: no such cell")
             elif not parts:
                 problems.append(f"{label}: the cell is empty")
+            elif n.part is not None and len(parts) < 2:
+                problems.append(
+                    f"{label}: a part names a figure of a cell printing more than one"
+                )
             elif n.part is not None and not 1 <= n.part <= len(parts):
                 problems.append(f"{label}: the cell has no part {n.part}")
     return problems

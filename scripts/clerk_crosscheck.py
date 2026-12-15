@@ -27,8 +27,9 @@ TSV are checked where they are read), or a MIT CSV the package rejects.
 package's format (D145, ``data/clerk/README.md``): the whole national table, every
 cell. All three figures come from the national table, the reading #730 used for the
 scanned editions (1976, 1992); a cell corrected by a ``set`` constant
-(``usvote.transcription_checks.CLERK_CORRECTIONS``) is read as corrected, and the
-edition's corrections are carried into the record for disclosure. For the text
+(``usvote.transcription_checks.CLERK_CORRECTIONS``) is read as corrected, and all
+three kinds of the edition's corrections (``printed_mismatch``, ``set``, ``differs``)
+are carried into the record for disclosure. For the text
 editions (2000–2024) #730 took the nominees' figures from the candidate lists
 instead, which this tool does not read. Nor does it add a fusion line the candidate
 list labels as a nominee's where the national table prints party columns (§11.3);
@@ -215,15 +216,25 @@ def _mit_label(state: str) -> str:
         raise CrossCheckError(f"{state!r} is not one of the jurisdictions") from None
 
 
+def _figure_text(value: int | None) -> str:
+    return "empty" if value is None else f"{value:,}"
+
+
 def _describe(c: ClerkCorrection) -> str:
+    """One correction, for the record ``render`` discloses. A row-level ``differs``
+    (no ``column_id``) names the state alone."""
     a = c.address
     part = "" if a.part is None else f" part {a.part}"
-    where = f"{_mit_label(a.state)}:{a.column_id}{part}"
+    where = _mit_label(a.state) + (f":{a.column_id}{part}" if a.column_id else "")
+    printed = _figure_text(c.printed)
     if c.kind == "set":
+        return f"{where} printed {printed}, corrected to {c.corrected:,} ({c.basis})"
+    if c.kind == "differs":
         return (
-            f"{where} printed {c.printed:,}, corrected to {c.corrected:,} ({c.basis})"
+            f"{where} national table {printed}, the {c.disagrees_with} "
+            f"(p. {c.other_page}) {_figure_text(c.other_figure)}"
         )
-    return f"{where} printed {c.printed:,} (difference {c.difference:+,})"
+    return f"{where} printed {printed} (difference {c.difference:+,})"
 
 
 def compare(
@@ -244,7 +255,7 @@ def compare(
     never reads MIT. The year is the edition's own. Clerk figures are the corrected
     cells, each cell's parts summed. Returns the per-year record ``render`` reads:
     every jurisdiction's Clerk and MIT figures, the differences (Clerk minus MIT), the
-    match count, the nominees, and the edition's corrections.
+    match count, the nominees, and the edition's corrections of all three kinds.
     """
     t = load_checked_edition(Path(edition), pins=pins, corrections=corrections)
     year = t.edition.year
@@ -295,6 +306,7 @@ def compare(
             _describe(c) for c in mine if c.kind == "printed_mismatch"
         ],
         "corrected_figures": [_describe(c) for c in mine if c.kind == "set"],
+        "differing_printings": [_describe(c) for c in mine if c.kind == "differs"],
     }
 
 
@@ -371,6 +383,9 @@ def _unpaired(
 #: The ``classify.json`` key holding each year's Electoral College recipients
 #: with no popular-vote line.
 NO_PV_LINE_KEY = "no_popular_vote_line"
+#: The page column's text for a row whose measure figures have no second reading in
+#: the candidate list, so the overlap file has no candidate-list page to cite.
+NO_LIST_PAGE_MARKER = "no candidate-list reading"
 
 
 def edition_file(year: int) -> str:
@@ -402,7 +417,8 @@ def render(classify: Mapping[str, Any], years: Mapping[int, Mapping[str, Any]]) 
     with no popular-vote line. A discrepancy with no entry prints
     ``UNCLASSIFIED``; a year with no recipient entry prints ``not recorded``.
     The page column follows the overlap file: the candidate list's page, then
-    ``table`` and the national table's page. The output is printed for a person
+    ``table`` and the national table's page; a row with no candidate-list reading
+    prints :data:`NO_LIST_PAGE_MARKER` in its place. The output is printed for a person
     to paste into the overlap file; nothing here writes that file.
     """
     no_pv: Mapping[str, Sequence[str]] = classify.get(NO_PV_LINE_KEY, {})
@@ -423,7 +439,9 @@ def render(classify: Mapping[str, Any], years: Mapping[int, Mapping[str, Any]]) 
         for r in v["rows"]:
             c, m = r["clerk"] or {}, r["mit"] or {}
             listed = c.get("list_page") or []
-            cited = [", ".join(str(p) for p in listed)] if listed else []
+            cited = [
+                ", ".join(str(p) for p in listed) if listed else NO_LIST_PAGE_MARKER
+            ]
             if c.get("national_page"):
                 cited.append(f"table {c['national_page']}")
             pages = "; ".join(cited)
@@ -446,6 +464,13 @@ def render(classify: Mapping[str, Any], years: Mapping[int, Mapping[str, Any]]) 
                 "table's own cells, totals or notes (docs/corrections.md): "
                 + "; ".join(corrected)
                 + "."
+            )
+        differing = v.get("differing_printings") or []
+        if differing:
+            out.append(
+                f"\nAnother printing of the edition shows a different figure at "
+                f"{len(differing)} place(s); the comparison follows the national "
+                "table (docs/corrections.md): " + "; ".join(differing) + "."
             )
         recipients = no_pv.get(str(y))
         listed = ", ".join(recipients) if recipients else "none"

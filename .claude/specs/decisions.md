@@ -9556,12 +9556,15 @@ E17-S14 (load) and E17-S17 (the publication gate in the snapshot build).
   Whether the format needs a field for such a notice is #769's question.
 
 **Clarified by D146 (#786, 2026-12-14).** D146 (7) clarifies (5): `usvote/transcription_checks.py`
-reads the electoral-vote cells to add up their columns, and for nothing else.
+reads the electoral-vote cells to add up their columns and to check the figure a correction
+says a cell prints, and never supplies an electoral-vote figure. D146 (4) clarifies (3): a part
+names a figure of a cell that prints two; a one-figure cell is addressed with no part.
 
 ## D146: Clerk editions are added up against their own printed totals; corrections are top-level constants of three kinds (settles E17-S8b)
 
 **Date:** 2026-12-14
-**Status:** Accepted by the owner on 2026-12-14, on #786's plan (Q1–Q6 as recommended).
+**Status:** Accepted by the owner on 2026-12-14, on #786's plan (Q1–Q6 as recommended); (2), (3),
+(4), (5), (7), (8) and (9) amended on 2026-12-15 by the owner's ruling on the first code review.
 **Evidence:** #786's plan and the architect's review of it; the 1932 national table (pp. 42–43),
 whose popular-vote columns, total column and 48 row totals add up and whose electoral-vote column
 sums to 529 against a printed 531.
@@ -9587,7 +9590,12 @@ reading it records, and how the validator shows a correction drew only on the ta
   and each electoral-vote column: the state rows' parts, an empty cell 0, against the `TOTAL` row's
   cell); `row` (where the edition prints row totals: a state's popular-vote parts against its
   `total`; never an electoral-vote cell); `national` (the `TOTAL` row's popular-vote cells against
-  its `total`). A `derived` edition has column sums only. **Residual model:** apply the `set`
+  its `total`). A `derived` edition has column sums only. **An empty printed side:** a sum whose
+  printed cell is empty while a summed cell prints a figure fails as printing no total, outside
+  the residual, so no constant clears it; a sum with both sides empty ties. (The `TOTAL` row
+  carries no reading status, D145 (7), so skipping such a sum would hide a total left out of the
+  transcription. If a real edition prints an empty total, its transcription story stops for the
+  owner.) **Residual model:** apply the `set`
   corrections; take each sum's residual (computed minus printed); subtract each
   `printed_mismatch`'s difference from every sum its cell is in, added where the cell is summed and
   taken away where it is the printed side; every residual must then be 0. The sums run once
@@ -9600,7 +9608,10 @@ reading it records, and how the validator shows a correction drew only on the ta
   `differs` changes no figure and touches no sum: another printing disagrees with the national
   table. What a constant disagreed with is checked against its kind: `differs` names another
   printing (`candidate_list`, `recapitulation`, `state_section`); `printed_mismatch` names the
-  table's own cells or total; a `set`'s basis fixes it.
+  table's own cells or total; a `set`'s basis fixes it. Which of the two a `printed_mismatch`
+  names is provenance and is not checked: a state's `total` cell and a `TOTAL`-row cell each
+  sit in two sums on opposite sides, so the cell's position cannot decide it. The checked part
+  is the `difference`.
 - **(4) A `set` figure is recomputed.** Its `basis` is `row_sum` (a state's total corrected to its
   row's sum), `column_remainder` or `row_remainder` (a cell corrected to its column's or row's
   printed total less the other figures, and less the cell's other parts in a two-figure cell), or
@@ -9609,14 +9620,21 @@ reading it records, and how the validator shows a correction drew only on the ta
   drew only on the national table's own cells, totals or notes (D141 (1), D143 (3)). A `set` is
   refused on an electoral-vote cell (D145 (5)), on an empty cell or a missing part (D141 (1)), on
   the `TOTAL` row (nothing reads it as a figure; its mismatches are `printed_mismatch`), and with a
-  row basis in an edition with no printed totals.
+  row basis in an edition with no printed totals. A `printed_mismatch` is refused on an empty cell
+  too: its difference would be a figure the page does not show. **A part names a figure of a
+  two-figure cell** (D145 (3)): a constant or a note that gives a part to a cell printing one
+  figure, or none, is refused, so one figure has one address. `readings.tsv` keys every figure
+  by part, so a one-figure cell's reading is part 1, and the `differs` tie translates between
+  the two.
 - **(5) `differs` and the second reading.** On a cell with figures, the cell's `readings.tsv` row
   must be a `second_reading` from a printing other than the one the constant names, and the
   constant's `other_figure` must differ from the transcribed figure. On an empty cell (1920
   Florida's Debs and Watkins, D140 (3)) the cell must be empty. A state the national table has no
   row for (a 1964 District of Columbia section, D143 (4)) takes a row-level address, an empty
   `column_id`, which only a `differs` may use and which the validator accepts only when the table
-  has no row for that state; the state is also in D140 (4)'s set. **The limit:** the tie proves
+  has no row for that state. That such a state is also in D140 (4)'s set, and that its name is a
+  jurisdiction's, is checked by a test E17-S14 (#770) adds with the set: the set will live in
+  `usvote/clerk/`, which this module may not import. **The limit:** the tie proves
   which printing the national table agrees with, consistent with D145 (7) (no owner-ruled status;
   the fact has one record). The other printing's own figure can be checked only against the page,
   offline, by the transcription story's second reading and E17-S13's re-check.
@@ -9628,7 +9646,8 @@ reading it records, and how the validator shows a correction drew only on the ta
   against the constants both ways.
 - **(7) Electoral-vote columns are added up** (clarifies D145 (5)). AC1 asks for any column, and
   D145's rationale gives E17-S17's gate the whole printed grid. The module reads
-  `Row.electoral_cells` to add up the electoral-vote columns, and for nothing else, and is on
+  `Row.electoral_cells` to add up the electoral-vote columns and to check the figure a
+  correction says a cell prints, never to supply an electoral-vote figure, and is on
   `test_layering.py`'s allowlist. **1932 Pennsylvania** is the first constant: a
   `printed_mismatch` on its electoral-vote cell, printed 34, difference −2, against the column's
   printed total of 531. The table alone does not show which cell the difference sits in; the
@@ -9636,14 +9655,21 @@ reading it records, and how the validator shows a correction drew only on the ta
   figure is set, since no module reads the cell as an electoral-vote figure.
 - **(8) One entry point.** `load_checked_edition(path, *, pins, corrections)` validates the
   structure, the sums and the corrections, and returns the transcription with its `set`
-  corrections applied; E17-S14 and E17-S17 read figures only through it. `corrections` is a
+  corrections applied; E17-S14 and E17-S17 read figures only through it.
+  `test_layering.py::test_only_the_transcription_modules_read_an_edition_unchecked` keeps every
+  other module under `usvote/` off `read_transcription` and `assert_transcription_valid`, which
+  return figures with no sum checked and no correction applied. `corrections` is a
   required argument, as `pins` is: the synthetic test editions carry real years.
   `python -m usvote.clerk check` and the `TRANSCRIBED_YEARS` test pass `CLERK_CORRECTIONS`.
 - **(9) The cross-check skill** (#733) reads whole editions in D145's format through
   `load_checked_edition`. Its `checksum` subcommand and `--accept-mismatch` flag are removed, so a
   printed table's disagreement has one record, the constant. What this gives up: the skill's
   regression check on #730's partial 1976 and 1992 grids waits until E17-S10 commits those
-  editions, and the skill runs only on an edition being committed (E17-S9 to S13).
+  editions, and the skill runs only on an edition being committed (E17-S9 to S13). `compare`
+  discloses the edition's corrections of all three kinds, `differs` included, since another
+  printing's disagreement is context a reader of the Clerk-vs-MIT comparison needs, and
+  `render` marks a row whose figures have no second reading in the candidate list rather than
+  leaving its candidate-list page out silently.
 
 **Rationale.**
 - **Why key the sums, not the cells.** A mismatch arises on a sum and a correction names a cell; a

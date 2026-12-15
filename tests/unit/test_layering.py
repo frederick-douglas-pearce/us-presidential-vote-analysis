@@ -907,6 +907,56 @@ def test_the_transcription_module_is_stdlib_only() -> None:
     assert not third_party, f"transcription.py must stay stdlib-only; {third_party}"
 
 
+#: The modules that may read a Clerk transcription without its checksums and
+#: corrections. Every other reader of the figures goes through
+#: ``usvote.transcription_checks.load_checked_edition`` (#786, D146 (8)).
+_UNCHECKED_EDITION_READERS = frozenset({"transcription.py", "transcription_checks.py"})
+_UNCHECKED_READ_FUNCTIONS = ("read_transcription", "assert_transcription_valid")
+
+
+def _reads_an_edition_unchecked(source: str) -> bool:
+    imported = {
+        alias.name
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
+    return any(
+        name in imported or _names_attribute(source, name)
+        for name in _UNCHECKED_READ_FUNCTIONS
+    )
+
+
+def test_only_the_transcription_modules_read_an_edition_unchecked() -> None:
+    """No module under ``usvote/`` but the two transcription modules calls
+    ``read_transcription`` or ``assert_transcription_valid``, which return figures
+    with no checksum run and no correction applied (D146 (8)). E17-S14's load and
+    E17-S17's gate read editions through ``load_checked_edition``."""
+    readers = {
+        py.relative_to(PKG_ROOT).as_posix()
+        for py in PKG_ROOT.rglob("*.py")
+        if _reads_an_edition_unchecked(py.read_text())
+    }
+    assert "transcription_checks.py" in readers, "the guard found no reader"
+    assert readers <= _UNCHECKED_EDITION_READERS, sorted(
+        readers - _UNCHECKED_EDITION_READERS
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from usvote.transcription import read_transcription",
+        "from usvote.transcription import assert_transcription_valid as check",
+        "import usvote.transcription as tr\ntr.read_transcription(p)",
+        "from usvote import transcription\ntranscription.assert_transcription_valid(p)",
+    ],
+)
+def test_the_unchecked_reader_scan_sees_every_spelling(source: str) -> None:
+    """Non-vacuity for the guard above."""
+    assert _reads_an_edition_unchecked(source)
+
+
 def test_the_transcription_checks_module_imports_only_the_reader() -> None:
     """``usvote/transcription_checks.py`` imports only the standard library and
     ``usvote.transcription`` (#786, D146 (1)).
@@ -934,8 +984,9 @@ def test_the_transcription_checks_module_imports_only_the_reader() -> None:
 #: electoral-vote fact: the spine supplies those (D006), and D024 §5 keeps elector
 #: counts out of structured warehouse columns. A story that needs the cells adds itself
 #: here, with the ruling that lets it: ``transcription_checks.py`` adds up the
-#: electoral-vote columns against their printed totals, and reads the cells for
-#: nothing else (#786, D146 (7)).
+#: electoral-vote columns against their printed totals and checks the figure a
+#: correction says a cell prints, and never supplies an electoral-vote figure (#786,
+#: D146 (7)).
 _ELECTORAL_CELL_READERS = frozenset({"transcription.py", "transcription_checks.py"})
 
 

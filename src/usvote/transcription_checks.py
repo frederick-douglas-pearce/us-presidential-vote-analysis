@@ -33,7 +33,9 @@ holds the corrections that are the only way past a sum that does not add up
 residual, computed minus printed; subtract each ``printed_mismatch``'s difference from
 every sum its cell is in (added where the cell is summed, taken away where it is the
 printed side); every residual must then be 0, and every ``printed_mismatch`` must name
-a sum that did not tie.
+a sum that did not tie. A sum whose printed cell is empty while a summed cell prints a
+figure is reported as printing no total, and no correction clears it; a sum with both
+sides empty ties.
 
 **One entry point** for a reader that uses the figures: :func:`load_checked_edition`
 validates the structure, the sums and the corrections, and returns the transcription
@@ -44,8 +46,9 @@ with its ``set`` corrections applied. ``corrections`` is a required argument, as
 the sums with the corrections, and no top-level module but the composition roots may
 import :mod:`usvote.clerk`. This module imports only the standard library and
 :mod:`usvote.transcription` (``tests/unit/test_layering.py``). It reads
-``Row.electoral_cells`` to add up the electoral-vote columns and for nothing else
-(D145 (5), as D146 (7) clarifies it).
+``Row.electoral_cells`` to add up the electoral-vote columns and to check the figure a
+correction says the cell prints, never to supply an electoral-vote figure (D145 (5), as
+D146 (7) clarifies it).
 """
 
 from __future__ import annotations
@@ -55,7 +58,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, get_args
+from typing import Literal, NamedTuple, get_args
 
 from usvote.transcription import (
     TOTAL_COLUMN,
@@ -133,7 +136,8 @@ class ClerkCorrection:
 
 
 #: Every correction to a Clerk edition's national table. Each has a test (its edition
-#: validates with it and fails without it) and a row in ``docs/corrections.md``.
+#: validates with it and, unless it is a ``differs``, fails without it on one of its own
+#: sums) and a row in ``docs/corrections.md``.
 CLERK_CORRECTIONS: tuple[ClerkCorrection, ...] = (
     ClerkCorrection(
         address=CellAddress(1932, "Pennsylvania", "ev"),
@@ -150,7 +154,7 @@ CLERK_CORRECTIONS: tuple[ClerkCorrection, ...] = (
             "total, 531, is the sum of its cells with Pennsylvania at 36; the table "
             "alone does not show which cell the difference sits in, and the spine's "
             "36 for Pennsylvania places it there (D141 (1)), as a record of the print "
-            "that no module reads as an electoral-vote figure (D006)."
+            "that no module reads as an electoral-vote figure (D145 (5))."
         ),
         ruling="D146 (7)",
     ),
@@ -279,6 +283,8 @@ def _figure(t: Transcription, c: ClerkCorrection) -> tuple[int | None, str | Non
         if len(parts) > 1:
             return None, f"{label}: the cell prints {len(parts)} figures; name a part"
         return (parts[0] if parts else None), None
+    if len(parts) < 2:
+        return None, f"{label}: a part names a figure of a cell printing more than one"
     if not 1 <= a.part <= len(parts):
         return None, f"{label}: the cell has no part {a.part}"
     return parts[a.part - 1], None
@@ -342,10 +348,10 @@ def _differs_problems(
 ) -> list[str]:
     a = c.address
     label = _label(c)
-    if figure is None:
-        return []
     if a.state == TOTAL_ROW:
         return [f"{label}: a differs names a state row, not the {TOTAL_ROW} row"]
+    if figure is None:
+        return []
     problems: list[str] = []
     if c.other_figure == figure:
         problems.append(f"{label}: other_figure equals the national table's figure")
@@ -381,6 +387,8 @@ def _correction_problems(t: Transcription, c: ClerkCorrection) -> list[str]:
         return _set_problems(t, c, figure)
     if c.kind == "differs":
         return _differs_problems(t, c, figure)
+    if figure is None:
+        return [f"{_label(c)}: a printed_mismatch may not name an empty cell"]
     return []
 
 
@@ -430,21 +438,48 @@ def _sum_label(key: SumKey) -> str:
     return "national total" if kind == "national" else f"{kind} {name!r}"
 
 
-def _sums(t: Transcription) -> dict[SumKey, tuple[int, int]]:
-    """Every sum's (computed, printed), in reporting order."""
-    out: dict[SumKey, tuple[int, int]] = {}
+class _Sum(NamedTuple):
+    """One sum: the summed figures' total, the printed total (``None`` where the
+    printed cell is empty) and whether any summed cell prints a figure."""
+
+    computed: int
+    printed: int | None
+    summed_any: bool
+
+    @property
+    def ties(self) -> bool:
+        if self.printed is None:
+            return not self.summed_any
+        return self.computed == self.printed
+
+
+def _printed(parts: Sequence[int]) -> int | None:
+    return sum(parts) if parts else None
+
+
+def _sums(t: Transcription) -> dict[SumKey, _Sum]:
+    """Every sum, in reporting order."""
+    out: dict[SumKey, _Sum] = {}
     ids = [c.column_id for c in t.columns]
     if t.has_total_column:
         ids.append(TOTAL_COLUMN)
     for column_id in ids:
-        computed = sum(sum(_cell(r, column_id)) for r in t.rows)
-        out[("column", column_id)] = (computed, sum(_cell(t.total_row, column_id)))
+        cells = [_cell(r, column_id) for r in t.rows]
+        out[("column", column_id)] = _Sum(
+            sum(sum(p) for p in cells),
+            _printed(_cell(t.total_row, column_id)),
+            any(cells),
+        )
     if t.has_total_column:
         popular = _popular(t)
         for r in _all_rows(t):
-            computed = sum(sum(r.cells[p]) for p in popular)
+            cells = [r.cells[p] for p in popular]
             key: SumKey = ("national", "") if r.state == TOTAL_ROW else ("row", r.state)
-            out[key] = (computed, sum(r.cells[TOTAL_COLUMN]))
+            out[key] = _Sum(
+                sum(sum(p) for p in cells),
+                _printed(r.cells[TOTAL_COLUMN]),
+                any(cells),
+            )
     return out
 
 
@@ -480,13 +515,20 @@ def sum_problems(t: Transcription, corrections: Iterable[ClerkCorrection]) -> li
             continue
         assert c.difference is not None
         touched = _sums_of(corrected, c.address)
-        if all(sums[k][0] == sums[k][1] for k, _ in touched):
+        if all(sums[k].ties for k, _ in touched):
             stale.append(f"{_label(c)}: names no sum that fails to add up")
             continue
         for k, sign in touched:
             accounted[k] = accounted.get(k, 0) + sign * c.difference
     problems: list[str] = []
-    for key, (computed, printed) in sums.items():
+    for key, (computed, printed, summed_any) in sums.items():
+        if printed is None:
+            if summed_any:
+                problems.append(
+                    f"{_sum_label(key)}: the figures sum to {computed}, and the "
+                    "edition prints no total"
+                )
+            continue
         remaining = computed - printed - accounted.get(key, 0)
         if remaining:
             text = (

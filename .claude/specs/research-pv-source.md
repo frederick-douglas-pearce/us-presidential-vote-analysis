@@ -499,8 +499,9 @@ editions (2000–2024), whose nominee figures came from the candidate lists (§1
 line the candidate list labels as a nominee's where the table prints party columns (#752; the skill
 stops for the owner then). `compare` applies §11.3's rule on the MIT side through the package's own
 MIT path (`transform_mit` → `reconcile_mit`), so the nominees come from the D020 name map rather than
-a list. Run on #730's 1976 and 1992 hand tables, it reproduces §11.4's counts and discrepant states
-(48 of 51; 47 of 51). #732 is its first user.
+a list. Run on #730's 1976 and 1992 hand tables before #786, it reproduced §11.4's counts and
+discrepant states (48 of 51; 47 of 51); the tool now reads only whole editions in the package's
+format, so the rerun waits on E17-S10 (#766) committing those editions. #732 is its first user.
 
 ## 12. House Clerk "Statistics" — 1920–1972, and the proposed decision (#727)
 

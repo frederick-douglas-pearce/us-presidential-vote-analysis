@@ -446,12 +446,15 @@ written for a *missing* 1920 row would never fire. Since `NO_APPORTIONMENT_CENSU
 
 ## House Clerk transcription corrections (#786)
 
-The House Clerk's national tables (D137, accepted by D143) are committed as transcriptions
-under `data/clerk/`, and each is added up against the edition's own printed totals: every
-column against the printed totals row, and, where the edition prints row totals, every
-state's figures against its total and the totals row's figures against the grand total
-(D146). A sum that does not add up fails the build unless a constant names the cell. The
-constants are `CLERK_CORRECTIONS` in
+The House Clerk's national tables (D137, accepted by D143) are transcribed for commit under
+`data/clerk/` (the 1932 table is a test fixture until E17-S13), and each is added up against
+the edition's own printed totals: every column against the printed totals row, and, where the
+edition prints row totals, every state's popular-vote figures against its total and the totals
+row's figures against the grand total (D146). A sum that does not add up fails the edition's
+check (`python -m usvote.clerk check`) and CI unless a valid `printed_mismatch` constant
+accounts for its difference or a `set` constant replaces the figure with one that makes it tie;
+a `differs` constant clears no sum. A sum whose printed total is left empty while its figures
+are printed fails, and no constant clears it. The constants are `CLERK_CORRECTIONS` in
 [`src/usvote/transcription_checks.py`](../src/usvote/transcription_checks.py), checked by
 [`tests/unit/test_transcription_checks.py`](../tests/unit/test_transcription_checks.py),
 and every constant has a row below; a test checks the rows and the constants against each
@@ -464,7 +467,9 @@ other two kinds change nothing. A `printed_mismatch` records that a sum does not
 printed, at the difference the page shows, so the figure as printed stands. A `differs`
 records that another printing of the same edition (a state's candidate list, its
 recapitulation or its section) shows a different figure from the national table, which the
-data follows.
+data follows. In the table below, the Correction column gives the difference for a
+`printed_mismatch`, "set to" the figure for a `set`, and what the other printing prints for a
+`differs`.
 
 | Year | State | Column | Part | Kind | Disagrees with | Printed | Correction | Source | What the page shows |
 |------|-------|--------|------|------|----------------|---------|------------|--------|---------------------|

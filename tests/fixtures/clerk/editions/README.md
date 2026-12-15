@@ -1,7 +1,7 @@
 # Clerk transcription fixtures (#764)
 
 Editions in the transcription format described in `data/clerk/README.md` (D145), for
-`tests/unit/test_transcription.py`. Unlike the cross-check fixtures one level up, the
+`tests/unit/test_transcription.py` and `tests/unit/test_transcription_checks.py`. Unlike the cross-check fixtures one level up, the
 `1932/` directory holds a House Clerk edition's real figures.
 
 - `synthetic/1960/` and `synthetic/1920/` hold invented figures and candidates under real
@@ -20,7 +20,7 @@ Editions in the transcription format described in `data/clerk/README.md` (D145),
     the pinned PDF for #764.
   - The edition prints 34 in Pennsylvania's electoral-vote cell, and the column's cells
     sum to 529 against its printed total of 531. The cell is recorded as printed, and
-    #786 decides what to do about it.
+    a `printed_mismatch` constant in `CLERK_CORRECTIONS` names it (#786, D146 (7)).
   - Page 1 also prints an "IMPORTANT" notice, dated February 3, 1933. It says the
     figures were reconciled with the governors' certificates and the grand totals
     corrected. The notice concerns where the figures came from, not what the totals

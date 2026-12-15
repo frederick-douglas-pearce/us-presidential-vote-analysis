@@ -1,7 +1,8 @@
 """The Clerk transcription checksums and corrections (#786, D146).
 
-Each sum and each correction check has a mutation of a synthetic edition whose problem
-list is asserted exactly, as ``test_transcription.py`` does for the structural checks.
+The sums and the correction checks are exercised by mutations of a synthetic edition
+(``CASES``, ``SHAPES``) whose problem lists are asserted exactly, as
+``test_transcription.py`` does for the structural checks.
 The synthetic editions are under ``tests/fixtures/clerk/editions/synthetic/``
 (``1960``: a ``printed`` party-column edition with a two-figure cell; ``1920``: a
 ``derived`` edition with no total column). The real edition is the 1932 national table
@@ -555,6 +556,289 @@ CASES = [
 ]
 
 
+ALABAMA_OTHERS_21 = (T, ALABAMA, "Alabama\t\t5\t10\t\t500\t300\t21\t820")
+OTHERS_OFF = [
+    "column 'others': the figures sum to 36, the edition prints 35 (+1)",
+    "row 'Alabama': the figures sum to 821, the edition prints 820 (+1)",
+]
+ARIZONA_OTHERS_12_4 = (T, ARIZONA, "Arizona\t\t6\t\t4\t150\t250\t12;4\t415")
+ALABAMA_NOTE = "1\tAlabama\tcell\tothers\t\tIndependent line.\t6"
+ARIZONA_NOTE = "4\tArizona\tcell\tothers\t1\tJobless line.\t6"
+TOTAL_NO_OTHERS = (T, TOTAL, "TOTAL\tGrand total\t6\t13\t7\t840\t760\t\t1635")
+NO_OTHERS_TOTAL = [
+    "column 'others': the figures sum to 35, and the edition prints no total",
+    "national total: the figures sum to 1600, the edition prints 1635 (-35)",
+]
+R = tr.READINGS_FILE
+NOTE_20 = _set("Alabama", "others", 21, 20, "note")
+
+
+def _add_note(line: str) -> tuple[str, str, str]:
+    return (N, ALABAMA_NOTE, f"{ALABAMA_NOTE}\n{line}")
+
+
+#: Cases added for #786's first review round: the part rule, empty printed cells,
+#: bases that disagree, which note a note basis reads, the printed side of a sum,
+#: mixed sums, and the differs part and TOTAL-row rules.
+CASES += [
+    # --------------------------------------------- a part names a two-figure cell
+    pytest.param(
+        1960,
+        [],
+        (_mismatch("Alabama", "dem", 500, 1, part=1),),
+        [
+            "correction 1960 'Alabama' 'dem' part 1: a part names a figure of a "
+            "cell printing more than one"
+        ],
+        id="part-on-a-one-figure-cell",
+    ),
+    pytest.param(
+        1960,
+        [],
+        (_differs("Alaska", "others", None, 5, part=1),),
+        [
+            "correction 1960 'Alaska' 'others' part 1: a part names a figure of a "
+            "cell printing more than one"
+        ],
+        id="part-on-an-empty-cell",
+    ),
+    # ------------------------------------------------------ empty printed cells
+    pytest.param(
+        1960, [TOTAL_NO_OTHERS], (), NO_OTHERS_TOTAL, id="empty-total-row-cell"
+    ),
+    pytest.param(
+        1920,
+        [
+            (T, "Alabama\t\t9\t12\t700\t1600\t20", "Alabama\t\t9\t12\t700\t1600\t"),
+            (
+                T,
+                "TOTAL\tTotal\t9\t15\t1070\t1895\t20",
+                "TOTAL\tTotal\t9\t15\t1070\t1895\t",
+            ),
+            (R, "Alabama\tbrown_s\t1\tsingle\t\t\t\t\tToo short to match.\n", ""),
+        ],
+        (),
+        [],
+        id="empty-column-and-empty-total-tie",
+    ),
+    pytest.param(
+        1960,
+        [],
+        (
+            _c(
+                "Alaska",
+                "others",
+                "printed_mismatch",
+                "national_total",
+                None,
+                difference=1,
+            ),
+        ),
+        [
+            "correction 1960 'Alaska' 'others': a printed_mismatch may not name an "
+            "empty cell"
+        ],
+        id="mismatch-on-an-empty-cell-refused",
+    ),
+    pytest.param(
+        1960,
+        [TOTAL_NO_OTHERS],
+        (_differs("TOTAL", "others", None, 35, "recapitulation"),),
+        [
+            "correction 1960 'TOTAL' 'others': a differs names a state row, not the "
+            "TOTAL row",
+            *NO_OTHERS_TOTAL,
+        ],
+        id="differs-on-an-empty-total-row-cell",
+    ),
+    pytest.param(
+        1960,
+        [],
+        (_differs("TOTAL", "dem", 840, 850),),
+        [
+            "correction 1960 'TOTAL' 'dem': a differs names a state row, not the TOTAL row"
+        ],
+        id="differs-on-the-total-row",
+    ),
+    # ------------------------------------------------ bases that give different figures
+    pytest.param(
+        1960,
+        [
+            ALABAMA_DEM_501,
+            (T, TOTAL, "TOTAL\tGrand total\t6\t13\t7\t841\t760\t35\t1635"),
+        ],
+        (
+            _set("Alabama", "dem", 501, 500, "row_remainder"),
+            _mismatch("TOTAL", "dem", 841, 1),
+        ),
+        [],
+        id="row-remainder-where-the-column-disagrees",
+    ),
+    pytest.param(
+        1960,
+        [
+            ALABAMA_DEM_501,
+            (T, TOTAL, "TOTAL\tGrand total\t6\t13\t7\t841\t760\t35\t1635"),
+        ],
+        (
+            _set("Alabama", "dem", 501, 500, "column_remainder"),
+            _mismatch("TOTAL", "dem", 841, 1),
+        ),
+        [
+            f"{A_LABEL}: its column_remainder gives 501, not 500",
+            "column 'dem': the figures sum to 841, the edition prints 841; +1 remains "
+            "after the corrections naming it",
+            "row 'Alabama': the figures sum to 821, the edition prints 820 (+1)",
+        ],
+        id="column-remainder-where-the-row-disagrees",
+    ),
+    pytest.param(
+        1960,
+        [
+            (T, ALABAMA, "Alabama\t\t5\t10\t\t500\t300\t20\t821"),
+            (T, TOTAL, "TOTAL\tGrand total\t6\t13\t7\t840\t760\t35\t1636"),
+        ],
+        (
+            _set("Alabama", "total", 821, 820, "row_sum"),
+            _mismatch("TOTAL", "total", 1636, 1),
+        ),
+        [],
+        id="row-sum-where-the-column-disagrees",
+    ),
+    pytest.param(
+        1960,
+        [
+            (T, ALABAMA, "Alabama\t\t5\t10\t\t500\t300\t20\t821"),
+            (T, TOTAL, "TOTAL\tGrand total\t6\t13\t7\t840\t760\t35\t1636"),
+        ],
+        (
+            _set("Alabama", "total", 821, 820, "column_remainder"),
+            _mismatch("TOTAL", "total", 1636, 1),
+        ),
+        [
+            "correction 1960 'Alabama' 'total': its column_remainder gives 821, not 820",
+            "column 'total': the figures sum to 1636, the edition prints 1636; +1 "
+            "remains after the corrections naming it",
+            "row 'Alabama': the figures sum to 820, the edition prints 821 (-1)",
+        ],
+        id="column-remainder-on-the-total-where-the-row-disagrees",
+    ),
+    pytest.param(
+        1960,
+        [ARIZONA_OTHERS_12_4],
+        (_set("Arizona", "others", 4, 3, "row_remainder", part=2),),
+        [],
+        id="set-a-part-by-row-remainder",
+    ),
+    # ------------------------------------------------- which note a note basis reads
+    pytest.param(
+        1960,
+        [ALABAMA_OTHERS_21, _add_note("5\tAlabama\tcell\tdem\t\tTwenty: 20.\t6")],
+        (NOTE_20,),
+        [
+            "correction 1960 'Alabama' 'others': no note on the cell prints 20",
+            *OTHERS_OFF,
+        ],
+        id="note-on-another-cell",
+    ),
+    pytest.param(
+        1960,
+        [ALABAMA_OTHERS_21, _add_note("5\tAlabama\tstate_name\t\t\tCertified 20.\t6")],
+        (NOTE_20,),
+        [
+            "correction 1960 'Alabama' 'others': no note on the cell prints 20",
+            *OTHERS_OFF,
+        ],
+        id="note-on-the-state-name",
+    ),
+    pytest.param(
+        1960,
+        [ALABAMA_OTHERS_21, _add_note("5\tArizona\tcell\tothers\t2\tAbout 20.\t6")],
+        (NOTE_20,),
+        [
+            "correction 1960 'Alabama' 'others': no note on the cell prints 20",
+            *OTHERS_OFF,
+        ],
+        id="note-on-another-state",
+    ),
+    pytest.param(
+        1960,
+        [
+            ARIZONA_OTHERS_12_4,
+            (N, ARIZONA_NOTE, "4\tArizona\tcell\tothers\t1\t3 votes.\t6"),
+        ],
+        (_set("Arizona", "others", 4, 3, "note", part=2),),
+        [
+            "correction 1960 'Arizona' 'others' part 2: no note on the cell prints 3",
+            "column 'others': the figures sum to 36, the edition prints 35 (+1)",
+            "row 'Arizona': the figures sum to 416, the edition prints 415 (+1)",
+        ],
+        id="note-on-the-other-part",
+    ),
+    pytest.param(
+        1960,
+        [
+            ARIZONA_OTHERS_12_4,
+            (
+                N,
+                ARIZONA_NOTE,
+                f"{ARIZONA_NOTE}\n8\tArizona\tcell\tothers\t2\t3 votes.\t6",
+            ),
+        ],
+        (_set("Arizona", "others", 4, 3, "note", part=2),),
+        [],
+        id="note-on-its-own-part",
+    ),
+    # --------------------------------------------- the printed side of each sum
+    pytest.param(
+        1960,
+        [(T, ALASKA, "Alaska\t\t5\t\t3\t100\t200\t\t301")],
+        (_mismatch("Alaska", "total", 301, 1),),
+        [],
+        id="mismatch-on-a-state-total-cell",
+    ),
+    pytest.param(
+        1960,
+        [(T, TOTAL, "TOTAL\tGrand total\t6\t13\t8\t840\t760\t35\t1635")],
+        (_mismatch("TOTAL", "ev_roe", 8, 1),),
+        [],
+        id="mismatch-on-a-total-row-electoral-cell",
+    ),
+    pytest.param(
+        1920,
+        [(T, "Arizona\t\t9\t3\t370\t295\t", "Arizona\t\t9\t3\t370\t296\t")],
+        (_mismatch("Arizona", "jones_d", 296, 1, year=1920),),
+        [],
+        id="mismatch-in-a-derived-edition",
+    ),
+    pytest.param(
+        1960,
+        [(T, ALABAMA, "Alabama\t\t5\t10\t\t501\t299\t20\t820")],
+        (_mismatch("Alabama", "dem", 501, 1), _mismatch("Alabama", "rep", 299, -1)),
+        [],
+        id="two-mismatches-whose-row-ties",
+    ),
+    # ----------------------------------------------------------- differs on a part
+    pytest.param(
+        1960,
+        [
+            (
+                R,
+                "Arizona\tothers\t1\teye_check\t\t\t\t\tRe-read on the page; no "
+                "second printing of the line.",
+                "Arizona\tothers\t1\tsecond_reading\tcandidate_list\t2\t\t\t",
+            )
+        ],
+        (_differs("Arizona", "others", 3, 5, part=2),),
+        [
+            "correction 1960 'Arizona' 'others' part 2: the cell has no second "
+            "reading to tie it to"
+        ],
+        id="differs-tied-to-its-own-part",
+    ),
+]
+
+
 @pytest.mark.parametrize(("year", "edits", "corrections", "expected"), CASES)
 def test_each_sum_and_correction_check(
     tmp_path: Path,
@@ -879,7 +1163,10 @@ def test_every_correction_holds_against_its_edition(
     )
     if correction.kind != "differs":
         others = tuple(c for c in CLERK_CORRECTIONS if c is not correction)
-        assert validate_edition(path, pins=CATALOG_PINS, corrections=others) != []
+        problems = validate_edition(path, pins=CATALOG_PINS, corrections=others)
+        t = tr.read_transcription(path)
+        own = {tc._sum_label(k) for k, _ in tc._sums_of(t, correction.address)}
+        assert any(p.split(":", 1)[0] in own for p in problems), problems
 
 
 def test_the_outside_data_mapping_names_no_committed_year() -> None:
@@ -889,39 +1176,69 @@ def test_the_outside_data_mapping_names_no_committed_year() -> None:
 _DOC_HEADING = "## House Clerk transcription corrections (#786)"
 _DOC_ROW = re.compile(
     r"^\| (?P<year>\d{4}) \| (?P<state>[^|]+?) \| `(?P<column>[^`]*)` \| "
-    r"(?P<part>[^|]*?) \| `(?P<kind>[a-z_]+)` \|"
+    r"(?P<part>[^|]*?) \| `(?P<kind>[a-z_]+)` \| [^|]+ \| (?P<printed>[^|]+?) \| "
+    r"(?P<correction>[^|]+?) \|"
 )
 
 
-def _catalog_rows() -> set[tuple[int, str, str, int | None, str]]:
+def _catalog_lines() -> list[str]:
+    """The body rows of the section's table: every line that starts ``| `` other than
+    the header and the separator."""
     text = CORRECTIONS_DOC.read_text(encoding="utf-8")
     assert text.count(_DOC_HEADING) == 1
     section = text.split(_DOC_HEADING, 1)[1].split("\n## ", 1)[0]
-    rows = set()
-    for line in section.splitlines():
-        m = _DOC_ROW.match(line)
-        if m:
-            part = m["part"].strip()
-            rows.add(
-                (
-                    int(m["year"]),
-                    m["state"],
-                    m["column"],
-                    None if part in ("", "—") else int(part),
-                    m["kind"],
-                )
-            )
-    return rows
+    return [
+        line
+        for line in section.splitlines()
+        if line.startswith("| ") and not line.startswith(("| Year ", "|-"))
+    ]
+
+
+def _catalog_key(c: ClerkCorrection) -> tuple[object, ...]:
+    """A constant as its catalog row states it: address, kind, printed figure and
+    correction."""
+    printed = "empty" if c.printed is None else str(c.printed)
+    if c.kind == "set":
+        correction = f"set to {c.corrected}"
+    elif c.kind == "differs":
+        correction = f"the {c.disagrees_with} prints {c.other_figure}"
+    else:
+        correction = f"difference {c.difference:+d}"
+    return (*c.address, c.kind, printed, correction)
+
+
+def _row_key(m: re.Match[str]) -> tuple[object, ...]:
+    part = m["part"].strip()
+    return (
+        int(m["year"]),
+        m["state"],
+        m["column"],
+        None if part in ("", "—") else int(part),
+        m["kind"],
+        m["printed"].strip(),
+        m["correction"].strip().replace("\u2212", "-"),
+    )
+
+
+def test_every_catalog_row_is_in_the_documented_form() -> None:
+    lines = _catalog_lines()
+    assert lines, "the section has no rows"
+    assert [line for line in lines if not _DOC_ROW.match(line)] == []
 
 
 def test_docs_corrections_lists_every_constant_and_no_other() -> None:
-    constants = {(*c.address, c.kind) for c in CLERK_CORRECTIONS}
-    assert _catalog_rows() == constants
+    rows = sorted(
+        map(str, (_row_key(m) for m in map(_DOC_ROW.match, _catalog_lines()) if m))
+    )
+    assert rows == sorted(map(str, map(_catalog_key, CLERK_CORRECTIONS)))
 
 
 def test_the_catalog_row_parser_reads_a_row() -> None:
     """Non-vacuity for the comparison above."""
-    m = _DOC_ROW.match("| 1932 | Pennsylvania | `ev` | — | `printed_mismatch` | x |")
+    m = _DOC_ROW.match(
+        "| 1932 | Pennsylvania | `ev` | — | `printed_mismatch` | x | 34 | "
+        "difference \u22122 | y | z |"
+    )
     assert m is not None
     assert (m["year"], m["state"], m["column"], m["kind"]) == (
         "1932",
@@ -929,3 +1246,74 @@ def test_the_catalog_row_parser_reads_a_row() -> None:
         "ev",
         "printed_mismatch",
     )
+    assert _row_key(m) == (
+        1932,
+        "Pennsylvania",
+        "ev",
+        None,
+        "printed_mismatch",
+        "34",
+        "difference -2",
+    )
+
+
+def test_a_catalog_row_in_another_form_is_caught() -> None:
+    """Non-vacuity for the form check: a row without the backticked column fails."""
+    assert (
+        _DOC_ROW.match("| 1932 | Pennsylvania | ev | — | printed_mismatch | x |")
+        is None
+    )
+
+
+# ------------------------------------------------------------ other years, inputs
+
+
+def test_the_sums_ignore_another_years_correction(tmp_path: Path) -> None:
+    path = _copy(1960, tmp_path)
+    _edit(path / T, *ALABAMA_DEM_501[1:])
+    t = tr.read_transcription(path)
+    other = _mismatch("Alabama", "dem", 501, 1, year=1964)
+    assert tc.sum_problems(t, [other]) == DEM_OFF
+
+
+def test_the_correction_checks_ignore_another_years_correction() -> None:
+    t = tr.read_transcription(SYNTHETIC / "1960")
+    other = _mismatch("Ohio", "dem", 1, 1, year=1964)
+    assert tc.correction_problems(t, [other]) == []
+
+
+def test_load_checked_edition_applies_no_correction_for_another_year(
+    tmp_path: Path,
+) -> None:
+    path = _copy(1960, tmp_path)
+    other = _set("Alabama", "dem", 500, 499, "column_remainder", year=1964)
+    t = load_checked_edition(path, pins=SYNTHETIC_PINS, corrections=(other,))
+    assert t.rows[0].cells["dem"] == (500,)
+
+
+def test_load_checked_edition_takes_any_iterable_of_corrections(
+    tmp_path: Path,
+) -> None:
+    """The corrections are read twice (to validate, then to apply), so a generator
+    must not be used up by the first read."""
+    path = _copy(1960, tmp_path)
+    _edit(path / T, *ALABAMA_DEM_501[1:])
+    fix = _set("Alabama", "dem", 501, 500, "column_remainder")
+    t = load_checked_edition(path, pins=SYNTHETIC_PINS, corrections=(c for c in (fix,)))
+    assert t.rows[0].cells["dem"] == (500,)
+
+
+def test_valid_corrections_are_applied_while_the_edition_is_unfinished(
+    tmp_path: Path,
+) -> None:
+    path = _copy(1960, tmp_path)
+    _edit(path / T, *ALABAMA_DEM_501[1:])
+    _edit(
+        path / tr.READINGS_FILE,
+        "Alaska\tdem\t1\tsecond_reading\tcandidate_list\t2\t\t\t\n",
+        "",
+    )
+    fix = _set("Alabama", "dem", 501, 500, "column_remainder")
+    assert validate_edition(path, pins=SYNTHETIC_PINS, corrections=(fix,)) == [
+        "1 figures have no reading status: Alaska dem part 1"
+    ]
