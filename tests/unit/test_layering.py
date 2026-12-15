@@ -946,7 +946,27 @@ def test_only_allowlisted_modules_read_electoral_cells() -> None:
         if _names_attribute(py.read_text(), "electoral_cells")
     }
     assert "transcription.py" in readers, "the guard found no reader: it scans nothing"
-    assert readers <= _ELECTORAL_CELL_READERS, sorted(readers - _ELECTORAL_CELL_READERS)
+    assert _electoral_reader_problems(readers) == []
+
+
+def _electoral_reader_problems(readers: set[str]) -> list[str]:
+    """Every reader outside :data:`_ELECTORAL_CELL_READERS`, and every stale entry whose
+    module no longer reads the field."""
+    unexpected = sorted(readers - _ELECTORAL_CELL_READERS)
+    stale = sorted(_ELECTORAL_CELL_READERS - readers)
+    return [f"not allowlisted: {m}" for m in unexpected] + [
+        f"stale allowlist entry: {m}" for m in stale
+    ]
+
+
+def test_the_electoral_reader_comparison_runs_both_ways() -> None:
+    """Non-vacuity for the comparison: a planted reader and a stale entry each fail."""
+    assert _electoral_reader_problems({"transcription.py", "clerk/load.py"}) == [
+        "not allowlisted: clerk/load.py"
+    ]
+    assert _electoral_reader_problems(set()) == [
+        "stale allowlist entry: transcription.py"
+    ]
 
 
 def test_the_electoral_cell_scan_catches_each_spelling() -> None:

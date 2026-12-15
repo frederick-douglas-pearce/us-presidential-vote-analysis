@@ -927,6 +927,26 @@ MUTATIONS = [
         ["column 'dem': ev_column_id names no electoral column"],
         id="ev-names-no-column",
     ),
+    pytest.param(
+        1960,
+        [(E, "excluded from all totals.\n", "excluded from all totals. \n")],
+        ["denominator_wording has leading or trailing whitespace"],
+        id="whitespace-trailing",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                R,
+                "Alabama\tdem\t1\tsecond_reading\tcandidate_list\t2",
+                "Alabama\tdem\t1\tsecond_reading\tcandidate_list\t0",
+            )
+        ],
+        [
+            "reading 'Alabama' 'dem' part 1: printing_page 0 is past the edition's 10 pages"
+        ],
+        id="printing-page-zero",
+    ),
 ]
 
 
@@ -944,11 +964,13 @@ def test_each_structural_check_catches_its_mutation(
 
 
 def test_a_marker_repeated_on_two_pages_is_accepted(tmp_path: Path) -> None:
-    """D145 (6) as clarified: a marker has one text on each page that prints it, so a
-    footnote printed under both pages of a table is a faithful transcription."""
+    """D145 (6) as clarified: a marker has one text on each page that prints it. Marker
+    ``1`` reads "Independent line." on p. 6 and, here, something else on p. 5, as in an
+    edition whose markers restart on each page; keyed by marker alone, the two texts
+    would conflict."""
     path = _copy(1960, tmp_path)
     with (path / N).open("a", encoding="utf-8") as f:
-        f.write("1\tArizona\tcell\tothers\t2\tIndependent line.\t5\n")
+        f.write("1\tArizona\tcell\tothers\t2\tScattering.\t5\n")
     assert validate_transcription(path, pins=SYNTHETIC_PINS) == []
 
 
