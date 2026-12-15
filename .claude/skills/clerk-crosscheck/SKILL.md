@@ -1,6 +1,6 @@
 ---
 name: clerk-crosscheck
-description: Cross-check one scanned House Clerk "Statistics" edition's presidential returns against MIT, from a hand transcription of the national table to the overlap tables for .claude/specs/research-pv-clerk-overlap.md. Use when a research issue asks to compare a scanned Clerk edition with MIT (e.g. #732's 1980/1984/1988/1996), to add a scanned sample year to the overlap file, or to rerun #730's 1976 and 1992 comparisons.
+description: Cross-check one scanned House Clerk "Statistics" edition's presidential returns against MIT, from a transcription of the national table in the package's format to the overlap tables for .claude/specs/research-pv-clerk-overlap.md. Use when a research issue asks to compare a scanned Clerk edition with MIT (e.g. #732's 1980/1984/1988/1996), to add a scanned sample year to the overlap file, or to rerun #730's 1976 and 1992 comparisons.
 ---
 
 # Clerk vs. MIT cross-check
@@ -12,6 +12,15 @@ from the candidate lists instead; this tool does not reproduce those years. The 
 `scripts/clerk_crosscheck.py`; its module docstring specifies the input formats. The rule it
 applies is `.claude/specs/research-pv-source.md` §11.3, and the results go in
 `.claude/specs/research-pv-clerk-overlap.md`, the **overlap file**.
+
+**It runs on an edition being committed.** Since #786 the tool reads a whole national table in
+the package's transcription format (D145) and checks it with the package's validator, whose
+corrections are constants in `src/usvote/transcription_checks.py` (`CLERK_CORRECTIONS`), each
+with a row in `docs/corrections.md`. A printed table that does not add up can be recorded only
+there, and a constant is checked against its edition under `data/clerk/` (or the 1932 test
+fixture until E17-S13). So the skill
+belongs inside the transcription stories (E17-S9 to S13), on an edition being committed, not
+on a partial grid for a research year.
 
 **Ground rules**
 
@@ -38,44 +47,42 @@ applies is `.claude/specs/research-pv-source.md` §11.3, and the results go in
 
 2. **Transcribe the national table** ("Popular Votes for Presidential Electors") from the page
    images, by eye. #730 and #727 found automated OCR of the scans unusable; crop the State and
-   figure columns from the rotated table pages and read them. Write a TSV:
-   - a `state` column with MIT's upper-case labels (`DISTRICT OF COLUMBIA`);
-   - one column per transcribed figure, **headed with the edition's own column label**
-     (`Democratic`, `Republican`, `Total`, or the candidate's name where the edition prints
-     candidate columns), so the grid can be widened later rather than re-transcribed (E17-S10);
-   - a `page` column (the national table's PDF page, not the printed folio) and a `list_page`
-     column (the PDF page or pages of the state's candidate list, written `14` or `14, 15`),
-     which the overlap file cites as `<list_page>; table <page>`;
-   - figures as printed integers with no separators; the printed totals row kept as `TOTAL`.
-
-   A partial grid (only the two nominees and the Total) is normal. Every row must have exactly the
-   header's fields; a stray tab is an error.
+   figure columns from the rotated table pages and read them. Write the edition directory in the
+   package's format, every cell of the table, as `data/clerk/README.md` documents it:
+   `edition.tsv`, `columns.tsv`, `table.tsv`, `notes.tsv` and `readings.tsv`. Each state's
+   candidate-list page goes in `readings.tsv` as the `printing_page` of its `second_reading`
+   rows; the overlap file cites those pages, then the national table's page.
 
 3. **Check the transcription against the table's own totals:**
 
    ```sh
-   uv run python scripts/clerk_crosscheck.py checksum <table.tsv>
+   uv run python -m usvote.clerk check <edition_dir>
    ```
 
-   Every column must sum to the printed `TOTAL` row. Add `--complete` only when every figure column
-   is transcribed; only then do row sums apply. A mismatch is first a transcription error: re-read
-   the cell. If the **printed table itself** does not add up (D137(2); 1960 New York and Florida are
-   the known cases), confirm it on the page, then name the cell **and the difference the page
-   shows** (sum minus printed) with `--accept-mismatch STATE:COLUMN=±N` (`TOTAL:COLUMN=±N` for a
-   column sum). It is recorded and disclosed as a Clerk-side finding, never silently resolved; a
-   further transcription error in the same cell or column still fails. Repeat until
-   `checksum: OK`. Exit status: 0 OK, 1 failed checksum, 2 an input or usage error.
+   It runs the format's structural checks, then adds up every column against the edition's
+   printed totals, and, where the edition prints row totals, every state's row and the grand
+   total. A mismatch is first a transcription error:
+   re-read the cell. If the **printed table itself** does not add up (D137 (2); 1960 New York and
+   Florida are the known cases), confirm it on the page, then add a constant to
+   `CLERK_CORRECTIONS`, with its test and its `docs/corrections.md` row (D146): a
+   `printed_mismatch` pins the difference the page shows, and a `set` takes a figure the table
+   itself yields. It is disclosed, never silently resolved, and a further transcription error in
+   the same sum still fails. Repeat until the edition is reported well formed. Exit status: 0
+   every edition passes, 1 one has problems, 2 a configuration error.
 
 4. **Compare with MIT:**
 
    ```sh
-   uv run python scripts/clerk_crosscheck.py compare <table.tsv> <mit.csv> <year> cmp<year>.json \
-       --columns total=Total,rep=Republican,dem=Democratic [--accept-mismatch ...]
+   uv run python scripts/clerk_crosscheck.py compare <edition_dir> <mit.csv> cmp<year>.json \
+       --columns total=total,rep=<column_id>,dem=<column_id>
    ```
 
-   `compare` runs the checksum again and refuses a failing table. The MIT side goes through the
-   package (`transform_mit` → `reconcile_mit`): each nominee's votes summed over every MIT row for
-   the candidate, fusion lines and write-in-flagged rows included, and MIT's `totalvotes` as the
+   `--columns` names the edition's own column ids. `compare` runs the same validator, with
+   `CLERK_CORRECTIONS`, and refuses an edition with any problem before it reads MIT; the year is
+   the edition's own. A cell a `set` constant corrects is compared as corrected, and the
+   edition's corrections are carried into the record. The MIT side goes through the package
+   (`transform_mit` → `reconcile_mit`): each nominee's votes summed over every MIT row for the
+   candidate, fusion lines and write-in-flagged rows included, and MIT's `totalvotes` as the
    state total. The nominees come from the D020 name map; the run prints them, so check they are
    the year's Republican and Democratic nominees.
 
@@ -122,18 +129,24 @@ applies is `.claude/specs/research-pv-source.md` §11.3, and the results go in
 
    `render` prints; paste its output into the overlap file. No discrepancy may print
    `UNCLASSIFIED`, no year `not recorded`, and no row may lack its candidate-list page when the
-   tables land there. Accepted printed-table mismatches are disclosed under the year's table. Add
+   tables land there unless the overlap file explains why (below). A row whose figures have no
+   second reading in the candidate list prints "no candidate-list reading" in its page column:
+   explain it in the overlap file, or stop for the owner. The edition's corrections of all three kinds (`printed_mismatch`, `set`,
+   `differs`) are disclosed under the year's table. Add
    the agreement rate and summary to `research-pv-source.md` beside §11.
 
 ## Regression check
 
-Before relying on a change to the tool, rerun #730's 1976 and 1992 hand tables (on issue #733's
-first comment; add a header and the `TOTAL` row of the column sums, which #730 recorded as tying to
-the printed totals) through `compare`. It must report 48 of 51 for 1976 (Colorado, Indiana, Iowa)
-and 47 of 51 for 1992 (Florida, New York, Virginia, Wisconsin), as §11.4 does.
+#730's 1976 and 1992 hand tables (on issue #733's first comment) are partial grids, which the
+tool no longer reads (#786). Once E17-S10 (#766) commits the 1976 and 1992 editions under
+`data/clerk/`, rerun `compare` on them: it must report 48 of 51 for 1976 (Colorado, Indiana,
+Iowa) and 47 of 51 for 1992 (Florida, New York, Virginia, Wisconsin), as §11.4 does. Until then
+the tool's unit tests are the only regression check.
 
 ## What replaces what (E17)
 
-- E17-S8's in-package checksum validator replaces `checksum`; `compare` calls whichever is current.
+- The package's validator (`python -m usvote.clerk check`, `usvote.transcription_checks`, #786)
+  replaced the tool's `checksum` subcommand and its `--accept-mismatch` flag; `compare` calls it
+  through `load_checked_edition`.
 - `edition_file` reads each edition's file name from the Clerk edition catalog (`usvote/clerk/sources.py`, E17-S7, D138), which replaced its file-name rule.
 - #750 tracks the OCR and second-reading aids (`second_read`, `band`, `ocr_halves`) left out here.

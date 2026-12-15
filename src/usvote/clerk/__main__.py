@@ -10,10 +10,13 @@ Three subcommands (D027):
 - ``python -m usvote.clerk verify``: check an existing corpus against the catalog,
   offline (:func:`usvote.clerk.scrape.verify_clerk_corpus`).
 - ``python -m usvote.clerk check <year|path> ...``: run the transcription format's
-  structural checks (:func:`usvote.transcription.validate_transcription`, #764) on
-  each named edition: a year reads ``data/clerk/<year>/``, a path reads that directory.
-  It reads committed transcriptions, never the PDF corpus, and passes the edition
-  catalog's pins in, since :mod:`usvote.transcription` may not import them.
+  structural checks (#764) and its checksums and corrections (#786) on each named
+  edition (:func:`usvote.transcription_checks.validate_edition`): a year reads
+  ``data/clerk/<year>/``, a path reads that directory. It reads committed
+  transcriptions, never the PDF corpus. It passes in the edition catalog's pins, since
+  the top-level modules may not import :mod:`usvote.clerk`, and
+  :data:`~usvote.transcription_checks.CLERK_CORRECTIONS`, a required argument
+  (D146 (8)).
 
 **There is no bare default yet.** D027 gives each package a named default subcommand;
 MIT's is ``load`` (D027), and Census took the same (D059 (10)). The Clerk has no
@@ -45,8 +48,8 @@ from usvote.transcription import (
     TranscriptionError,
     edition_dir,
     pins_from_catalog,
-    validate_transcription,
 )
+from usvote.transcription_checks import CLERK_CORRECTIONS, validate_edition
 
 
 def _run_corpus() -> int:
@@ -100,14 +103,14 @@ def _run_check(targets: Sequence[str]) -> int:
         except TranscriptionError as e:
             print(f"Configuration error: {e}", file=sys.stderr)
             return 2
-        problems = validate_transcription(path, pins=pins)
+        problems = validate_edition(path, pins=pins, corrections=CLERK_CORRECTIONS)
         if problems:
             failed += 1
             print(f"{path}: {len(problems)} problems", file=sys.stderr)
             for problem in problems:
                 print(f"- {problem}", file=sys.stderr)
         else:
-            print(f"{path}: well formed")
+            print(f"{path}: well formed, and every total adds up")
     return 1 if failed else 0
 
 
@@ -128,8 +131,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     check = sub.add_parser(
         "check",
-        help="run the transcription format's structural checks on each edition "
-        "(a year reads data/clerk/<year>/; a path reads that directory)",
+        help="run the transcription format's structural checks, checksums and "
+        "corrections on each edition (a year reads data/clerk/<year>/; a path reads "
+        "that directory)",
     )
     check.add_argument("editions", nargs="+", metavar="YEAR_OR_PATH")
     return parser

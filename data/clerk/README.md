@@ -61,8 +61,10 @@ numbers with no separators.
   separated by `;` in print order (1932 Pennsylvania's Scattering cell is `725;34`). An
   empty cell is one the edition leaves empty. No note marker is written in the grid.
 - `state`, `state_printed`, `page` and `total` are reserved names.
-- A cell's address is (year, state, `column_id`, part). Part 1 is the first or only
-  figure.
+- A cell's address is (year, state, `column_id`, part). A part names one figure of a cell
+  that prints two, numbered from 1 in print order; a cell that prints one figure (or none)
+  is addressed with no part, and `notes.tsv` gives it none (D146 (4)). `readings.tsv` keys
+  every figure by part, so a one-figure cell's reading is part 1.
 
 **`columns.tsv`.**
 - `heading` is the printed heading on one line. A hyphen the printer added to break a word
@@ -109,6 +111,30 @@ python -m usvote.clerk check 1932                               # data/clerk/193
 python -m usvote.clerk check tests/fixtures/clerk/editions/1932 # any directory
 ```
 
-`check` runs the structural checks in `usvote.transcription.validate_transcription`. The
-arithmetic checks (column, row and national totals) belong to #786, and the heading map,
-ruled cases and note detector to #787.
+`check` runs the structural checks in `usvote.transcription`, then the checksums and
+corrections in `usvote.transcription_checks` (#786, D146). The heading map, ruled cases and
+note detector belong to #787.
+
+## Checksums and corrections
+
+Every edition is added up against its own printed totals:
+
+- each column (every popular-vote column, `total` where printed, and every electoral-vote
+  column), its state rows against the `TOTAL` row's cell; a two-figure cell counts as the sum
+  of its parts, and an empty cell as 0;
+- where the edition prints row totals, each state's popular-vote figures against its `total`
+  cell, and the `TOTAL` row's popular-vote cells against its `total` cell (the grand total).
+  Electoral-vote cells are never in a row sum.
+
+A sum that does not add up fails unless a constant in `CLERK_CORRECTIONS`
+(`src/usvote/transcription_checks.py`) accounts for it: a valid `printed_mismatch` on a cell
+in the sum (the figure stands, at the difference the page shows), or a `set` that replaces a
+popular-vote figure with one the table itself yields. A `differs` (another printing
+disagrees; no figure changes) clears no sum. Each constant has a test and a row in
+`docs/corrections.md`. A sum whose printed cell is empty while a summed cell prints a figure
+fails as printing no total, and no constant clears it; a sum with both sides empty ties.
+Neither a `set` nor a `printed_mismatch` may name an empty cell. The sums run as soon as `columns.tsv` and `table.tsv` are well formed, so a
+transcription can be added up before its readings are finished.
+
+A reader that uses the figures goes through `load_checked_edition`, which validates the
+edition and returns it with its `set` corrections applied.

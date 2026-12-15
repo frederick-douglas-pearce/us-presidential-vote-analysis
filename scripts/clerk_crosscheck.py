@@ -1,59 +1,54 @@
 """Cross-check a House Clerk edition's presidential returns against MIT (#733).
 
 The durable version of the scratch scripts #730 and #727 wrote in a scratchpad
-(their first versions are on issue #733). It covers what #732 uses: checking a
-hand-transcribed national table, comparing it with MIT under #730's frozen
-matching rule, pairing a differing state's lines, and rendering the overlap
-tables of ``.claude/specs/research-pv-clerk-overlap.md``. The procedure around
-these commands, including the judgment steps no script can carry, is in
+(their first versions are on issue #733). It covers what #732 uses: comparing a
+transcribed edition with MIT under #730's frozen matching rule, pairing a differing
+state's lines, and rendering the overlap tables of
+``.claude/specs/research-pv-clerk-overlap.md``. The procedure around these commands,
+including the judgment steps no script can carry, is in
 ``.claude/skills/clerk-crosscheck/SKILL.md``.
 
 Subcommands::
 
-    checksum <table.tsv> [--complete] [--accept-mismatch STATE:COLUMN=±N ...]
-    compare  <table.tsv> <mit_csv> <year> <out.json>
-             --columns total=<label>,rep=<label>,dem=<label>
-             [--complete] [--accept-mismatch STATE:COLUMN=±N ...]
+    compare  <edition_dir> <mit_csv> <out.json>
+             --columns total=<column_id>,rep=<column_id>,dem=<column_id>
     linediff <cmp.json> <mit_csv> <lines.tsv>
     render   <classify.json> <cmp.json> [<cmp.json> ...]
 
-Exit status: 0 OK; 1 the table fails its checksum (``checksum`` only); 2 an
-input or usage error: a file that is missing or not in its documented shape
-(both TSVs and both JSON files are checked where they are read), a MIT CSV the
-package rejects, or a refused ``compare``.
+There is no ``checksum`` subcommand: an edition is checked by
+``python -m usvote.clerk check <edition_dir>``, the package's validator (structure,
+checksums and corrections, #786), and ``compare`` calls the same validator itself.
 
-**What it reads, and what it does not.** It implements the national-table
-reading #730 used for the scanned editions (1976, 1992): all three figures come
-from the edition's national table. For the text editions (2000–2024) #730 took
-the nominees' figures from the candidate lists instead, which this tool does
-not read. Nor does it add a fusion line the candidate list labels as a
-nominee's where the national table prints party columns (§11.3); #752 tracks
-that, and the skill stops for the owner's ruling when an edition shows one.
+Exit status: 0 OK; 2 an input or usage error: an edition the validator refuses, a
+file that is missing or not in its documented shape (both JSON files and the lines
+TSV are checked where they are read), or a MIT CSV the package rejects.
 
-**The national-table TSV.** A header row; a ``state`` column holding the
-edition's state labels (MIT's upper-case spelling, e.g. ``DISTRICT OF
-COLUMBIA``); one column per transcribed figure, headed with the edition's own
-column label; a ``page`` column (the national table's PDF page) and an optional
-``list_page`` column (the PDF page or pages of the state's candidate list, in
-the overlap file's form ``14`` or ``14, 15``, which the overlap file cites
-first). Figures are integers as printed, with no separators.
-The printed totals row is kept, with ``TOTAL`` in the ``state`` column. A
-partial grid (only the Democratic, Republican and Total columns, as #730 and
-#732 transcribe) is normal. Optional ``notes`` and ``ev`` columns are carried
-but never summed. Every row must have exactly the header's fields.
+**What it reads, and what it does not.** It reads an edition transcribed in the
+package's format (D145, ``data/clerk/README.md``): the whole national table, every
+cell. All three figures come from the national table, the reading #730 used for the
+scanned editions (1976, 1992); a cell corrected by a ``set`` constant
+(``usvote.transcription_checks.CLERK_CORRECTIONS``) is read as corrected, and all
+three kinds of the edition's corrections (``printed_mismatch``, ``set``, ``differs``)
+are carried into the record for disclosure. For the text
+editions (2000–2024) #730 took the nominees' figures from the candidate lists
+instead, which this tool does not read. Nor does it add a fusion line the candidate
+list labels as a nominee's where the national table prints party columns (§11.3);
+#752 tracks that, and the skill stops for the owner's ruling when an edition shows
+one.
 
 **The lines TSV** (for ``linediff``): ``state, label, votes, page``, one row per
 line of a state's candidate list, votes as integers with no separators; a line
 labeled ``TOTAL`` (the list's total) is never paired.
 
-**What the tool cannot enforce.** It refuses to compare a table that fails its
-checksum, but it cannot stop anyone opening MIT before the transcription is
-finished. That order (freeze the rule, transcribe, checksum, then read MIT) is a
-human step; the skill states it.
+**What the tool cannot enforce.** It refuses to compare an edition the validator
+refuses, but it cannot stop anyone opening MIT before the transcription is finished.
+That order (freeze the rule, transcribe, check, then read MIT) is a human step; the
+skill states it.
 
-**Seams for E17.** :func:`checksum` is the one function ``compare`` calls; E17-S8's
-in-package validator replaces it. :func:`edition_file` reads an edition's file
-name from the Clerk edition catalog (:mod:`usvote.clerk.sources`, E17-S7, D138).
+**Seams for E17.** :func:`compare` reads editions through
+``usvote.transcription_checks.load_checked_edition``, the entry point E17-S14 and
+E17-S17 use too. :func:`edition_file` reads an edition's file name from the Clerk
+edition catalog (:mod:`usvote.clerk.sources`, E17-S7, D138).
 
 No UCSB input is read (D022/D030).
 """
@@ -63,17 +58,15 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import re
 import sys
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
-from usvote.clerk.sources import EDITIONS_BY_YEAR
+from usvote.clerk.sources import CLERK_EDITIONS, EDITIONS_BY_YEAR
 from usvote.config import ConfigError
 from usvote.mit.read import MITReadError, load_mit_president_csv
 from usvote.mit.reconcile import (
@@ -82,12 +75,14 @@ from usvote.mit.reconcile import (
     reconcile_mit,
 )
 from usvote.mit.transform import MITTransformError, transform_mit
-
-#: Columns of the national-table TSV that are never summed.
-NON_FIGURE_COLUMNS: frozenset[str] = frozenset(
-    {"state", "page", "list_page", "notes", "ev"}
+from usvote.transcription import Pin, TranscriptionError, pins_from_catalog
+from usvote.transcription_checks import (
+    CLERK_CORRECTIONS,
+    ClerkCorrection,
+    load_checked_edition,
 )
-#: The ``state`` value of the printed totals row.
+
+#: The ``state`` value of the printed totals row, and the lines TSV's total line.
 TOTAL_ROW = "TOTAL"
 #: The three primary-tier figures of #730's matching rule.
 MEASURES: tuple[str, ...] = ("total", "rep", "dem")
@@ -129,207 +124,6 @@ def _read_tsv(
                 )
             rows.append(dict(r))
     return header, rows
-
-
-# --- checksum ------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Mismatch:
-    """A sum that does not equal its printed figure.
-
-    ``state`` is ``TOTAL`` for a column sum (the column's rows against the
-    printed totals row), or the state for a row sum (the row's other figures
-    against its ``total_column``).
-    """
-
-    state: str
-    column: str
-    computed: int
-    printed: int
-
-    @property
-    def key(self) -> str:
-        return f"{self.state}:{self.column}"
-
-    def describe(self) -> str:
-        diff = self.computed - self.printed
-        return (
-            f"{self.key}: sum {self.computed:,} vs printed {self.printed:,} ({diff:+,})"
-        )
-
-
-@dataclass
-class ChecksumResult:
-    """What :func:`checksum` found.
-
-    ``failures`` are mismatches no ``--accept-mismatch`` named; ``accepted`` are
-    the named ones, each a Clerk-side finding (the printed table does not add
-    up, D137(2)). The table passes only when ``failures`` is empty.
-    """
-
-    rows: int
-    columns: list[str]
-    failures: list[Mismatch] = field(default_factory=list)
-    accepted: list[Mismatch] = field(default_factory=list)
-
-    @property
-    def ok(self) -> bool:
-        return not self.failures
-
-
-def read_table(path: str | Path) -> list[dict[str, str]]:
-    """Read a national-table TSV, checking its shape.
-
-    Raises :class:`CrossCheckError` when there is no ``state`` column, no
-    figure column, a row whose fields do not match the header, not exactly one
-    ``TOTAL`` row, a repeated state, a figure that is not a plain integer, a
-    ``page`` that is not one, or a ``list_page`` not in the overlap file's form
-    (``14`` or ``14, 15``). Every figure and page value is checked here, where it
-    is read; ``compare`` checks the state labels against the jurisdictions.
-    """
-    header, rows = _read_tsv(path, ["state"])
-    if not figure_columns(header):
-        raise CrossCheckError(f"{path}: no figure column in the header {header}")
-    totals = [r for r in rows if r["state"] == TOTAL_ROW]
-    if len(totals) != 1:
-        raise CrossCheckError(
-            f"{path}: expected exactly one {TOTAL_ROW!r} row, found {len(totals)}"
-        )
-    seen = Counter(r["state"] for r in rows)
-    repeated = sorted(s for s, n in seen.items() if n > 1)
-    if repeated:
-        raise CrossCheckError(f"{path}: state(s) listed more than once: {repeated}")
-    for r in rows:
-        for c in figure_columns(header):
-            v = (r.get(c) or "").strip()
-            if v and not v.isdigit():
-                raise CrossCheckError(
-                    f"{path}: {r['state']}:{c} is {v!r}; figures are integers as "
-                    f"printed, with no separators"
-                )
-        page = r.get("page", "").strip()
-        if page and not page.isdigit():
-            raise CrossCheckError(
-                f"{path}: {r['state']} page {page!r} is not a PDF page number"
-            )
-        list_page = r.get("list_page", "").strip()
-        if list_page and not _LIST_PAGE.match(list_page):
-            raise CrossCheckError(
-                f"{path}: {r['state']} list_page {list_page!r} is not a page or "
-                f"pages in the overlap file's form ('14' or '14, 15')"
-            )
-    return rows
-
-
-#: A candidate list's PDF page(s), as the overlap file cites them: ``14, 15``.
-_LIST_PAGE = re.compile(r"^\d+(, \d+)*$")
-
-
-def list_pages(value: str) -> list[int]:
-    """``"14, 15"`` -> ``[14, 15]``; an empty cell -> ``[]``."""
-    return [int(p) for p in value.split(",")] if value.strip() else []
-
-
-def figure_columns(header: Iterable[str]) -> list[str]:
-    """The columns that hold transcribed figures, in header order."""
-    return [c for c in header if c not in NON_FIGURE_COLUMNS]
-
-
-def _figure(row: Mapping[str, str], column: str) -> int:
-    value = (row.get(column) or "").strip()
-    return int(value) if value else 0
-
-
-_ACCEPT = re.compile(r"^(?P<key>[^:=]+:[^:=]+)=(?P<diff>[+-]?\d+)$")
-
-
-def parse_acceptances(specs: Iterable[str]) -> dict[str, int]:
-    """Parse ``STATE:COLUMN=±N`` acceptances into ``{"STATE:COLUMN": N}``.
-
-    ``N`` is the printed table's own error, computed sum minus printed figure,
-    and is required: an acceptance pins the one difference the page shows, so a
-    further transcription error in the same cell or column still fails.
-    """
-    out: dict[str, int] = {}
-    for spec in specs:
-        m = _ACCEPT.match(spec.strip())
-        if not m:
-            raise CrossCheckError(
-                f"--accept-mismatch {spec!r}: expected STATE:COLUMN=±N, the "
-                f"difference (sum minus printed) the page shows"
-            )
-        if m["key"] in out:
-            raise CrossCheckError(f"--accept-mismatch names {m['key']} twice")
-        out[m["key"]] = int(m["diff"])
-    return out
-
-
-def checksum(
-    rows: Sequence[Mapping[str, str]],
-    *,
-    complete: bool = False,
-    total_column: str = "Total",
-    accept: Iterable[str] = (),
-) -> ChecksumResult:
-    """Check a transcribed national table against its own printed totals.
-
-    Every figure column must sum, over the state rows, to the printed totals
-    row. With ``complete`` (every figure column of the table transcribed), each
-    state row's other figures must also sum to its ``total_column``; a partial
-    grid never satisfies that, so the row check runs only when asked.
-
-    ``accept`` names mismatches (``STATE:COLUMN=±N``; ``TOTAL:COLUMN=±N`` for a
-    column sum) that are the printed table's own, each at the difference the
-    page shows; they are recorded rather than failed. A named cell whose
-    difference is not ``N`` still fails. Naming a cell that does not mismatch
-    raises :class:`CrossCheckError`, so a stale acceptance cannot linger.
-
-    This is the one checksum ``compare`` calls; E17-S8's in-package validator
-    replaces it.
-    """
-    if not rows:
-        raise CrossCheckError("the table has no rows")
-    header = list(rows[0])
-    columns = figure_columns(header)
-    states = [r for r in rows if r["state"] != TOTAL_ROW]
-    printed = next(r for r in rows if r["state"] == TOTAL_ROW)
-
-    found: list[Mismatch] = []
-    for c in columns:
-        computed = sum(_figure(r, c) for r in states)
-        if computed != _figure(printed, c):
-            found.append(Mismatch(TOTAL_ROW, c, computed, _figure(printed, c)))
-    if complete:
-        if total_column not in columns:
-            raise CrossCheckError(
-                f"--complete needs a {total_column!r} column; the table has {columns}"
-            )
-        others = [c for c in columns if c != total_column]
-        for r in states:
-            computed = sum(_figure(r, c) for c in others)
-            if computed != _figure(r, total_column):
-                printed_total = _figure(r, total_column)
-                found.append(
-                    Mismatch(r["state"], total_column, computed, printed_total)
-                )
-
-    accepted = parse_acceptances(accept)
-    unused = sorted(set(accepted) - {m.key for m in found})
-    if unused:
-        raise CrossCheckError(
-            f"--accept-mismatch names cell(s) that do not mismatch: {unused}"
-        )
-
-    def _is_accepted(m: Mismatch) -> bool:
-        return accepted.get(m.key) == m.computed - m.printed
-
-    return ChecksumResult(
-        rows=len(states),
-        columns=columns,
-        failures=[m for m in found if not _is_accepted(m)],
-        accepted=[m for m in found if _is_accepted(m)],
-    )
 
 
 # --- the MIT side ----------------------------------------------------------------
@@ -397,13 +191,15 @@ def mit_side(
 
 
 def parse_columns(spec: str) -> dict[str, str]:
-    """Parse ``total=<label>,rep=<label>,dem=<label>`` into a measure map."""
+    """Parse ``total=<column_id>,rep=<column_id>,dem=<column_id>`` into a measure
+    map: each names a popular-vote column of the edition, or ``total``."""
     out: dict[str, str] = {}
     for part in spec.split(","):
         key, sep, label = part.partition("=")
         if not sep or key.strip() not in MEASURES or not label.strip():
             raise CrossCheckError(
-                f"--columns {spec!r}: expected total=<label>,rep=<label>,dem=<label>"
+                f"--columns {spec!r}: expected total=<column_id>,rep=<column_id>,"
+                "dem=<column_id>"
             )
         out[key.strip()] = label.strip()
     if set(out) != set(MEASURES):
@@ -411,66 +207,106 @@ def parse_columns(spec: str) -> dict[str, str]:
     return out
 
 
+def _mit_label(state: str) -> str:
+    if state == TOTAL_ROW:
+        return TOTAL_ROW
+    try:
+        return _LABEL_BY_CANONICAL[state]
+    except KeyError:
+        raise CrossCheckError(f"{state!r} is not one of the jurisdictions") from None
+
+
+def _figure_text(value: int | None) -> str:
+    return "empty" if value is None else f"{value:,}"
+
+
+def _describe(c: ClerkCorrection) -> str:
+    """One correction, for the record ``render`` discloses. A row-level ``differs``
+    (no ``column_id``) names the state alone."""
+    a = c.address
+    part = "" if a.part is None else f" part {a.part}"
+    where = _mit_label(a.state) + (f":{a.column_id}{part}" if a.column_id else "")
+    printed = _figure_text(c.printed)
+    if c.kind == "set":
+        return f"{where} printed {printed}, corrected to {c.corrected:,} ({c.basis})"
+    if c.kind == "differs":
+        return (
+            f"{where} national table {printed}, the {c.disagrees_with} "
+            f"(p. {c.other_page}) {_figure_text(c.other_figure)}"
+        )
+    return f"{where} printed {printed} (difference {c.difference:+,})"
+
+
 def compare(
-    rows: Sequence[Mapping[str, str]],
+    edition: str | Path,
     load_mit: Callable[[], pd.DataFrame],
-    year: int,
     columns: Mapping[str, str],
     *,
-    complete: bool = False,
-    accept: Iterable[str] = (),
+    pins: Mapping[int, Pin],
+    corrections: Sequence[ClerkCorrection],
     totals_exceptions: dict[tuple[int, str], int] | None = None,
 ) -> dict[str, Any]:
-    """Compare a transcribed national table with MIT under #730's rule.
+    """Compare a transcribed edition (D145) with MIT under #730's rule.
 
-    Runs :func:`checksum` on the same rows first and refuses (raises
-    :class:`CrossCheckError`) when it fails; ``load_mit`` is called only after
-    the table has passed, so a refused table never reads MIT. Returns the
-    per-year record ``render`` reads: every jurisdiction's Clerk and MIT
-    figures, the differences (Clerk minus MIT), the match count, the nominees,
-    and any accepted mismatches.
+    Reads the edition through :func:`usvote.transcription_checks.load_checked_edition`,
+    the package's validator (structure, checksums and corrections, #786), which raises
+    :class:`~usvote.transcription.TranscriptionError` for an edition with any problem;
+    ``load_mit`` is called only after the edition has passed, so a refused edition
+    never reads MIT. The year is the edition's own. Clerk figures are the corrected
+    cells, each cell's parts summed. Returns the per-year record ``render`` reads:
+    every jurisdiction's Clerk and MIT figures, the differences (Clerk minus MIT), the
+    match count, the nominees, and the edition's corrections of all three kinds.
     """
-    result = checksum(
-        rows, complete=complete, total_column=columns["total"], accept=accept
-    )
-    if not result.ok:
+    t = load_checked_edition(Path(edition), pins=pins, corrections=corrections)
+    year = t.edition.year
+    unknown_cols = sorted(set(columns.values()) - set(t.figure_columns))
+    if unknown_cols:
         raise CrossCheckError(
-            "the table fails its checksum, so MIT is not compared: "
-            + "; ".join(m.describe() for m in result.failures)
+            f"--columns names column(s) the edition has no popular-vote column or "
+            f"total for: {unknown_cols}"
         )
-    missing_cols = sorted(set(columns.values()) - set(result.columns))
-    if missing_cols:
-        raise CrossCheckError(
-            f"--columns names column(s) not in the table: {missing_cols}"
-        )
-    states = {r["state"]: r for r in rows if r["state"] != TOTAL_ROW}
-    unknown = sorted(set(states) - JURISDICTIONS)
+    states = {_mit_label(r.state): r for r in t.rows}
     absent = sorted(JURISDICTIONS - set(states))
-    if unknown or absent:
+    if absent:
         raise CrossCheckError(
-            f"the table's states do not match the {len(JURISDICTIONS)} "
-            f"jurisdictions: unknown {unknown}, missing {absent}"
+            f"the edition's states do not match the {len(JURISDICTIONS)} "
+            f"jurisdictions: missing {absent}"
         )
 
     figures, nominees = mit_side(load_mit(), year, totals_exceptions=totals_exceptions)
+    measure_columns = set(columns.values())
     out_rows: list[dict[str, Any]] = []
     for label in sorted(states):
         r = states[label]
-        clerk: dict[str, Any] = {k: _figure(r, columns[k]) for k in MEASURES}
-        page = (r.get("page") or "").strip()
-        clerk["national_page"] = int(page) if page else None
-        clerk["list_page"] = list_pages(r.get("list_page") or "")
+        clerk: dict[str, Any] = {k: sum(r.cells[columns[k]]) for k in MEASURES}
+        clerk["national_page"] = r.page
+        clerk["list_page"] = sorted(
+            {
+                g.printing_page
+                for g in t.readings
+                if g.state == r.state
+                and g.column_id in measure_columns
+                and g.printing == "candidate_list"
+                and g.printing_page is not None
+            }
+        )
         m = figures[label]
         diffs = {
             k: [clerk[k], m[k], clerk[k] - m[k]] for k in MEASURES if clerk[k] != m[k]
         }
         out_rows.append({"state": label, "clerk": clerk, "mit": m, "diffs": diffs})
+    mine = [c for c in corrections if c.address.year == year]
     return {
+        "year": year,
         "rows": out_rows,
         "match": sum(1 for r in out_rows if not r["diffs"]),
         "compared": len(out_rows),
         "nominees": nominees,
-        "accepted_mismatches": [m.describe() for m in result.accepted],
+        "accepted_mismatches": [
+            _describe(c) for c in mine if c.kind == "printed_mismatch"
+        ],
+        "corrected_figures": [_describe(c) for c in mine if c.kind == "set"],
+        "differing_printings": [_describe(c) for c in mine if c.kind == "differs"],
     }
 
 
@@ -547,6 +383,9 @@ def _unpaired(
 #: The ``classify.json`` key holding each year's Electoral College recipients
 #: with no popular-vote line.
 NO_PV_LINE_KEY = "no_popular_vote_line"
+#: The page column's text for a row whose measure figures have no second reading in
+#: the candidate list, so the overlap file has no candidate-list page to cite.
+NO_LIST_PAGE_MARKER = "no candidate-list reading"
 
 
 def edition_file(year: int) -> str:
@@ -578,7 +417,8 @@ def render(classify: Mapping[str, Any], years: Mapping[int, Mapping[str, Any]]) 
     with no popular-vote line. A discrepancy with no entry prints
     ``UNCLASSIFIED``; a year with no recipient entry prints ``not recorded``.
     The page column follows the overlap file: the candidate list's page, then
-    ``table`` and the national table's page. The output is printed for a person
+    ``table`` and the national table's page; a row with no candidate-list reading
+    prints :data:`NO_LIST_PAGE_MARKER` in its place. The output is printed for a person
     to paste into the overlap file; nothing here writes that file.
     """
     no_pv: Mapping[str, Sequence[str]] = classify.get(NO_PV_LINE_KEY, {})
@@ -599,7 +439,9 @@ def render(classify: Mapping[str, Any], years: Mapping[int, Mapping[str, Any]]) 
         for r in v["rows"]:
             c, m = r["clerk"] or {}, r["mit"] or {}
             listed = c.get("list_page") or []
-            cited = [", ".join(str(p) for p in listed)] if listed else []
+            cited = [
+                ", ".join(str(p) for p in listed) if listed else NO_LIST_PAGE_MARKER
+            ]
             if c.get("national_page"):
                 cited.append(f"table {c['national_page']}")
             pages = "; ".join(cited)
@@ -614,6 +456,21 @@ def render(classify: Mapping[str, Any], years: Mapping[int, Mapping[str, Any]]) 
             out.append(
                 f"\nThe printed table does not add up at {len(accepted)} "
                 f"cell(s), recorded as found: " + "; ".join(accepted) + "."
+            )
+        corrected = v.get("corrected_figures") or []
+        if corrected:
+            out.append(
+                f"\n{len(corrected)} figure(s) are corrected from the national "
+                "table's own cells, totals or notes (docs/corrections.md): "
+                + "; ".join(corrected)
+                + "."
+            )
+        differing = v.get("differing_printings") or []
+        if differing:
+            out.append(
+                f"\nAnother printing of the edition shows a different figure at "
+                f"{len(differing)} place(s); the comparison follows the national "
+                "table (docs/corrections.md): " + "; ".join(differing) + "."
             )
         recipients = no_pv.get(str(y))
         listed = ", ".join(recipients) if recipients else "none"
@@ -724,40 +581,28 @@ def load_cmp(path: str | Path) -> dict[int, dict[str, Any]]:
 # --- CLI -------------------------------------------------------------------------
 
 
-def _cmd_checksum(a: argparse.Namespace) -> int:
-    result = checksum(
-        read_table(a.table),
-        complete=a.complete,
-        total_column=a.total_column,
-        accept=a.accept_mismatch,
-    )
-    print(f"{result.rows} rows; columns {result.columns}")
-    for m in result.accepted:
-        print(f"ACCEPTED (Clerk-side finding) {m.describe()}")
-    for m in result.failures:
-        print(f"MISMATCH {m.describe()}")
-    print("checksum: OK" if result.ok else "checksum: FAILED")
-    return 0 if result.ok else 1
-
-
 def _cmd_compare(a: argparse.Namespace) -> int:
     rec = compare(
-        read_table(a.table),
+        a.edition,
         lambda: load_mit_president_csv(a.mit_csv),
-        a.year,
         parse_columns(a.columns),
-        complete=a.complete,
-        accept=a.accept_mismatch,
+        pins=pins_from_catalog(CLERK_EDITIONS),
+        corrections=CLERK_CORRECTIONS,
     )
-    Path(a.out).write_text(json.dumps({str(a.year): rec}, indent=1) + "\n")
+    year = _edition_year(rec)
+    Path(a.out).write_text(json.dumps({str(year): rec}, indent=1) + "\n")
     print(
-        f"{a.year}: {rec['match']}/{rec['compared']} jurisdictions match on all "
+        f"{year}: {rec['match']}/{rec['compared']} jurisdictions match on all "
         f"three (nominees: R {rec['nominees']['rep']}, D {rec['nominees']['dem']})"
     )
     for r in rec["rows"]:
         if r["diffs"]:
             print(f"  {r['state']} {r['diffs']}")
     return 0
+
+
+def _edition_year(rec: Mapping[str, Any]) -> int:
+    return int(rec["year"])
 
 
 def _cmd_linediff(a: argparse.Namespace) -> int:
@@ -789,38 +634,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = p.add_subparsers(dest="command", required=True)
 
-    def _table_opts(sp: argparse.ArgumentParser) -> None:
-        sp.add_argument(
-            "--complete",
-            action="store_true",
-            help="every figure column is transcribed, so check row sums too",
-        )
-        sp.add_argument(
-            "--accept-mismatch",
-            action="append",
-            default=[],
-            metavar="STATE:COLUMN=±N",
-            help=(
-                "a printed-table mismatch to record, not fail, at the difference "
-                "(sum minus printed) the page shows; TOTAL:COLUMN=±N for a column sum"
-            ),
-        )
-
-    c = sub.add_parser("checksum", help="check a transcribed national table")
-    c.add_argument("table")
-    c.add_argument("--total-column", default="Total")
-    _table_opts(c)
-    c.set_defaults(func=_cmd_checksum)
-
-    m = sub.add_parser("compare", help="compare a checked table with MIT")
-    m.add_argument("table")
+    m = sub.add_parser("compare", help="compare a checked edition with MIT")
+    m.add_argument("edition", help="an edition directory in the D145 format")
     m.add_argument("mit_csv")
-    m.add_argument("year", type=int)
     m.add_argument("out")
     m.add_argument(
-        "--columns", required=True, help="total=<label>,rep=<label>,dem=<label>"
+        "--columns",
+        required=True,
+        help="total=<column_id>,rep=<column_id>,dem=<column_id>",
     )
-    _table_opts(m)
     m.set_defaults(func=_cmd_compare)
 
     ld = sub.add_parser("linediff", help="pair a differing state's lines with MIT rows")
@@ -842,6 +664,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return int(args.func(args))
     except (
         CrossCheckError,
+        TranscriptionError,
         MITReadError,
         MITTransformError,
         MITReconcileError,
