@@ -907,13 +907,36 @@ def test_the_transcription_module_is_stdlib_only() -> None:
     assert not third_party, f"transcription.py must stay stdlib-only; {third_party}"
 
 
+def test_the_transcription_checks_module_imports_only_the_reader() -> None:
+    """``usvote/transcription_checks.py`` imports only the standard library and
+    ``usvote.transcription`` (#786, D146 (1)).
+
+    E17-S14's load and E17-S17's gate in the snapshot build call its
+    ``load_checked_edition``, and no top-level module but the composition roots may
+    import ``usvote.clerk``; an import of anything else would carry that dependency
+    into both.
+    """
+    imported = _imported_names((PKG_ROOT / "transcription_checks.py").read_text())
+    usvote_imports = {n for n in imported if n.split(".")[0] == "usvote"}
+    others = sorted(
+        n
+        for n in usvote_imports
+        if n != "usvote.transcription" and not n.startswith("usvote.transcription.")
+    )
+    assert "usvote.transcription" in usvote_imports, "the scan found no import"
+    assert not others, f"transcription_checks.py imports {others}"
+    third_party = _non_stdlib_imports(imported)
+    assert not third_party, f"transcription_checks.py must stay stdlib-only; {third_party}"
+
+
 #: The modules that may read the transcribed electoral-vote cells (D145 (5), as
 #: clarified during #764's review). Each is a record of the print, never an
 #: electoral-vote fact: the spine supplies those (D006), and D024 §5 keeps elector
-#: counts out of structured warehouse columns. A story that needs the cells (#786, if
-#: it rules that its checksums cover the electoral columns) adds itself here, with the
-#: ruling that lets it.
-_ELECTORAL_CELL_READERS = frozenset({"transcription.py"})
+#: counts out of structured warehouse columns. A story that needs the cells adds itself
+#: here, with the ruling that lets it: ``transcription_checks.py`` adds up the
+#: electoral-vote columns against their printed totals, and reads the cells for
+#: nothing else (#786, D146 (7)).
+_ELECTORAL_CELL_READERS = frozenset({"transcription.py", "transcription_checks.py"})
 
 
 def _names_attribute(source: str, attr: str) -> bool:
@@ -961,11 +984,12 @@ def _electoral_reader_problems(readers: set[str]) -> list[str]:
 
 def test_the_electoral_reader_comparison_runs_both_ways() -> None:
     """Non-vacuity for the comparison: a planted reader and a stale entry each fail."""
-    assert _electoral_reader_problems({"transcription.py", "clerk/load.py"}) == [
+    readers = {"transcription.py", "transcription_checks.py"}
+    assert _electoral_reader_problems({*readers, "clerk/load.py"}) == [
         "not allowlisted: clerk/load.py"
     ]
-    assert _electoral_reader_problems(set()) == [
-        "stale allowlist entry: transcription.py"
+    assert _electoral_reader_problems({"transcription.py"}) == [
+        "stale allowlist entry: transcription_checks.py"
     ]
 
 

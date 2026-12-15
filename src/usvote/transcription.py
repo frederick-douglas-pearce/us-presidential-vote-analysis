@@ -30,12 +30,14 @@ tab-separated files (D138 (f), D145):
   ``eye_check`` or ``single`` (named), an optional ``digit_unclear`` qualifier, and the
   lines summed where the second reading is a sum of printed lines.
 
-**One cell address**: (year, state, column_id, part). #786's corrections and #787's
-heading-keyed loci resolve through it.
+**One cell address**: (year, state, column_id, part), :class:`CellAddress`. #786's
+corrections and #787's heading-keyed loci resolve through it.
 
 **What this module does not do.** It checks structure only. The arithmetic (column,
-row and national totals) is E17-S8b's (#786); the heading map, the ruled cases and the
-note detector are E17-S8c's (#787).
+row and national totals) and the correction constants are
+:mod:`usvote.transcription_checks` (E17-S8b, #786, D146), whose
+``load_checked_edition`` is the one entry point for a reader that uses the figures;
+the heading map, the ruled cases and the note detector are E17-S8c's (#787).
 
 **Electoral-vote cells are a record of the print, never a fact** (D145 (5), as clarified
 during #764's review). The spine supplies electoral votes (D006, D141 (1)), and D024 §5
@@ -177,6 +179,17 @@ CITATION_CREDITS: tuple[str, ...] = (
 
 class TranscriptionError(Exception):
     """A transcription cannot be read, or fails the structural checks."""
+
+
+class CellAddress(NamedTuple):
+    """One figure's address (D145 (3)): ``part`` numbers a figure of a cell printing
+    more than one, from 1 in print order, and is ``None`` for a cell printing one figure
+    or none. An empty ``column_id`` addresses a whole state row (D146 (5))."""
+
+    year: int
+    state: str
+    column_id: str
+    part: int | None = None
 
 
 class Pin(NamedTuple):
@@ -801,13 +814,14 @@ def _check_readings(t: Transcription, pins: Mapping[int, Pin]) -> list[str]:
     return problems
 
 
-def validate_transcription(path: Path, *, pins: Mapping[int, Pin]) -> list[str]:
-    """Return every structural problem with the transcription at ``path``; empty when
-    it is well formed. ``pins`` maps each year to its catalog :class:`Pin`."""
-    try:
-        t = read_transcription(path)
-    except TranscriptionError as e:
-        return [str(e)]
+def grid_problems(t: Transcription) -> list[str]:
+    """The structural problems in ``columns.tsv`` and ``table.tsv`` alone: when there
+    are none, the grid can be added up (:mod:`usvote.transcription_checks`)."""
+    return [*_check_columns(t), *_check_table(t)]
+
+
+def structural_problems(t: Transcription, *, pins: Mapping[int, Pin]) -> list[str]:
+    """Every structural problem with a transcription already read."""
     return [
         *_check_edition(t, pins),
         *_check_columns(t),
@@ -815,6 +829,17 @@ def validate_transcription(path: Path, *, pins: Mapping[int, Pin]) -> list[str]:
         *_check_notes(t),
         *_check_readings(t, pins),
     ]
+
+
+def validate_transcription(path: Path, *, pins: Mapping[int, Pin]) -> list[str]:
+    """Return every structural problem with the transcription at ``path``; empty when
+    it is well formed. ``pins`` maps each year to its catalog :class:`Pin`. The
+    arithmetic is :func:`usvote.transcription_checks.validate_edition`'s."""
+    try:
+        t = read_transcription(path)
+    except TranscriptionError as e:
+        return [str(e)]
+    return structural_problems(t, pins=pins)
 
 
 def assert_transcription_valid(path: Path, *, pins: Mapping[int, Pin]) -> Transcription:

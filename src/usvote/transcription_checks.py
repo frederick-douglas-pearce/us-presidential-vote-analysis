@@ -1,0 +1,555 @@
+"""Checksums and corrections for the Clerk transcriptions (E17-S8b, #786; D146).
+
+A transcription (:mod:`usvote.transcription`, D145) records the House Clerk's national
+table as printed. This module adds it up against the edition's own printed totals and
+holds the corrections that are the only way past a sum that does not add up
+(D137 (2), as D141 (1) and D143 (3) narrow it).
+
+**The sums** (D146 (2)). Each is keyed by the sum, never by a cell:
+
+- ``column``: every column's state rows (each cell's parts, an empty cell 0) against
+  the ``TOTAL`` row's cell: each popular-vote column, ``total`` where printed, and each
+  electoral-vote column (D146 (7));
+- ``row``: in an edition that prints row totals, a state's popular-vote parts against
+  its ``total`` cell (an electoral-vote cell is never in a row sum);
+- ``national``: the ``TOTAL`` row's popular-vote cells against its ``total`` cell.
+
+**The corrections** (:data:`CLERK_CORRECTIONS`, D146 (3)–(6)) name a cell by its
+:class:`~usvote.transcription.CellAddress`, and come in three kinds:
+
+- ``set`` replaces a popular-vote figure for every reader. The validator recomputes the
+  corrected figure from its ``basis``, the national table's own cells, totals or note
+  (D141 (1)), and refuses a constant whose figure the table does not yield.
+- ``printed_mismatch`` changes no figure: a sum does not tie as printed, and the
+  constant pins the difference the page shows (the figure as printed minus the figure
+  the table's other cells and totals imply), so a second error in the same sum still
+  fails.
+- ``differs`` changes no figure and touches no sum: another printing (the candidate
+  list, the recapitulation or a state section) disagrees with the national table. On a
+  cell with figures it is tied to the cell's second reading, which must come from a
+  different printing.
+
+**The residual model** (D146 (2)): apply the ``set`` corrections; take each sum's
+residual, computed minus printed; subtract each ``printed_mismatch``'s difference from
+every sum its cell is in (added where the cell is summed, taken away where it is the
+printed side); every residual must then be 0, and every ``printed_mismatch`` must name
+a sum that did not tie.
+
+**One entry point** for a reader that uses the figures: :func:`load_checked_edition`
+validates the structure, the sums and the corrections, and returns the transcription
+with its ``set`` corrections applied. ``corrections`` is a required argument, as
+``pins`` is: the synthetic test editions carry real years.
+
+**Top-level and stdlib-only** (D146 (1)): E17-S17's gate in the snapshot build re-runs
+the sums with the corrections, and no top-level module but the composition roots may
+import :mod:`usvote.clerk`. This module imports only the standard library and
+:mod:`usvote.transcription` (``tests/unit/test_layering.py``). It reads
+``Row.electoral_cells`` to add up the electoral-vote columns and for nothing else
+(D145 (5), as D146 (7) clarifies it).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal, get_args
+
+from usvote.transcription import (
+    TOTAL_COLUMN,
+    TOTAL_ROW,
+    CellAddress,
+    Pin,
+    Row,
+    Transcription,
+    TranscriptionError,
+    grid_problems,
+    read_transcription,
+    structural_problems,
+)
+
+CorrectionKind = Literal["set", "printed_mismatch", "differs"]
+Disagreement = Literal[
+    "candidate_list",
+    "recapitulation",
+    "state_section",
+    "national_cells",
+    "national_total",
+    "national_note",
+]
+Basis = Literal["row_sum", "column_remainder", "row_remainder", "note"]
+
+CORRECTION_KINDS: tuple[str, ...] = get_args(CorrectionKind)
+DISAGREEMENTS: tuple[str, ...] = get_args(Disagreement)
+BASES: tuple[str, ...] = get_args(Basis)
+
+#: What a ``differs`` correction may say disagreed: another printing (D143 (3)).
+OTHER_PRINTINGS: tuple[str, ...] = ("candidate_list", "recapitulation", "state_section")
+#: What a ``printed_mismatch`` may say the figure disagreed with: the national table's
+#: own cells (a total that is not their sum) or a total (a cell its total does not
+#: imply).
+MISMATCH_DISAGREEMENTS: tuple[str, ...] = ("national_cells", "national_total")
+#: A ``set`` correction's basis fixes what it disagreed with.
+BASIS_DISAGREEMENT: Mapping[str, str] = {
+    "row_sum": "national_cells",
+    "column_remainder": "national_total",
+    "row_remainder": "national_total",
+    "note": "national_note",
+}
+#: The bases that need a printed row total.
+ROW_BASES: frozenset[str] = frozenset({"row_sum", "row_remainder"})
+
+#: A figure printed in a note's text, thousands separators allowed.
+_NOTE_FIGURE = re.compile(r"[0-9][0-9,]*")
+
+
+@dataclass(frozen=True)
+class ClerkCorrection:
+    """One provenance-carrying correction (D146 (3)).
+
+    ``printed`` is the national table's figure at ``address`` as transcribed, or
+    ``None`` for an empty cell or a state the table has no row for. ``corrected`` and
+    ``basis`` belong to ``set``; ``difference`` to ``printed_mismatch``;
+    ``other_figure`` and ``other_page`` (the other printing's figure and the page that
+    prints it) to ``differs``. ``source`` cites the edition and page; ``explanation``
+    says what the page holds; ``ruling`` names the owner ruling or decision, where one
+    exists. Every constant has a row in ``docs/corrections.md``.
+    """
+
+    address: CellAddress
+    kind: str
+    disagrees_with: str
+    printed: int | None
+    source: str
+    explanation: str
+    corrected: int | None = None
+    basis: str | None = None
+    difference: int | None = None
+    other_figure: int | None = None
+    other_page: int | None = None
+    ruling: str = ""
+
+
+#: Every correction to a Clerk edition's national table. Each has a test (its edition
+#: validates with it and fails without it) and a row in ``docs/corrections.md``.
+CLERK_CORRECTIONS: tuple[ClerkCorrection, ...] = (
+    ClerkCorrection(
+        address=CellAddress(1932, "Pennsylvania", "ev"),
+        kind="printed_mismatch",
+        disagrees_with="national_total",
+        printed=34,
+        difference=-2,
+        source=(
+            "Statistics of the Congressional and Presidential Election of November 8, "
+            "1932, national table, pp. 42-43"
+        ),
+        explanation=(
+            "Pennsylvania's electoral-vote cell prints 34, and the column's printed "
+            "total, 531, is the sum of its cells with Pennsylvania at 36; the table "
+            "alone does not show which cell the difference sits in, and the spine's "
+            "36 for Pennsylvania places it there (D141 (1)), as a record of the print "
+            "that no module reads as an electoral-vote figure (D006)."
+        ),
+        ruling="D146 (7)",
+    ),
+)
+
+
+# ------------------------------------------------------------------------ helpers
+
+
+def _label(c: ClerkCorrection) -> str:
+    a = c.address
+    part = "" if a.part is None else f" part {a.part}"
+    return f"correction {a.year} {a.state!r} {a.column_id!r}{part}"
+
+
+def _kinds(t: Transcription) -> dict[str, str]:
+    """``column_id`` -> ``popular``, ``electoral`` or ``total``."""
+    kinds = {c.column_id: c.vote_kind for c in t.columns}
+    if t.has_total_column:
+        kinds[TOTAL_COLUMN] = "total"
+    return kinds
+
+
+def _all_rows(t: Transcription) -> tuple[Row, ...]:
+    return (*t.rows, t.total_row)
+
+
+def _cell(row: Row, column_id: str) -> tuple[int, ...]:
+    if column_id in row.cells:
+        return tuple(row.cells[column_id])
+    return tuple(row.electoral_cells[column_id])
+
+
+def _row(t: Transcription, state: str) -> Row | None:
+    return next((r for r in _all_rows(t) if r.state == state), None)
+
+
+def _popular(t: Transcription) -> list[str]:
+    return [c.column_id for c in t.columns if c.vote_kind == "popular"]
+
+
+def _note_figures(text: str) -> set[int]:
+    return {int(m.replace(",", "")) for m in _NOTE_FIGURE.findall(text)}
+
+
+# ------------------------------------------------------------- correction checks
+
+
+def correction_shape_problems(c: ClerkCorrection) -> list[str]:
+    """The problems with one constant that need no edition to see."""
+    label = _label(c)
+    problems: list[str] = []
+    if c.kind not in CORRECTION_KINDS:
+        return [f"{label}: kind {c.kind!r} not in {CORRECTION_KINDS}"]
+    if c.disagrees_with not in DISAGREEMENTS:
+        problems.append(
+            f"{label}: disagrees_with {c.disagrees_with!r} not in {DISAGREEMENTS}"
+        )
+    if not c.source.strip() or not c.explanation.strip():
+        problems.append(f"{label}: source or explanation empty")
+    if c.address.part is not None and c.address.part < 1:
+        problems.append(f"{label}: part {c.address.part} is not 1 or more")
+    if not c.address.column_id and c.kind != "differs":
+        problems.append(f"{label}: only a differs correction may name a whole row")
+    fields = {
+        "corrected": c.corrected,
+        "basis": c.basis,
+        "difference": c.difference,
+        "other_figure": c.other_figure,
+        "other_page": c.other_page,
+    }
+    allowed = {
+        "set": {"corrected", "basis"},
+        "printed_mismatch": {"difference"},
+        "differs": {"other_figure", "other_page"},
+    }[c.kind]
+    missing = sorted(k for k in allowed if fields[k] is None)
+    extra = sorted(k for k, v in fields.items() if k not in allowed and v is not None)
+    if missing or extra:
+        problems.append(f"{label}: a {c.kind} needs {missing} and takes no {extra}")
+        return problems
+    if c.kind == "set":
+        if c.basis not in BASES:
+            problems.append(f"{label}: basis {c.basis!r} not in {BASES}")
+        elif c.disagrees_with != BASIS_DISAGREEMENT[c.basis]:
+            problems.append(
+                f"{label}: a {c.basis} correction disagrees with "
+                f"{BASIS_DISAGREEMENT[c.basis]}, not {c.disagrees_with}"
+            )
+        if c.corrected == c.printed:
+            problems.append(f"{label}: corrected equals printed")
+    elif c.kind == "printed_mismatch":
+        if c.disagrees_with not in MISMATCH_DISAGREEMENTS:
+            problems.append(
+                f"{label}: a printed_mismatch disagrees with one of "
+                f"{MISMATCH_DISAGREEMENTS}, not {c.disagrees_with}"
+            )
+        if c.difference == 0:
+            problems.append(f"{label}: a difference of 0 is no mismatch")
+    else:
+        if c.disagrees_with not in OTHER_PRINTINGS:
+            problems.append(
+                f"{label}: a differs correction disagrees with one of "
+                f"{OTHER_PRINTINGS}, not {c.disagrees_with}"
+            )
+        if c.other_page is not None and c.other_page < 1:
+            problems.append(f"{label}: other_page {c.other_page} is not a page")
+    return problems
+
+
+def _figure(t: Transcription, c: ClerkCorrection) -> tuple[int | None, str | None]:
+    """The transcribed figure at ``c.address``, or a problem when it names none."""
+    a = c.address
+    label = _label(c)
+    if not a.column_id:
+        if _row(t, a.state) is not None:
+            return None, f"{label}: the national table has a row for this state"
+        return None, None
+    row = _row(t, a.state)
+    if row is None:
+        return None, f"{label}: no such row"
+    if a.column_id not in _kinds(t):
+        return None, f"{label}: no such column"
+    parts = _cell(row, a.column_id)
+    if a.part is None:
+        if len(parts) > 1:
+            return None, f"{label}: the cell prints {len(parts)} figures; name a part"
+        return (parts[0] if parts else None), None
+    if not 1 <= a.part <= len(parts):
+        return None, f"{label}: the cell has no part {a.part}"
+    return parts[a.part - 1], None
+
+
+def _set_problems(
+    t: Transcription, c: ClerkCorrection, figure: int | None
+) -> list[str]:
+    a = c.address
+    label = _label(c)
+    kind = _kinds(t)[a.column_id]
+    if kind == "electoral":
+        return [f"{label}: a set may not name an electoral-vote cell (D145 (5))"]
+    if a.state == TOTAL_ROW:
+        return [f"{label}: a set may not name the {TOTAL_ROW} row"]
+    if figure is None:
+        return [f"{label}: a set may not name an empty cell (D141 (1))"]
+    assert c.basis is not None and c.corrected is not None
+    if c.basis in ROW_BASES and not t.has_total_column:
+        return [f"{label}: a {c.basis} correction needs a printed total column"]
+    row = _row(t, a.state)
+    assert row is not None
+    parts = _cell(row, a.column_id)
+    index = (a.part or 1) - 1
+    others_in_cell = sum(parts) - parts[index]
+    expected: int | None
+    if c.basis == "row_sum":
+        if a.column_id != TOTAL_COLUMN:
+            return [f"{label}: a row_sum corrects the total column only"]
+        expected = sum(sum(row.cells[p]) for p in _popular(t))
+    elif c.basis == "row_remainder":
+        if kind != "popular":
+            return [f"{label}: a row_remainder corrects a popular-vote cell only"]
+        row_others = sum(sum(row.cells[p]) for p in _popular(t) if p != a.column_id)
+        expected = sum(row.cells[TOTAL_COLUMN]) - row_others - others_in_cell
+    elif c.basis == "column_remainder":
+        column_others = sum(
+            sum(r.cells[a.column_id]) for r in t.rows if r.state != a.state
+        )
+        printed_total = sum(t.total_row.cells[a.column_id])
+        expected = printed_total - column_others - others_in_cell
+    else:
+        notes = [
+            n
+            for n in t.notes
+            if n.state == a.state
+            and n.locus == "cell"
+            and n.column_id == a.column_id
+            and n.part in (None, a.part)
+        ]
+        if not any(c.corrected in _note_figures(n.text) for n in notes):
+            return [f"{label}: no note on the cell prints {c.corrected}"]
+        return []
+    if expected != c.corrected:
+        return [f"{label}: its {c.basis} gives {expected}, not {c.corrected}"]
+    return []
+
+
+def _differs_problems(
+    t: Transcription, c: ClerkCorrection, figure: int | None
+) -> list[str]:
+    a = c.address
+    label = _label(c)
+    if figure is None:
+        return []
+    if a.state == TOTAL_ROW:
+        return [f"{label}: a differs names a state row, not the {TOTAL_ROW} row"]
+    problems: list[str] = []
+    if c.other_figure == figure:
+        problems.append(f"{label}: other_figure equals the national table's figure")
+    reading = next(
+        (
+            g
+            for g in t.readings
+            if (g.state, g.column_id, g.part) == (a.state, a.column_id, a.part or 1)
+        ),
+        None,
+    )
+    if reading is None or reading.status != "second_reading":
+        problems.append(f"{label}: the cell has no second reading to tie it to")
+    elif reading.printing == c.disagrees_with:
+        problems.append(
+            f"{label}: the cell's second reading is the {reading.printing} "
+            "the correction says disagrees"
+        )
+    return problems
+
+
+def _correction_problems(t: Transcription, c: ClerkCorrection) -> list[str]:
+    """The problems with one constant against its edition."""
+    shape = correction_shape_problems(c)
+    if shape:
+        return shape
+    figure, problem = _figure(t, c)
+    if problem:
+        return [problem]
+    if c.printed != figure:
+        return [f"{_label(c)}: printed is {c.printed}, the transcription has {figure}"]
+    if c.kind == "set":
+        return _set_problems(t, c, figure)
+    if c.kind == "differs":
+        return _differs_problems(t, c, figure)
+    return []
+
+
+def correction_problems(
+    t: Transcription, corrections: Iterable[ClerkCorrection]
+) -> list[str]:
+    """Every problem with the corrections for ``t``'s year (others are ignored)."""
+    mine = [c for c in corrections if c.address.year == t.edition.year]
+    problems: list[str] = []
+    seen: set[CellAddress] = set()
+    for c in mine:
+        if c.address in seen:
+            problems.append(f"{_label(c)}: named twice")
+        seen.add(c.address)
+        problems.extend(_correction_problems(t, c))
+    return problems
+
+
+# ------------------------------------------------------------------------- sums
+
+
+def _apply_sets(t: Transcription, sets: Sequence[ClerkCorrection]) -> Transcription:
+    by_row: dict[str, list[ClerkCorrection]] = {}
+    for c in sets:
+        by_row.setdefault(c.address.state, []).append(c)
+    rows: list[Row] = []
+    for r in t.rows:
+        if r.state not in by_row:
+            rows.append(r)
+            continue
+        cells = {k: tuple(v) for k, v in r.cells.items()}
+        for c in by_row[r.state]:
+            assert c.corrected is not None
+            parts = list(cells[c.address.column_id])
+            parts[(c.address.part or 1) - 1] = c.corrected
+            cells[c.address.column_id] = tuple(parts)
+        rows.append(dataclasses.replace(r, cells=cells))
+    return dataclasses.replace(t, rows=tuple(rows))
+
+
+#: A sum's key: (``column``, column_id), (``row``, state) or (``national``, "").
+SumKey = tuple[str, str]
+
+
+def _sum_label(key: SumKey) -> str:
+    kind, name = key
+    return "national total" if kind == "national" else f"{kind} {name!r}"
+
+
+def _sums(t: Transcription) -> dict[SumKey, tuple[int, int]]:
+    """Every sum's (computed, printed), in reporting order."""
+    out: dict[SumKey, tuple[int, int]] = {}
+    ids = [c.column_id for c in t.columns]
+    if t.has_total_column:
+        ids.append(TOTAL_COLUMN)
+    for column_id in ids:
+        computed = sum(sum(_cell(r, column_id)) for r in t.rows)
+        out[("column", column_id)] = (computed, sum(_cell(t.total_row, column_id)))
+    if t.has_total_column:
+        popular = _popular(t)
+        for r in _all_rows(t):
+            computed = sum(sum(r.cells[p]) for p in popular)
+            key: SumKey = ("national", "") if r.state == TOTAL_ROW else ("row", r.state)
+            out[key] = (computed, sum(r.cells[TOTAL_COLUMN]))
+    return out
+
+
+def _sums_of(t: Transcription, address: CellAddress) -> list[tuple[SumKey, int]]:
+    """The sums a cell is in, each with +1 where it is summed and -1 where it is the
+    printed side."""
+    kind = _kinds(t)[address.column_id]
+    if address.state == TOTAL_ROW:
+        out: list[tuple[SumKey, int]] = [(("column", address.column_id), -1)]
+        if kind == "popular" and t.has_total_column:
+            out.append((("national", ""), +1))
+        elif kind == "total":
+            out.append((("national", ""), -1))
+        return out
+    out = [(("column", address.column_id), +1)]
+    if kind == "popular" and t.has_total_column:
+        out.append((("row", address.state), +1))
+    elif kind == "total":
+        out.append((("row", address.state), -1))
+    return out
+
+
+def sum_problems(t: Transcription, corrections: Iterable[ClerkCorrection]) -> list[str]:
+    """Every sum that does not add up once ``corrections`` (assumed valid, for ``t``'s
+    year) are applied, and every ``printed_mismatch`` that names no failing sum."""
+    mine = [c for c in corrections if c.address.year == t.edition.year]
+    corrected = _apply_sets(t, [c for c in mine if c.kind == "set"])
+    sums = _sums(corrected)
+    accounted: dict[SumKey, int] = {}
+    stale: list[str] = []
+    for c in mine:
+        if c.kind != "printed_mismatch":
+            continue
+        assert c.difference is not None
+        touched = _sums_of(corrected, c.address)
+        if all(sums[k][0] == sums[k][1] for k, _ in touched):
+            stale.append(f"{_label(c)}: names no sum that fails to add up")
+            continue
+        for k, sign in touched:
+            accounted[k] = accounted.get(k, 0) + sign * c.difference
+    problems: list[str] = []
+    for key, (computed, printed) in sums.items():
+        remaining = computed - printed - accounted.get(key, 0)
+        if remaining:
+            text = (
+                f"{_sum_label(key)}: the figures sum to {computed}, the edition "
+                f"prints {printed}"
+            )
+            if key in accounted:
+                text += f"; {remaining:+d} remains after the corrections naming it"
+            else:
+                text += f" ({remaining:+d})"
+            problems.append(text)
+    return problems + stale
+
+
+# ---------------------------------------------------------------- entry points
+
+
+def validate_edition(
+    path: Path,
+    *,
+    pins: Mapping[int, Pin],
+    corrections: Iterable[ClerkCorrection],
+) -> list[str]:
+    """Every problem with the edition at ``path``: structure, sums and corrections;
+    empty when it is well formed and adds up.
+
+    The sums run once ``columns.tsv`` and ``table.tsv`` are structurally clean, so a
+    transcriber sees the arithmetic before the rest is finished; then only the
+    corrections that are themselves valid are applied. The corrections' own problems
+    are reported once the whole edition is structurally clean.
+    """
+    try:
+        t = read_transcription(path)
+    except TranscriptionError as e:
+        return [str(e)]
+    structural = structural_problems(t, pins=pins)
+    if grid_problems(t):
+        return structural
+    mine = [c for c in corrections if c.address.year == t.edition.year]
+    valid = [c for c in mine if not _correction_problems(t, c)]
+    if structural:
+        return [*structural, *sum_problems(t, valid)]
+    return [*correction_problems(t, mine), *sum_problems(t, valid)]
+
+
+def load_checked_edition(
+    path: Path,
+    *,
+    pins: Mapping[int, Pin],
+    corrections: Iterable[ClerkCorrection],
+) -> Transcription:
+    """Validate the edition at ``path`` (:func:`validate_edition`) and return it with
+    its ``set`` corrections applied: the one way a reader of the figures gets them.
+    Raises :class:`~usvote.transcription.TranscriptionError` listing every problem."""
+    corrections = tuple(corrections)
+    problems = validate_edition(path, pins=pins, corrections=corrections)
+    if problems:
+        raise TranscriptionError(
+            f"{path}: {len(problems)} problems:\n"
+            + "\n".join(f"- {p}" for p in problems)
+        )
+    t = read_transcription(path)
+    sets = [
+        c for c in corrections if c.address.year == t.edition.year and c.kind == "set"
+    ]
+    return _apply_sets(t, sets)

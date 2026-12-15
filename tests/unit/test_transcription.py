@@ -34,6 +34,7 @@ from usvote.transcription import (
     read_transcription,
     validate_transcription,
 )
+from usvote.transcription_checks import CLERK_CORRECTIONS, load_checked_edition
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests" / "fixtures"
@@ -1128,7 +1129,10 @@ def test_data_clerk_holds_only_year_directories_and_its_readme() -> None:
 
 
 def _assert_edition_valid(year: int, data_dir: Path | None = None) -> None:
-    assert_transcription_valid(tr.edition_dir(year, data_dir), pins=CATALOG_PINS)
+    """Structure, checksums and corrections (#786), through the one entry point."""
+    load_checked_edition(
+        tr.edition_dir(year, data_dir), pins=CATALOG_PINS, corrections=CLERK_CORRECTIONS
+    )
 
 
 def test_the_committed_edition_check_runs_on_the_1932_fixture() -> None:

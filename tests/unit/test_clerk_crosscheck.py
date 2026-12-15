@@ -1,14 +1,14 @@
 """Unit tests for ``scripts/clerk_crosscheck.py``, the Clerk-vs-MIT cross-check tool (#733).
 
-Every input is synthetic: the small tables under ``tests/fixtures/clerk/`` and the
-51-jurisdiction tables built here hold invented figures, never a Clerk, MIT or UCSB
-value. The script is loaded by path, as the other ``scripts/`` tools' tests do.
+Every input is synthetic: the lines and classification files under
+``tests/fixtures/clerk/`` and the 51-jurisdiction editions built here (in the
+package's transcription format, D145) hold invented figures, never a Clerk, MIT or
+UCSB value. The script is loaded by path, as the other ``scripts/`` tools' tests do.
 """
 
 from __future__ import annotations
 
 import ast
-import csv
 import importlib.util
 import json
 import sys
@@ -18,14 +18,19 @@ from types import ModuleType
 import pandas as pd
 import pytest
 
+from usvote.clerk.__main__ import main as clerk_main
+from usvote.clerk.sources import CLERK_EDITIONS
 from usvote.mit.read import EXPECTED_COLUMNS
 from usvote.mit.reconcile import MIT_STATE_RECONCILIATIONS
+from usvote.transcription import CellAddress, TranscriptionError, pins_from_catalog
+from usvote.transcription_checks import ClerkCorrection
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests" / "fixtures" / "clerk"
 YEAR = 1980
 REP, DEM = "REAGAN, RONALD", "CARTER, JIMMY"
-COLUMNS = {"total": "Total", "rep": "Republican", "dem": "Democratic"}
+COLUMNS = {"total": "total", "rep": "reagan_r", "dem": "carter_d"}
+CATALOG_PINS = pins_from_catalog(CLERK_EDITIONS)
 
 
 def _load() -> ModuleType:
@@ -114,209 +119,105 @@ def _mit_frame(
     return df
 
 
-def _table_rows(
+def _canonical(label: str) -> str:
+    return MIT_STATE_RECONCILIATIONS[label]
+
+
+def _write_edition(
+    root: Path,
+    *,
+    year: int = YEAR,
     overrides: dict[str, tuple[int, int, int]] | None = None,
-) -> list[dict[str, str]]:
-    """A national-table grid matching :func:`_mit_frame`, with optional per-state
-    (dem, rep, total) overrides; the TOTAL row is the sum, so it always checks."""
-    out: list[dict[str, str]] = []
-    sums = [0, 0, 0]
-    for i, st in enumerate(STATES):
-        d, r, o = _figures(i)
-        dem, rep, tot = (overrides or {}).get(st, (d, r, d + r + o))
-        sums = [sums[0] + dem, sums[1] + rep, sums[2] + tot]
-        out.append(
-            {
-                "state": st,
-                "Democratic": str(dem),
-                "Republican": str(rep),
-                "Total": str(tot),
-                "page": "9",
-            }
-        )
-    out.append(
-        {
-            "state": "TOTAL",
-            "Democratic": str(sums[0]),
-            "Republican": str(sums[1]),
-            "Total": str(sums[2]),
-            "page": "",
-        }
+    typo: dict[str, int] | None = None,
+    total_delta: int = 0,
+    drop: str | None = None,
+    reading_pages: dict[str, dict[str, int]] | None = None,
+) -> Path:
+    """Write a 51-jurisdiction edition in the package's format (D145) matching
+    :func:`_mit_frame`. ``overrides`` sets a state's (dem, rep, total), its other
+    column absorbing the rest so the row still adds up; ``typo`` then moves a state's
+    Democratic cell by the given amount after the totals are summed (a cell that does
+    not add up); ``total_delta`` moves the grand total. Every popular-vote figure has
+    a second reading in the candidate list on page 14 unless ``reading_pages`` says
+    otherwise. The pin is the catalog's, so ``check`` and the CLI accept it."""
+    pin = CATALOG_PINS[year]
+    d = root / str(year)
+    d.mkdir()
+    edition = {
+        "year": str(year),
+        "source_url": pin.source_url,
+        "sha256": pin.sha256,
+        "citation": "Synthetic edition. Office of the Clerk, U.S. House of "
+        f"Representatives; clerk.house.gov, {pin.source_url}",
+        "table_title": "Synthetic national table",
+        "table_title_page": "5",
+        "table_pages": "5-6",
+        "column_type": "candidate",
+        "measure_heading": "Synthetic heading",
+        "measure_heading_page": "1",
+        "denominator_wording": "",
+        "denominator_page": "",
+        "denominator_note": "",
+        "denominator_none": "The synthetic edition prints no wording on its totals.",
+        "denominator_kind": "printed",
+        "denominator_rule": "",
+    }
+    (d / "edition.tsv").write_text(
+        "key\tvalue\n" + "".join(f"{k}\t{v}\n" for k, v in edition.items())
     )
-    return out
-
-
-def _write_tsv(path: Path, rows: list[dict[str, str]]) -> Path:
-    with open(path, "w", encoding="utf-8", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]), delimiter="\t")
-        w.writeheader()
-        w.writerows(rows)
-    return path
-
-
-# --- checksum --------------------------------------------------------------------
-
-
-class TestChecksum:
-    def test_partial_grid_passes_column_sums(self) -> None:
-        result = tool.checksum(tool.read_table(FIXTURES / "partial_ok.tsv"))
-        assert result.ok
-        assert result.rows == 3
-        assert result.columns == ["Democratic", "Republican", "Total"]
-
-    def test_partial_grid_fails_row_sums_under_complete(self) -> None:
-        # D + R never equals Total on a partial grid: the reason the row check is opt-in.
-        result = tool.checksum(
-            tool.read_table(FIXTURES / "partial_ok.tsv"), complete=True
-        )
-        assert {m.key for m in result.failures} == {
-            "ALPHA:Total",
-            "BETA:Total",
-            "GAMMA:Total",
-        }
-
-    def test_complete_grid_passes_row_sums(self) -> None:
-        assert tool.checksum(
-            tool.read_table(FIXTURES / "complete_ok.tsv"), complete=True
-        ).ok
-
-    def test_column_mismatch_fails_and_names_the_cell(self) -> None:
-        rows = tool.read_table(FIXTURES / "partial_ok.tsv")
-        rows[0]["Republican"] = "201"
-        result = tool.checksum(rows)
-        assert not result.ok
-        assert [(m.key, m.computed, m.printed) for m in result.failures] == [
-            ("TOTAL:Republican", 264, 263)
-        ]
-
-    def test_row_mismatch_reported_only_under_complete(self) -> None:
-        rows = tool.read_table(FIXTURES / "printing_error.tsv")
-        assert {m.key for m in tool.checksum(rows).failures} == {"TOTAL:Total"}
-        assert {m.key for m in tool.checksum(rows, complete=True).failures} == {
-            "TOTAL:Total",
-            "BETA:Total",
-        }
-
-    def test_accept_mismatch_admits_only_the_named_cells(self) -> None:
-        rows = tool.read_table(FIXTURES / "printing_error.tsv")
-        # BETA's row sums to 105 against a printed 106 (-1); the Total column to
-        # 428 against a printed 427 (+1).
-        one = tool.checksum(rows, complete=True, accept=["BETA:Total=-1"])
-        assert not one.ok
-        assert [m.key for m in one.accepted] == ["BETA:Total"]
-        assert [m.key for m in one.failures] == ["TOTAL:Total"]
-        both = tool.checksum(
-            rows, complete=True, accept=["BETA:Total=-1", "TOTAL:Total=+1"]
-        )
-        assert both.ok
-        assert {m.key for m in both.accepted} == {"BETA:Total", "TOTAL:Total"}
-
-    def test_accepted_cell_at_another_difference_still_fails(self) -> None:
-        # A further transcription error moving the column's sum is not absorbed.
-        rows = tool.read_table(FIXTURES / "printing_error.tsv")
-        rows[0]["Total"] = "311"  # TOTAL:Total now +2, not the accepted +1
-        result = tool.checksum(rows, accept=["TOTAL:Total=+1"])
-        assert not result.ok
-        assert [(m.key, m.computed - m.printed) for m in result.failures] == [
-            ("TOTAL:Total", 2)
-        ]
-        assert result.accepted == []
-
-    @pytest.mark.parametrize(
-        ("spec", "message"),
-        [
-            ("TOTAL:Total", "expected STATE:COLUMN"),
-            ("TOTAL=+1", "expected STATE:COLUMN"),
-            ("TOTAL:Total=1,000", "expected STATE:COLUMN"),
-        ],
+    (d / "columns.tsv").write_text(
+        "column_id\theading\tpage\tvote_kind\tparty_printed\tcandidate\tev_column_id\n"
+        "carter_d\tCarter (Democrat)\t5\tpopular\tDemocrat\tJimmy Carter\t\n"
+        "reagan_r\tReagan (Republican)\t5\tpopular\tRepublican\tRonald Reagan\t\n"
+        "other\tOther\t5\tpopular\t\t\t\n"
     )
-    def test_acceptance_needs_a_difference(self, spec: str, message: str) -> None:
-        rows = tool.read_table(FIXTURES / "printing_error.tsv")
-        with pytest.raises(tool.CrossCheckError, match=message):
-            tool.checksum(rows, accept=[spec])
-
-    def test_acceptance_named_twice_is_an_error(self) -> None:
-        rows = tool.read_table(FIXTURES / "printing_error.tsv")
-        with pytest.raises(tool.CrossCheckError, match="twice"):
-            tool.checksum(rows, accept=["TOTAL:Total=+1", "TOTAL:Total=+2"])
-
-    def test_accepting_a_cell_that_matches_is_an_error(self) -> None:
-        with pytest.raises(tool.CrossCheckError, match="do not mismatch"):
-            tool.checksum(
-                tool.read_table(FIXTURES / "partial_ok.tsv"), accept=["ALPHA:Total=+1"]
+    lines = ["state\tstate_printed\tpage\tcarter_d\treagan_r\tother\ttotal"]
+    readings = [
+        "state\tcolumn_id\tpart\tstatus\tprinting\tprinting_page\tlines\tqualifier"
+        "\treading_note"
+    ]
+    sums = [0, 0, 0, 0]
+    for i, label in enumerate(STATES):
+        if label == drop:
+            continue
+        dem, rep, o = _figures(i)
+        dem, rep, tot = (overrides or {}).get(label, (dem, rep, dem + rep + o))
+        row = [dem, rep, tot - dem - rep, tot]
+        sums = [a + b for a, b in zip(sums, row, strict=True)]
+        row[0] += (typo or {}).get(label, 0)
+        state = _canonical(label)
+        lines.append("\t".join([state, "", "5", *map(str, row)]))
+        pages = (reading_pages or {}).get(label, {})
+        for column in ("carter_d", "reagan_r", "other", "total"):
+            page = pages.get(column, 14)
+            readings.append(
+                f"{state}\t{column}\t1\tsecond_reading\tcandidate_list\t{page}\t\t\t"
             )
+    sums[3] += total_delta
+    lines.append("\t".join(["TOTAL", "Grand total", "6", *map(str, sums)]))
+    (d / "table.tsv").write_text("\n".join(lines) + "\n")
+    (d / "notes.tsv").write_text("marker\tstate\tlocus\tcolumn_id\tpart\ttext\tpage\n")
+    (d / "readings.tsv").write_text("\n".join(readings) + "\n")
+    return d
 
-    def test_cli_exit_status(self, capsys: pytest.CaptureFixture[str]) -> None:
-        assert tool.main(["checksum", str(FIXTURES / "partial_ok.tsv")]) == 0
-        assert tool.main(["checksum", str(FIXTURES / "printing_error.tsv")]) == 1
-        assert "MISMATCH TOTAL:Total" in capsys.readouterr().out
-        assert (
-            tool.main(
-                [
-                    "checksum",
-                    str(FIXTURES / "printing_error.tsv"),
-                    "--accept-mismatch",
-                    "TOTAL:Total=+1",
-                ]
-            )
-            == 0
-        )
-        out = capsys.readouterr().out
-        assert (
-            "ACCEPTED (Clerk-side finding) TOTAL:Total: sum 428 vs printed 427" in out
-        )
-        assert "MISMATCH" not in out
 
-    def test_cli_complete_and_total_column(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        argv = ["checksum", str(FIXTURES / "printing_error.tsv")]
-        accept = ["--accept-mismatch", "TOTAL:Total=+1"]
-        assert tool.main([*argv, *accept]) == 0
-        assert tool.main([*argv, *accept, "--complete"]) == 1
-        assert "MISMATCH BETA:Total" in capsys.readouterr().out
-        renamed = tmp_path / "t.tsv"
-        renamed.write_text(
-            (FIXTURES / "complete_ok.tsv").read_text().replace("\tTotal\t", "\tTot\t")
-        )
-        assert tool.main(["checksum", str(renamed), "--complete"]) == 2
-        assert (
-            tool.main(["checksum", str(renamed), "--complete", "--total-column", "Tot"])
-            == 0
-        )
-
-    def test_cli_input_errors_exit_2(self, tmp_path: Path) -> None:
-        assert tool.main(["checksum", str(tmp_path / "missing.tsv")]) == 2
-
-    @pytest.mark.parametrize(
-        ("content", "message"),
-        [
-            ("state\tTotal\nA\t1\n", "exactly one 'TOTAL' row"),
-            ("state\tTotal\nA\t1\nA\t1\nTOTAL\t2\n", "more than once"),
-            ("state\tTotal\nA\t1,000\nTOTAL\t1000\n", "no separators"),
-            ("name\tTotal\nTOTAL\t1\n", "lacks \\['state'\\]"),
-            ("state\tTotal\tpage\nA\t1\t\t5\nTOTAL\t1\t\n", "line 2 does not have"),
-            ("state\tTotal\tpage\nA\t1\tp9\nTOTAL\t1\t\n", "not a PDF page number"),
-            (
-                "state\tTotal\tlist_page\nA\t1\t14,15\nTOTAL\t1\t\n",
-                "overlap file's form",
-            ),
-            (
-                "state\tTotal\tlist_page\nA\t1\t14-15\nTOTAL\t1\t\n",
-                "overlap file's form",
-            ),
-            ("state\tTotal\tlist_page\nA\t1\tp14\nTOTAL\t1\t\n", "overlap file's form"),
-            ("state\tTotal\n", "exactly one 'TOTAL' row, found 0"),
-            ("state\tTotal\tpage\nA\t1\nTOTAL\t1\t\n", "line 2 does not have"),
-        ],
+def _compare(edition: Path, load_mit: object = None, **kw: object) -> dict[str, object]:
+    return tool.compare(  # type: ignore[no-any-return]
+        edition,
+        load_mit or _mit_frame,
+        kw.pop("columns", COLUMNS),
+        pins=CATALOG_PINS,
+        corrections=kw.pop("corrections", ()),
     )
-    def test_read_table_rejects_malformed(
-        self, tmp_path: Path, content: str, message: str
-    ) -> None:
-        p = tmp_path / "t.tsv"
-        p.write_text(content)
-        with pytest.raises(tool.CrossCheckError, match=message):
-            tool.read_table(p)
+
+
+def _correction(state: str, column_id: str, **kw: object) -> ClerkCorrection:
+    return ClerkCorrection(
+        address=CellAddress(YEAR, state, column_id),
+        source="Synthetic edition, p. 5",
+        explanation="A synthetic correction for the test.",
+        **kw,  # type: ignore[arg-type]
+    )
 
 
 # --- the MIT side ----------------------------------------------------------------
@@ -388,172 +289,159 @@ class TestMitSide:
 
 
 class TestCompare:
-    def test_all_match(self) -> None:
-        rec = tool.compare(_table_rows(), _mit_frame, YEAR, COLUMNS)
-        assert (rec["match"], rec["compared"]) == (51, 51)
-        assert rec["accepted_mismatches"] == []
-        assert rec["rows"][0]["clerk"]["national_page"] == 9
+    def test_all_match(self, tmp_path: Path) -> None:
+        rec = _compare(_write_edition(tmp_path))
+        assert (rec["year"], rec["match"], rec["compared"]) == (YEAR, 51, 51)
+        assert rec["accepted_mismatches"] == rec["corrected_figures"] == []
+        rows = rec["rows"]
+        assert isinstance(rows, list)
+        assert rows[0]["clerk"]["national_page"] == 5
 
-    def test_differences_are_clerk_minus_mit(self) -> None:
+    def test_differences_are_clerk_minus_mit(self, tmp_path: Path) -> None:
         i = STATES.index("IOWA")
         d, r, o = _figures(i)
-        rec = tool.compare(
-            _table_rows({"IOWA": (d, r - 1, d + r + o + 3)}),
-            _mit_frame,
-            YEAR,
-            COLUMNS,
+        edition = _write_edition(
+            tmp_path, overrides={"IOWA": (d, r - 1, d + r + o + 3)}
         )
-        iowa = next(x for x in rec["rows"] if x["state"] == "IOWA")
+        rec = _compare(edition)
+        rows = rec["rows"]
+        assert isinstance(rows, list)
+        iowa = next(x for x in rows if x["state"] == "IOWA")
         assert iowa["diffs"] == {
             "total": [d + r + o + 3, d + r + o, 3],
             "rep": [r - 1, r, -1],
         }
         assert rec["match"] == 50
 
-    def test_refuses_a_table_that_fails_its_checksum(self) -> None:
-        rows = _table_rows()
-        rows[-1]["Total"] = str(int(rows[-1]["Total"]) + 1)
-        with pytest.raises(
-            tool.CrossCheckError, match="fails its checksum, so MIT is not compared"
-        ):
-            tool.compare(rows, _mit_frame, YEAR, COLUMNS)
+    def test_the_year_is_the_editions(self, tmp_path: Path) -> None:
+        """A 1984 edition is compared with MIT's 1984 rows, which the 1980 frame
+        lacks."""
+        with pytest.raises(tool.CrossCheckError, match="MIT has no rows for 1984"):
+            _compare(_write_edition(tmp_path, year=1984))
 
-    def test_accepted_mismatch_is_carried_into_the_record(self) -> None:
-        rows = _table_rows()
-        rows[-1]["Total"] = str(int(rows[-1]["Total"]) + 1)
-        rec = tool.compare(rows, _mit_frame, YEAR, COLUMNS, accept=["TOTAL:Total=-1"])
-        assert len(rec["accepted_mismatches"]) == 1
-        assert rec["accepted_mismatches"][0].startswith("TOTAL:Total")
-
-    def test_refuses_before_reading_mit(self) -> None:
-        rows = _table_rows()
-        rows[-1]["Total"] = str(int(rows[-1]["Total"]) + 1)
-
+    def test_refuses_an_edition_that_does_not_add_up_before_reading_mit(
+        self, tmp_path: Path
+    ) -> None:
         def _never() -> pd.DataFrame:
-            raise AssertionError("MIT was read for a table that fails its checksum")
+            raise AssertionError("MIT was read for an edition that does not add up")
 
-        with pytest.raises(tool.CrossCheckError, match="fails its checksum"):
-            tool.compare(rows, _never, YEAR, COLUMNS)
+        with pytest.raises(TranscriptionError, match="national total: the figures"):
+            _compare(_write_edition(tmp_path, total_delta=1), _never)
 
-    def test_forwards_complete_and_the_total_label_to_the_checksum(self) -> None:
-        # The partial grid has no Other column, so every row's Democratic +
-        # Republican falls short of its printed total: the row check fails every
-        # row, but only under complete=True and only if the checksum is told the
-        # total column is "Tot" (not the default "Total").
-        rows = _table_rows()
-        for r in rows:
-            r["Tot"] = r.pop("Total")
-        cols = {**COLUMNS, "total": "Tot"}
-        assert tool.compare(rows, _mit_frame, YEAR, cols)["match"] == 51
-        with pytest.raises(tool.CrossCheckError, match=r"ALABAMA:Tot"):
-            tool.compare(rows, _mit_frame, YEAR, cols, complete=True)
-
-    def test_list_page_read_from_a_tsv_and_carried(self, tmp_path: Path) -> None:
-        rows = _table_rows()
-        for r in rows:
-            r["list_page"] = ""
-        rows[0]["list_page"] = "14, 15"
-        rows[1]["list_page"] = "3"
-        table = tool.read_table(_write_tsv(tmp_path / "t.tsv", rows))
-        assert [r["list_page"] for r in table[:3]] == ["14, 15", "3", ""]
-        rec = tool.compare(table, _mit_frame, YEAR, COLUMNS)
-        assert [r["clerk"]["list_page"] for r in rec["rows"][:3]] == [[14, 15], [3], []]
-
-    def test_list_page_is_carried(self) -> None:
-        rows = _table_rows()
-        rows[0]["list_page"] = "14, 15"
-        rows[1]["list_page"] = "3"
-        for r in rows[2:]:
-            r["list_page"] = ""
-        rec = tool.compare(rows, _mit_frame, YEAR, COLUMNS)
-        assert rec["rows"][0]["clerk"]["list_page"] == [14, 15]
-        assert rec["rows"][1]["clerk"]["list_page"] == [3]
-        assert rec["rows"][2]["clerk"]["list_page"] == []
-
-    def test_missing_jurisdiction_in_the_table_is_an_error(self) -> None:
-        rows = [r for r in _table_rows() if r["state"] != "OHIO"]
-        rows[-1] = dict(rows[-1])
-        i = STATES.index("OHIO")
-        d, r, o = _figures(i)
-        rows[-1].update(
-            Democratic=str(int(rows[-1]["Democratic"]) - d),
-            Republican=str(int(rows[-1]["Republican"]) - r),
-            Total=str(int(rows[-1]["Total"]) - (d + r + o)),
+    def test_a_printed_mismatch_is_carried_into_the_record(
+        self, tmp_path: Path
+    ) -> None:
+        edition = _write_edition(tmp_path, total_delta=1)
+        printed = int((edition / "table.tsv").read_text().split("\t")[-1])
+        fix = _correction(
+            "TOTAL",
+            "total",
+            kind="printed_mismatch",
+            disagrees_with="national_cells",
+            printed=printed,
+            difference=1,
         )
+        rec = _compare(edition, corrections=(fix,))
+        assert rec["accepted_mismatches"] == [
+            f"TOTAL:total printed {printed:,} (difference +1)"
+        ]
+        assert rec["match"] == 51
+
+    def test_a_set_figure_is_compared_as_corrected(self, tmp_path: Path) -> None:
+        i = STATES.index("IOWA")
+        d = _figures(i)[0]
+        edition = _write_edition(tmp_path, typo={"IOWA": 1})
+        fix = _correction(
+            "Iowa",
+            "carter_d",
+            kind="set",
+            disagrees_with="national_total",
+            printed=d + 1,
+            corrected=d,
+            basis="column_remainder",
+        )
+        rec = _compare(edition, corrections=(fix,))
+        assert rec["match"] == 51
+        assert rec["corrected_figures"] == [
+            f"IOWA:carter_d printed {d + 1:,}, corrected to {d:,} (column_remainder)"
+        ]
+
+    def test_list_page_comes_from_the_candidate_list_readings(
+        self, tmp_path: Path
+    ) -> None:
+        edition = _write_edition(
+            tmp_path,
+            reading_pages={
+                "ALABAMA": {"carter_d": 15, "other": 30},
+                "ALASKA": {"total": 3},
+            },
+        )
+        rows = _compare(edition)["rows"]
+        assert isinstance(rows, list)
+        assert [r["clerk"]["list_page"] for r in rows[:3]] == [[14, 15], [3, 14], [14]]
+
+    def test_missing_jurisdiction_in_the_edition_is_an_error(
+        self, tmp_path: Path
+    ) -> None:
         with pytest.raises(tool.CrossCheckError, match=r"missing \['OHIO'\]"):
-            tool.compare(rows, _mit_frame, YEAR, COLUMNS)
+            _compare(_write_edition(tmp_path, drop="OHIO"))
+
+    def test_columns_must_name_the_editions_columns(self, tmp_path: Path) -> None:
+        with pytest.raises(tool.CrossCheckError, match=r"\['lib'\]"):
+            _compare(_write_edition(tmp_path), columns={**COLUMNS, "dem": "lib"})
 
     @pytest.mark.parametrize(
-        "spec", ["total=Total,rep=Republican", "total=Total,rep=R,dem=D,x=Y", "total"]
+        "spec", ["total=total,rep=reagan_r", "total=total,rep=R,dem=D,x=Y", "total"]
     )
     def test_parse_columns_rejects_malformed(self, spec: str) -> None:
         with pytest.raises(tool.CrossCheckError):
             tool.parse_columns(spec)
 
-    def test_cli_writes_the_year_record(self, tmp_path: Path) -> None:
-        table = _write_tsv(tmp_path / "t.tsv", _table_rows())
-        mit = tmp_path / "mit.csv"
-        _mit_frame().to_csv(mit, index=False)
-        out = tmp_path / "cmp.json"
-        code = tool.main(
-            [
-                "compare",
-                str(table),
-                str(mit),
-                str(YEAR),
-                str(out),
-                "--columns",
-                "total=Total,rep=Republican,dem=Democratic",
-            ]
-        )
-        assert code == 0
-        assert json.loads(out.read_text())[str(YEAR)]["match"] == 51
-
-    def test_cli_carries_accepted_mismatches(self, tmp_path: Path) -> None:
-        rows = _table_rows()
-        rows[-1]["Total"] = str(int(rows[-1]["Total"]) + 1)
-        table = _write_tsv(tmp_path / "t.tsv", rows)
-        mit = tmp_path / "mit.csv"
-        _mit_frame().to_csv(mit, index=False)
-        out = tmp_path / "cmp.json"
-        argv = ["compare", str(table), str(mit), str(YEAR), str(out)]
-        argv += ["--columns", "total=Total,rep=Republican,dem=Democratic"]
-        assert tool.main([*argv, "--accept-mismatch", "TOTAL:Total=-1"]) == 0
-        rec = json.loads(out.read_text())[str(YEAR)]
-        assert rec["accepted_mismatches"] == [
-            "TOTAL:Total: sum "
-            + f"{int(rows[-1]['Total']) - 1:,}"
-            + " vs printed "
-            + f"{int(rows[-1]['Total']):,} (-1)"
+    def _argv(self, edition: Path, mit: Path, out: Path) -> list[str]:
+        return [
+            "compare",
+            str(edition),
+            str(mit),
+            str(out),
+            "--columns",
+            "total=total,rep=reagan_r,dem=carter_d",
         ]
 
-    def test_cli_mit_errors_exit_2(self, tmp_path: Path) -> None:
-        table = _write_tsv(tmp_path / "t.tsv", _table_rows())
-        mit = tmp_path / "mit.csv"
-        mit.write_text("year,state\n1980,ALASKA\n")  # lacks MIT's columns
-        argv = ["compare", str(table), str(mit), str(YEAR), str(tmp_path / "o.json")]
-        argv += ["--columns", "total=Total,rep=Republican,dem=Democratic"]
-        assert tool.main(argv) == 2
-
-    def test_cli_refusal_exits_2(self, tmp_path: Path) -> None:
-        rows = _table_rows()
-        rows[-1]["Total"] = "1"
-        table = _write_tsv(tmp_path / "t.tsv", rows)
+    def test_cli_writes_the_year_record(self, tmp_path: Path) -> None:
         mit = tmp_path / "mit.csv"
         _mit_frame().to_csv(mit, index=False)
-        code = tool.main(
-            [
-                "compare",
-                str(table),
-                str(mit),
-                str(YEAR),
-                str(tmp_path / "o.json"),
-                "--columns",
-                "total=Total,rep=Republican,dem=Democratic",
-            ]
-        )
-        assert code == 2
-        assert not (tmp_path / "o.json").exists()
+        out = tmp_path / "cmp.json"
+        assert tool.main(self._argv(_write_edition(tmp_path), mit, out)) == 0
+        assert json.loads(out.read_text())[str(YEAR)]["match"] == 51
+        assert tool.load_cmp(out)[YEAR]["compared"] == 51
+
+    def test_cli_mit_errors_exit_2(self, tmp_path: Path) -> None:
+        mit = tmp_path / "mit.csv"
+        mit.write_text("year,state\n1980,ALASKA\n")  # lacks MIT's columns
+        out = tmp_path / "o.json"
+        assert tool.main(self._argv(_write_edition(tmp_path), mit, out)) == 2
+
+    def test_cli_refusal_exits_2(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        mit = tmp_path / "mit.csv"
+        _mit_frame().to_csv(mit, index=False)
+        out = tmp_path / "o.json"
+        edition = _write_edition(tmp_path, total_delta=1)
+        assert tool.main(self._argv(edition, mit, out)) == 2
+        assert not out.exists()
+        assert "national total: the figures sum to" in capsys.readouterr().err
+
+    def test_there_is_no_checksum_subcommand(self) -> None:
+        """An edition is checked by ``python -m usvote.clerk check`` (#786)."""
+        with pytest.raises(SystemExit):
+            tool.main(["checksum", "table.tsv"])
+
+    def test_the_built_edition_passes_the_package_check(self, tmp_path: Path) -> None:
+        """The builder writes a valid edition, so the failures above are the ones
+        each test plants."""
+        edition = _write_edition(tmp_path)
+        assert clerk_main(["check", str(edition)]) == 0
 
 
 # --- linediff --------------------------------------------------------------------
@@ -711,6 +599,18 @@ class TestRender:
         assert (
             "does not add up at 1 cell(s), recorded as found: TOTAL:Total: sum 11 vs printed 10 (+1)."
             in out
+        )
+
+    def test_corrected_figures_disclosed(self) -> None:
+        rec = _year_record()
+        rec["corrected_figures"] = [
+            "IOWA:carter_d printed 1,001, corrected to 1,000 (column_remainder)"
+        ]
+        out = tool.render({}, {1980: rec})
+        assert (
+            "1 figure(s) are corrected from the national table's own cells, totals or "
+            "notes (docs/corrections.md): IOWA:carter_d printed 1,001, corrected to "
+            "1,000 (column_remainder)." in out
         )
 
     @pytest.mark.parametrize(

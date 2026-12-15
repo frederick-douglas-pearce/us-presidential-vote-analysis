@@ -109,6 +109,28 @@ python -m usvote.clerk check 1932                               # data/clerk/193
 python -m usvote.clerk check tests/fixtures/clerk/editions/1932 # any directory
 ```
 
-`check` runs the structural checks in `usvote.transcription.validate_transcription`. The
-arithmetic checks (column, row and national totals) belong to #786, and the heading map,
-ruled cases and note detector to #787.
+`check` runs the structural checks in `usvote.transcription`, then the checksums and
+corrections in `usvote.transcription_checks` (#786, D146). The heading map, ruled cases and
+note detector belong to #787.
+
+## Checksums and corrections
+
+Every edition is added up against its own printed totals:
+
+- each column (every popular-vote column, `total` where printed, and every electoral-vote
+  column), its state rows against the `TOTAL` row's cell; a two-figure cell counts as the sum
+  of its parts, and an empty cell as 0;
+- where the edition prints row totals, each state's popular-vote figures against its `total`
+  cell, and the `TOTAL` row's popular-vote cells against its `total` cell (the grand total).
+  Electoral-vote cells are never in a row sum.
+
+A sum that does not add up fails unless a constant in `CLERK_CORRECTIONS`
+(`src/usvote/transcription_checks.py`) names a cell in it. Each constant has a test and a
+row in `docs/corrections.md`, which lists the three kinds: `set` (replaces a popular-vote
+figure, only with one the table itself yields), `printed_mismatch` (the figure stands, at
+the difference the page shows) and `differs` (another printing disagrees; no figure
+changes). The sums run as soon as `columns.tsv` and `table.tsv` are well formed, so a
+transcription can be added up before its readings are finished.
+
+A reader that uses the figures goes through `load_checked_edition`, which validates the
+edition and returns it with its `set` corrections applied.

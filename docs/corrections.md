@@ -444,6 +444,32 @@ The seats table's 1920 column is **fully populated** — it repeats 1910 verbati
 written for a *missing* 1920 row would never fire. Since `NO_APPORTIONMENT_CENSUSES` routes
 1924 and 1928 to 1910 (see the section above), the column is simply never read.
 
+## House Clerk transcription corrections (#786)
+
+The House Clerk's national tables (D137, accepted by D143) are committed as transcriptions
+under `data/clerk/`, and each is added up against the edition's own printed totals: every
+column against the printed totals row, and, where the edition prints row totals, every
+state's figures against its total and the totals row's figures against the grand total
+(D146). A sum that does not add up fails the build unless a constant names the cell. The
+constants are `CLERK_CORRECTIONS` in
+[`src/usvote/transcription_checks.py`](../src/usvote/transcription_checks.py), checked by
+[`tests/unit/test_transcription_checks.py`](../tests/unit/test_transcription_checks.py),
+and every constant has a row below; a test checks the rows and the constants against each
+other.
+
+**Only one kind changes a figure.** A `set` constant replaces a popular-vote figure, and
+only with a figure the national table itself yields: its row's sum, its column's or row's
+total less the other figures, or the figure its own note prints (D141 (1), D143 (3)). The
+other two kinds change nothing. A `printed_mismatch` records that a sum does not tie as
+printed, at the difference the page shows, so the figure as printed stands. A `differs`
+records that another printing of the same edition (a state's candidate list, its
+recapitulation or its section) shows a different figure from the national table, which the
+data follows.
+
+| Year | State | Column | Part | Kind | Disagrees with | Printed | Correction | Source | What the page shows |
+|------|-------|--------|------|------|----------------|---------|------------|--------|---------------------|
+| 1932 | Pennsylvania | `ev` | — | `printed_mismatch` | the column's printed total | 34 | difference −2 | national table, pp. 42–43 | The electoral-vote column prints a total of 531, the sum of its cells with Pennsylvania at 36. The table alone does not show which cell the difference sits in; the Electoral College record gives Pennsylvania 36 (D006), which places it there. No module reads the cell as an electoral-vote figure (D145 (5)). |
+
 ## Notes
 
 - **The `ELECTORAL_VOTE_SHORTFALLS` map is keyed on per-state anomalies only.** The

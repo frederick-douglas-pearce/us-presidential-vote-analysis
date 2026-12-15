@@ -491,7 +491,8 @@ the national table (§11.3).
 ### 11.8 Rerunning the comparison (#733)
 
 The procedure above is now a committed tool and a project skill: `scripts/clerk_crosscheck.py`
-(`checksum`, `compare`, `linediff`, `render`) and `.claude/skills/clerk-crosscheck/SKILL.md`, which
+(`compare`, `linediff`, `render`; its `checksum` was replaced by the package's validator,
+`python -m usvote.clerk check`, in #786) and `.claude/skills/clerk-crosscheck/SKILL.md`, which
 holds the steps between the commands. It implements the national-table reading used for the scanned
 editions: all three Clerk figures come from the national table, so it does not reproduce the text
 editions (2000–2024), whose nominee figures came from the candidate lists (§11.5), nor add a fusion
