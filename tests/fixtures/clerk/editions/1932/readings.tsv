@@ -2,14 +2,14 @@ state	column_id	part	status	printing	printing_page	lines	qualifier	reading_note
 Alabama	roosevelt_d	1	second_reading	candidate_list	1			
 Alabama	hoover_r	1	second_reading	candidate_list	1			
 Alabama	thomas_soc	1	second_reading	candidate_list	1			
-Alabama	upshaw_prohib	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+Alabama	upshaw_prohib	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 Alabama	foster_comm	1	second_reading	candidate_list	1			
 Alabama	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Arizona	roosevelt_d	1	second_reading	candidate_list	2			
 Arizona	hoover_r	1	second_reading	candidate_list	2			
 Arizona	thomas_soc	1	second_reading	candidate_list	2			
 Arizona	foster_comm	1	second_reading	candidate_list	2			
-Arizona	scat	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+Arizona	scat	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 Arizona	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Arkansas	roosevelt_d	1	second_reading	candidate_list	2			
 Arkansas	hoover_r	1	second_reading	candidate_list	2			
@@ -38,11 +38,11 @@ Connecticut	hoover_r	1	second_reading	candidate_list	5
 Connecticut	thomas_soc	1	second_reading	candidate_list	5			
 Connecticut	reynolds_sl	1	second_reading	candidate_list	5			
 Connecticut	foster_comm	1	second_reading	candidate_list	5			
-Connecticut	scat	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+Connecticut	scat	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 Connecticut	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Delaware	roosevelt_d	1	second_reading	candidate_list	6			
 Delaware	hoover_r	1	second_reading	candidate_list	6			
-Delaware	thomas_soc	1	second_reading	candidate_list	5			
+Delaware	thomas_soc	1	second_reading	candidate_list	6			
 Delaware	foster_comm	1	second_reading	candidate_list	6			
 Delaware	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Florida	roosevelt_d	1	second_reading	candidate_list	6			
@@ -53,7 +53,7 @@ Georgia	roosevelt_d	1	second_reading	candidate_list	7
 Georgia	hoover_r	1	second_reading	candidate_list	7			
 Georgia	thomas_soc	1	second_reading	candidate_list	7			
 Georgia	upshaw_prohib	1	second_reading	candidate_list	7			
-Georgia	foster_comm	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+Georgia	foster_comm	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 Georgia	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Idaho	roosevelt_d	1	second_reading	candidate_list	7			
 Idaho	hoover_r	1	second_reading	candidate_list	7			
@@ -82,7 +82,7 @@ Iowa	thomas_soc	1	second_reading	candidate_list	10
 Iowa	upshaw_prohib	1	second_reading	candidate_list	10			
 Iowa	foster_comm	1	second_reading	candidate_list	10			
 Iowa	coxey_fl	1	second_reading	candidate_list	10			
-Iowa	scat	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+Iowa	scat	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 Iowa	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Kansas	roosevelt_d	1	second_reading	candidate_list	11			
 Kansas	hoover_r	1	second_reading	candidate_list	11			
@@ -117,7 +117,7 @@ Massachusetts	thomas_soc	1	second_reading	candidate_list	14
 Massachusetts	reynolds_sl	1	second_reading	candidate_list	14			
 Massachusetts	upshaw_prohib	1	second_reading	candidate_list	14			
 Massachusetts	foster_comm	1	second_reading	candidate_list	14			
-Massachusetts	scat	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+Massachusetts	scat	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 Massachusetts	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Michigan	roosevelt_d	1	second_reading	candidate_list	15			
 Michigan	hoover_r	1	second_reading	candidate_list	15			Read by eye in the state's candidate list (#735).
@@ -173,7 +173,7 @@ New Jersey	total	1	eye_check					Re-read by eye from this table's own Total cell
 New Mexico	roosevelt_d	1	second_reading	candidate_list	22			
 New Mexico	hoover_r	1	second_reading	candidate_list	22			
 New Mexico	thomas_soc	1	second_reading	candidate_list	22			
-New Mexico	foster_comm	1	second_reading	candidate_list	21			
+New Mexico	foster_comm	1	second_reading	candidate_list	22			
 New Mexico	harvey_lib	1	second_reading	candidate_list	22			
 New Mexico	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 New York	roosevelt_d	1	second_reading	candidate_list	23			Read by eye in the state's candidate list (#735).
@@ -227,7 +227,7 @@ Rhode Island	foster_comm	1	second_reading	candidate_list	34
 Rhode Island	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 South Carolina	roosevelt_d	1	second_reading	candidate_list	34			
 South Carolina	hoover_r	1	second_reading	candidate_list	34			
-South Carolina	thomas_soc	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+South Carolina	thomas_soc	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 South Carolina	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 South Dakota	roosevelt_d	1	second_reading	candidate_list	35			Read by eye in the state's candidate list (#735).
 South Dakota	hoover_r	1	second_reading	candidate_list	35			
@@ -248,7 +248,7 @@ Texas	thomas_soc	1	second_reading	candidate_list	36
 Texas	foster_comm	1	second_reading	candidate_list	36			
 Texas	harvey_lib	1	second_reading	candidate_list	36			
 Texas	scat	1	second_reading	candidate_list	36			
-Texas	scat	2	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+Texas	scat	2	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 Texas	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Utah	roosevelt_d	1	second_reading	candidate_list	37			
 Utah	hoover_r	1	second_reading	candidate_list	37			
@@ -259,14 +259,14 @@ Vermont	roosevelt_d	1	second_reading	candidate_list	37
 Vermont	hoover_r	1	second_reading	candidate_list	37			
 Vermont	thomas_soc	1	second_reading	candidate_list	37			
 Vermont	foster_comm	1	second_reading	candidate_list	37			
-Vermont	scat	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+Vermont	scat	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 Vermont	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Virginia	roosevelt_d	1	second_reading	candidate_list	38			Read by eye in the state's candidate list (#735).
 Virginia	hoover_r	1	second_reading	candidate_list	38			
 Virginia	thomas_soc	1	second_reading	candidate_list	38			
 Virginia	upshaw_prohib	1	second_reading	candidate_list	38			
-Virginia	foster_comm	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
-Virginia	coxey_fl	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+Virginia	foster_comm	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
+Virginia	coxey_fl	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 Virginia	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Washington	roosevelt_d	1	second_reading	candidate_list	39			Read by eye in the state's candidate list (#735).
 Washington	hoover_r	1	second_reading	candidate_list	39			
@@ -288,7 +288,7 @@ Wisconsin	thomas_soc	1	second_reading	candidate_list	40
 Wisconsin	reynolds_sl	1	second_reading	candidate_list	40			
 Wisconsin	upshaw_prohib	1	second_reading	candidate_list	40			
 Wisconsin	foster_comm	1	second_reading	candidate_list	40			
-Wisconsin	scat	1	single					Under three digits, too short for the OCR match against the state section (#727); not re-read.
+Wisconsin	scat	1	single					Under three digits, too short for the OCR match (#764, over #727's OCR); not re-read.
 Wisconsin	total	1	eye_check					Re-read by eye from this table's own Total cell (#735); the 1932 state sections print no state total, so no second printing exists.
 Wyoming	roosevelt_d	1	second_reading	candidate_list	41			
 Wyoming	hoover_r	1	second_reading	candidate_list	41			

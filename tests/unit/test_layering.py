@@ -907,6 +907,56 @@ def test_the_transcription_module_is_stdlib_only() -> None:
     assert not third_party, f"transcription.py must stay stdlib-only; {third_party}"
 
 
+#: The modules that may read the transcribed electoral-vote cells (D145 (5), as
+#: clarified during #764's review). Each is a record of the print, never an
+#: electoral-vote fact: the spine supplies those (D006), and D024 §5 keeps elector
+#: counts out of structured warehouse columns. A story that needs the cells (#786, if
+#: it rules that its checksums cover the electoral columns) adds itself here, with the
+#: ruling that lets it.
+_ELECTORAL_CELL_READERS = frozenset({"transcription.py"})
+
+
+def _names_attribute(source: str, attr: str) -> bool:
+    """Whether ``source`` names ``attr`` as an attribute, a name or a string."""
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Attribute) and node.attr == attr:
+            return True
+        if isinstance(node, ast.Name) and node.id == attr:
+            return True
+        if isinstance(node, ast.Constant) and node.value == attr:
+            return True
+        if isinstance(node, ast.keyword) and node.arg == attr:
+            return True
+    return False
+
+
+def test_only_allowlisted_modules_read_electoral_cells() -> None:
+    """No module outside :data:`_ELECTORAL_CELL_READERS` names ``electoral_cells``, so
+    no popular-vote reader, load or snapshot path can take a transcribed
+    electoral-vote cell for a fact (#764). Scans ``usvote/`` and ``dashboard/``."""
+    roots = [PKG_ROOT, PKG_ROOT.parents[1] / "dashboard"]
+    readers = {
+        py.relative_to(PKG_ROOT).as_posix() if py.is_relative_to(PKG_ROOT) else str(py)
+        for root in roots
+        for py in root.rglob("*.py")
+        if _names_attribute(py.read_text(), "electoral_cells")
+    }
+    assert "transcription.py" in readers, "the guard found no reader: it scans nothing"
+    assert readers <= _ELECTORAL_CELL_READERS, sorted(readers - _ELECTORAL_CELL_READERS)
+
+
+def test_the_electoral_cell_scan_catches_each_spelling() -> None:
+    """Non-vacuity for the scan above: each way of reaching the field is caught."""
+    for source in (
+        "row.electoral_cells",
+        "getattr(row, 'electoral_cells')",
+        "electoral_cells = 1",
+        "Row(electoral_cells={})",
+    ):
+        assert _names_attribute(source, "electoral_cells"), source
+    assert not _names_attribute("row.cells", "electoral_cells")
+
+
 def _assigns(source: str, name: str) -> bool:
     """Whether ``source`` binds ``name`` at any level (plain or annotated assignment)."""
     for node in ast.walk(ast.parse(source)):

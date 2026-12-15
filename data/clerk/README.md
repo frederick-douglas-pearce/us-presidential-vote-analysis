@@ -1,8 +1,8 @@
 # House Clerk transcriptions
 
 The national tables of the House Clerk's *Statistics of the Presidential and Congressional
-Election*, one directory per edition, `data/clerk/<year>/`. The pipeline reads these
-transcriptions and never the PDFs (D138 (e)). The PDFs are fetched from clerk.house.gov
+Election*, one directory per edition, `data/clerk/<year>/`. From E17-S14 the pipeline
+will read these transcriptions and never the PDFs (D138 (e)). The PDFs are fetched from clerk.house.gov
 and kept outside the repository (`python -m usvote.clerk corpus`).
 
 On what footing this material is here, see [`LICENSE`](../../LICENSE) ("On quoted
@@ -10,7 +10,11 @@ material") and D144.
 
 No edition is committed here yet. Each transcription story (E17-S9 to S13) adds its
 editions, and adds each year to `TRANSCRIBED_YEARS` in `src/usvote/transcription.py` in
-the same change. A test checks the two agree. The format is D145's; the 1932 national
+the same change.
+`tests/unit/test_transcription.py::test_the_transcribed_years_match_the_committed_editions`
+checks that the two agree, and
+`test_data_clerk_holds_only_year_directories_and_its_readme` checks that nothing else is
+committed here. The format is D145's; the 1932 national
 table in this format is in `tests/fixtures/clerk/editions/1932/` until E17-S13 moves it
 here.
 
@@ -38,7 +42,7 @@ numbers with no separators.
 - `year`; `source_url` and `sha256`, which must equal the edition catalog's pin
   (`usvote/clerk/sources.py`).
 - `citation`, which credits the Office of the Clerk, U.S. House of Representatives, and
-  clerk.house.gov (D138 (c)).
+  clerk.house.gov, and carries the edition's `source_url` (D138 (c)).
 - `table_title`, `table_title_page` and `table_pages` (`42` or `42-43`).
 - `column_type`, `candidate` or `party`.
 - `measure_heading` and `measure_heading_page`: the edition's heading on what a figure
@@ -63,9 +67,12 @@ numbers with no separators.
 **`columns.tsv`.**
 - `heading` is the printed heading on one line. A hyphen the printer added to break a word
   at a line end is dropped, and case and punctuation are as printed.
-- `vote_kind` is `popular` or `electoral`. Electoral-vote cells are kept as the record of
-  what the table prints. No code reads one as an electoral-vote fact: the Archives spine
-  supplies electoral votes (D006).
+- `vote_kind` is `popular` or `electoral`. Electoral-vote cells are kept only as a
+  record of what the table prints. The Archives spine supplies electoral votes (D006),
+  and D024 §5 keeps elector counts out of structured warehouse columns (D145 (5)). So the
+  reader keeps these cells apart, in `Row.electoral_cells`, and
+  `tests/unit/test_layering.py::test_only_allowlisted_modules_read_electoral_cells`
+  limits which modules may read them.
 - `party_printed` is the party the heading prints, if any (D139 (4)).
 - `candidate` is the spine candidate the column maps to under D141 (1), spelled as the
   Archives spell it, or empty where the column names no spine candidate. In a
@@ -75,7 +82,9 @@ numbers with no separators.
 
 **`notes.tsv`.** `locus` is `cell` (with `column_id`, and `part` when the note marks one
 figure of a two-figure cell) or `state_name`. `text` is the note as printed, and `page`
-is where its text is printed. A marker that recurs has the same text everywhere.
+is where its text is printed. A marker has one text on each page that prints it, so a
+footnote printed on both pages of a table, or markers that restart on each page, are
+transcribed as printed.
 
 **`readings.tsv`.**
 - Every popular-vote figure in a state row has exactly one reading row: each part of a

@@ -35,9 +35,15 @@ heading-keyed loci resolve through it.
 
 **What this module does not do.** It checks structure only. The arithmetic (column,
 row and national totals) is E17-S8b's (#786); the heading map, the ruled cases and the
-note detector are E17-S8c's (#787). No code reads a transcribed electoral-vote cell
-as an electoral-vote fact: the spine supplies electoral votes (D006, D141 (1)), and the
-electoral columns are kept only as the record of what the table prints.
+note detector are E17-S8c's (#787).
+
+**Electoral-vote cells are a record of the print, never a fact** (D145 (5), as clarified
+during #764's review). The spine supplies electoral votes (D006, D141 (1)), and D024 §5
+keeps elector counts out of structured warehouse columns. So the reader keeps the
+electoral-vote cells apart, in :attr:`Row.electoral_cells`; every popular-vote reader
+uses :attr:`Row.cells`, which never holds one. Only modules on the allowlist in
+``tests/unit/test_layering.py::test_only_allowlisted_modules_read_electoral_cells``
+may name ``electoral_cells``.
 
 **Stdlib-only and top-level by contract** (D145). E17-S8c's checks, E17-S14's load and
 E17-S17's publication gate in the snapshot build all read transcriptions, and no
@@ -52,7 +58,7 @@ from __future__ import annotations
 import csv
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Literal, NamedTuple, Protocol, get_args
 
@@ -161,7 +167,8 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 _DIGITS = re.compile(r"[0-9]+")
 #: Page ranges in ``table_pages``: ``42`` or ``42-43``.
 _PAGE_RANGE = re.compile(r"([0-9]+)(?:-([0-9]+))?")
-#: The parts of the credit D138 (c) asks every citation to carry.
+#: The two names D138 (c) asks every citation to credit. It also asks for the edition's
+#: URL, which the check requires separately (the citation must contain ``source_url``).
 CITATION_CREDITS: tuple[str, ...] = (
     "Office of the Clerk, U.S. House of Representatives",
     "clerk.house.gov",
@@ -243,14 +250,16 @@ class Column:
 
 @dataclass(frozen=True)
 class Row:
-    """One row of ``table.tsv``. ``cells`` maps each figure column (and ``total``,
+    """One row of ``table.tsv``. ``cells`` maps each popular-vote column (and ``total``,
     where printed) to the cell's printed figures: empty for an empty cell, two for a
-    two-figure cell."""
+    two-figure cell. ``electoral_cells`` holds the electoral-vote columns apart, as the
+    record of the print only (D145 (5)); read it only from an allowlisted module."""
 
     state: str
     state_printed: str
     page: int
     cells: Mapping[str, tuple[int, ...]]
+    electoral_cells: Mapping[str, tuple[int, ...]]
 
 
 @dataclass(frozen=True)
@@ -296,8 +305,9 @@ class Transcription:
 
     @property
     def figure_columns(self) -> tuple[str, ...]:
-        """Every grid column that holds figures: each printed column, then ``total``."""
-        ids = tuple(c.column_id for c in self.columns)
+        """The popular-vote columns, then ``total`` where printed: the keys of
+        :attr:`Row.cells`."""
+        ids = tuple(c.column_id for c in self.columns if c.vote_kind != "electoral")
         return (*ids, TOTAL_COLUMN) if self.has_total_column else ids
 
 
@@ -339,20 +349,25 @@ def committed_years(data_dir: Path | None = None) -> frozenset[int]:
 def _read_tsv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     if not path.is_file():
         raise TranscriptionError(f"{path.name} is missing from {path.parent}")
-    with path.open(encoding="utf-8", newline="") as f:
-        reader = csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
-        try:
-            header = next(reader)
-        except StopIteration:
-            raise TranscriptionError(f"{path.name} is empty") from None
-        rows: list[dict[str, str]] = []
-        for lineno, fields in enumerate(reader, start=2):
-            if len(fields) != len(header):
-                raise TranscriptionError(
-                    f"{path.name} line {lineno}: {len(fields)} fields, "
-                    f"the header has {len(header)}"
-                )
-            rows.append(dict(zip(header, fields, strict=True)))
+    try:
+        with path.open(encoding="utf-8", newline="") as f:
+            reader = csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
+            try:
+                header = next(reader)
+            except StopIteration:
+                raise TranscriptionError(f"{path.name} is empty") from None
+            rows: list[dict[str, str]] = []
+            for lineno, values in enumerate(reader, start=2):
+                if len(values) != len(header):
+                    raise TranscriptionError(
+                        f"{path.name} line {lineno}: {len(values)} fields, "
+                        f"the header has {len(header)}"
+                    )
+                rows.append(dict(zip(header, values, strict=True)))
+    except UnicodeDecodeError as e:
+        raise TranscriptionError(f"{path.name} is not UTF-8: {e.reason}") from None
+    except (OSError, csv.Error) as e:
+        raise TranscriptionError(f"{path.name} cannot be read: {e}") from None
     return header, rows
 
 
@@ -464,7 +479,9 @@ def _read_table(
             f"then {COLUMNS_FILE}'s column ids in its order {ids}, then total where "
             "the edition prints row totals"
         )
-    figure_columns = [*ids, TOTAL_COLUMN] if has_total else ids
+    electoral = [c.column_id for c in columns if c.vote_kind == "electoral"]
+    popular = [i for i in ids if i not in electoral]
+    figure_columns = [*popular, TOTAL_COLUMN] if has_total else popular
     parsed: list[Row] = []
     for lineno, r in enumerate(rows, start=2):
         where = f"{TABLE_FILE} line {lineno}"
@@ -474,6 +491,7 @@ def _read_table(
                 state_printed=r["state_printed"],
                 page=_int(r["page"], f"{where} page"),
                 cells={c: _cell(r[c], f"{where} {c}") for c in figure_columns},
+                electoral_cells={c: _cell(r[c], f"{where} {c}") for c in electoral},
             )
         )
     totals = [r for r in parsed if r.state == TOTAL_ROW]
@@ -586,9 +604,15 @@ def _check_edition(t: Transcription, pins: Mapping[int, Pin]) -> list[str]:
                 problems.append(f"{key} {page} is past the edition's {pin.pages} pages")
     if not _SHA256.fullmatch(e.sha256):
         problems.append("sha256 is not 64 lower-case hex digits")
+    for f in fields(e):
+        value = getattr(e, f.name)
+        if isinstance(value, str) and value != value.strip():
+            problems.append(f"{f.name} has leading or trailing whitespace")
     missing_credit = [c for c in CITATION_CREDITS if c not in e.citation]
     if missing_credit:
         problems.append(f"citation does not credit {missing_credit} (D138 (c))")
+    if e.source_url not in e.citation:
+        problems.append("citation does not carry the edition's source_url (D138 (c))")
     for key in ("table_title", "measure_heading"):
         if not getattr(e, key).strip():
             problems.append(f"{key} is empty")
@@ -598,8 +622,8 @@ def _check_edition(t: Transcription, pins: Mapping[int, Pin]) -> list[str]:
         problems.append(
             f"denominator_kind {e.denominator_kind!r} is not one of {DENOMINATOR_KINDS}"
         )
-    if e.denominator_wording:
-        if e.denominator_none:
+    if e.denominator_wording.strip():
+        if e.denominator_none.strip():
             problems.append("denominator_none is set although wording is quoted")
         if e.denominator_page is None:
             problems.append("denominator_wording has no denominator_page")
@@ -609,7 +633,7 @@ def _check_edition(t: Transcription, pins: Mapping[int, Pin]) -> list[str]:
                 "denominator_wording is empty and denominator_none does not state "
                 "that the edition prints none"
             )
-        if e.denominator_page is not None or e.denominator_note:
+        if e.denominator_page is not None or e.denominator_note.strip():
             problems.append("denominator_page or denominator_note set with no wording")
     if e.denominator_kind == "derived":
         if not _is_one_sentence(e.denominator_rule):
@@ -617,7 +641,7 @@ def _check_edition(t: Transcription, pins: Mapping[int, Pin]) -> list[str]:
         if t.has_total_column:
             problems.append("a derived edition has a printed total column")
     elif e.denominator_kind == "printed":
-        if e.denominator_rule:
+        if e.denominator_rule.strip():
             problems.append("a printed edition carries no denominator_rule")
         if not t.has_total_column:
             problems.append("a printed edition has no total column")
@@ -644,6 +668,16 @@ def _check_columns(t: Transcription) -> list[str]:
         if c.vote_kind != "popular" and (c.candidate or c.party_printed):
             problems.append(f"{label}: candidate or party on a non-popular column")
     for c in t.columns:
+        if (
+            t.edition.column_type == "party"
+            and c.vote_kind == "popular"
+            and c.candidate
+            and not c.ev_column_id
+        ):
+            problems.append(
+                f"column {c.column_id!r}: a party column maps to its candidate only "
+                "through ev_column_id (D141 (1))"
+            )
         if not c.ev_column_id:
             continue
         label = f"column {c.column_id!r}"
@@ -679,7 +713,7 @@ def _check_table(t: Transcription) -> list[str]:
             problems.append(f"{label}: state_printed repeats state")
         if not first <= r.page <= last:
             problems.append(f"{label}: page {r.page} outside table_pages")
-        for column_id, parts in r.cells.items():
+        for column_id, parts in (*r.electoral_cells.items(), *r.cells.items()):
             if len(parts) > 1 and kinds.get(column_id) != "popular":
                 problems.append(f"{label} {column_id}: more than one figure")
     return problems
@@ -689,7 +723,7 @@ def _cell_exists(t: Transcription) -> dict[tuple[str, str], tuple[int, ...]]:
     return {
         (r.state, c): parts
         for r in (*t.rows, t.total_row)
-        for c, parts in r.cells.items()
+        for c, parts in (*r.cells.items(), *r.electoral_cells.items())
     }
 
 
@@ -698,16 +732,16 @@ def _check_notes(t: Transcription) -> list[str]:
     cells = _cell_exists(t)
     states = {r.state for r in (*t.rows, t.total_row)}
     first, last = t.edition.table_pages
-    text_by_marker: dict[str, tuple[str, int]] = {}
+    text_by_marker: dict[tuple[str, int], str] = {}
     for n in t.notes:
         label = f"note {n.marker!r} on {n.state!r} {n.column_id!r}"
         if not n.marker.strip() or not n.text.strip():
             problems.append(f"{label}: marker or text empty")
         if not first <= n.page <= last:
             problems.append(f"{label}: page {n.page} outside table_pages")
-        seen = text_by_marker.setdefault(n.marker, (n.text, n.page))
-        if seen != (n.text, n.page):
-            problems.append(f"note marker {n.marker!r} has two texts or pages")
+        seen = text_by_marker.setdefault((n.marker, n.page), n.text)
+        if seen != n.text:
+            problems.append(f"note marker {n.marker!r} has two texts on page {n.page}")
         if n.locus not in NOTE_LOCI:
             problems.append(f"{label}: locus {n.locus!r} not in {NOTE_LOCI}")
         elif n.locus == "state_name":
@@ -726,14 +760,13 @@ def _check_notes(t: Transcription) -> list[str]:
     return problems
 
 
-def _check_readings(t: Transcription) -> list[str]:
+def _check_readings(t: Transcription, pins: Mapping[int, Pin]) -> list[str]:
     problems: list[str] = []
-    kinds = {c.column_id: c.vote_kind for c in t.columns}
+    pin = pins.get(t.edition.year)
     needed: set[tuple[str, str, int]] = set()
     for r in t.rows:
         for column_id, parts in r.cells.items():
-            if column_id == TOTAL_COLUMN or kinds.get(column_id) == "popular":
-                needed.update((r.state, column_id, i) for i in range(1, len(parts) + 1))
+            needed.update((r.state, column_id, i) for i in range(1, len(parts) + 1))
     seen: set[tuple[str, str, int]] = set()
     for g in t.readings:
         key = (g.state, g.column_id, g.part)
@@ -748,10 +781,15 @@ def _check_readings(t: Transcription) -> list[str]:
         if g.status == "second_reading":
             if g.printing not in PRINTINGS or g.printing_page is None:
                 problems.append(f"{label}: a second reading names no printing and page")
+            elif pin is not None and not 1 <= g.printing_page <= pin.pages:
+                problems.append(
+                    f"{label}: printing_page {g.printing_page} is past the edition's "
+                    f"{pin.pages} pages"
+                )
         elif g.printing or g.printing_page is not None or g.lines:
             problems.append(f"{label}: printing, page or lines on a non-second reading")
         if g.status in ("single", "eye_check") and not g.reading_note.strip():
-            problems.append(f"{label}: a {g.status} reading must be named")
+            problems.append(f"{label}: a reading of status {g.status} must be named")
         if g.qualifier and g.qualifier not in QUALIFIERS:
             problems.append(f"{label}: qualifier {g.qualifier!r} not in {QUALIFIERS}")
         if g.qualifier and not g.reading_note.strip():
@@ -775,7 +813,7 @@ def validate_transcription(path: Path, *, pins: Mapping[int, Pin]) -> list[str]:
         *_check_columns(t),
         *_check_table(t),
         *_check_notes(t),
-        *_check_readings(t),
+        *_check_readings(t, pins),
     ]
 
 

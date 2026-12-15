@@ -9442,7 +9442,8 @@ E17-S14 (load) and E17-S17 (the publication gate in the snapshot build).
   numbers with no separators. `data/clerk/README.md` documents every field.
 - **(2) Metadata.** `edition.tsv` carries the pin the transcription was read from (`sha256`,
   `source_url`, each equal to the catalog's), a `citation` crediting the Office of the Clerk, U.S.
-  House of Representatives, and clerk.house.gov (D138 (c)), the national table's title and pages,
+  House of Representatives, and clerk.house.gov and carrying the edition's `source_url` (D138
+  (c)), the national table's title and pages,
   the column type (`candidate` or `party`), the measure heading quoted with its page (D140 (1)),
   and the denominator wording quoted with page and note, or a `denominator_none` statement, with
   the closed kind `printed` or `derived` and, for `derived` only, a one-sentence rule (D140 (2)).
@@ -9465,11 +9466,13 @@ E17-S14 (load) and E17-S17 (the publication gate in the snapshot build).
   unique within an edition. Per-cell departures from a column's mapping are #787's ruled cases
   only, never a second record here.
 - **(5) Electoral-vote cells** are transcribed as printed, because AC1 asks for every national-table
-  cell, and **no code reads one as an electoral-vote fact**: the spine supplies electoral votes
-  (D006, D141 (1)), as D024 §5 requires of any second record. They take no reading status.
+  cell, and **are a record of the print, never an electoral-vote fact**: the spine supplies
+  electoral votes (D006, D141 (1)). They take no reading status. See the clarification below on
+  D024 §5.
 - **(6) Notes** (`notes.tsv`): a marker on a cell (with a part where it marks one figure of a
   two-figure cell) or on a state's name, with its text as printed and the page that prints the
-  text. A recurring marker has one text.
+  text. A marker has one text on each page that prints it, so a footnote printed under both pages
+  of a table, or markers that restart on each page, are transcribed as printed.
 - **(7) Reading status** (`readings.tsv`), one row per popular-vote figure part in a state row,
   the `total` cell included; none for the `TOTAL` row (its printed column totals are confirmed by
   #786's checksums against the cells) and none for electoral-vote cells. The statuses:
@@ -9490,8 +9493,7 @@ E17-S14 (load) and E17-S17 (the publication gate in the snapshot build).
   and no top-level module but the composition roots may import `usvote.clerk`. It imports no
   `usvote` module: **the catalog pins are passed in** (`Pin`, `pins_from_catalog`) by callers that
   may import `usvote.clerk.sources`. E17-S17's plan decides whether the snapshot build re-checks the
-  pins or relies on CI and E17-S14. The module is named without a `clerk_` prefix, so the older
-  substring import guard cannot mistake it for the subpackage.
+  pins or relies on CI and E17-S14.
 - **(9) Locating the directory.** `clerk_data_dir()` resolves `data/clerk/` from the module's
   path in a checkout, with no environment override; readers take a `data_dir` argument. It is not in
   `usvote/clerk/config.py`, which only the corpus commands may import (D138 (e)).
@@ -9524,3 +9526,28 @@ E17-S14 (load) and E17-S17 (the publication gate in the snapshot build).
   non-spine cells included, and it would add a `dwh` table for build metadata.
 - **Why a fixture rather than `data/clerk/1932/` now.** Committed under `data/clerk/`, 1932 would
   meet #787's two-way checks before E17-S13 adds its ruled cases.
+
+**Clarified during #764's code review (owner-approved 2026-12-14).**
+- **(5) and D024 §5.** D024 §5 keeps elector counts out of structured columns, because they
+  would be a second source of electoral-vote truth. D145 keeps the Clerk's electoral-vote cells
+  in `table.tsv`, which departs from D024 §5's letter read generally but not from its principle
+  (D006): a record no module reads as a fact is not a source of truth. Three things keep it that
+  way:
+  - The reader holds the cells apart, in `Row.electoral_cells`. `Row.cells`, which every
+    popular-vote reader uses, never holds one.
+  - `tests/unit/test_layering.py::test_only_allowlisted_modules_read_electoral_cells` allows only
+    `usvote/transcription.py` to name the field. A story that needs the cells adds itself with
+    the ruling that lets it (#786, if its checksums cover the electoral columns).
+  - The cells never reach `dwh`: E17-S14's derived total excludes the electoral-vote cell, and
+    its acceptance criteria test that it does.
+- **(2)** The citation also carries the edition's `source_url`, and the check requires it.
+- **(6)** A marker is keyed by its page: it has one text on each page that prints it.
+- **(8)** A sentence giving a reason for the module's name was withdrawn: no import guard could
+  have mistaken a `clerk_`-prefixed module for the subpackage.
+- **(11)** The 1932 fixture's reading statuses are provisional until E17-S13 (#769). The OCR match
+  that set most of them searched a window starting on the previous state's heading page, and two
+  of its first hits fell in a neighboring state's race. E17-S13 checks every `second_reading`
+  against the presidential-elector line in the state's own section. The 1932 edition's p. 1
+  "IMPORTANT" notice (the figures reconciled with the governors' certificates, the grand totals
+  corrected) concerns provenance, not what the totals count, so it is not in `denominator_none`.
+  Whether the format needs a field for such a notice is #769's question.

@@ -4,13 +4,15 @@ The fixtures are under ``tests/fixtures/clerk/editions/``: two synthetic edition
 (``synthetic/1960``, a ``printed`` party-column edition; ``synthetic/1920``, a
 ``derived`` candidate-column edition) with invented figures, and the 1932 national
 table as the Clerk printed it (``1932/``), the real-edition fixture #786 reuses.
-Each structural check is proven by a mutation of a synthetic edition that it alone
-must catch.
+Each structural check has a mutation of a synthetic edition whose problem list is
+asserted exactly: the check's own message, and any other message the mutation must
+also raise, listed by name.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -21,6 +23,7 @@ from usvote.clerk.__main__ import main as clerk_main
 from usvote.clerk.sources import CLERK_EDITIONS, EDITIONS_BY_YEAR
 from usvote.transcription import (
     Pin,
+    Transcription,
     TranscriptionError,
     assert_transcription_valid,
     clerk_data_dir,
@@ -129,21 +132,52 @@ def test_the_derived_edition_has_no_total_column() -> None:
 # ------------------------------------------------- the column-to-candidate mapping
 
 
-def test_the_1932_candidates_are_spelled_as_the_archives_spell_them() -> None:
-    """D141 (1) / I5: a mapped candidate is the spine name as the Archives spell it.
-    Checked against the committed Archives getter witness (test input only, D006)."""
-    witness = json.loads((FIXTURES / "ec_getters_by_year.json").read_text())
-    getters = set(witness["years"]["1932"])
-    t = read_transcription(REAL_1932)
+def _witness(name: str, year: int) -> object:
+    data = json.loads((FIXTURES / name).read_text())
+    return data["years"][str(year)]
+
+
+def _assert_spine_spellings(t: Transcription, *, exact: bool) -> None:
+    """D145 (3), (4): every ``state`` is the state dimension's full name and every
+    mapped ``candidate`` is spelled as the Archives spell the spine candidate. Checked
+    against the committed witnesses (test input only, D006). ``exact`` also requires
+    every roster state and every getter to appear; a committed edition is checked for
+    containment only, since a getter with no figure there (D141 (10)) and roster
+    completeness (#770) are other stories' checks."""
+    year = t.edition.year
+    roster = _witness("ec_state_roster_by_year.json", year)
+    getters = set(_witness("ec_getters_by_year.json", year))  # type: ignore[call-overload]
+    states = [r.state for r in t.rows]
     mapped = {c.candidate for c in t.columns if c.candidate}
-    assert mapped == getters
+    assert isinstance(roster, dict)
+    if exact:
+        assert states == roster["states"]
+        assert mapped == getters
+    else:
+        assert set(states) <= set(roster["states"]), set(states) - set(roster["states"])
+        assert mapped <= getters, mapped - getters
 
 
-def test_the_1932_states_are_the_state_dimension_names() -> None:
-    """I2: ``state`` holds the state dimension's full name in every file."""
-    roster = json.loads((FIXTURES / "ec_state_roster_by_year.json").read_text())
+def test_the_1932_states_and_candidates_are_spelled_as_the_spine_spells_them() -> None:
+    _assert_spine_spellings(read_transcription(REAL_1932), exact=True)
+
+
+@pytest.mark.parametrize("year", sorted(tr.TRANSCRIBED_YEARS))
+def test_every_committed_edition_spells_states_and_candidates_as_the_spine(
+    year: int,
+) -> None:
+    _assert_spine_spellings(read_transcription(tr.edition_dir(year)), exact=False)
+
+
+def test_electoral_cells_are_kept_apart_from_the_popular_cells() -> None:
+    """D145 (5) as clarified: ``Row.cells`` never holds an electoral-vote cell, so a
+    popular-vote reader cannot pick one up; ``Row.electoral_cells`` keeps the print."""
     t = read_transcription(REAL_1932)
-    assert [r.state for r in t.rows] == roster["years"]["1932"]["states"]
+    alabama = t.rows[0]
+    assert "ev" not in alabama.cells
+    assert alabama.electoral_cells == {"ev": (11,)}
+    assert "ev" not in t.figure_columns
+    assert t.total_row.electoral_cells == {"ev": (531,)}
 
 
 def test_a_party_column_maps_through_its_electoral_vote_heading() -> None:
@@ -166,280 +200,750 @@ E, C, T, N, R = (
     tr.READINGS_FILE,
 )
 
-#: (year, file, old text, new text, a substring of the problem it must raise).
+#: (year, the edits as (file, old, new), the exact problem list it must produce).
+#: A mutation that must also raise another check's message lists it, so a check that
+#: fires for the wrong reason, or a second check that starts firing, turns the row red.
 MUTATIONS = [
-    pytest.param(1960, E, "a" * 64, "c" * 64, "differs from the pin", id="sha256"),
-    pytest.param(1960, E, "synthetic/1960.pdf", "x.pdf", "source_url", id="source-url"),
-    pytest.param(1960, E, "5-6", "5-11", "outside the edition", id="pages-past-pin"),
     pytest.param(
-        1960, E, "Office of the Clerk", "Clerk", "does not credit", id="citation"
-    ),
-    pytest.param(1960, E, "\tparty\n", "\tstate\n", "column_type", id="column-type"),
-    pytest.param(
-        1960, E, "printed\n", "printing\n", "denominator_kind", id="kind-vocabulary"
+        1960,
+        [
+            (
+                E,
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            )
+        ],
+        [
+            "sha256 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc differs from the pin aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        id="sha256",
     ),
     pytest.param(
         1960,
-        E,
-        "denominator_rule\t\n",
-        "denominator_rule\tA total is a sum.\n",
-        "carries no denominator_rule",
+        [
+            (
+                E,
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            )
+        ],
+        [
+            "sha256 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA differs from the pin aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sha256 is not 64 lower-case hex digits",
+        ],
+        id="sha256-format",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                E,
+                "source_url\thttps://clerk.house.gov/synthetic/1960.pdf",
+                "source_url\thttps://clerk.house.gov/x.pdf",
+            )
+        ],
+        [
+            "source_url https://clerk.house.gov/x.pdf differs from the pin https://clerk.house.gov/synthetic/1960.pdf",
+            "citation does not carry the edition's source_url (D138 (c))",
+        ],
+        id="source-url",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                E,
+                "clerk.house.gov, https://clerk.house.gov/synthetic/1960.pdf\n",
+                "clerk.house.gov\n",
+            )
+        ],
+        ["citation does not carry the edition's source_url (D138 (c))"],
+        id="citation-no-url",
+    ),
+    pytest.param(
+        1960,
+        [(E, "Office of the Clerk", "Clerk")],
+        [
+            "citation does not credit ['Office of the Clerk, U.S. House of Representatives'] (D138 (c))"
+        ],
+        id="citation-no-office",
+    ),
+    pytest.param(
+        1920,
+        [(E, "; clerk.house.gov, https://clerk.house.gov/synthetic/1920.pdf", "")],
+        [
+            "citation does not credit ['clerk.house.gov'] (D138 (c))",
+            "citation does not carry the edition's source_url (D138 (c))",
+        ],
+        id="citation-no-host",
+    ),
+    pytest.param(
+        1960,
+        [(E, "\t5-6\n", "\t5-11\n")],
+        ["table_pages 5-11 fall outside the edition's 10 pages"],
+        id="pages-past-pin",
+    ),
+    pytest.param(
+        1960,
+        [(E, "\t5-6\n", "\t0-6\n")],
+        ["table_pages 0-6 fall outside the edition's 10 pages"],
+        id="pages-from-zero",
+    ),
+    pytest.param(
+        1960,
+        [(E, "\t5-6\n", "\t5 to 6\n")],
+        ["edition.tsv: table_pages '5 to 6' is not a page or a first-last range"],
+        id="table-pages-format",
+    ),
+    pytest.param(
+        1960,
+        [(E, "table_title_page\t5", "table_title_page\t50")],
+        ["table_title_page 50 is past the edition's 10 pages"],
+        id="title-page-past-pin",
+    ),
+    pytest.param(
+        1960,
+        [(E, "measure_heading_page\t1", "measure_heading_page\t50")],
+        ["measure_heading_page 50 is past the edition's 10 pages"],
+        id="measure-page-past-pin",
+    ),
+    pytest.param(
+        1960,
+        [(E, "denominator_page\t6", "denominator_page\t50")],
+        ["denominator_page 50 is past the edition's 10 pages"],
+        id="denominator-page-past-pin",
+    ),
+    pytest.param(
+        1960,
+        [(E, "table_title\tSynthetic national table", "table_title\t")],
+        ["table_title is empty"],
+        id="empty-title",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                E,
+                "measure_heading\tShowing the highest vote for presidential electors",
+                "measure_heading\t",
+            )
+        ],
+        ["measure_heading is empty"],
+        id="empty-measure",
+    ),
+    pytest.param(
+        1960,
+        [(E, "\tparty\n", "\tstate\n")],
+        [
+            "column_type 'state' is not one of ('candidate', 'party')",
+            "column 'dem': ev_column_id in a candidate-column edition",
+            "column 'rep': ev_column_id in a candidate-column edition",
+        ],
+        id="column-type",
+    ),
+    pytest.param(
+        1960,
+        [(E, "printed\n", "printing\n")],
+        ["denominator_kind 'printing' is not one of ('printed', 'derived')"],
+        id="kind-vocabulary",
+    ),
+    pytest.param(
+        1960,
+        [(E, "denominator_rule\t\n", "denominator_rule\tA total is a sum.\n")],
+        ["a printed edition carries no denominator_rule"],
         id="printed-with-rule",
     ),
     pytest.param(
         1920,
-        E,
-        "every popular-vote cell its national-table row prints.",
-        "",
-        "rule in one sentence",
+        [
+            (
+                E,
+                "denominator_rule\tA state's total is the sum of every popular-vote cell its national-table row prints.\n",
+                "denominator_rule\t\n",
+            )
+        ],
+        ["a derived edition needs its rule in one sentence"],
         id="derived-without-rule",
     ),
     pytest.param(
         1920,
-        E,
-        "every popular-vote cell its national-table row prints.",
-        "every cell. It adds them.",
-        "rule in one sentence",
+        [
+            (
+                E,
+                "every popular-vote cell its national-table row prints.",
+                "every cell. It adds them.",
+            )
+        ],
+        ["a derived edition needs its rule in one sentence"],
         id="derived-rule-two-sentences",
     ),
     pytest.param(
-        1920, E, "\tderived\n", "\tprinted\n", "no total column", id="printed-no-total"
+        1920,
+        [
+            (E, "\tderived\n", "\tprinted\n"),
+            (
+                E,
+                "denominator_rule\tA state's total is the sum of every popular-vote cell its national-table row prints.\n",
+                "denominator_rule\t\n",
+            ),
+        ],
+        ["a printed edition has no total column"],
+        id="printed-no-total",
     ),
     pytest.param(
         1960,
-        E,
-        "denominator_none\t\n",
-        "denominator_none\tNone printed.\n",
-        "denominator_none is set",
+        [
+            (E, "\tprinted\n", "\tderived\n"),
+            (E, "denominator_rule\t\n", "denominator_rule\tA total is a sum.\n"),
+        ],
+        ["a derived edition has a printed total column"],
+        id="derived-with-total",
+    ),
+    pytest.param(
+        1960,
+        [(E, "denominator_none\t\n", "denominator_none\tNone printed.\n")],
+        ["denominator_none is set although wording is quoted"],
         id="wording-and-none",
     ),
     pytest.param(
         1920,
-        E,
-        "denominator_none\tThe edition prints no state total and no wording on what "
-        "a total counts.",
-        "denominator_none\t",
-        "denominator_none does not state",
+        [
+            (
+                E,
+                "denominator_none\tThe edition prints no state total and no wording on what a total counts.",
+                "denominator_none\t",
+            )
+        ],
+        [
+            "denominator_wording is empty and denominator_none does not state that the edition prints none"
+        ],
         id="no-wording-no-statement",
     ),
     pytest.param(
         1960,
-        C,
-        "\tpopular\tDemocratic",
-        "\tvotes\tDemocratic",
-        "vote_kind",
+        [(E, "denominator_page\t6", "denominator_page\t")],
+        ["denominator_wording has no denominator_page"],
+        id="wording-without-page",
+    ),
+    pytest.param(
+        1920,
+        [(E, "denominator_note\t\n", "denominator_note\tnote 1\n")],
+        ["denominator_page or denominator_note set with no wording"],
+        id="note-without-wording",
+    ),
+    pytest.param(
+        1960,
+        [(E, "denominator_wording\tBlank", "denominator_wording\t Blank")],
+        ["denominator_wording has leading or trailing whitespace"],
+        id="whitespace-padded",
+    ),
+    pytest.param(
+        1920,
+        [(E, "denominator_wording\t\n", "denominator_wording\t \n")],
+        ["denominator_wording has leading or trailing whitespace"],
+        id="whitespace-only-wording",
+    ),
+    pytest.param(
+        1960,
+        [(E, "column_type\tparty\n", "column_type\tparty\ncolumn_type\tparty\n")],
+        ["edition.tsv: key 'column_type' appears twice"],
+        id="edition-key-twice",
+    ),
+    pytest.param(
+        1960,
+        [(C, "\tpopular\tDemocratic", "\tvotes\tDemocratic")],
+        [
+            "column 'dem': vote_kind 'votes' not in ('popular', 'electoral')",
+            "column 'dem': candidate or party on a non-popular column",
+            "column 'dem': ev_column_id on a non-popular column",
+        ],
         id="vote-kind",
     ),
     pytest.param(
         1960,
-        C,
-        "ev_doe\tJohn Doe (Democrat)\t5\telectoral\t\t\t",
-        "ev_doe\tJohn Doe (Democrat)\t5\telectoral\tDemocratic\tJohn Doe\t",
-        "non-popular column",
+        [
+            (
+                C,
+                "ev_doe\tJohn Doe (Democrat)\t5\telectoral\t\t\t",
+                "ev_doe\tJohn Doe (Democrat)\t5\telectoral\tDemocratic\t\t",
+            )
+        ],
+        ["column 'ev_doe': candidate or party on a non-popular column"],
+        id="party-on-electoral",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                C,
+                "ev_doe\tJohn Doe (Democrat)\t5\telectoral\t\t\t",
+                "ev_doe\tJohn Doe (Democrat)\t5\telectoral\t\tJohn Doe\t",
+            )
+        ],
+        ["column 'ev_doe': candidate or party on a non-popular column"],
         id="candidate-on-electoral",
     ),
     pytest.param(
-        1960, C, "\tev_doe\n", "\tdem\n", "names no electoral column", id="ev-not-ev"
+        1960,
+        [(C, "\tev_doe\n", "\tdem\n")],
+        ["column 'dem': ev_column_id names no electoral column"],
+        id="ev-not-electoral",
     ),
     pytest.param(
         1920,
-        C,
-        "John Smith\t\n",
-        "John Smith\tev\n",
-        "candidate-column edition",
+        [(C, "John Smith\t\n", "John Smith\tev\n")],
+        ["column 'smith_r': ev_column_id in a candidate-column edition"],
         id="ev-in-candidate-edition",
     ),
     pytest.param(
-        1960, C, "Others\t5", "Republican\t5", "printed twice", id="duplicate-heading"
-    ),
-    pytest.param(
-        1960, C, "Others\t5", "Others  (x)\t5", "one spaced line", id="heading-spacing"
-    ),
-    pytest.param(
-        1960, C, "others\tOthers", "total\tOthers", "header", id="reserved-id"
+        1960,
+        [
+            (
+                C,
+                "ev_roe\tRichard Roe (Republican)\t5\telectoral\t\t\t",
+                "ev_roe\tRichard Roe (Republican)\t5\telectoral\t\t\tev_doe",
+            )
+        ],
+        [
+            "column 'ev_roe': ev_column_id on a non-popular column",
+            "column 'ev_roe': ev_column_id set but no candidate",
+        ],
+        id="ev-on-electoral",
     ),
     pytest.param(
         1960,
-        T,
-        "\tothers\ttotal",
-        "\tother\ttotal",
-        "header",
+        [(C, "\tDemocratic\tJohn Doe\tev_doe", "\tDemocratic\t\tev_doe")],
+        ["column 'dem': ev_column_id set but no candidate"],
+        id="ev-without-candidate",
+    ),
+    pytest.param(
+        1960,
+        [(C, "\tJohn Doe\tev_doe", "\tJohn Doe\t")],
+        [
+            "column 'dem': a party column maps to its candidate only through ev_column_id (D141 (1))"
+        ],
+        id="party-candidate-without-ev",
+    ),
+    pytest.param(
+        1960,
+        [(C, "Others\t5", "Republican\t5")],
+        ["popular-vote headings printed twice: ['Republican']"],
+        id="duplicate-heading",
+    ),
+    pytest.param(
+        1960,
+        [(C, "Others\t5", "Others  (x)\t5")],
+        ["column 'others': heading empty or not on one spaced line"],
+        id="heading-spacing",
+    ),
+    pytest.param(
+        1960,
+        [(C, "others\tOthers\t5", "others\tOthers\t7")],
+        ["column 'others': page 7 outside table_pages"],
+        id="column-page",
+    ),
+    pytest.param(
+        1960,
+        [
+            (C, "ev_roe\tRichard", "Ev_roe\tRichard"),
+            (C, "\tev_roe\n", "\tEv_roe\n"),
+            (T, "\tev_roe\t", "\tEv_roe\t"),
+        ],
+        ["column 'Ev_roe': not a valid, unreserved column id"],
+        id="invalid-column-id",
+    ),
+    pytest.param(
+        1960,
+        [
+            (C, "ev_roe\tRichard", "state_printed\tRichard"),
+            (C, "\tev_roe\n", "\tstate_printed\n"),
+            (T, "\tev_roe\t", "\tstate_printed\t"),
+        ],
+        ["column 'state_printed': not a valid, unreserved column id"],
+        id="reserved-column-id",
+    ),
+    pytest.param(
+        1920,
+        [
+            (C, "brown_s\tBrown (Soc.)", "jones_d\tBrown (Soc.)"),
+            (T, "\tbrown_s\n", "\tjones_d\n"),
+        ],
+        [
+            "column 'jones_d' appears twice",
+            "reading 'Alabama' 'brown_s' part 1: no such popular-vote figure in a state row",
+            "reading 'Arizona' 'jones_d' part 1: no such popular-vote figure in a state row",
+        ],
+        id="duplicate-column-id",
+    ),
+    pytest.param(
+        1960,
+        [(T, "\tothers\ttotal", "\tother\ttotal")],
+        [
+            "table.tsv header is ['state', 'state_printed', 'page', 'ev_doe', 'ev_roe', 'dem', 'rep', 'other', 'total']; expected state, state_printed, page, then columns.tsv's column ids in its order ['ev_doe', 'ev_roe', 'dem', 'rep', 'others'], then total where the edition prints row totals"
+        ],
         id="grid-column-not-in-columns",
     ),
     pytest.param(
-        1960, T, "Alaska\t\t5", "Alabama\t\t5", "listed twice", id="dup-state"
+        1960,
+        [(T, "Alaska\t\t5", "Alabama\t\t5")],
+        [
+            "states listed twice: ['Alabama']",
+            "note '1' on 'Alabama' 'others': the cell is empty",
+            "note '2' on 'Alaska' '': no such state",
+            "reading 'Alaska' 'dem' part 1: no such popular-vote figure in a state row",
+            "reading 'Alaska' 'rep' part 1: no such popular-vote figure in a state row",
+            "reading 'Alaska' 'total' part 1: no such popular-vote figure in a state row",
+        ],
+        id="duplicate-state",
     ),
-    pytest.param(
-        1960, T, "Arizona\t\t6", "Arizona\t\t7", "outside table_pages", id="row-page"
-    ),
-    pytest.param(1960, T, "\t12;3\t", "\t12;x\t", "not a whole number", id="bad-part"),
     pytest.param(
         1960,
-        T,
-        "Alabama\t\t5\t10",
-        "Alabama\t\t5\t4;6",
-        "more than one",
+        [(T, "Arizona\t\t6", "Arizona\t\t7")],
+        ["row 'Arizona': page 7 outside table_pages"],
+        id="row-page",
+    ),
+    pytest.param(
+        1960,
+        [(T, "\t12;3\t", "\t12;x\t")],
+        ["table.tsv line 4 others: 'x' is not a whole number"],
+        id="bad-part",
+    ),
+    pytest.param(
+        1960,
+        [(T, "Alabama\t\t5\t10", "Alabama\t\t5\t4;6")],
+        ["row 'Alabama' ev_doe: more than one figure"],
         id="two-part-electoral",
     ),
     pytest.param(
         1960,
-        T,
-        "District of Columbia\tDist. of Col.",
-        "District of Columbia\tDistrict of Columbia",
-        "repeats state",
+        [
+            (
+                T,
+                "District of Columbia\tDist. of Col.",
+                "District of Columbia\tDistrict of Columbia",
+            )
+        ],
+        ["row 'District of Columbia': state_printed repeats state"],
         id="state-printed-repeat",
     ),
     pytest.param(
         1960,
-        T,
-        "TOTAL\tGrand total",
-        "Total\tGrand total",
-        "TOTAL row",
+        [(T, "TOTAL\tGrand total", "Total\tGrand total")],
+        ["table.tsv must end with exactly one TOTAL row (found 0)"],
         id="no-total-row",
     ),
     pytest.param(
+        1920,
+        [
+            (
+                T,
+                "Arizona\t\t9\t3\t370\t295\t\nTOTAL\tTotal\t9\t15\t1070\t1895\t20\n",
+                "TOTAL\tTotal\t9\t15\t1070\t1895\t20\nArizona\t\t9\t3\t370\t295\t\n",
+            )
+        ],
+        ["table.tsv must end with exactly one TOTAL row (found 1)"],
+        id="total-row-not-last",
+    ),
+    pytest.param(
+        1920,
+        [
+            (
+                T,
+                "TOTAL\tTotal\t9\t15\t1070\t1895\t20\n",
+                "TOTAL\tTotal\t9\t15\t1070\t1895\t20\nTOTAL\tTotal\t9\t15\t1070\t1895\t20\n",
+            )
+        ],
+        ["table.tsv must end with exactly one TOTAL row (found 2)"],
+        id="two-total-rows",
+    ),
+    pytest.param(
+        1920,
+        [(T, "Arizona\t\t9\t3\t370\t295\t\n", "Arizona\t\t9\t3\t370\t295\n")],
+        ["table.tsv line 3: 6 fields, the header has 7"],
+        id="short-row",
+    ),
+    pytest.param(
+        1920,
+        [
+            (T, "Arizona\t\t9", "\t\t9"),
+            (R, "Arizona\tsmith_r", "\tsmith_r"),
+            (R, "Arizona\tjones_d", "\tjones_d"),
+        ],
+        ["a row has no state"],
+        id="row-without-state",
+    ),
+    pytest.param(
         1960,
-        N,
-        "Alabama\tcell\tothers",
-        "Alaska\tcell\tothers",
-        "the cell is empty",
+        [(N, "Alabama\tcell\tothers", "Alaska\tcell\tothers")],
+        ["note '1' on 'Alaska' 'others': the cell is empty"],
         id="note-on-empty-cell",
     ),
     pytest.param(
         1960,
-        N,
-        "Arizona\tcell\tothers\t1",
-        "Arizona\tcell\tothers\t3",
-        "no part 3",
+        [(N, "Arizona\tcell\tothers\t1", "Arizona\tcell\tothers\t3")],
+        ["note '4' on 'Arizona' 'others': the cell has no part 3"],
         id="note-part-missing",
     ),
     pytest.param(
         1960,
-        N,
-        "Alabama\tcell\tothers",
-        "Alabama\tcell\tgreens",
-        "no such cell",
-        id="note-no-column",
+        [(N, "Alabama\tcell\tothers", "Alabama\tcell\tgreens")],
+        ["note '1' on 'Alabama' 'greens': no such cell"],
+        id="note-no-cell",
     ),
     pytest.param(
         1960,
-        N,
-        "Alaska\tstate_name\t",
-        "Alaska\tstate_name\tdem",
-        "names a column",
+        [(N, "Alaska\tstate_name\t", "Alaska\tstate_name\tdem")],
+        ["note '2' on 'Alaska' 'dem': a state-name note names a column or part"],
         id="state-note-with-column",
     ),
     pytest.param(
-        1960, N, "Alaska\tstate_name", "Alaska\tfootnote", "locus", id="note-locus"
-    ),
-    pytest.param(
-        1960, N, "4\tArizona", "1\tArizona", "two texts or pages", id="marker-two-texts"
+        1960,
+        [(N, "Alaska\tstate_name\t\t\t", "Alaska\tstate_name\t\t1\t")],
+        ["note '2' on 'Alaska' '': a state-name note names a column or part"],
+        id="state-note-with-part",
     ),
     pytest.param(
         1960,
-        R,
-        "Alaska\trep\t1\tsecond_reading\tcandidate_list\t2\t\t\t\n",
-        "",
-        "no reading status",
+        [(N, "Alaska\tstate_name", "Utah\tstate_name")],
+        ["note '2' on 'Utah' '': no such state"],
+        id="state-note-unknown-state",
+    ),
+    pytest.param(
+        1960,
+        [(N, "Alaska\tstate_name", "Alaska\tfootnote")],
+        ["note '2' on 'Alaska' '': locus 'footnote' not in ('cell', 'state_name')"],
+        id="note-locus",
+    ),
+    pytest.param(
+        1960,
+        [(N, "4\tArizona", "1\tArizona")],
+        ["note marker '1' has two texts on page 6"],
+        id="marker-two-texts",
+    ),
+    pytest.param(
+        1960,
+        [(N, "Independent line.", "")],
+        ["note '1' on 'Alabama' 'others': marker or text empty"],
+        id="note-empty-text",
+    ),
+    pytest.param(
+        1960,
+        [(N, "1\tAlabama\tcell", "\tAlabama\tcell")],
+        ["note '' on 'Alabama' 'others': marker or text empty"],
+        id="note-empty-marker",
+    ),
+    pytest.param(
+        1960,
+        [(N, "Independent line.\t6", "Independent line.\t7")],
+        ["note '1' on 'Alabama' 'others': page 7 outside table_pages"],
+        id="note-page",
+    ),
+    pytest.param(
+        1960,
+        [(R, "Alaska\trep\t1\tsecond_reading\tcandidate_list\t2\t\t\t\n", "")],
+        ["1 figures have no reading status: Alaska rep part 1"],
         id="figure-without-reading",
     ),
     pytest.param(
         1960,
-        R,
-        "Alaska\trep\t1\t",
-        "Alaska\tothers\t1\t",
-        "no such popular-vote figure",
+        [(R, "Alaska\trep\t1\t", "Alaska\tothers\t1\t")],
+        [
+            "reading 'Alaska' 'others' part 1: no such popular-vote figure in a state row",
+            "1 figures have no reading status: Alaska rep part 1",
+        ],
         id="reading-without-figure",
     ),
     pytest.param(
         1960,
-        R,
-        "Alabama\tdem\t1\tsecond_reading\tcandidate_list\t2",
-        "Alabama\tdem\t1\tsecond_reading\t\t2",
-        "names no printing",
+        [
+            (
+                R,
+                "Alaska\trep\t1\tsecond_reading\tcandidate_list\t2\t\t\t\n",
+                "Alaska\trep\t1\tsecond_reading\tcandidate_list\t2\t\t\t\nTOTAL\tdem\t1\tsingle\t\t\t\t\tPrinted total.\n",
+            )
+        ],
+        ["reading 'TOTAL' 'dem' part 1: no such popular-vote figure in a state row"],
+        id="reading-on-total-row",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                R,
+                "Alaska\trep\t1\tsecond_reading\tcandidate_list\t2\t\t\t\n",
+                "Alaska\trep\t1\tsecond_reading\tcandidate_list\t2\t\t\t\nAlabama\tev_doe\t1\tsingle\t\t\t\t\tElectoral.\n",
+            )
+        ],
+        [
+            "reading 'Alabama' 'ev_doe' part 1: no such popular-vote figure in a state row"
+        ],
+        id="reading-on-electoral-cell",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                R,
+                "Alaska\trep\t1\tsecond_reading\tcandidate_list\t2\t\t\t\n",
+                "Alaska\trep\t1\tsecond_reading\tcandidate_list\t2\t\t\t\nAlaska\trep\t1\tsecond_reading\tcandidate_list\t2\t\t\t\n",
+            )
+        ],
+        ["reading 'Alaska' 'rep' part 1 appears twice"],
+        id="reading-twice",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                R,
+                "Alabama\tdem\t1\tsecond_reading\tcandidate_list\t2",
+                "Alabama\tdem\t1\tsecond_reading\t\t2",
+            )
+        ],
+        ["reading 'Alabama' 'dem' part 1: a second reading names no printing and page"],
         id="second-reading-no-printing",
     ),
     pytest.param(
         1960,
-        R,
-        "Not found in the state section.",
-        "",
-        "must be named",
+        [
+            (
+                R,
+                "Alabama\tdem\t1\tsecond_reading\tcandidate_list\t2",
+                "Alabama\tdem\t1\tsecond_reading\tcandidate_list\t",
+            )
+        ],
+        ["reading 'Alabama' 'dem' part 1: a second reading names no printing and page"],
+        id="second-reading-no-page",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                R,
+                "Alabama\tdem\t1\tsecond_reading\tcandidate_list\t2",
+                "Alabama\tdem\t1\tsecond_reading\tcandidate_list\t20",
+            )
+        ],
+        [
+            "reading 'Alabama' 'dem' part 1: printing_page 20 is past the edition's 10 pages"
+        ],
+        id="printing-page-past-pin",
+    ),
+    pytest.param(
+        1960,
+        [(R, "Not found in the state section.", "")],
+        ["reading 'Arizona' 'others' part 2: a reading of status single must be named"],
         id="single-unnamed",
     ),
     pytest.param(
         1960,
-        R,
-        "Re-read on the page; no second printing of the line.",
-        "",
-        "must be named",
+        [(R, "Re-read on the page; no second printing of the line.", "")],
+        [
+            "reading 'Arizona' 'others' part 1: a reading of status eye_check must be named"
+        ],
         id="eye-check-unnamed",
     ),
     pytest.param(
         1960,
-        R,
-        "others\t2\tsingle",
-        "others\t2\tguess",
-        "status",
+        [(R, "others\t2\tsingle", "others\t2\tguess")],
+        [
+            "reading 'Arizona' 'others' part 2: status 'guess' not in ('second_reading', 'eye_check', 'single')"
+        ],
         id="status-vocabulary",
     ),
     pytest.param(
-        1960, R, "digit_unclear", "blurred", "qualifier", id="qualifier-vocabulary"
+        1960,
+        [(R, "digit_unclear", "blurred")],
+        [
+            "reading 'Alabama' 'total' part 1: qualifier 'blurred' not in ('digit_unclear',)"
+        ],
+        id="qualifier-vocabulary",
     ),
     pytest.param(
         1960,
-        R,
-        "digit_unclear\tLast digit not fully legible.",
-        "digit_unclear\t",
-        "name the digit",
+        [(R, "digit_unclear\tLast digit not fully legible.", "digit_unclear\t")],
+        ["reading 'Alabama' 'total' part 1: a qualified reading must name the digit"],
         id="qualifier-unnamed",
     ),
     pytest.param(
         1960,
-        R,
-        "Arizona\tothers\t2\tsingle\t\t\t\t",
-        "Arizona\tothers\t2\tsingle\trecapitulation\t\t\t",
-        "on a non-second reading",
+        [
+            (
+                R,
+                "Arizona\tothers\t2\tsingle\t\t\t\t",
+                "Arizona\tothers\t2\tsingle\trecapitulation\t\t\t",
+            )
+        ],
+        [
+            "reading 'Arizona' 'others' part 2: printing, page or lines on a non-second reading"
+        ],
         id="printing-on-single",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                R,
+                "Arizona\tothers\t2\tsingle\t\t\t\t",
+                "Arizona\tothers\t2\tsingle\t\t3\t\t",
+            )
+        ],
+        [
+            "reading 'Arizona' 'others' part 2: printing, page or lines on a non-second reading"
+        ],
+        id="page-on-single",
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                R,
+                "Arizona\tothers\t2\tsingle\t\t\t\t",
+                "Arizona\tothers\t2\tsingle\t\t\tA + B\t",
+            )
+        ],
+        [
+            "reading 'Arizona' 'others' part 2: printing, page or lines on a non-second reading"
+        ],
+        id="lines-on-single",
     ),
 ]
 
 
-@pytest.mark.parametrize(("year", "name", "old", "new", "expected"), MUTATIONS)
+@pytest.mark.parametrize(("year", "edits", "expected"), MUTATIONS)
 def test_each_structural_check_catches_its_mutation(
-    tmp_path: Path, year: int, name: str, old: str, new: str, expected: str
+    tmp_path: Path,
+    year: int,
+    edits: list[tuple[str, str, str]],
+    expected: list[str],
 ) -> None:
     path = _copy(year, tmp_path)
-    _edit(path / name, old, new)
-    problems = validate_transcription(path, pins=SYNTHETIC_PINS)
-    assert any(expected in p for p in problems), problems
+    for name, old, new in edits:
+        _edit(path / name, old, new)
+    assert validate_transcription(path, pins=SYNTHETIC_PINS) == expected
 
 
-def test_a_reading_on_the_total_row_is_refused(tmp_path: Path) -> None:
-    """Q8: the printed column totals take no reading rows; #786's checksums confirm
-    them against the cells."""
+def test_a_marker_repeated_on_two_pages_is_accepted(tmp_path: Path) -> None:
+    """D145 (6) as clarified: a marker has one text on each page that prints it, so a
+    footnote printed under both pages of a table is a faithful transcription."""
     path = _copy(1960, tmp_path)
-    with (path / R).open("a", encoding="utf-8") as f:
-        f.write("TOTAL\tdem\t1\tsingle\t\t\t\t\tPrinted total.\n")
-    problems = validate_transcription(path, pins=SYNTHETIC_PINS)
-    assert any("no such popular-vote figure" in p for p in problems), problems
+    with (path / N).open("a", encoding="utf-8") as f:
+        f.write("1\tArizona\tcell\tothers\t2\tIndependent line.\t5\n")
+    assert validate_transcription(path, pins=SYNTHETIC_PINS) == []
 
 
-def test_a_reading_on_an_electoral_cell_is_refused(tmp_path: Path) -> None:
-    """Q9: electoral-vote cells take no reading rows; the spine is authoritative."""
+def test_a_file_that_is_not_utf8_is_reported_not_raised(tmp_path: Path) -> None:
     path = _copy(1960, tmp_path)
-    with (path / R).open("a", encoding="utf-8") as f:
-        f.write("Alabama\tev_doe\t1\tsingle\t\t\t\t\tElectoral.\n")
+    text = (
+        (path / N)
+        .read_text(encoding="utf-8")
+        .replace("Jobless line.", "Jobless \u2019line.")
+    )
+    (path / N).write_bytes(text.encode("cp1252"))
     problems = validate_transcription(path, pins=SYNTHETIC_PINS)
-    assert any("no such popular-vote figure" in p for p in problems), problems
-
-
-def test_a_reading_listed_twice_is_refused(tmp_path: Path) -> None:
-    path = _copy(1960, tmp_path)
-    with (path / R).open("a", encoding="utf-8") as f:
-        f.write("Alaska\trep\t1\tsecond_reading\tcandidate_list\t2\t\t\t\n")
-    problems = validate_transcription(path, pins=SYNTHETIC_PINS)
-    assert any("appears twice" in p for p in problems), problems
+    assert len(problems) == 1 and problems[0].startswith("notes.tsv is not UTF-8"), (
+        problems
+    )
 
 
 @pytest.mark.parametrize("name", tr.TRANSCRIPTION_FILES)
@@ -519,12 +1023,19 @@ def test_clerk_data_dir_is_the_checkouts_data_clerk() -> None:
     assert clerk_data_dir() == REPO / "data" / "clerk"
 
 
+def test_a_year_resolves_to_its_data_clerk_directory() -> None:
+    assert tr.edition_dir(1932) == REPO / "data" / "clerk" / "1932"
+    assert tr.edition_dir(1932, EDITIONS) == REAL_1932
+
+
 def test_the_data_clerk_readme_points_to_license_and_states_none() -> None:
-    """D138 (g): a README there may point to LICENSE but states no license of its own."""
+    """D138 (g): a README there may point to LICENSE but states no license of its own.
+    Every mention of a license is the file name ``LICENSE``, and no license is named."""
     text = (REPO / "data" / "clerk" / "README.md").read_text()
-    assert "LICENSE" in text
-    for phrase in ("licensed under", "SPDX", "is licensed", "CC-BY", "CC0"):
-        assert phrase not in text, phrase
+    mentions = re.findall(r"licen[cs]e\w*", text, flags=re.IGNORECASE)
+    assert mentions and set(mentions) == {"LICENSE"}, mentions
+    for name in (r"\bMIT\b", r"public domain", r"\bCC[- ]?(BY|0)", r"SPDX"):
+        assert not re.search(name, text, flags=re.IGNORECASE), name
 
 
 def test_data_is_kept_out_of_the_docker_build_context() -> None:
@@ -533,14 +1044,35 @@ def test_data_is_kept_out_of_the_docker_build_context() -> None:
 
 
 def test_the_transcribed_years_match_the_committed_editions() -> None:
-    """I7: the hand-set literal and the ``data/clerk/<year>/`` directories agree both
-    ways, so an edition committed without its year cannot skip validation."""
+    """D145 (10): the hand-set literal and the ``data/clerk/<year>/`` directories agree
+    both ways. With the test below, a year directory cannot be committed without its
+    year in the literal, and so without its validation."""
     assert committed_years() == tr.TRANSCRIBED_YEARS
+
+
+def test_data_clerk_holds_only_year_directories_and_its_readme() -> None:
+    """Closes the gap :func:`committed_years` leaves: an edition committed under a name
+    that is not a year (``1932-draft``) would otherwise escape both checks."""
+    unexpected = [
+        p.name
+        for p in clerk_data_dir().iterdir()
+        if p.name != "README.md" and not (p.is_dir() and re.fullmatch(r"\d{4}", p.name))
+    ]
+    assert not unexpected, unexpected
+
+
+def _assert_edition_valid(year: int, data_dir: Path | None = None) -> None:
+    assert_transcription_valid(tr.edition_dir(year, data_dir), pins=CATALOG_PINS)
+
+
+def test_the_committed_edition_check_runs_on_the_1932_fixture() -> None:
+    """The check below is empty until E17-S9 adds a year; this runs its body now."""
+    _assert_edition_valid(1932, EDITIONS)
 
 
 @pytest.mark.parametrize("year", sorted(tr.TRANSCRIBED_YEARS))
 def test_every_committed_edition_is_valid(year: int) -> None:
-    assert_transcription_valid(tr.edition_dir(year), pins=CATALOG_PINS)
+    _assert_edition_valid(year)
 
 
 def test_committed_years_reads_year_directories_only(tmp_path: Path) -> None:
@@ -571,4 +1103,19 @@ def test_check_fails_and_lists_the_problems(
 
 def test_check_reads_a_year_from_data_clerk(capsys: pytest.CaptureFixture[str]) -> None:
     assert clerk_main(["check", "1932"]) == 1
-    assert "no transcription directory at" in capsys.readouterr().err
+    expected = REPO / "data" / "clerk" / "1932"
+    assert f"no transcription directory at {expected}" in capsys.readouterr().err
+
+
+def test_check_validates_the_edition_a_year_names(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A year goes through :func:`usvote.transcription.edition_dir`: pointed at the
+    fixtures, ``check 1932`` validates the 1932 fixture."""
+    import usvote.clerk.__main__ as clerk_cli
+
+    monkeypatch.setattr(
+        clerk_cli, "edition_dir", lambda year: tr.edition_dir(year, EDITIONS)
+    )
+    assert clerk_main(["check", "1932"]) == 0
+    assert f"{REAL_1932}: well formed" in capsys.readouterr().out
