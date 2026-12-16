@@ -1,0 +1,21 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_bush	George W. Bush	63	electoral			
+ev_kerry	John F. Kerry	63	electoral			
+dem	Democratic	63	popular	Democratic	John F. Kerry	ev_kerry
+rep	Republican	63	popular	Republican	George W. Bush	ev_bush
+ind	Independent	63	popular	Independent		
+lib	Libertarian	63	popular	Libertarian		
+const	Constitution	63	popular	Constitution		
+green	Green	63	popular	Green		
+reform	Reform	63	popular	Reform		
+populist	Populist	63	popular	Populist		
+better_life	The Better Life (Independent)	63	popular	The Better Life (Independent)		
+independence	Independence	63	popular	Independence		
+swp	Socialist Workers	63	popular	Socialist Workers		
+write_in_ind	Write-in (Independent)	63	popular	Write-in (Independent)		
+socialist	Socialist	63	popular	Socialist		
+prohibition	Prohibition	63	popular	Prohibition		
+workers_world	Workers World	63	popular	Workers World		
+sep	Socialist Equality	63	popular	Socialist Equality		
+other_parties	Other Parties	63	popular			
+other	Other (Scattering, Write-ins, etc.)	63	popular			

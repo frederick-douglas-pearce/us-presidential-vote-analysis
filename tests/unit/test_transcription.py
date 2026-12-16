@@ -1202,8 +1202,8 @@ def _assert_edition_valid(
 
 
 def test_the_committed_edition_check_runs_on_the_1932_fixture() -> None:
-    """The check below is empty until E17-S9 adds a year; this runs its body now, with
-    the test-local 1932 literals (``tests/clerk_test_rulings.py``)."""
+    """The check below runs on the committed editions; this runs its body on the 1932
+    fixture too, with the test-local 1932 literals (``tests/clerk_test_rulings.py``)."""
     _assert_edition_valid(
         1932, EDITIONS, heading_map=HEADING_MAP_1932, cases=RULED_CASES_1932
     )
@@ -1265,8 +1265,8 @@ def test_check_passes_a_well_formed_edition(
 
 
 def test_check_runs_the_ruling_checks(capsys: pytest.CaptureFixture[str]) -> None:
-    """With the real literals, empty until E17-S9, the 1932 fixture's headings and
-    noted cells are unruled (#787)."""
+    """With the real literals, which hold no 1932 entry, the 1932 fixture's headings
+    and noted cells are unruled (#787)."""
     assert clerk_main(["check", str(REAL_1932)]) == 1
     assert capsys.readouterr().err.splitlines() == [
         f"{REAL_1932}: 16 problems",

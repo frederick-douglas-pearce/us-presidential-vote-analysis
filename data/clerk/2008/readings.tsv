@@ -1,0 +1,394 @@
+state	column_id	part	status	printing	printing_page	lines	qualifier	reading_note
+Alabama	dem	1	second_reading	candidate_list	3			
+Alabama	rep	1	second_reading	candidate_list	3			
+Alabama	ind	1	single					The candidate list and recapitulation print one Independent line, 16,089, equal to this cell plus the Libertarian 4,991 and Constitution 4,310 cells; no printing gives this figure alone.
+Alabama	lib	1	single					The candidate list and recapitulation print one Independent line, 16,089, equal to this cell plus the Independent 6,788 and Constitution 4,310 cells; no printing gives this figure alone.
+Alabama	const	1	single					The candidate list and recapitulation print one Independent line, 16,089, equal to this cell plus the Independent 6,788 and Libertarian 4,991 cells; no printing gives this figure alone.
+Alabama	other	1	second_reading	candidate_list	3			
+Alabama	total	1	second_reading	recapitulation	3			
+Alaska	dem	1	second_reading	candidate_list	4			
+Alaska	rep	1	second_reading	candidate_list	4			
+Alaska	ind	1	second_reading	candidate_list	4			
+Alaska	lib	1	second_reading	candidate_list	4			
+Alaska	other_parties	1	second_reading	candidate_list	4			
+Alaska	other	1	second_reading	candidate_list	4			
+Alaska	total	1	second_reading	recapitulation	4			
+Arizona	dem	1	second_reading	candidate_list	4			
+Arizona	rep	1	second_reading	candidate_list	4			
+Arizona	ind	1	second_reading	candidate_list	4			
+Arizona	lib	1	second_reading	candidate_list	4			
+Arizona	green	1	second_reading	candidate_list	4			
+Arizona	other	1	second_reading	candidate_list	4			
+Arizona	total	1	second_reading	recapitulation	5			
+Arkansas	dem	1	second_reading	candidate_list	5			
+Arkansas	rep	1	second_reading	candidate_list	5			
+Arkansas	ind	1	second_reading	candidate_list	5			
+Arkansas	lib	1	second_reading	candidate_list	5			
+Arkansas	green	1	second_reading	candidate_list	5			
+Arkansas	const	1	second_reading	candidate_list	5			
+Arkansas	psl	1	second_reading	candidate_list	5			
+Arkansas	total	1	second_reading	recapitulation	6			
+California	dem	1	second_reading	candidate_list	6			
+California	rep	1	second_reading	candidate_list	6			
+California	ind	1	second_reading	candidate_list	6			
+California	lib	1	second_reading	candidate_list	6			
+California	green	1	second_reading	candidate_list	6			
+California	write_in_ind	1	second_reading	candidate_list	6			
+California	other	1	second_reading	candidate_list	6			
+California	total	1	second_reading	recapitulation	11			
+Colorado	dem	1	second_reading	candidate_list	12			
+Colorado	rep	1	second_reading	candidate_list	12			
+Colorado	ind	1	second_reading	candidate_list	12			
+Colorado	lib	1	second_reading	candidate_list	12			
+Colorado	green	1	second_reading	candidate_list	12			
+Colorado	const	1	second_reading	candidate_list	12			
+Colorado	swp	1	second_reading	candidate_list	12			
+Colorado	psl	1	second_reading	candidate_list	12			
+Colorado	socialist	1	second_reading	candidate_list	12			
+Colorado	prohibition	1	second_reading	candidate_list	12			
+Colorado	other_parties	1	second_reading	candidate_list	12	Boston Tea Party 598 + HeartQuake ’08 348 + Objectivist 336 + U.S. Pacifist 110		
+Colorado	other	1	second_reading	candidate_list	12	America’s Independent 3051 + Unaffiliated 828		
+Colorado	total	1	second_reading	candidate_list	12	all 16 presidential-elector lines		
+Connecticut	dem	1	second_reading	candidate_list	14			
+Connecticut	rep	1	second_reading	candidate_list	14			
+Connecticut	ind	1	second_reading	candidate_list	14			
+Connecticut	other	1	second_reading	candidate_list	14			
+Connecticut	total	1	second_reading	recapitulation	14			
+Delaware	dem	1	second_reading	candidate_list	14			
+Delaware	rep	1	second_reading	candidate_list	14			
+Delaware	ind	1	second_reading	candidate_list	14			
+Delaware	lib	1	second_reading	candidate_list	14			
+Delaware	green	1	second_reading	candidate_list	14			
+Delaware	const	1	second_reading	candidate_list	14			
+Delaware	swp	1	second_reading	candidate_list	14			
+Delaware	total	1	second_reading	recapitulation	15			
+Florida	dem	1	second_reading	candidate_list	15			
+Florida	rep	1	second_reading	candidate_list	15			
+Florida	ind	1	second_reading	candidate_list	15			
+Florida	lib	1	second_reading	candidate_list	15			
+Florida	green	1	second_reading	candidate_list	15			
+Florida	const	1	second_reading	candidate_list	15			
+Florida	swp	1	second_reading	candidate_list	15			
+Florida	psl	1	second_reading	candidate_list	15			
+Florida	socialist	1	second_reading	candidate_list	15			
+Florida	prohibition	1	second_reading	candidate_list	15			
+Florida	other_parties	1	second_reading	candidate_list	15	Boston Tea Party of Florida 795 + Objectivist Party of Florida 419		
+Florida	other	1	second_reading	candidate_list	15	America’s Independent Party of Florida 2550 + Write-in 391		
+Florida	total	1	second_reading	recapitulation	17			
+Georgia	dem	1	second_reading	candidate_list	18			
+Georgia	rep	1	second_reading	candidate_list	18			
+Georgia	ind	1	second_reading	candidate_list	18			
+Georgia	lib	1	second_reading	candidate_list	18			
+Georgia	other	1	second_reading	candidate_list	18			
+Georgia	total	1	second_reading	recapitulation	19			
+Hawaii	dem	1	second_reading	candidate_list	19			
+Hawaii	rep	1	second_reading	candidate_list	19			
+Hawaii	ind	1	second_reading	candidate_list	19			
+Hawaii	lib	1	second_reading	candidate_list	19			
+Hawaii	green	1	second_reading	candidate_list	19			
+Hawaii	const	1	second_reading	candidate_list	19			
+Hawaii	other	1	second_reading	candidate_list	19	Blank 2193 + Over Votes 303		
+Hawaii	total	1	second_reading	recapitulation	20			
+Idaho	dem	1	second_reading	candidate_list	21			
+Idaho	rep	1	second_reading	candidate_list	21			
+Idaho	ind	1	second_reading	candidate_list	21			
+Idaho	lib	1	second_reading	candidate_list	21			
+Idaho	const	1	second_reading	candidate_list	21			
+Idaho	other	1	second_reading	candidate_list	21			
+Idaho	total	1	second_reading	candidate_list	21	all 6 presidential-elector lines		
+Illinois	dem	1	second_reading	candidate_list	21			
+Illinois	rep	1	second_reading	candidate_list	21			
+Illinois	ind	1	second_reading	candidate_list	21			
+Illinois	lib	1	second_reading	candidate_list	21			
+Illinois	green	1	second_reading	candidate_list	21			
+Illinois	const	1	second_reading	candidate_list	21			
+Illinois	other_parties	1	second_reading	candidate_list	21			
+Illinois	other	1	second_reading	candidate_list	21			
+Illinois	total	1	second_reading	recapitulation	23			
+Indiana	dem	1	second_reading	candidate_list	23			
+Indiana	rep	1	second_reading	candidate_list	23			
+Indiana	ind	1	second_reading	candidate_list	23			
+Indiana	lib	1	second_reading	candidate_list	23			
+Indiana	other	1	second_reading	recapitulation	24			
+Indiana	total	1	second_reading	recapitulation	24			
+Iowa	dem	1	second_reading	candidate_list	24			
+Iowa	rep	1	second_reading	candidate_list	24			
+Iowa	ind	1	second_reading	candidate_list	24			
+Iowa	lib	1	second_reading	candidate_list	24			
+Iowa	green	1	second_reading	candidate_list	24			
+Iowa	const	1	second_reading	candidate_list	24			
+Iowa	swp	1	second_reading	candidate_list	24			
+Iowa	psl	1	second_reading	candidate_list	24			
+Iowa	socialist	1	second_reading	candidate_list	24			
+Iowa	other	1	second_reading	candidate_list	24			
+Iowa	total	1	second_reading	recapitulation	25			
+Kansas	dem	1	second_reading	candidate_list	26			
+Kansas	rep	1	second_reading	candidate_list	26			
+Kansas	ind	1	second_reading	candidate_list	26			
+Kansas	lib	1	second_reading	candidate_list	26			
+Kansas	reform	1	second_reading	candidate_list	26			
+Kansas	total	1	second_reading	recapitulation	26			
+Kentucky	dem	1	second_reading	candidate_list	26			
+Kentucky	rep	1	second_reading	candidate_list	26			
+Kentucky	ind	1	second_reading	candidate_list	26			
+Kentucky	lib	1	second_reading	candidate_list	26			
+Kentucky	const	1	second_reading	candidate_list	26			
+Kentucky	other	1	second_reading	candidate_list	26			
+Kentucky	total	1	second_reading	recapitulation	27			
+Louisiana	dem	1	second_reading	candidate_list	28			
+Louisiana	rep	1	second_reading	candidate_list	28			
+Louisiana	ind	1	second_reading	candidate_list	28			
+Louisiana	green	1	second_reading	candidate_list	28			
+Louisiana	const	1	second_reading	candidate_list	28			
+Louisiana	swp	1	second_reading	candidate_list	28			
+Louisiana	psl	1	second_reading	candidate_list	28			
+Louisiana	prohibition	1	second_reading	candidate_list	28			
+Louisiana	other_parties	1	second_reading	candidate_list	28			
+Louisiana	total	1	second_reading	recapitulation	29			
+Maine	dem	1	second_reading	candidate_list	30			
+Maine	rep	1	second_reading	candidate_list	30			
+Maine	ind	1	second_reading	candidate_list	30			
+Maine	green	1	second_reading	candidate_list	30			
+Maine	other	1	second_reading	candidate_list	30			
+Maine	total	1	second_reading	recapitulation	30			
+Maryland	dem	1	second_reading	candidate_list	30			
+Maryland	rep	1	second_reading	candidate_list	30			
+Maryland	ind	1	second_reading	candidate_list	30			
+Maryland	lib	1	second_reading	candidate_list	30			
+Maryland	green	1	second_reading	candidate_list	30			
+Maryland	const	1	second_reading	candidate_list	30			
+Maryland	other	1	second_reading	candidate_list	30			
+Maryland	total	1	second_reading	recapitulation	32			
+Massachusetts	dem	1	second_reading	candidate_list	33			
+Massachusetts	rep	1	second_reading	candidate_list	33			
+Massachusetts	ind	1	second_reading	candidate_list	33			
+Massachusetts	lib	1	second_reading	candidate_list	33			
+Massachusetts	green	1	second_reading	candidate_list	33			
+Massachusetts	const	1	second_reading	candidate_list	33			
+Massachusetts	other_parties	1	second_reading	candidate_list	33			
+Massachusetts	other	1	second_reading	candidate_list	33			
+Massachusetts	total	1	second_reading	recapitulation	34			
+Michigan	dem	1	second_reading	candidate_list	34			
+Michigan	rep	1	second_reading	candidate_list	34			
+Michigan	ind	1	second_reading	candidate_list	34			
+Michigan	lib	1	second_reading	candidate_list	34			
+Michigan	green	1	second_reading	candidate_list	34			
+Michigan	const	1	second_reading	candidate_list	34			
+Michigan	total	1	second_reading	recapitulation	36			
+Minnesota	dem	1	second_reading	candidate_list	37			
+Minnesota	rep	1	second_reading	candidate_list	37			
+Minnesota	ind	1	second_reading	candidate_list	37			
+Minnesota	lib	1	second_reading	candidate_list	37			
+Minnesota	green	1	second_reading	candidate_list	37			
+Minnesota	const	1	second_reading	candidate_list	37			
+Minnesota	swp	1	second_reading	candidate_list	37			
+Minnesota	other	1	second_reading	candidate_list	37			
+Minnesota	total	1	second_reading	recapitulation	38			
+Mississippi	dem	1	second_reading	candidate_list	39			
+Mississippi	rep	1	second_reading	candidate_list	39			
+Mississippi	ind	1	second_reading	candidate_list	39			
+Mississippi	lib	1	second_reading	candidate_list	39			
+Mississippi	green	1	second_reading	candidate_list	39			
+Mississippi	const	1	second_reading	candidate_list	39			
+Mississippi	reform	1	second_reading	candidate_list	39			
+Mississippi	total	1	second_reading	recapitulation	39			
+Missouri	dem	1	second_reading	candidate_list	39			
+Missouri	rep	1	second_reading	candidate_list	39			
+Missouri	ind	1	second_reading	candidate_list	39			
+Missouri	lib	1	second_reading	candidate_list	39			
+Missouri	const	1	second_reading	candidate_list	39			
+Missouri	other	1	second_reading	candidate_list	39			
+Missouri	total	1	second_reading	recapitulation	40			
+Montana	dem	1	second_reading	candidate_list	40			
+Montana	rep	1	second_reading	candidate_list	40			
+Montana	ind	1	second_reading	candidate_list	40			
+Montana	lib	1	second_reading	candidate_list	40			
+Montana	const	1	second_reading	candidate_list	40			
+Montana	total	1	second_reading	recapitulation	41			
+Nebraska	dem	1	second_reading	candidate_list	41			
+Nebraska	rep	1	second_reading	candidate_list	41			
+Nebraska	ind	1	second_reading	candidate_list	41			
+Nebraska	lib	1	second_reading	candidate_list	41			
+Nebraska	green	1	second_reading	candidate_list	41			
+Nebraska	const	1	second_reading	candidate_list	41			
+Nebraska	other	1	second_reading	candidate_list	41			
+Nebraska	total	1	second_reading	recapitulation	41			
+Nevada	dem	1	second_reading	candidate_list	41			
+Nevada	rep	1	second_reading	candidate_list	41			
+Nevada	ind	1	second_reading	candidate_list	41			
+Nevada	lib	1	second_reading	candidate_list	41			
+Nevada	green	1	second_reading	candidate_list	41			
+Nevada	other_parties	1	second_reading	candidate_list	41			
+Nevada	other	1	second_reading	candidate_list	41			
+Nevada	total	1	second_reading	recapitulation	42			
+New Hampshire	dem	1	second_reading	candidate_list	42			
+New Hampshire	rep	1	second_reading	candidate_list	42			
+New Hampshire	ind	1	second_reading	candidate_list	42			
+New Hampshire	lib	1	second_reading	candidate_list	42			
+New Hampshire	other	1	second_reading	candidate_list	42			
+New Hampshire	total	1	second_reading	recapitulation	43			
+New Jersey	dem	1	second_reading	candidate_list	43			
+New Jersey	rep	1	second_reading	candidate_list	43			
+New Jersey	ind	1	second_reading	candidate_list	43			
+New Jersey	lib	1	second_reading	candidate_list	43			
+New Jersey	green	1	second_reading	candidate_list	43			
+New Jersey	const	1	second_reading	candidate_list	43			
+New Jersey	swp	1	second_reading	candidate_list	43			
+New Jersey	psl	1	second_reading	candidate_list	43			
+New Jersey	socialist	1	second_reading	candidate_list	43			
+New Jersey	other_parties	1	second_reading	candidate_list	43			
+New Jersey	total	1	second_reading	recapitulation	45			
+New Mexico	dem	1	second_reading	candidate_list	46			
+New Mexico	rep	1	second_reading	candidate_list	46			
+New Mexico	ind	1	second_reading	candidate_list	46			
+New Mexico	lib	1	second_reading	candidate_list	46			
+New Mexico	green	1	second_reading	candidate_list	46			
+New Mexico	const	1	second_reading	candidate_list	46			
+New Mexico	total	1	second_reading	recapitulation	46			
+New York	dem	1	second_reading	candidate_list	46	Democratic 4645332 + Working Families (Democratic Party Candidate) 159613		
+New York	rep	1	second_reading	candidate_list	46	Republican 2418323 + Conservative (Republican Party Candidate) 170475 + Independence (Republican Party Candidate) 163973		
+New York	ind	1	second_reading	candidate_list	46			
+New York	lib	1	second_reading	candidate_list	46			
+New York	green	1	second_reading	candidate_list	46			
+New York	swp	1	second_reading	candidate_list	46			
+New York	psl	1	second_reading	candidate_list	46			
+New York	other	1	single					The candidate list (p. 46) and recapitulation (p. 50) both print Blank/Scattering 84,701 and Write-in 702, 85,403 together; the national table prints 85,539 and its row ties with its printed total (D148).
+New York	total	1	single					The candidate list's lines (p. 46) sum to 7,722,019 and the recapitulation (p. 50) prints 7,722,009; the national table prints 7,722,155, which its row's cells sum to; the difference is recorded on the Democratic and Other cells (D148).
+North Carolina	dem	1	second_reading	candidate_list	51			
+North Carolina	rep	1	second_reading	candidate_list	51			
+North Carolina	ind	1	second_reading	candidate_list	51			
+North Carolina	lib	1	second_reading	candidate_list	51			
+North Carolina	total	1	single					The candidate list's lines (p. 51) sum to 4,310,851 and the recapitulation (p. 52) prints 4,310,789; the national table prints 4,298,357, which leaves out the Write-in 12,494 the other two print and which its row's cells sum to (recorded on the Other cell, D148).
+North Dakota	dem	1	second_reading	candidate_list	52			
+North Dakota	rep	1	second_reading	candidate_list	52			
+North Dakota	ind	1	second_reading	candidate_list	52			
+North Dakota	lib	1	second_reading	candidate_list	52			
+North Dakota	const	1	second_reading	candidate_list	52			
+North Dakota	total	1	second_reading	recapitulation	52			
+Ohio	dem	1	second_reading	candidate_list	52			
+Ohio	rep	1	second_reading	candidate_list	52			
+Ohio	ind	1	single					The candidate list and recapitulation print one Independent line, 46,242, equal to this cell plus the Other Parties 3,905 cell; no printing gives this figure alone.
+Ohio	lib	1	second_reading	candidate_list	52			
+Ohio	green	1	second_reading	candidate_list	52			
+Ohio	const	1	second_reading	candidate_list	52			
+Ohio	write_in_ind	1	second_reading	candidate_list	52			
+Ohio	socialist	1	second_reading	candidate_list	52			
+Ohio	other_parties	1	single					The candidate list and recapitulation print one Independent line, 46,242, equal to this cell plus the Independent 42,337 cell; no printing gives this figure alone.
+Ohio	total	1	second_reading	recapitulation	53			
+Oklahoma	dem	1	second_reading	candidate_list	54			
+Oklahoma	rep	1	second_reading	candidate_list	54			
+Oklahoma	total	1	second_reading	recapitulation	54			
+Oregon	dem	1	second_reading	candidate_list	54			
+Oregon	rep	1	second_reading	candidate_list	54			
+Oregon	ind	1	second_reading	candidate_list	54			
+Oregon	lib	1	second_reading	candidate_list	54			
+Oregon	green	1	second_reading	candidate_list	54			
+Oregon	const	1	second_reading	candidate_list	54			
+Oregon	other	1	second_reading	candidate_list	54			
+Oregon	total	1	second_reading	recapitulation	55			
+Pennsylvania	dem	1	second_reading	candidate_list	55			
+Pennsylvania	rep	1	second_reading	candidate_list	55			
+Pennsylvania	ind	1	second_reading	candidate_list	55			
+Pennsylvania	lib	1	second_reading	candidate_list	55			
+Pennsylvania	other	1	second_reading	candidate_list	55	Scattering 8180 + Write-in 9955		
+Pennsylvania	total	1	second_reading	recapitulation	56			
+Rhode Island	dem	1	second_reading	candidate_list	57			
+Rhode Island	rep	1	second_reading	candidate_list	57			
+Rhode Island	ind	1	second_reading	candidate_list	57			
+Rhode Island	lib	1	second_reading	candidate_list	57			
+Rhode Island	green	1	second_reading	candidate_list	57			
+Rhode Island	const	1	second_reading	candidate_list	57			
+Rhode Island	psl	1	second_reading	candidate_list	57			
+Rhode Island	other	1	second_reading	candidate_list	57			
+Rhode Island	total	1	second_reading	recapitulation	57			
+South Carolina	dem	1	second_reading	candidate_list	57			
+South Carolina	rep	1	second_reading	candidate_list	57			
+South Carolina	ind	1	second_reading	candidate_list	57			
+South Carolina	lib	1	second_reading	candidate_list	57			
+South Carolina	green	1	second_reading	candidate_list	57			
+South Carolina	const	1	second_reading	candidate_list	57			
+South Carolina	total	1	second_reading	recapitulation	58			
+South Dakota	dem	1	second_reading	candidate_list	58			
+South Dakota	rep	1	second_reading	candidate_list	58			
+South Dakota	ind	1	second_reading	candidate_list	58			
+South Dakota	lib	1	second_reading	candidate_list	58			
+South Dakota	const	1	second_reading	candidate_list	58			
+South Dakota	total	1	second_reading	recapitulation	58			
+Tennessee	dem	1	second_reading	candidate_list	59			
+Tennessee	rep	1	second_reading	candidate_list	59			
+Tennessee	ind	1	single					The candidate list and recapitulation print one Independent line, 33,134, equal to this cell plus the Other Parties 21,574 cell; no printing gives this figure alone.
+Tennessee	other_parties	1	single					The candidate list and recapitulation print one Independent line, 33,134, equal to this cell plus the Independent 11,560 cell; no printing gives this figure alone.
+Tennessee	total	1	second_reading	recapitulation	60			
+Texas	dem	1	second_reading	candidate_list	60			
+Texas	rep	1	second_reading	candidate_list	60			
+Texas	ind	1	second_reading	candidate_list	60			
+Texas	lib	1	second_reading	candidate_list	60			
+Texas	other	1	second_reading	candidate_list	60			
+Texas	total	1	second_reading	recapitulation	62			
+Utah	dem	1	second_reading	candidate_list	62			
+Utah	rep	1	second_reading	candidate_list	62			
+Utah	ind	1	second_reading	candidate_list	62			
+Utah	lib	1	second_reading	candidate_list	62			
+Utah	green	1	second_reading	candidate_list	62			
+Utah	const	1	second_reading	candidate_list	62			
+Utah	psl	1	second_reading	candidate_list	62			
+Utah	other	1	second_reading	candidate_list	62			
+Utah	total	1	second_reading	recapitulation	63			
+Vermont	dem	1	second_reading	candidate_list	63			
+Vermont	rep	1	second_reading	candidate_list	63			
+Vermont	ind	1	second_reading	candidate_list	63			
+Vermont	lib	1	second_reading	candidate_list	63			
+Vermont	const	1	second_reading	candidate_list	63			
+Vermont	swp	1	second_reading	candidate_list	63			
+Vermont	psl	1	second_reading	candidate_list	63			
+Vermont	other_parties	1	second_reading	candidate_list	63			
+Vermont	other	1	second_reading	candidate_list	63			
+Vermont	total	1	second_reading	recapitulation	64			
+Virginia	dem	1	second_reading	candidate_list	65			
+Virginia	rep	1	second_reading	candidate_list	65			
+Virginia	ind	1	second_reading	candidate_list	65			
+Virginia	lib	1	second_reading	candidate_list	65			
+Virginia	green	1	second_reading	candidate_list	65			
+Virginia	const	1	second_reading	candidate_list	65			
+Virginia	other	1	second_reading	candidate_list	65			
+Virginia	total	1	second_reading	recapitulation	66			
+Washington	dem	1	second_reading	candidate_list	66			
+Washington	rep	1	second_reading	candidate_list	66			
+Washington	ind	1	second_reading	candidate_list	66			
+Washington	lib	1	second_reading	candidate_list	66			
+Washington	green	1	second_reading	candidate_list	66			
+Washington	const	1	second_reading	candidate_list	66			
+Washington	swp	1	second_reading	candidate_list	66			
+Washington	psl	1	second_reading	candidate_list	66			
+Washington	total	1	second_reading	recapitulation	67			
+West Virginia	dem	1	second_reading	candidate_list	67			
+West Virginia	rep	1	second_reading	candidate_list	67			
+West Virginia	ind	1	second_reading	candidate_list	67			
+West Virginia	green	1	second_reading	candidate_list	67			
+West Virginia	const	1	second_reading	candidate_list	67			
+West Virginia	other	1	second_reading	candidate_list	67			
+West Virginia	total	1	second_reading	recapitulation	67			
+Wisconsin	dem	1	second_reading	candidate_list	67			
+Wisconsin	rep	1	second_reading	candidate_list	67			
+Wisconsin	ind	1	second_reading	candidate_list	67			
+Wisconsin	lib	1	second_reading	candidate_list	67			
+Wisconsin	green	1	second_reading	candidate_list	67			
+Wisconsin	const	1	second_reading	candidate_list	67			
+Wisconsin	psl	1	second_reading	candidate_list	67			
+Wisconsin	socialist	1	second_reading	candidate_list	67			
+Wisconsin	other_parties	1	second_reading	candidate_list	67			
+Wisconsin	other	1	second_reading	candidate_list	67			
+Wisconsin	total	1	second_reading	recapitulation	69			
+Wyoming	dem	1	second_reading	candidate_list	70			
+Wyoming	rep	1	second_reading	candidate_list	70			
+Wyoming	ind	1	single					The candidate list and recapitulation print one Independent line, 3,717, equal to this cell plus the Constitution 1,192 cell; no printing gives this figure alone.
+Wyoming	lib	1	second_reading	candidate_list	70			
+Wyoming	const	1	single					The candidate list and recapitulation print one Independent line, 3,717, equal to this cell plus the Independent 2,525 cell; no printing gives this figure alone.
+Wyoming	other	1	second_reading	candidate_list	70	Over Votes 246 + Write-in 1521		
+Wyoming	total	1	second_reading	recapitulation	70			
+District of Columbia	dem	1	second_reading	candidate_list	71			
+District of Columbia	rep	1	second_reading	candidate_list	71			
+District of Columbia	ind	1	second_reading	candidate_list	71			
+District of Columbia	green	1	second_reading	candidate_list	71			
+District of Columbia	other	1	second_reading	candidate_list	71			
+District of Columbia	total	1	second_reading	candidate_list	71			

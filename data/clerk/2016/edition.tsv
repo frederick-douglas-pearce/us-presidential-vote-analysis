@@ -1,0 +1,17 @@
+key	value
+year	2016
+source_url	https://clerk.house.gov/member_info/electionInfo/2016/statistics2016.pdf
+sha256	6d2eba0e60e3f32153a5ba9c369a42a04616ccc73b5b3bca927ea6a11cade3a3
+citation	Statistics of the Presidential and Congressional Election from Official Sources for the Election of November 8, 2016. Office of the Clerk, U.S. House of Representatives; clerk.house.gov, https://clerk.house.gov/member_info/electionInfo/2016/statistics2016.pdf
+table_title	Electoral Votes for President and Vice President, Popular Votes for Presidential and Vice Presidential Electors, Election of November 8, 2016
+table_title_page	83
+table_pages	83-84
+column_type	party
+measure_heading	SHOWING THE HIGHEST VOTE FOR PRESIDENTIAL ELECTORS, AND THE VOTE CAST FOR EACH NOMINEE FOR UNITED STATES SENATOR, REPRESENTATIVE, RESIDENT COMMISSIONER, AND DELEGATE TO THE ONE HUNDRED FIFTEENTH CONGRESS, TOGETHER WITH A RECAPITULATION THEREOF, INCLUDING THE ELECTORAL VOTE
+measure_heading_page	1
+denominator_wording	
+denominator_page	
+denominator_note	
+denominator_none	The 2016 edition prints no wording on what its state totals count. Note 1, on the Other Parties heading, is quoted in notes.tsv.
+denominator_kind	printed
+denominator_rule	

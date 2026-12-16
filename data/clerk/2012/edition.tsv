@@ -1,0 +1,17 @@
+key	value
+year	2012
+source_url	https://clerk.house.gov/member_info/electionInfo/2012election.pdf
+sha256	008405203a2f7fd9258852de449309b430fb0c7dc441ba08b2480845d8413616
+citation	Statistics of the Presidential and Congressional Election of November 6, 2012. Office of the Clerk, U.S. House of Representatives; clerk.house.gov, https://clerk.house.gov/member_info/electionInfo/2012election.pdf
+table_title	Electoral Votes for President and Vice President, and Popular Votes for Presidential and Vice-Presidential Electors, Election of Nov. 6, 2012
+table_title_page	71
+table_pages	71-72
+column_type	party
+measure_heading	SHOWING THE HIGHEST VOTE FOR PRESIDENTIAL ELECTORS, AND THE VOTE CAST FOR EACH NOMINEE FOR UNITED STATES SENATOR, REPRESENTATIVE, RESIDENT COMMISSIONER, AND DELEGATE TO THE ONE HUNDRED THIRTEENTH CONGRESS, TOGETHER WITH A RECAPITULATION THEREOF, INCLUDING THE ELECTORAL VOTE
+measure_heading_page	1
+denominator_wording	
+denominator_page	
+denominator_note	
+denominator_none	The 2012 edition prints no wording on what its state totals count.
+denominator_kind	printed
+denominator_rule	

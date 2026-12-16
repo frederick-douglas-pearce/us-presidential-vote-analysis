@@ -15,7 +15,6 @@ import pytest
 from usvote import transcription as tr
 from usvote.transcription import Column, Transcription
 from usvote.transcription_headings import (
-    CLERK_HEADING_MAP,
     SINGLE_PARTY_CODES,
     HeadingEntry,
     heading_entry_problems,
@@ -43,11 +42,6 @@ MAP_1920: dict[tuple[int, str], HeadingEntry] = {
 
 def _read(year: int) -> Transcription:
     return tr.read_transcription(SYNTHETIC / str(year))
-
-
-def test_the_heading_map_is_created_empty() -> None:
-    """E17-S8c creates it empty; each transcription story adds its years (D141 (9))."""
-    assert CLERK_HEADING_MAP == {}
 
 
 def test_the_single_codes_are_pinned() -> None:

@@ -1,0 +1,38 @@
+marker	state	locus	column_id	part	text	page
+1	Arizona	cell	ind		Candidate was listed as unaffiliated in this State.	73
+2	California	cell	ind		Candidate appeared in this State on the Peace and Freedom Party ticket.	73
+3	California	cell	other		Candidate appeared in this State on the American Independent Party ticket.	73
+4	Colorado	cell	ind		Candidate was listed as unaffiliated in this State.	73
+5	Colorado	cell	other_parties		Includes votes for candidates appearing on the following party tickets: 598 for Boston Tea Party; 348 for HeartQuake ’08; 336 for Objectivist; and 110 for U.S. Pacifist.	73
+6	Colorado	cell	other		Includes 3,051 votes for America’s Independent and 828 for unaffiliated.	73
+7	Florida	cell	ind		Candidate appeared on the Ecology Party of Florida ticket in this State.	73
+8	Florida	cell	other_parties		Includes votes for candidates appearing on the following party tickets: 795 for Boston Tea Party and 419 for Objectivist.	73
+9	Florida	cell	other		Includes 2,550 votes for candidate appearing on America’s Independent Party of Florida and 391 write-in votes.	73
+10	Georgia	cell	ind		Candidate was a write-in candidate in this State.	73
+11	Illinois	cell	other_parties		New Party.	73
+12	Indiana	cell	ind		Candidate was a write-in candidate in this State.	73
+13	Indiana	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 12 for Americas Independent; 51 for Constitution; 87 for Green; 1,036 for Independent; 1 for Republican; and 14 for Socialist.	73
+14	Iowa	cell	ind		Candidate appeared on the Peace and Freedom ticket in this State.	73
+15	Louisiana	cell	other_parties		Louisiana Taxpayers.	73
+16	Michigan	cell	ind		Candidate appeared on the Natural Law ticket in this State.	73
+17	Michigan	cell	const		Candidate appeared in this State on the U.S. Taxpayers ticket.	73
+18	Nebraska	state_name			Nebraska distributes its electoral votes proportionally, with two at-large electors representing the statewide winning presidential and vice-presidential candidates and one elector each representing the winners from its three Congressional Districts. For the first time since adopting this system, Nebraska’s five electoral votes were split between the two major party tickets. The McCain-Palin ticket won Nebraska overall and received the two at-large electors, as well as the electors from the First and Third Congressional Districts, where McCain-Palin also won. However, the Obama-Biden ticket won the Second Congressional District and thus received its one elector. [SOURCE: Office of the Federal Register, U.S. National Archives and Records Administration]	73
+19	Nebraska	cell	ind		Candidate appeared on the ballot by petition in this State.	73
+20	Nebraska	cell	const		Candidate appeared on the Nebraska Party ticket in this State.	73
+21	Nevada	cell	other_parties		Independent American.	73
+22	New York	cell	dem		Includes 159,613 votes for candidate appearing on the Working Families ticket. Candidate also appeared on the Democratic Party ticket in this State.	73
+23	New York	cell	rep		Includes votes for candidate appearing on the following party tickets: 170,475 for Conservative and 163,973 for Independence. Candidate also appeared on the Republican Party ticket in this State.	73
+24	New York	cell	ind		Candidate appeared on the Populist ticket in this State.	73
+25	North Carolina	cell	ind		Candidate was a write-in candidate in this State.	73
+26	Ohio	cell	other_parties		Includes 3,905 votes for a candidate who appeared on the ballot as an Independent in this State.	73
+27	Oklahoma	state_name			There were write-in candidates in this State. However, this State does not include write-in votes in its final tally.	73
+28	Oregon	cell	ind		Candidate appeared on the Peace Party ticket in this State.	73
+29	South Carolina	cell	ind		Candidate appeared on the ballot by petition.	73
+30	South Dakota	cell	lib		Candidate appeared on ballot as Independent in this State.	73
+31	Tennessee	cell	other_parties		Includes votes for candidates appearing on the following party tickets in most other States: 8,547 for Libertarian; 8,191 for Constitution; 2,499 for Green, 1,326 for Socialist; and 1,011 for Boston Tea Party.	73
+32	Texas	cell	ind		Candidate was a write-in candidate in this State.	73
+33	Utah	cell	ind		Candidate appeared on the Peace and Freedom ticket in this State.	73
+34	Vermont	cell	other_parties		Liberty Union.	73
+35	Virginia	cell	const		Candidate appeared on the Independent Green ticket in this State.	73
+36	West Virginia	cell	ind		Candidate was listed as No Party in this State.	73
+37	Wyoming	cell	const		Candidate was listed as Independent in this State.	73

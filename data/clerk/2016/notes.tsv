@@ -1,0 +1,5 @@
+marker	state	locus	column_id	part	text	page
+1		heading	other_parties		See each State’s recapitulation table to determine the parties included in this category.	84
+2	Hawaii	cell	ev_clinton		Hawaii has 4 electoral votes. Bernie Sanders received 1 electoral vote for President.	84
+3	Texas	cell	ev_trump		Texas has 38 electoral votes. Ron Paul received 1 electoral vote and John Kasich received 1 electoral vote for President.	84
+4	Washington	cell	ev_clinton		Washington has 12 electoral votes. Colin Powell received 3 electoral votes and Faith Spotted Eagle received 1 electoral vote for President.	84

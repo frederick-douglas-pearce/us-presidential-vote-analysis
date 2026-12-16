@@ -1,0 +1,16 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_bush	George W. Bush	74	electoral			
+ev_gore	Al Gore, Jr.	74	electoral			
+dem	Democratic	74	popular	Democratic	Albert Gore Jr.	ev_gore
+rep	Republican	74	popular	Republican	George W. Bush	ev_bush
+ind	Independent	74	popular	Independent		
+green	Green	74	popular	Green		
+reform	Reform	74	popular	Reform		
+lib	Libertarian	74	popular	Libertarian		
+const_al	Constitution/al	74	popular	Constitution/al		
+natural_law	Natural Law	74	popular	Natural Law		
+socialist	Socialist	74	popular	Socialist		
+swp	Socialist Workers	74	popular	Socialist Workers		
+workers_world	Workers World	74	popular	Workers World		
+other_parties	Other Parties	74	popular			
+other	Other (Scattering, Write-ins, etc.)	74	popular			

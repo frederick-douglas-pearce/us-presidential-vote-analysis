@@ -8,9 +8,9 @@ and kept outside the repository (`python -m usvote.clerk corpus`).
 On what footing this material is here, see [`LICENSE`](../../LICENSE) ("On quoted
 material") and D144.
 
-No edition is committed here yet. Each transcription story (E17-S9 to S13) adds its
-editions, and adds each year to `TRANSCRIBED_YEARS` in `src/usvote/transcription.py` in
-the same change.
+The editions committed here are 2000, 2004, 2008, 2012, 2016, 2020 and 2024 (E17-S9,
+D148). Each transcription story (E17-S9 to S13) adds its editions, and adds each year to
+`TRANSCRIBED_YEARS` in `src/usvote/transcription.py` in the same change.
 `tests/unit/test_transcription.py::test_the_transcribed_years_match_the_committed_editions`
 checks that the two agree, and
 `test_data_clerk_holds_only_year_directories_and_its_readme` checks that nothing else is
@@ -84,7 +84,9 @@ numbers with no separators.
 - Popular-vote headings are unique within an edition.
 
 **`notes.tsv`.** `locus` is `cell` (with `column_id`, and `part` when the note marks one
-figure of a two-figure cell) or `state_name`. `text` is the note as printed, and `page`
+figure of a two-figure cell), `state_name`, or `heading` (a note on a popular-vote column's
+heading: `column_id` names the column, `state` and `part` are empty, and the column must name
+no candidate; D148). `text` is the note as printed, and `page`
 is where its text is printed. A marker has one text on each page that prints it, so a
 footnote printed on both pages of a table, or markers that restart on each page, are
 transcribed as printed.
@@ -118,8 +120,8 @@ the ruling checks that need no electoral vote (#787, D147; below).
 ## The heading map and the ruled cases
 
 Two hand-written literals say what a printed heading and a noted figure mean (D141 (9), (10);
-D147). Both are empty until E17-S9; a transcription story adds its year's entries in the
-change that commits the edition, and
+D147). A transcription story adds its year's entries in the change that commits the edition
+(E17-S9's are 2000–2024, D148), and
 `tests/unit/test_transcription.py::test_every_ruling_literal_year_is_a_transcribed_year`
 refuses an entry for a year not committed here. On an edition whose rulings are not yet
 written (the 1932 test fixture until E17-S13), `check` lists the headings and noted figures

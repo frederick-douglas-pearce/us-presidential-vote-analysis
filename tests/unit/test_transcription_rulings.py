@@ -44,7 +44,16 @@ DOE, ROE, BYRD = "John Doe", "Richard Roe", "Harry Byrd"
 #: The pinned no-figure literal (D141 (10), AC1): hand-written, never read from the
 #: literal it pins. Each transcription story adds its no-figure entries here and to
 #: ``CLERK_RULED_CASES`` in the same change.
-PINNED_NO_FIGURE: frozenset[tuple[int, str, str]] = frozenset()
+PINNED_NO_FIGURE: frozenset[tuple[int, str, str]] = frozenset(
+    {
+        (2004, "Minnesota", "John Edwards"),
+        (2016, "Hawaii", "Bernie Sanders"),
+        (2016, "Texas", "Ron Paul"),
+        (2016, "Texas", "John Kasich"),
+        (2016, "Washington", "Colin Powell"),
+        (2016, "Washington", "Faith Spotted Eagle"),
+    }
+)
 
 MAP_1960: dict[tuple[int, str], HeadingEntry] = {
     (1960, "Democratic"): HeadingEntry(frozenset({"democratic"}), "p. 5"),
@@ -128,11 +137,6 @@ def _emptied(t: Transcription, state: str, column_id: str) -> Transcription:
 
 
 # --------------------------------------------------------------- the literal
-
-
-def test_the_ruled_cases_literal_is_created_empty() -> None:
-    """E17-S8c creates it empty; each transcription story adds its years (D141 (10))."""
-    assert CLERK_RULED_CASES == ()
 
 
 def test_the_pinned_no_figure_literal_equals_the_literal_s_no_figure_set() -> None:

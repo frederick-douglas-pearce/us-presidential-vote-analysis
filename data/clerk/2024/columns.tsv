@@ -1,0 +1,11 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_trump	Donald J. Trump	83	electoral			
+ev_harris	Kamala D. Harris	83	electoral			
+rep	Republican	83	popular	Republican	Donald J. Trump	ev_trump
+dem	Democratic	83	popular	Democratic	Kamala D. Harris	ev_harris
+green	Green	83	popular	Green		
+lib	Libertarian	83	popular	Libertarian		
+ind	Independent	83	popular	Independent		
+const	Constitution	83	popular	Constitution		
+other_parties	Other Parties	83	popular			
+write_in	Write-in	83	popular			
