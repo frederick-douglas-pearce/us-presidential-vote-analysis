@@ -23,8 +23,8 @@ each transcription story (E17-S9 to S13) adds its years' entries.
   one figure of a two-figure cell flags the whole cell: a cell's figures take one
   outcome, D145 (3)). Notes on electoral-vote cells and on the ``TOTAL`` row are not
   flagged (D147 (4)): an electoral-vote cell is a record of the print, never a figure
-  (D145 (5)), and the ``TOTAL`` row is only added up against, never loaded (D145 (7),
-  D146 (2));
+  (D145 (5)), and the ``TOTAL`` row is only added up against, never read as a figure
+  (D145 (7), D146 (2), (3));
 - (b) every note on a state's name;
 - (c) every candidate who received electoral votes in a state and has no non-empty cell
   mapped to him there, skipping the (year, state) pairs the edition prints no figure for
@@ -52,7 +52,7 @@ warehouse's spine, and E17-S14's pipeline runs it on every loaded edition (D147)
 (``tests/unit/test_layering.py::test_each_ruling_module_imports_only_its_allowed_modules``),
 so it imports no edition reader: callers pass a transcription returned by
 :func:`usvote.transcription_checks.load_checked_edition`, and ``read_transcription`` is
-refused outside the transcription modules
+refused outside ``transcription.py`` and ``transcription_checks.py``
 (``test_only_the_transcription_modules_read_an_edition_unchecked``). It never names
 ``Row.electoral_cells`` (``test_only_allowlisted_modules_read_electoral_cells``).
 

@@ -30,7 +30,7 @@ may not import :mod:`usvote.clerk`. This module imports only :mod:`usvote.party`
 so it imports no edition reader: callers pass a
 :class:`~usvote.transcription.Transcription` returned by
 :func:`usvote.transcription_checks.load_checked_edition`, and ``read_transcription`` is
-refused outside the transcription modules
+refused outside ``transcription.py`` and ``transcription_checks.py``
 (``test_only_the_transcription_modules_read_an_edition_unchecked``).
 
 The map's shape rules run at import and again in every check, on the map passed in;

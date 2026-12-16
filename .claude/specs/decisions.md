@@ -9695,23 +9695,23 @@ Context and Rationale corrected on 2026-12-16 by the owner's ruling on the first
 in stdlib-only top-level modules that E17-S8 creates empty, with a detector, given each state's
 electoral-vote recipients, that flags every locus needing a ruled case. #787 (E17-S8c) builds
 them on D145's format. D141 (10) flags every noted cell, written before D145 kept the
-electoral-vote cells apart; (4)(a) narrows it. D141 left open what "mapped to him" means
-once a ruled cell changes a column's default, what locus a state whose electoral votes
-went to more than one candidate flags, and where the checks run.
+electoral-vote cells apart; (4)(a) narrows it. D141 left open what "mapped to him" means once a
+ruled cell changes a column's default, what locus a state whose electoral votes went to more
+than one candidate flags, and where the checks run.
 
 **Decision.**
 - **(1) Homes and imports.** `src/usvote/transcription_headings.py` holds `CLERK_HEADING_MAP`
-  and imports only `usvote.party` and `usvote.transcription`. `src/usvote/transcription_rulings.py`
-  holds `CLERK_RULED_CASES`, the detector and the checks, and imports only
-  `usvote.transcription` and `usvote.transcription_headings` (`test_layering.py`
-  pins both sets). This supersedes §16.4's "imports only `usvote.party`", written before D145
-  made the reader a module of its own. Neither module imports an edition reader: callers pass
-  a transcription returned by `load_checked_edition` (D146 (8)), which neither allowlist
-  admits, and `read_transcription` is refused outside the transcription modules
+  and imports only `usvote.party` and `usvote.transcription`.
+  `src/usvote/transcription_rulings.py` holds `CLERK_RULED_CASES`, the detector and the checks,
+  and imports only `usvote.transcription` and `usvote.transcription_headings`
+  (`test_layering.py::test_each_ruling_module_imports_only_its_allowed_modules` pins both sets).
+  This supersedes §16.4's "imports only `usvote.party`", written before D145 made the reader a
+  module of its own. Neither module imports an edition reader: callers pass a transcription
+  returned by `load_checked_edition` (D146 (8)), which neither allowlist admits, and
+  `read_transcription` is refused outside `transcription.py` and `transcription_checks.py`
   (`test_only_the_transcription_modules_read_an_edition_unchecked`). Neither names
-  `Row.electoral_cells`.
-  Both literals are created empty, run their shape checks at import, and every check re-runs
-  them on the literals passed in.
+  `Row.electoral_cells`. Both literals are created empty, run their shape checks at import, and
+  every check re-runs them on the literals passed in.
 - **(2) The heading map's key.** In a party-column edition, each popular-vote column's heading
   ("Others" included). In a candidate-column edition, each non-empty `party_printed`; a
   candidate column that prints no party (1932's Scattering) takes no key, since D139 (4) stores
@@ -9721,64 +9721,66 @@ went to more than one candidate flags, and where the checks run.
 - **(3) The ruled cases' shape** (beyond D141 (10)'s rules): a `candidate` outcome only on a
   popular-vote `cell` locus, never on the `total` cell or a state name (D141 (1): a cell goes to
   the candidate its heading names; the state's total is D017's denominator, D139 (5)); the
-  `total` cell
-  and a state-name locus take `state_total`; a `figure_note` only with outcome `candidate`, a
-  `state_total_note` only with `state_total`. The `total` cell's locus is the reserved
-  `total`, and a popular-vote heading `total` is refused. **D145 (3) is clarified:** a cell
-  locus names its column by heading, which `columns.tsv` resolves to the cell address's
+  `total` cell and a state-name locus take `state_total`; a `figure_note` only with outcome
+  `candidate`, a `state_total_note` only with `state_total`. The `total` cell's locus is the
+  reserved `total`, and a popular-vote heading `total` is refused. **D145 (3) is clarified:** a
+  cell locus names its column by heading, which `columns.tsv` resolves to the cell address's
   `column_id`, with no part; the rulings do not use `CellAddress`.
 - **(4) What the detector flags.** (a) Noted popular-vote and `total` cells in state rows; a
   note on one figure of a two-figure cell flags the cell (D145 (3)). **This narrows D141 (10)'s
   "every cell"**: notes on electoral-vote cells and on the `TOTAL` row are not flagged, because
   neither is ever a figure: an electoral-vote cell is a record of the print (D145 (5)), and the
-  `TOTAL` row is only added up against, never loaded (D145 (7), D146 (2)). A test pins the
-  narrowing. (b) Noted state names.
-  (c) Every recipient with no non-empty cell mapped to him in the state, D140 (4)'s pairs
-  skipped. (d) In a state whose electoral votes went to more than one candidate, each
-  recipient's mapped non-empty cells. A cell maps to its column's candidate unless a `cell`
-  entry rules otherwise (`mapped_cells`): so a recipient credited only through a ruled cell is
-  not flagged as having no figure, which a no-figure entry could never satisfy.
+  `TOTAL` row is only added up against, never read as a figure (D145 (7), D146 (2), (3)).
+  `test_transcription_rulings.py::test_notes_on_electoral_vote_cells_and_the_total_row_are_not_flagged`
+  pins the narrowing. (b) Noted state names. (c) Every recipient with no non-empty cell mapped
+  to him in the state, D140 (4)'s pairs skipped. (d) In a state whose electoral votes went to
+  more than one candidate, each recipient's mapped non-empty cells. A cell maps to its column's
+  candidate unless a `cell` entry rules otherwise (`mapped_cells`): so a recipient credited only
+  through a ruled cell is not flagged as having no figure, which a no-figure entry could never
+  satisfy.
 - **(5) The split-state cost and limit.** Under (4)(d) a split state's other recipient who has
   his own cell needs an entry (outcome `candidate`, grain `none`), as 1968 North Carolina's
-  Wallace will in E17-S11 (#767) and 1948 Tennessee's Thurmond in E17-S12 (#768). The detector takes names, not
-  counts, so it cannot require the nominee's entry to carry the figure note D141 (7) gives
-  him; E17-S19's hand-written set of served note keys is the guard for that.
+  Wallace will in E17-S11 (#767) and 1948 Tennessee's Thurmond in E17-S12 (#768). The detector
+  takes names, not counts, so it cannot require the nominee's entry to carry the figure note
+  D141 (7) gives him; E17-S19's hand-written set of served note keys is the guard for that.
 - **(6) Two checks.** `offline_ruling_problems` needs no electoral vote: the heading map both
   ways, the shapes, (4)(a) and (b) covered, and every cell and state-name entry resolving to a
   transcribed locus (a cell entry needs a non-empty cell). `python -m usvote.clerk check` and
-  the committed-edition test run it. `load_checked_edition` is unchanged, so the cross-check
-  skill's `compare` reads an edition once its structure and sums are clean, before its
-  rulings exist. `clerk check` runs the offline check on any edition it is given, whatever
-  its year: on an edition whose rulings are not yet written it lists the headings and noted
-  figures to rule, the transcription story's work list. `ruling_problems` is the one
-  full check: the offline one, plus (4)(c) and (d) covered, every no-figure entry naming a
-  recipient with no figure, every `candidate` outcome naming a recipient of the year, and the
-  recipients complete (every state row not in the skip set has at least one recipient, an
-  empty collection counting as missing, and every entry names a row or a skipped pair of the
-  edition's year), so a partial mapping cannot make (c) and (d) flag nothing.
+  the committed-edition test (`test_transcription.py::test_every_committed_edition_is_valid`)
+  run it. `load_checked_edition` is unchanged, so the cross-check skill's `compare` reads an
+  edition once its structure and sums are clean, before its rulings exist. `clerk check` runs
+  the offline check on any edition it is given, whatever its year: on an edition whose rulings
+  are not yet written it lists the headings and noted figures to rule, the transcription story's
+  work list. `ruling_problems` is the one full check: the offline one, plus (4)(c) and (d)
+  covered, every no-figure entry naming a recipient with no figure, every `candidate` outcome
+  naming a recipient of the year, and the recipients complete (every state row not in the skip
+  set has at least one recipient, an empty collection counting as missing, and every entry names
+  a row or a skipped pair of the edition's year), so a partial mapping cannot make (c) and (d)
+  flag nothing.
 - **(7) Who runs the full check (Q8 (a)).** Each transcription story (E17-S9 to S13) runs
   `ruling_problems` against the local warehouse, with recipients read from the spine, and
   records the run in its PR; E17-S14's pipeline runs it on every loaded edition and fails the
   build. Nothing new is committed: a committed per-state recipient witness would need a D006
   ruling, and can be filed if CI coverage is wanted before E17-S14.
-- **(8) Year scope.** A test pins every heading-map and ruled-case year to `TRANSCRIBED_YEARS`
-  (as `party.py`'s constants are pinned to the ingest years), so an entry for an edition not
-  committed under `data/clerk/` is stale, and the committed-edition test checks no edition
-  not yet transcribed (AC1's "no check fails on an edition not yet transcribed"). A
-  transcription story commits its edition, its year in `TRANSCRIBED_YEARS` and its entries
-  in one change.
+- **(8) Year scope.**
+  `test_transcription.py::test_every_ruling_literal_year_is_a_transcribed_year` pins every
+  heading-map and ruled-case year to `TRANSCRIBED_YEARS` (as `party.py`'s constants are pinned
+  to the ingest years), so an entry for an edition not committed under `data/clerk/` is stale,
+  and `test_every_committed_edition_is_valid` checks no edition not yet transcribed (AC1's "no
+  check fails on an edition not yet transcribed"). A transcription story commits its edition,
+  its year in `TRANSCRIBED_YEARS` and its entries in one change.
 - **(9) The 1932 fixture.** The tests that check the 1932 fixture patch test-local literals
   (`tests/clerk_test_rulings.py`: its 8 party headings, and its 8 noted cells in the state's
-  total with no served note, group D's shape), marked as test input, not rulings. E17-S13
-  (#769) writes the real 1932 entries and deletes them, so there is never a second record.
+  total with no served note, group D's shape), marked as test input, not rulings. E17-S13 (#769)
+  writes the real 1932 entries and deletes them, so there is never a second record.
 
 **Rationale.**
-- **Why two modules.** Their readers differ: E17-S14's party check reads the map, E17-S14's
-  load runs the full ruling check over both, and E17-S19's snapshot reads the ruled cases.
-- **Why the offline/full split.** The full check needs each state's electoral-vote
-  recipients, which no offline test has for 1920–1972: the Archives pages for those years are
-  not committed, and a committed per-state witness would need a D006 ruling ((7)). The offline
-  half covers everything the edition alone decides, and the full check includes it so E17-S14
-  makes one call.
+- **Why two modules.** Their readers differ: E17-S14's party check reads the map, E17-S14's load
+  runs the full ruling check over both, and E17-S19's snapshot reads the ruled cases.
+- **Why the offline/full split.** The full check needs each state's electoral-vote recipients,
+  which no offline test has for 1920–1972: the Archives pages for those years are not committed,
+  and a committed per-state witness would need a D006 ruling ((7)). The offline half covers
+  everything the edition alone decides, and the full check includes it so E17-S14 makes one
+  call.
 - **Why the override counts as mapping.** Every departure from a column's default is a cited
   entry, so the detector reads the mapping the load will use.
