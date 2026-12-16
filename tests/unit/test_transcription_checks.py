@@ -1268,7 +1268,7 @@ def _catalog_key(c: ClerkCorrection) -> tuple[object, ...]:
     if c.kind == "set":
         correction = f"set to {c.corrected}"
     elif c.kind == "differs":
-        correction = f"the {c.disagrees_with} prints {c.other_figure}"
+        correction = f"the {c.disagrees_with} gives {c.other_figure}"
     else:
         correction = f"difference {c.difference:+d}"
     return (*c.address, c.kind, printed, correction)

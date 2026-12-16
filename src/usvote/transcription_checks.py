@@ -115,10 +115,15 @@ class ClerkCorrection:
     ``printed`` is the national table's figure at ``address`` as transcribed, or
     ``None`` for an empty cell or a state the table has no row for. ``corrected`` and
     ``basis`` belong to ``set``; ``difference`` to ``printed_mismatch``;
-    ``other_figure`` and ``other_page`` (the other printing's figure and the page that
-    prints it) to ``differs``. ``source`` cites the edition and page; ``explanation``
-    says what the page holds; ``ruling`` names the owner ruling or decision, where one
-    exists. Every constant has a row in ``docs/corrections.md``.
+    ``other_figure`` and ``other_page`` (the other printing's figure, or the sum of its
+    lines over the same lines as the cell's reading, and the page that prints it) to
+    ``differs``. ``source`` cites the edition and page; ``explanation`` says what the
+    page holds; ``ruling`` names the owner ruling or decision, where one exists. Every
+    constant has a row in ``docs/corrections.md``.
+
+    A ``differs`` changes no figure and clears no sum, so it is checked for
+    self-consistency only (its address, its printed figure, a reading it can stand on);
+    ``docs/corrections.md`` pins that each one exists.
     """
 
     address: CellAddress
@@ -175,14 +180,16 @@ CLERK_CORRECTIONS: tuple[ClerkCorrection, ...] = (
             "1,741,368, is the sum of its cells with this cell at 10,465, the figure "
             "the state's candidate list (p. 10) and recapitulation (p. 11) print for "
             "the Freedom (Reform Party candidate) line; the Reform column's printed "
-            "total ties with 10,461. The figure as printed stands (D141 (1))."
+            "total ties with 10,461. The figure as printed stands (D141 (1)). The −4 "
+            "counts in the Reform column too, where the TOTAL row's Reform constant "
+            "cancels it."
         ),
         ruling="D148",
     ),
     ClerkCorrection(
         address=CellAddress(2000, TOTAL_ROW, "reform"),
         kind="printed_mismatch",
-        disagrees_with="national_cells",
+        disagrees_with="national_total",
         printed=323930,
         difference=-4,
         source=(
@@ -190,10 +197,11 @@ CLERK_CORRECTIONS: tuple[ClerkCorrection, ...] = (
             "November 7, 2000, national table, p. 75"
         ),
         explanation=(
-            "The Reform column's printed total, 323,930, is the sum of its cells as "
-            "printed, so it sits 4 under the sum with Colorado's Reform cell at the "
-            "10,465 its row total implies; with the Colorado constant, the column and "
-            "the Colorado row both tie."
+            "The Reform column's printed total, 323,930, ties with its cells as "
+            "printed. The grand total, 105,594,024, is the sum of the state totals, so "
+            "it counts Colorado's Reform at 10,465; against it this total is 4 under. "
+            "The Colorado constant's −4 in the Reform column cancels this one's, and "
+            "this one carries Colorado's 4 into the national sum."
         ),
         ruling="D148",
     ),
@@ -210,7 +218,7 @@ CLERK_CORRECTIONS: tuple[ClerkCorrection, ...] = (
         explanation=(
             "The Republican column's printed total, 50,465,169, is 9,000 more than the "
             "sum of its state cells, 50,456,169; the grand total, 105,594,024, is the "
-            "sum of the state totals, so it ties with the cells, not with this total."
+            "sum of the state totals, which do not carry the 9,000."
         ),
         ruling="D148",
     ),

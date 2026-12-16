@@ -23,8 +23,9 @@ tab-separated files (D138 (f), D145):
   and the candidate it maps to under D141 (1), spelled as the Archives spell the spine
   candidate, or empty for none. In a party-column edition ``ev_column_id`` names the
   electoral-vote column whose heading pairs the party with its nominee (§12.5), or,
-  where that heading prints the nominee's name alone, whose nominee is the party's
-  nominating party's candidate for the year (D148).
+  where that heading prints the nominee's name alone, the one whose nominee's
+  nominating party for the year (``candidate_party``, D077) is the column's party
+  (D148 (1)).
 - ``notes.tsv``: one row per printed note marker on a cell (or one part of it), a
   state's name, or a popular-vote column's heading (D148), with the note's text and the
   page it is printed on (D141 (1), (10)).

@@ -177,6 +177,40 @@ def test_the_1932_states_and_candidates_are_spelled_as_the_spine_spells_them() -
     _assert_spine_spellings(read_transcription(REAL_1932), exact=True)
 
 
+#: D148 (1)'s pairing, hand-written from each edition's electoral-vote headings and the
+#: nominees' nominating parties: (year, popular column) → (candidate, electoral column).
+#: Never derived from ``columns.tsv``, which it checks.
+PAIRED_NOMINEES: dict[tuple[int, str], tuple[str, str]] = {
+    (2000, "dem"): ("Albert Gore Jr.", "ev_gore"),
+    (2000, "rep"): ("George W. Bush", "ev_bush"),
+    (2004, "dem"): ("John F. Kerry", "ev_kerry"),
+    (2004, "rep"): ("George W. Bush", "ev_bush"),
+    (2008, "dem"): ("Barack Obama", "ev_obama"),
+    (2008, "rep"): ("John McCain", "ev_mccain"),
+    (2012, "dem"): ("Barack Obama", "ev_obama"),
+    (2012, "rep"): ("Mitt Romney", "ev_romney"),
+    (2016, "dem"): ("Hillary Clinton", "ev_clinton"),
+    (2016, "rep"): ("Donald J. Trump", "ev_trump"),
+    (2020, "dem"): ("Joseph R. Biden Jr.", "ev_biden"),
+    (2020, "rep"): ("Donald J. Trump", "ev_trump"),
+    (2024, "dem"): ("Kamala D. Harris", "ev_harris"),
+    (2024, "rep"): ("Donald J. Trump", "ev_trump"),
+}
+
+
+def test_every_committed_party_column_names_the_nominee_d148_pairs_it_with() -> None:
+    """Both ways: each committed edition's candidate-naming columns are exactly the
+    pinned Democratic and Republican columns, each with its pinned nominee and
+    electoral column, so a swapped or added pairing fails."""
+    committed = {
+        (year, c.column_id): (c.candidate, c.ev_column_id)
+        for year in tr.TRANSCRIBED_YEARS
+        for c in read_transcription(tr.edition_dir(year)).columns
+        if c.candidate
+    }
+    assert committed == PAIRED_NOMINEES
+
+
 @pytest.mark.parametrize("year", sorted(tr.TRANSCRIBED_YEARS))
 def test_every_committed_edition_spells_states_and_candidates_as_the_spine(
     year: int,
@@ -765,6 +799,12 @@ MUTATIONS = [
         [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tev_doe\t")],
         ["note '2' on '' 'ev_doe': no such popular-vote column"],
         id="heading-note-on-an-electoral-column",
+    ),
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tnope\t")],
+        ["note '2' on '' 'nope': no such popular-vote column"],
+        id="heading-note-on-no-such-column",
     ),
     pytest.param(
         1960,

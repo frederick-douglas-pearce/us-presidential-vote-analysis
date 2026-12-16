@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from usvote import transcription as tr
+from usvote.getters import EC_GETTERS_WITHOUT_POPULAR_VOTE
 from usvote.transcription import Note, Transcription
 from usvote.transcription_headings import HeadingEntry
 from usvote.transcription_rulings import (
@@ -137,6 +138,19 @@ def _emptied(t: Transcription, state: str, column_id: str) -> Transcription:
 
 
 # --------------------------------------------------------------- the literal
+
+
+def test_the_pinned_no_figure_literal_matches_the_getters_without_popular_vote() -> (
+    None
+):
+    """An independent record ties the pin (D148 (5)): every committed year's
+    Electoral College recipient whom the Archives list with no popular-vote figure has a
+    no-figure entry, and no other recipient has one."""
+    assert {(year, name) for year, _, name in PINNED_NO_FIGURE} == {
+        (year, name)
+        for year, name in EC_GETTERS_WITHOUT_POPULAR_VOTE
+        if year in tr.TRANSCRIBED_YEARS
+    }
 
 
 def test_the_pinned_no_figure_literal_equals_the_literal_s_no_figure_set() -> None:

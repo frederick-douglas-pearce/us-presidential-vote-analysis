@@ -210,9 +210,9 @@ New Hampshire	rep	1	second_reading	candidate_list	34
 New Hampshire	ind	1	second_reading	candidate_list	34			
 New Hampshire	other	1	second_reading	candidate_list	34	Scattering 1095 + Write-in 965		
 New Hampshire	total	1	second_reading	recapitulation	35			
-New Jersey	dem	1	second_reading	recapitulation	37			
-New Jersey	rep	1	second_reading	recapitulation	37			
-New Jersey	ind	1	second_reading	recapitulation	37			
+New Jersey	dem	1	second_reading	candidate_list	35			
+New Jersey	rep	1	second_reading	candidate_list	35			
+New Jersey	ind	1	second_reading	candidate_list	35			
 New Jersey	total	1	second_reading	recapitulation	37			
 New Mexico	dem	1	second_reading	candidate_list	38			
 New Mexico	rep	1	second_reading	candidate_list	38			

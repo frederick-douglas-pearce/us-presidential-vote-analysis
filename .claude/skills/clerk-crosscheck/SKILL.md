@@ -9,8 +9,8 @@ The procedure #730 used for its scanned editions (1976, 1992) and #732 used for 
 committed tool plus the judgment steps between its commands. It reads the edition's **national
 table** for all three figures. For the text editions (2000–2024) #730 took the nominees' figures
 from the candidate lists instead; this tool does not reproduce those years. **§11.3's tie
-through the candidate list differs from what is loaded** for them: E17-S9 (D148 (8)) loads the
-national table's cells, so New York's lines the candidate list labels as a nominee's stay in
+through the candidate list differs from what is loaded** for them: E17-S9 (D148 (8)) transcribes the
+national table's cells, which E17-S14 loads, so New York's lines the candidate list labels as a nominee's stay in
 the state's total in 2004, 2012, 2016, 2020 and 2024 (they are inside the nominee's cell, and
 noted, in 2000 and 2008), as do Maryland's two 2016 write-in lines, unless the owner credits
 them. A comparison over those years reads the committed editions under `data/clerk/`, not the

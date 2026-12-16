@@ -12,6 +12,6 @@ measure_heading_page	1
 denominator_wording	
 denominator_page	
 denominator_note	
-denominator_none	The 2000 edition prints no wording on what its state totals count.
+denominator_none	The 2000 edition prints no wording on what its state totals count. Nevada's note 27, on its Other cell (3,315 for None Of These Candidates and 282 for No Vote Cast, counted in its total), is quoted in notes.tsv.
 denominator_kind	printed
 denominator_rule	

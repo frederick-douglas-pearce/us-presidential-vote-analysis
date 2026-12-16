@@ -9789,8 +9789,10 @@ than one candidate flags, and where the checks run.
 
 **Date:** 2026-12-16
 **Status:** Accepted by the owner on 2026-12-16, on #765's plan with the architect's rulings,
-B2 option (i) and B3 as recommended. The lines printed apart (8) are put to the owner before
-merge; the answer is recorded on #765's PR.
+B2 option (i) and B3 as recommended; (1), (4), (5), (7), (8) corrected on 2026-12-16 by the
+owner's ruling on the first code review (Q1–Q7). The lines printed apart (8) are put to the
+owner before merge; the answer is recorded on #765's PR.
+**Amends:** D141 (7) (narrowed by (5)); D145 (6) (by (2)); D146 (5) (by (3)).
 **Evidence:** #765's plan and the architect's review of it; the seven editions' national tables
 (2000 pp. 74–76, 2004 63–64, 2008 72–73, 2012 71–72, 2016 83–84, 2020 77–78, 2024 83–84,
 PDF page index) and their state sections.
@@ -9810,9 +9812,10 @@ these.
   `candidate_party` row for the year is that party (D077), as §12.5 paired 1968's Wallace
   column and §16.8 B8 1972's Hospers column. The nominating party assigns the pairing, so
   electoral votes still only detect (D141 (1)). Every other popular-vote column names no
-  candidate. For these two columns the heading map's exception check against
-  `nominating_party` cannot fail, since the column was paired through that party; it is still
-  run.
+  candidate. `test_transcription.py::test_every_committed_party_column_names_the_nominee_d148_pairs_it_with`
+  pins each pairing. The heading map's exception check against `nominating_party` catches a
+  column paired against this rule; it runs in E17-S14's party check (#770), and it cannot catch
+  an error in the rule itself, since the rule pairs through that same party.
 - **(2) A note on a heading (amends D145 (6)).** `notes.tsv` takes a third locus, `heading`: no
   state, no part, and a popular-vote column that names no candidate. A heading note is a record
   of the print, not a detector locus. One on a column that names a candidate fails the check
@@ -9827,28 +9830,43 @@ these.
   over its cells, takes one of +9,000; every figure stands as printed. 2008: Indiana's Other
   cell, New York's Democratic and Other cells and North Carolina's empty Other cell each take a
   `differs`. A state total whose difference from another printing comes wholly from a cell
-  already recorded takes no constant of its own (New York and North Carolina 2008), so each fact
-  has one record. 2000 Nebraska's Republican figure, which no other printing of the edition
+  already recorded takes no constant of its own (New York and North Carolina 2008, each against
+  its candidate list's lines; North Carolina's recapitulation prints a total a further 62 under
+  its own lines), so each fact has one record. **The 2000 Reform pair is a cycle, not two
+  disagreements**: on the page the −4 shows in two sums, Colorado's row and the national sum
+  (the grand total is the sum of the state totals, so it counts Colorado's Reform at 10,465),
+  while the Reform column ties as printed. A cell's `printed_mismatch` counts in every sum the
+  cell sits in (D146 (2)), so the Colorado constant's −4 also lands on the Reform column, and the
+  constant on the column's printed total, against the grand total, cancels it there and carries
+  it into the national sum. A transcription story that meets the same shape records it the same
+  way. 2000 Nebraska's Republican figure, which no other printing of the edition
   prints, takes no constant: its reading is an `eye_check`.
 - **(5) Ruled cases.** A noted cell on a nominee's column is his figure, with its note served
   (grain `figure_note`). Every other noted cell or state name stays in the state's total with no
   served note (D141 (5)'s scattering, void, blank and minor-party lines), 2008 Nebraska's note on
-  the district system included. The electors who voted otherwise (2004 Minnesota; 2016 Hawaii,
+  the district system included, except a cell holding a line printed apart from a nominee, which
+  takes a served state-total note ((8)). The electors who voted otherwise (2004 Minnesota; 2016 Hawaii,
   Texas, Washington) take D141 (7)'s pair: a figure note on the nominee's popular-vote cell and a
-  no-figure entry for each other recipient. A district split (Maine 2016–2024; Nebraska 2008,
-  2020, 2024) is not D141 (7)'s class, since no elector voted otherwise: each recipient's own
-  cell takes a `candidate` entry with no note (owner ruling B3, 2026-12-16). Popular-vote
-  figures are statewide, so a split changes none.
+  no-figure entry for each other recipient. **This narrows D141 (7)** to electors who voted
+  otherwise: its wording ("the column's nominee received most of a state's electoral votes and
+  one or more other candidates received the rest") also reads on a district split (Maine
+  2016–2024; Nebraska 2008, 2020, 2024), but there each recipient's own cell takes a `candidate`
+  entry with no note (owner ruling B3, 2026-12-16; confirmed as an amendment 2026-12-16).
+  Popular-vote figures are statewide, so a split changes none.
 - **(6) Headings.** The Democratic, Republican and Libertarian headings map to their codes; every
   other heading, the 2004 Populist included, maps to the empty set, since no other code in the
   vocabulary names a party these editions print.
+  `test_transcription_headings.py::test_the_2000_2024_heading_codes_follow_d148` pins the rule.
 - **(7) Readings and metadata.** Figures are read from the editions' own text layers, not OCR,
   through `pdftotext -tsv` word boxes, which set the note markers apart by font size. A figure's
   second reading is a line, or a sum of lines, in its own state's presidential-elector block
   (candidate list, then recapitulation), each line used once. `eye_check` is used only where no
   other printing prints the figure, and a named `single` where the other printings disagree or
   print a sum of several cells (four 2008 states print one Independent line the national table
-  splits). Every title page reads "SHOWING THE HIGHEST VOTE FOR PRESIDENTIAL ELECTORS", D137
+  splits). Where a national-table note says what a state's total counts or leaves out (2000
+  Nevada's None Of These Candidates and No Vote Cast; 2008 Oklahoma's write-ins; 2012 Nevada's
+  None of These Candidates Party), the edition's `denominator_none` points to it, as 1932's does
+  (D140 (2)). Every title page reads "SHOWING THE HIGHEST VOTE FOR PRESIDENTIAL ELECTORS", D137
   (3)'s measure; no edition says what its totals count, so each records `denominator_none`
   with kind `printed`. 2000's `table_pages` is 74–76, since its notes run onto p. 76.
 - **(8) Lines printed apart.** New York's minor-party lines that the candidate list labels as a
@@ -9856,7 +9874,14 @@ these.
   2012, 2016, 2020 and 2024; Maryland's 2016 "Write-in (Republican)" 259 and "Write-in
   (Democratic)" 78 are in its Write-in cell. Each Other Parties or Write-in cell holding such
   lines stays in the state's total with a served state-total note, and none is credited unless
-  the owner rules otherwise (D141 (5), D143 (5)).
+  the owner rules otherwise (D141 (5), D143 (5)). **That note is served only where D141 (11) or
+  D143 (5) require the line to be listed**: a line the candidate list labels as a nominee's, or
+  one MIT credits to him. The other figures the national table's notes give to "the
+  Democratic/Republican ticket in most other States" inside an Other or Write-in cell (2000
+  Indiana; 2004 Indiana; 2008 Indiana; 2012 Arizona, California, Indiana, Maine, New Hampshire),
+  and the other write-in lines labeled with a party (Maryland 2004 and 2024, Arizona 2016,
+  Colorado 2024), are tied by neither, are not credited (a cell is taken whole, D141 (1)), and
+  take no served note (owner ruling Q1, 2026-12-16).
 - **(9) A recorded finding.** 2000 Iowa's Independent cell prints 37,459, the figure Kansas's
   Independent cell prints; Iowa's candidate list and recapitulation print it too, and Iowa's
   row ties. It is recorded for E17-S15's comparison with MIT, with no constant.
