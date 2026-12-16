@@ -735,8 +735,45 @@ MUTATIONS = [
     pytest.param(
         1960,
         [(N, "Alaska\tstate_name", "Alaska\tfootnote")],
-        ["note '2' on 'Alaska' '': locus 'footnote' not in ('cell', 'state_name')"],
+        [
+            "note '2' on 'Alaska' '': locus 'footnote' not in "
+            "('cell', 'state_name', 'heading')"
+        ],
         id="note-locus",
+    ),
+    # A note on a popular-vote column's heading (D148).
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tothers\t")],
+        [],
+        id="heading-note",
+    ),
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\tAlaska\theading\tothers\t")],
+        ["note '2' on 'Alaska' 'others': a heading note names a state or part"],
+        id="heading-note-with-state",
+    ),
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tothers\t1")],
+        ["note '2' on '' 'others': a heading note names a state or part"],
+        id="heading-note-with-part",
+    ),
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tev_doe\t")],
+        ["note '2' on '' 'ev_doe': no such popular-vote column"],
+        id="heading-note-on-an-electoral-column",
+    ),
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tdem\t")],
+        [
+            "note '2' on '' 'dem': a heading note on a column that names a candidate "
+            "needs an owner ruling"
+        ],
+        id="heading-note-on-a-candidate-s-column",
     ),
     pytest.param(
         1960,

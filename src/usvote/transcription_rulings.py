@@ -232,7 +232,7 @@ def _figures(cells: Mapping[str, str]) -> dict[str, list[str]]:
 
 def note_loci(t: Transcription) -> frozenset[Locus]:
     """The loci (a) and (b) flag: noted popular-vote and ``total`` cells, and noted
-    state names, in state rows."""
+    state names, in state rows. A note on a column's heading is not a locus (D148)."""
     headings = {c.column_id: c.heading for c in t.columns if c.vote_kind == "popular"}
     headings[TOTAL_COLUMN] = TOTAL_COLUMN
     states = {r.state for r in t.rows}
@@ -242,7 +242,7 @@ def note_loci(t: Transcription) -> frozenset[Locus]:
             continue
         if n.locus == "state_name":
             loci.add(Locus(n.state, "state_name", ""))
-        elif n.column_id in headings:
+        elif n.locus == "cell" and n.column_id in headings:
             loci.add(Locus(n.state, "cell", headings[n.column_id]))
     return frozenset(loci)
 

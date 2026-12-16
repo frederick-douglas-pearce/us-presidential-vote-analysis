@@ -366,6 +366,18 @@ def test_notes_on_electoral_vote_cells_and_the_total_row_are_not_flagged() -> No
     assert note_loci(t) == note_loci(_read())
 
 
+def test_a_heading_note_is_not_a_locus() -> None:
+    """D148: a note on a column's heading is a record of the print. The second note
+    names a state, which the validator refuses; the detector still flags nothing, so
+    the test pins the explicit ``cell`` branch rather than the state filter."""
+    t = _with_notes(
+        _read(),
+        Note("9", "", "heading", "others", None, "x", 6),
+        Note("9", "Alabama", "heading", "rep", None, "x", 6),
+    )
+    assert note_loci(t) == note_loci(_read())
+
+
 def test_the_detector_flags_a_split_state_and_a_recipient_with_no_figure() -> None:
     """(c), (d) on C4's shape, plus a recipient whose only cell is empty."""
     t = _emptied(_read(), "District of Columbia", "dem")

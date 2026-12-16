@@ -22,9 +22,12 @@ tab-separated files (D138 (f), D145):
   ``vote_kind`` (``popular`` or ``electoral``), the party its heading prints (D139 (4)),
   and the candidate it maps to under D141 (1), spelled as the Archives spell the spine
   candidate, or empty for none. In a party-column edition ``ev_column_id`` names the
-  electoral-vote column whose heading pairs the party with its nominee (§12.5).
-- ``notes.tsv``: one row per printed note marker on a cell (or one part of it) or a
-  state's name, with the note's text and the page it is printed on (D141 (1), (10)).
+  electoral-vote column whose heading pairs the party with its nominee (§12.5), or,
+  where that heading prints the nominee's name alone, whose nominee is the party's
+  nominating party's candidate for the year (D148).
+- ``notes.tsv``: one row per printed note marker on a cell (or one part of it), a
+  state's name, or a popular-vote column's heading (D148), with the note's text and the
+  page it is printed on (D141 (1), (10)).
 - ``readings.tsv``: one row per popular-vote figure in a state row, the ``total`` cell
   included: its reading status, ``second_reading`` (with the printing it was read in),
   ``eye_check`` or ``single`` (named), an optional ``digit_unclear`` qualifier, and the
@@ -146,7 +149,7 @@ PART_SEPARATOR = ";"
 ColumnType = Literal["candidate", "party"]
 DenominatorKind = Literal["printed", "derived"]
 VoteKind = Literal["popular", "electoral"]
-NoteLocus = Literal["cell", "state_name"]
+NoteLocus = Literal["cell", "state_name", "heading"]
 ReadingStatus = Literal["second_reading", "eye_check", "single"]
 Printing = Literal["candidate_list", "recapitulation"]
 Qualifier = Literal["digit_unclear"]
@@ -742,6 +745,26 @@ def _cell_exists(t: Transcription) -> dict[tuple[str, str], tuple[int, ...]]:
     }
 
 
+def _heading_note_problems(t: Transcription, n: Note, label: str) -> list[str]:
+    """A note on a popular-vote column's heading (D148): no state, no part, and a
+    column that names no candidate. A heading note is a record of the print, not a
+    locus the detector flags, so a heading note on a column that names a candidate,
+    a shape no edition so far prints, fails until an owner ruling says what it does
+    to that candidate's figures."""
+    problems: list[str] = []
+    if n.state or n.part is not None:
+        problems.append(f"{label}: a heading note names a state or part")
+    column = next((c for c in t.columns if c.column_id == n.column_id), None)
+    if column is None or column.vote_kind != "popular":
+        problems.append(f"{label}: no such popular-vote column")
+    elif column.candidate:
+        problems.append(
+            f"{label}: a heading note on a column that names a candidate needs an "
+            "owner ruling"
+        )
+    return problems
+
+
 def _check_notes(t: Transcription) -> list[str]:
     problems: list[str] = []
     cells = _cell_exists(t)
@@ -764,6 +787,8 @@ def _check_notes(t: Transcription) -> list[str]:
                 problems.append(f"{label}: no such state")
             if n.column_id or n.part is not None:
                 problems.append(f"{label}: a state-name note names a column or part")
+        elif n.locus == "heading":
+            problems.extend(_heading_note_problems(t, n, label))
         else:
             parts = cells.get((n.state, n.column_id))
             if parts is None:
