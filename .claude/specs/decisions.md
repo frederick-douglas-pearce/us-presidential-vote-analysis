@@ -9784,3 +9784,86 @@ than one candidate flags, and where the checks run.
   call.
 - **Why the override counts as mapping.** Every departure from a column's default is a cited
   entry, so the detector reads the mapping the load will use.
+
+## D148: The Clerk's 2000–2024 national tables are transcribed, with the rulings their print needs (settles E17-S9)
+
+**Date:** 2026-12-16
+**Status:** Accepted by the owner on 2026-12-16, on #765's plan with the architect's rulings,
+B2 option (i) and B3 as recommended. The lines printed apart (8) are put to the owner before
+merge; the answer is recorded on #765's PR.
+**Evidence:** #765's plan and the architect's review of it; the seven editions' national tables
+(2000 pp. 74–76, 2004 63–64, 2008 72–73, 2012 71–72, 2016 83–84, 2020 77–78, 2024 83–84,
+PDF page index) and their state sections.
+**Builds:** D137 (2), (3); D139 (4); D140 (1), (2); D141 (1), (5), (7), (10), (11); D143 (3),
+(5); D145; D146; D147.
+
+**Context.** E17-S9 commits the seven editions the Clerk publishes with a text layer, in D145's
+format, with their heading-map and ruled-case entries. Their national tables are party-column
+tables whose electoral-vote headings print the two nominees' names and no party; they print
+notes on a column heading (2016–2024); and four of their figures disagree with another printing
+of the same edition in a way no other printing resolves. D141, D145 and D146 did not settle
+these.
+
+**Decision.**
+- **(1) Pairing a party column with its nominee.** Where the electoral-vote heading prints the
+  nominee's name alone, the Democratic and Republican popular-vote columns name the nominee whose
+  `candidate_party` row for the year is that party (D077), as §12.5 paired 1968's Wallace
+  column and §16.8 B8 1972's Hospers column. The nominating party assigns the pairing, so
+  electoral votes still only detect (D141 (1)). Every other popular-vote column names no
+  candidate. For these two columns the heading map's exception check against
+  `nominating_party` cannot fail, since the column was paired through that party; it is still
+  run.
+- **(2) A note on a heading (amends D145 (6)).** `notes.tsv` takes a third locus, `heading`: no
+  state, no part, and a popular-vote column that names no candidate. A heading note is a record
+  of the print, not a detector locus. One on a column that names a candidate fails the check
+  until an owner ruling says what it does to that candidate's figures.
+- **(3) A disagreement no other printing resolves (amends D146 (5)).** A `differs` may stand on
+  a cell whose reading is a named `single`, where no other printing agrees with the national
+  table: it names one printing, and its explanation names the other. A `second_reading` from
+  the printing it names is still refused. (Owner ruling B2 (i), 2026-12-16.)
+- **(4) The records.** 2000: Colorado's Reform cell (10,461, against the 10,465 the candidate
+  list, the recapitulation and the state's printed total imply) and the Reform column's printed
+  total each take a `printed_mismatch` of −4, and the Republican column's printed total, 9,000
+  over its cells, takes one of +9,000; every figure stands as printed. 2008: Indiana's Other
+  cell, New York's Democratic and Other cells and North Carolina's empty Other cell each take a
+  `differs`. A state total whose difference from another printing comes wholly from a cell
+  already recorded takes no constant of its own (New York and North Carolina 2008), so each fact
+  has one record. 2000 Nebraska's Republican figure, which no other printing of the edition
+  prints, takes no constant: its reading is an `eye_check`.
+- **(5) Ruled cases.** A noted cell on a nominee's column is his figure, with its note served
+  (grain `figure_note`). Every other noted cell or state name stays in the state's total with no
+  served note (D141 (5)'s scattering, void, blank and minor-party lines), 2008 Nebraska's note on
+  the district system included. The electors who voted otherwise (2004 Minnesota; 2016 Hawaii,
+  Texas, Washington) take D141 (7)'s pair: a figure note on the nominee's popular-vote cell and a
+  no-figure entry for each other recipient. A district split (Maine 2016–2024; Nebraska 2008,
+  2020, 2024) is not D141 (7)'s class, since no elector voted otherwise: each recipient's own
+  cell takes a `candidate` entry with no note (owner ruling B3, 2026-12-16). Popular-vote
+  figures are statewide, so a split changes none.
+- **(6) Headings.** The Democratic, Republican and Libertarian headings map to their codes; every
+  other heading, the 2004 Populist included, maps to the empty set, since no other code in the
+  vocabulary names a party these editions print.
+- **(7) Readings and metadata.** Figures are read from the editions' own text layers, not OCR,
+  through `pdftotext -tsv` word boxes, which set the note markers apart by font size. A figure's
+  second reading is a line, or a sum of lines, in its own state's presidential-elector block
+  (candidate list, then recapitulation), each line used once. `eye_check` is used only where no
+  other printing prints the figure, and a named `single` where the other printings disagree or
+  print a sum of several cells (four 2008 states print one Independent line the national table
+  splits). Every title page reads "SHOWING THE HIGHEST VOTE FOR PRESIDENTIAL ELECTORS", D137
+  (3)'s measure; no edition says what its totals count, so each records `denominator_none`
+  with kind `printed`. 2000's `table_pages` is 74–76, since its notes run onto p. 76.
+- **(8) Lines printed apart.** New York's minor-party lines that the candidate list labels as a
+  nominee's are inside his cell, and noted, in 2000 and 2008, and in Other Parties in 2004,
+  2012, 2016, 2020 and 2024; Maryland's 2016 "Write-in (Republican)" 259 and "Write-in
+  (Democratic)" 78 are in its Write-in cell. Each Other Parties or Write-in cell holding such
+  lines stays in the state's total with a served state-total note, and none is credited unless
+  the owner rules otherwise (D141 (5), D143 (5)).
+- **(9) A recorded finding.** 2000 Iowa's Independent cell prints 37,459, the figure Kansas's
+  Independent cell prints; Iowa's candidate list and recapitulation print it too, and Iowa's
+  row ties. It is recorded for E17-S15's comparison with MIT, with no constant.
+
+**Rationale.** (1) follows the precedent that already paired party columns without a party in
+their electoral heading; (2) keeps the edition-wide `edition.tsv` keys closed; (3) gives every
+disagreement between printings one kind of record, which the cross-check skill's `compare`
+discloses. In (4) the table alone is symmetric between 10,461 and 10,465, so no `set` is taken
+from another printing (D141 (1)). (5) keeps served notes to the ones a reader needs, as D141 (5)
+did for 1920–1972.
