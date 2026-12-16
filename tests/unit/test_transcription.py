@@ -16,10 +16,16 @@ from __future__ import annotations
 import json
 import re
 import shutil
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
 
+from tests.clerk_test_rulings import (
+    HEADING_MAP_1932,
+    RULED_CASES_1932,
+    patch_cli_rulings,
+)
 from usvote import transcription as tr
 from usvote.clerk.__main__ import main as clerk_main
 from usvote.clerk.sources import CLERK_EDITIONS, EDITIONS_BY_YEAR
@@ -35,6 +41,12 @@ from usvote.transcription import (
     validate_transcription,
 )
 from usvote.transcription_checks import CLERK_CORRECTIONS, load_checked_edition
+from usvote.transcription_headings import CLERK_HEADING_MAP, HeadingEntry
+from usvote.transcription_rulings import (
+    CLERK_RULED_CASES,
+    RuledCase,
+    offline_ruling_problems,
+)
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests" / "fixtures"
@@ -1137,16 +1149,55 @@ def test_data_clerk_holds_only_year_directories_and_its_readme() -> None:
     assert not unexpected, unexpected
 
 
-def _assert_edition_valid(year: int, data_dir: Path | None = None) -> None:
-    """Structure, checksums and corrections (#786), through the one entry point."""
-    load_checked_edition(
+def _assert_edition_valid(
+    year: int,
+    data_dir: Path | None = None,
+    *,
+    heading_map: Mapping[tuple[int, str], HeadingEntry] = CLERK_HEADING_MAP,
+    cases: tuple[RuledCase, ...] = CLERK_RULED_CASES,
+) -> None:
+    """Structure, checksums and corrections (#786), through the one entry point, then
+    the ruling checks that need no electoral vote (#787)."""
+    t = load_checked_edition(
         tr.edition_dir(year, data_dir), pins=CATALOG_PINS, corrections=CLERK_CORRECTIONS
     )
+    assert offline_ruling_problems(t, heading_map=heading_map, cases=cases) == []
 
 
 def test_the_committed_edition_check_runs_on_the_1932_fixture() -> None:
-    """The check below is empty until E17-S9 adds a year; this runs its body now."""
-    _assert_edition_valid(1932, EDITIONS)
+    """The check below is empty until E17-S9 adds a year; this runs its body now, with
+    the test-local 1932 literals (``tests/clerk_test_rulings.py``)."""
+    _assert_edition_valid(
+        1932, EDITIONS, heading_map=HEADING_MAP_1932, cases=RULED_CASES_1932
+    )
+
+
+def test_the_committed_edition_check_runs_the_ruling_checks() -> None:
+    """Without the 1932 literals the same check fails: the ruling half runs."""
+    with pytest.raises(AssertionError, match="has no heading-map entry"):
+        _assert_edition_valid(1932, EDITIONS)
+
+
+def test_every_ruling_literal_year_is_a_transcribed_year() -> None:
+    """An entry for an edition not committed under ``data/clerk/`` is stale, and an
+    edition not yet transcribed meets no ruling check (#787, D147), as
+    ``test_every_constant_key_is_an_ingest_year`` scopes ``party.py``'s constants."""
+    assert _untranscribed_ruling_years(CLERK_HEADING_MAP, CLERK_RULED_CASES) == []
+
+
+def _untranscribed_ruling_years(
+    heading_map: Mapping[tuple[int, str], HeadingEntry],
+    cases: tuple[RuledCase, ...],
+) -> list[int]:
+    years = {y for (y, _) in heading_map} | {c.year for c in cases}
+    return sorted(years - tr.TRANSCRIBED_YEARS)
+
+
+def test_the_ruling_year_scan_reads_both_literals() -> None:
+    """Non-vacuity for the test above: an entry in either literal for 1932, which
+    is not committed under ``data/clerk/``, is reported."""
+    assert _untranscribed_ruling_years(HEADING_MAP_1932, ()) == [1932]
+    assert _untranscribed_ruling_years({}, RULED_CASES_1932) == [1932]
 
 
 @pytest.mark.parametrize("year", sorted(tr.TRANSCRIBED_YEARS))
@@ -1164,15 +1215,58 @@ def test_committed_years_reads_year_directories_only(tmp_path: Path) -> None:
 # ------------------------------------------------------------ the check subcommand
 
 
-def test_check_passes_a_well_formed_edition(capsys: pytest.CaptureFixture[str]) -> None:
+def test_check_passes_a_well_formed_edition(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    patch_cli_rulings(monkeypatch)
     assert clerk_main(["check", str(REAL_1932)]) == 0
-    assert "well formed" in capsys.readouterr().out
+    assert capsys.readouterr().out == (
+        f"{REAL_1932}: well formed, every total adds up, and every heading and noted "
+        "figure is ruled (the electoral-vote rulings need the spine and were not "
+        "checked)\n"
+    )
+
+
+def test_check_runs_the_ruling_checks(capsys: pytest.CaptureFixture[str]) -> None:
+    """With the real literals, empty until E17-S9, the 1932 fixture's headings and
+    noted cells are unruled (#787)."""
+    assert clerk_main(["check", str(REAL_1932)]) == 1
+    assert capsys.readouterr().err.splitlines() == [
+        f"{REAL_1932}: 16 problems",
+        *(
+            f"- 1932 heading {h!r} is printed and has no heading-map entry"
+            for h in (
+                "Communist",
+                "Democrat",
+                "Farm-Labor",
+                "Liberty",
+                "Prohibition",
+                "Republican",
+                "Socialist",
+                "Socialist-Labor",
+            )
+        ),
+        *(
+            f"- 1932 {state!r}: the {heading!r} cell needs a ruled case (D141 (10))"
+            for state, heading in (
+                ("Indiana", "Scattering"),
+                ("Louisiana", "Scattering"),
+                ("Minnesota", "Scattering"),
+                ("New York", "Scattering"),
+                ("Pennsylvania", "Reynolds (Socialist-Labor)"),
+                ("Pennsylvania", "Scattering"),
+                ("Texas", "Scattering"),
+                ("Wisconsin", "Foster (Communist)"),
+            )
+        ),
+    ]
 
 
 def test_check_fails_and_lists_the_problems(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """``check`` passes the catalog's pins, so a synthetic edition fails on them."""
+    patch_cli_rulings(monkeypatch)
     path = _copy(1960, tmp_path)
     assert clerk_main(["check", str(REAL_1932), str(path)]) == 1
     err = capsys.readouterr().err
@@ -1196,5 +1290,6 @@ def test_check_validates_the_edition_a_year_names(
     monkeypatch.setattr(
         clerk_cli, "edition_dir", lambda year: tr.edition_dir(year, EDITIONS)
     )
+    patch_cli_rulings(monkeypatch)
     assert clerk_main(["check", "1932"]) == 0
     assert f"{REAL_1932}: well formed" in capsys.readouterr().out

@@ -67,8 +67,13 @@ on a partial grid for a research year.
    `CLERK_CORRECTIONS`, with its test and its `docs/corrections.md` row (D146): a
    `printed_mismatch` pins the difference the page shows, and a `set` takes a figure the table
    itself yields. It is disclosed, never silently resolved, and a further transcription error in
-   the same sum still fails. Repeat until the edition is reported well formed. Exit status: 0
-   every edition passes, 1 one has problems, 2 a configuration error.
+   the same sum still fails. Once the edition adds up, `check` also requires an entry in
+   `CLERK_HEADING_MAP` for every party heading it prints, and one in `CLERK_RULED_CASES` for
+   every noted popular-vote or total cell and noted state name (#787, D147;
+   `data/clerk/README.md`). Those entries are rulings under D141: add them in the
+   transcription story from `research-pv-source.md` §16, and stop for the owner on a case of
+   a kind D141 does not cover. Repeat until the edition is reported well formed. Exit status:
+   0 every edition passes, 1 one has problems, 2 a configuration error.
 
 4. **Compare with MIT:**
 

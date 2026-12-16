@@ -979,6 +979,53 @@ def test_the_transcription_checks_module_imports_only_the_reader() -> None:
     assert not third_party, f"transcription_checks.py must stay stdlib-only; {third_party}"
 
 
+#: The ``usvote`` modules each ruling module may import (#787, D147): the heading map
+#: reads the party vocabulary and the reader's types; the ruled cases read the reader's
+#: types and the heading map's check. Both feed E17-S14's load and E17-S19's snapshot,
+#: and no top-level module but the composition roots may import ``usvote.clerk``.
+_RULING_MODULE_IMPORTS = {
+    "transcription_headings.py": frozenset({"usvote.party", "usvote.transcription"}),
+    "transcription_rulings.py": frozenset(
+        {"usvote.transcription", "usvote.transcription_headings"}
+    ),
+}
+
+
+def _usvote_modules_imported(imported: set[str]) -> frozenset[str]:
+    """The ``usvote`` modules named by ``imported``, dropping the imported names
+    (``usvote.party.PARTY_COMPONENTS`` → ``usvote.party``)."""
+    modules = set()
+    for name in imported:
+        parts = name.split(".")
+        if parts[0] != "usvote":
+            continue
+        modules.add(".".join(parts[:2]) if len(parts) > 1 else name)
+    return frozenset(modules)
+
+
+@pytest.mark.parametrize("module", sorted(_RULING_MODULE_IMPORTS))
+def test_each_ruling_module_imports_only_its_allowed_modules(module: str) -> None:
+    """``transcription_headings.py`` and ``transcription_rulings.py`` are stdlib-only
+    and import exactly their allowed ``usvote`` modules (#787, D147); the scan finds
+    every allowed import, so it is not vacuous."""
+    imported = _imported_names((PKG_ROOT / module).read_text())
+    assert _usvote_modules_imported(imported) == _RULING_MODULE_IMPORTS[module]
+    third_party = _non_stdlib_imports(imported)
+    assert not third_party, f"{module} must stay stdlib-only; {third_party}"
+
+
+def test_the_ruling_import_scan_sees_a_third_module() -> None:
+    """Non-vacuity: an import of another ``usvote`` module changes the set."""
+    imported = _imported_names(
+        "from usvote.party import NO_NOMINATION\n"
+        "from usvote.transcription import Transcription\n"
+        "from usvote.clerk.sources import CLERK_EDITIONS\n"
+    )
+    assert _usvote_modules_imported(imported) == frozenset(
+        {"usvote.party", "usvote.transcription", "usvote.clerk"}
+    )
+
+
 #: The modules that may read the transcribed electoral-vote cells (D145 (5), as
 #: clarified during #764's review). Each is a record of the print, never an
 #: electoral-vote fact: the spine supplies those (D006), and D024 §5 keeps elector
