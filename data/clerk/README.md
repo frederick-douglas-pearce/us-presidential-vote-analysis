@@ -119,7 +119,11 @@ the ruling checks that need no electoral vote (#787, D147; below).
 
 Two hand-written literals say what a printed heading and a noted figure mean (D141 (9), (10);
 D147). Both are empty until E17-S9; a transcription story adds its year's entries in the
-change that commits the edition, and a test refuses an entry for a year not committed here.
+change that commits the edition, and
+`tests/unit/test_transcription.py::test_every_ruling_literal_year_is_a_transcribed_year`
+refuses an entry for a year not committed here. On an edition whose rulings are not yet
+written (the 1932 test fixture until E17-S13), `check` lists the headings and noted figures
+to rule.
 
 - `CLERK_HEADING_MAP` (`src/usvote/transcription_headings.py`): (year, heading) to a set of
   party codes, citing edition and page. In a party-column edition the key is each popular-vote
@@ -131,7 +135,9 @@ change that commits the edition, and a test refuses an entry for a year not comm
   candidate with electoral votes in the state and no figure there; with its outcome (a
   candidate, the state's total, or no figure), its citation and the grain of the note it
   serves. `check` fails on any noted popular-vote or total cell, or noted state name, with no
-  entry, and on any entry that names no transcribed locus. The checks that need each state's
+  entry, and on any cell or state-name entry of the edition's year that names no transcribed
+  locus (a cell entry needs a non-empty cell); a no-figure entry resolves only in
+  `ruling_problems`. The checks that need each state's
   electoral-vote recipients (a split state, a recipient with no figure) take them from the
   spine: each transcription story runs `ruling_problems` against the warehouse and records the
   run in its PR, and E17-S14's load runs it on every edition.

@@ -19,14 +19,22 @@ Every entry cites edition and page.
 **Total and exact, checked both ways** for each edition (:func:`heading_map_problems`):
 a printed key with no entry fails, and an entry of that year for a key the edition does
 not print fails as stale. The map is created **empty**; each transcription story
-(E17-S9 to S13) adds its years' entries in the change that commits the edition, and a
-test pins every entry's year to :data:`usvote.transcription.TRANSCRIBED_YEARS`.
+(E17-S9 to S13) adds its years' entries in the change that commits the edition, and
+``tests/unit/test_transcription.py::test_every_ruling_literal_year_is_a_transcribed_year``
+pins every entry's year to :data:`usvote.transcription.TRANSCRIBED_YEARS`.
 
 **Top-level and stdlib-only** (D141 (9), D147): E17-S14's party check is top-level and
 may not import :mod:`usvote.clerk`. This module imports only :mod:`usvote.party` and
-:mod:`usvote.transcription` (``tests/unit/test_layering.py``), and it reads no edition
-itself: callers pass a :class:`~usvote.transcription.Transcription` returned by
-:func:`usvote.transcription_checks.load_checked_edition`.
+:mod:`usvote.transcription`
+(``tests/unit/test_layering.py::test_each_ruling_module_imports_only_its_allowed_modules``),
+so it imports no edition reader: callers pass a
+:class:`~usvote.transcription.Transcription` returned by
+:func:`usvote.transcription_checks.load_checked_edition`, and ``read_transcription`` is
+refused outside the transcription modules
+(``test_only_the_transcription_modules_read_an_edition_unchecked``).
+
+The map's shape rules run at import and again in every check, on the map passed in;
+once a year has entries, ``test_every_committed_edition_is_valid`` runs them in CI.
 """
 
 from __future__ import annotations

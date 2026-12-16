@@ -8,8 +8,9 @@ check run the ruling checks that need no electoral vote (#787, D147) with
 eight noted cells, so the tests that check it patch these literals in. They follow
 D141 (5)'s group D shape (each noted Scattering or minor-party cell in the state's
 total, with no served note) and are not the owner's rulings: E17-S13 (#769) writes the
-real 1932 entries and deletes these, so there is never a second record (D147).
-:data:`HEADING_MAP_1980` covers the cross-check tool's synthetic 1980 edition.
+real 1932 entries and deletes the 1932 literals here, so there is never a second record
+(D147 (9)). :data:`HEADING_MAP_1980` covers the cross-check tool's synthetic 1980 edition
+and stays.
 """
 
 from __future__ import annotations

@@ -22,7 +22,9 @@ each transcription story (E17-S9 to S13) adds its years' entries.
 - (a) every state row's popular-vote or ``total`` cell carrying a note marker (a note on
   one figure of a two-figure cell flags the whole cell: a cell's figures take one
   outcome, D145 (3)). Notes on electoral-vote cells and on the ``TOTAL`` row are not
-  flagged: neither is ever a figure (D145 (5), D147);
+  flagged (D147 (4)): an electoral-vote cell is a record of the print, never a figure
+  (D145 (5)), and the ``TOTAL`` row is only added up against, never loaded (D145 (7),
+  D146 (2));
 - (b) every note on a state's name;
 - (c) every candidate who received electoral votes in a state and has no non-empty cell
   mapped to him there, skipping the (year, state) pairs the edition prints no figure for
@@ -36,8 +38,10 @@ as having no figure.
 
 **Two checks.** :func:`offline_ruling_problems` needs no electoral vote: the heading map
 both ways (:mod:`usvote.transcription_headings`), the literals' shape, (a) and (b)
-covered, and every cell and state-name entry resolving to a transcribed locus.
-``python -m usvote.clerk check`` and the committed-edition test run it.
+covered, and every cell and state-name entry resolving to a transcribed locus (a
+no-figure entry resolves only in the full check). ``python -m usvote.clerk check`` and
+the committed-edition test
+(``tests/unit/test_transcription.py::test_every_committed_edition_is_valid``) run it.
 :func:`ruling_problems` is the full check, the offline one included: it takes each
 state's electoral-vote recipients and the D140 (4) pairs as arguments, so this module
 commits no electoral vote (D024 §5). Each transcription story runs it against the
@@ -45,8 +49,15 @@ warehouse's spine, and E17-S14's pipeline runs it on every loaded edition (D147)
 
 **Top-level and stdlib-only** (D141 (10), D147): it imports only
 :mod:`usvote.transcription` and :mod:`usvote.transcription_headings`
-(``tests/unit/test_layering.py``), reads no edition itself, and never reads
-``Row.electoral_cells``.
+(``tests/unit/test_layering.py::test_each_ruling_module_imports_only_its_allowed_modules``),
+so it imports no edition reader: callers pass a transcription returned by
+:func:`usvote.transcription_checks.load_checked_edition`, and ``read_transcription`` is
+refused outside the transcription modules
+(``test_only_the_transcription_modules_read_an_edition_unchecked``). It never names
+``Row.electoral_cells`` (``test_only_allowlisted_modules_read_electoral_cells``).
+
+The literal's shape rules run at import and again in every check, on the literal passed
+in; once a year has entries, ``test_every_committed_edition_is_valid`` runs them in CI.
 """
 
 from __future__ import annotations
@@ -340,14 +351,16 @@ def ruling_problems(
 ) -> list[str]:
     """The full check: :func:`offline_ruling_problems`, then every locus (c) and (d)
     flag ruled, every no-figure entry resolving to a recipient with no figure, every
-    candidate outcome naming a recipient of the year, and ``ev_recipients`` naming
-    every state row not in ``skip`` and no state with neither a row nor a skip."""
+    candidate outcome naming a recipient of the year, and ``ev_recipients`` naming at
+    least one recipient for every state row not in ``skip`` (an empty collection counts
+    as missing) and no state with neither a row nor a skip."""
     cases = tuple(cases)
     year = t.edition.year
     problems = offline_ruling_problems(t, heading_map=heading_map, cases=cases)
     states = {r.state for r in t.rows}
     skipped = {state for (y, state) in skip if y == year}
-    missing = sorted(states - skipped - set(ev_recipients))
+    given = {state for state, names in ev_recipients.items() if names}
+    missing = sorted(states - skipped - given)
     if missing:
         problems.append(f"no electoral-vote recipients given for {missing}")
     stray = sorted(set(ev_recipients) - states - skipped)

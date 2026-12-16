@@ -981,8 +981,9 @@ def test_the_transcription_checks_module_imports_only_the_reader() -> None:
 
 #: The ``usvote`` modules each ruling module may import (#787, D147): the heading map
 #: reads the party vocabulary and the reader's types; the ruled cases read the reader's
-#: types and the heading map's check. Both feed E17-S14's load and E17-S19's snapshot,
-#: and no top-level module but the composition roots may import ``usvote.clerk``.
+#: types and the heading map's check. E17-S14 reads both (its party check the map, its
+#: load the full ruling check) and E17-S19's snapshot the ruled cases, and no top-level
+#: module but the composition roots may import ``usvote.clerk``.
 _RULING_MODULE_IMPORTS = {
     "transcription_headings.py": frozenset({"usvote.party", "usvote.transcription"}),
     "transcription_rulings.py": frozenset(
@@ -1007,9 +1008,13 @@ def _usvote_modules_imported(imported: set[str]) -> frozenset[str]:
 def test_each_ruling_module_imports_only_its_allowed_modules(module: str) -> None:
     """``transcription_headings.py`` and ``transcription_rulings.py`` are stdlib-only
     and import exactly their allowed ``usvote`` modules (#787, D147); the scan finds
-    every allowed import, so it is not vacuous."""
-    imported = _imported_names((PKG_ROOT / module).read_text())
+    every allowed import, so it is not vacuous. An AST import scan cannot see a
+    dynamic import, so neither module may use ``importlib`` or ``__import__``."""
+    source = (PKG_ROOT / module).read_text()
+    imported = _imported_names(source)
     assert _usvote_modules_imported(imported) == _RULING_MODULE_IMPORTS[module]
+    assert not {n for n in imported if n.split(".")[0] == "importlib"}
+    assert not _names_attribute(source, "__import__")
     third_party = _non_stdlib_imports(imported)
     assert not third_party, f"{module} must stay stdlib-only; {third_party}"
 

@@ -97,7 +97,7 @@ def _with_column(t: Transcription, column: Column) -> Transcription:
 
 
 def test_a_candidate_column_printing_no_party_takes_no_key() -> None:
-    """1932's Scattering: D139 (4) stores a NULL party there and checks none (Q1)."""
+    """1932's Scattering: D139 (4) stores a NULL party there and checks none (D147 (2))."""
     t = _with_column(
         _read(1920), Column("scat", "Scattering", 9, "popular", "", "", "")
     )

@@ -1,6 +1,6 @@
 ---
 name: clerk-crosscheck
-description: Cross-check one scanned House Clerk "Statistics" edition's presidential returns against MIT, from a transcription of the national table in the package's format to the overlap tables for .claude/specs/research-pv-clerk-overlap.md. Use when a research issue asks to compare a scanned Clerk edition with MIT (e.g. #732's 1980/1984/1988/1996), to add a scanned sample year to the overlap file, or to rerun #730's 1976 and 1992 comparisons.
+description: Cross-check one scanned House Clerk "Statistics" edition's presidential returns against MIT, from a transcription of the national table in the package's format to the overlap tables for .claude/specs/research-pv-clerk-overlap.md. Use when a transcription story (E17-S9 to S13) commits a Clerk edition and compares it with MIT, to add its year to the overlap file, or to rerun #730's 1976 and 1992 comparisons once E17-S10 commits those editions.
 ---
 
 # Clerk vs. MIT cross-check
@@ -68,12 +68,16 @@ on a partial grid for a research year.
    `printed_mismatch` pins the difference the page shows, and a `set` takes a figure the table
    itself yields. It is disclosed, never silently resolved, and a further transcription error in
    the same sum still fails. Once the edition adds up, `check` also requires an entry in
-   `CLERK_HEADING_MAP` for every party heading it prints, and one in `CLERK_RULED_CASES` for
-   every noted popular-vote or total cell and noted state name (#787, D147;
-   `data/clerk/README.md`). Those entries are rulings under D141: add them in the
-   transcription story from `research-pv-source.md` §16, and stop for the owner on a case of
-   a kind D141 does not cover. Repeat until the edition is reported well formed. Exit status:
-   0 every edition passes, 1 one has problems, 2 a configuration error.
+   `CLERK_HEADING_MAP` for every popular-vote heading it prints (in a candidate-column
+   edition, every party a heading prints), and one in `CLERK_RULED_CASES` for every noted
+   popular-vote or total cell and noted state name (#787, D147; `data/clerk/README.md`).
+   Those problems are the transcription story's work list: the entries are rulings under
+   D141, taken from `research-pv-source.md` §16 (1920–1972) or, from 1976, D141 (7) and (11);
+   stop for the owner on a case of a kind D141 does not cover. The entries, the edition and
+   its year in `TRANSCRIBED_YEARS` land in one change. Step 4 may run once no structural or
+   checksum problem remains, before the rulings are written (D147 (6)). Repeat until the
+   edition is reported well formed. Exit status: 0 every edition passes, 1 one has problems,
+   2 a configuration error.
 
 4. **Compare with MIT:**
 
@@ -82,8 +86,9 @@ on a partial grid for a research year.
        --columns total=total,rep=<column_id>,dem=<column_id>
    ```
 
-   `--columns` names the edition's own column ids. `compare` runs the same validator, with
-   `CLERK_CORRECTIONS`, and refuses an edition with any problem before it reads MIT; the year is
+   `--columns` names the edition's own column ids. `compare` runs the structural checks,
+   checksums and corrections (through `load_checked_edition`, with `CLERK_CORRECTIONS`), not the
+   ruling checks, and refuses an edition with any such problem before it reads MIT; the year is
    the edition's own. A cell a `set` constant corrects is compared as corrected, and the
    edition's corrections are carried into the record. The MIT side goes through the package
    (`transform_mit` → `reconcile_mit`): each nominee's votes summed over every MIT row for the
@@ -151,7 +156,8 @@ the tool's unit tests are the only regression check.
 ## What replaces what (E17)
 
 - The package's validator (`python -m usvote.clerk check`, `usvote.transcription_checks`, #786)
-  replaced the tool's `checksum` subcommand and its `--accept-mismatch` flag; `compare` calls it
-  through `load_checked_edition`.
+  replaced the tool's `checksum` subcommand and its `--accept-mismatch` flag; `compare` calls its
+  checksum half through `load_checked_edition`, and `check` also runs the offline ruling
+  checks (#787, D147).
 - `edition_file` reads each edition's file name from the Clerk edition catalog (`usvote/clerk/sources.py`, E17-S7, D138), which replaced its file-name rule.
 - #750 tracks the OCR and second-reading aids (`second_read`, `band`, `ocr_halves`) left out here.

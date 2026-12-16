@@ -51,6 +51,11 @@ MAP_1960: dict[tuple[int, str], HeadingEntry] = {
     (1960, "Republican"): HeadingEntry(frozenset({"republican"}), "p. 5"),
     (1960, "Others"): HeadingEntry(frozenset(), "p. 5"),
 }
+MAP_1920: dict[tuple[int, str], HeadingEntry] = {
+    (1920, "Rep."): HeadingEntry(frozenset({"republican"}), "p. 9"),
+    (1920, "Dem."): HeadingEntry(frozenset({"democratic"}), "p. 9"),
+    (1920, "Soc."): HeadingEntry(frozenset(), "p. 9"),
+}
 
 
 def _case(
@@ -78,7 +83,9 @@ ONE_EACH: dict[str, frozenset[str]] = {
     "Arizona": frozenset({ROE}),
     "District of Columbia": frozenset({DOE}),
 }
-#: C4/C1's shape: the nominee and one elector for a candidate with no cell.
+#: C4's shape (1956 Alabama): the nominee and another recipient with no cell of his own.
+#: (C1, 1960 Alabama, has the same shape with the counts reversed; the detector takes
+#: no counts.)
 BYRD_IN_ALABAMA = {**ONE_EACH, "Alabama": frozenset({DOE, BYRD})}
 DOE_NOTE = _case("Alabama", "cell", "Democratic", "candidate", "figure_note", DOE)
 BYRD_NO_FIGURE = _case("Alabama", "no_figure_candidate", BYRD, "no_figure")
@@ -213,7 +220,7 @@ def test_a_no_figure_companion_in_another_year_does_not_count() -> None:
 def test_a_candidate_outcome_off_a_popular_vote_cell_fails(
     case: RuledCase, problem: str
 ) -> None:
-    """B3: the state's total and a note on its name never go to a candidate."""
+    """D147 (3): the state's total and a note on its name never go to a candidate."""
     expected = [f"{_label(case)}: {problem}"]
     if case.locus == "total":
         expected.append(
@@ -242,7 +249,7 @@ def test_a_candidate_outcome_off_a_popular_vote_cell_fails(
 def test_the_total_cell_and_a_state_name_rule_the_state_s_total(
     case: RuledCase, problem: str
 ) -> None:
-    """B3, against the one other outcome."""
+    """D147 (3), against the one other outcome."""
     assert ruled_case_shape_problems((case, DOE_NOTE)) == [
         f"{_label(case)}: only a candidate with no figure takes the outcome no_figure",
         f"{_label(case)}: {problem}",
@@ -302,13 +309,13 @@ def test_an_entry_with_no_citation_fails() -> None:
 
 
 def test_an_entry_named_twice_fails() -> None:
-    twice = dataclasses.replace(NOTED[0], outcome="state_total", citation="p. 7")
+    twice = dataclasses.replace(NOTED[0], outcome="candidate", candidate=DOE)
     assert ruled_case_shape_problems((NOTED[0], twice)) == [
         f"{_label(twice)} appears twice"
     ]
 
 
-# ------------------------------------------------------------ the mapping (Q3)
+# ------------------------------------------------------ the mapping (D147 (4))
 
 
 def test_each_cell_maps_to_its_column_s_candidate() -> None:
@@ -349,7 +356,7 @@ def test_a_note_on_the_total_cell_flags_it_under_its_reserved_name() -> None:
 
 
 def test_notes_on_electoral_vote_cells_and_the_total_row_are_not_flagged() -> None:
-    """Q2's narrowing of D141 (10)'s "every cell" (D147): neither is ever a figure."""
+    """D147 (4)(a)'s narrowing of D141 (10)'s "every cell": neither is ever a figure."""
     t = _with_notes(
         _read(),
         Note("8", "Alabama", "cell", "ev_doe", None, "x", 6),
@@ -393,7 +400,7 @@ def test_a_pair_the_edition_prints_no_figure_for_is_skipped() -> None:
 
 
 def test_a_recipient_credited_through_a_ruled_cell_has_a_figure() -> None:
-    """Q3 (a): a ruled cell maps to its candidate, so he is not flagged as having no
+    """D147 (4): a ruled cell maps to its candidate, so he is not flagged as having no
     figure; his cell is flagged instead, as a split state's."""
     to_byrd = _case("Alabama", "cell", "Others", "candidate", "figure_note", BYRD)
     flagged = flag_loci(
@@ -439,8 +446,16 @@ def test_a_noted_state_name_with_no_entry_fails() -> None:
         _case("Alabama", "state_name", "", "state_total"),
         _case("Hawaii", "cell", "Democratic", "state_total"),
         _case("TOTAL", "cell", "Democratic", "state_total"),
+        _case("Alabama", "cell", "John Doe (Democrat)", "state_total"),
     ],
-    ids=["no-such-cell", "empty-cell", "no-state-name-note", "no-row", "total-row"],
+    ids=[
+        "no-such-cell",
+        "empty-cell",
+        "no-state-name-note",
+        "no-row",
+        "total-row",
+        "electoral-vote-heading",
+    ],
 )
 def test_an_entry_that_resolves_to_no_transcribed_locus_fails(case: RuledCase) -> None:
     """AC2: an entry for a cell that does not exist (or is empty, D141 (1)), or a
@@ -501,6 +516,42 @@ def test_a_popular_vote_heading_named_total_is_refused() -> None:
     ]
 
 
+def test_a_total_entry_needs_a_printed_total() -> None:
+    """A ``total`` entry resolves only to a non-empty total cell: an empty one, or an
+    edition with no total column (the synthetic 1920, ``derived``), fails."""
+    entry = _case("Alaska", "cell", "total", "state_total")
+    problem = (
+        f"{_label(entry)}: the 1960 edition has no such locus, or the cell is empty"
+    )
+    t = _emptied(_read(), "Alaska", "total")
+    assert offline_ruling_problems(t, heading_map=MAP_1960, cases=(*NOTED, entry)) == [
+        problem
+    ]
+    no_total = _case("Alabama", "cell", "total", "state_total", year=1920)
+    assert offline_ruling_problems(
+        tr.read_transcription(SYNTHETIC / "1920"),
+        heading_map=MAP_1920,
+        cases=(no_total,),
+    ) == [
+        f"{_label(no_total)}: the 1920 edition has no such locus, or the cell is empty"
+    ]
+
+
+def test_another_year_s_entry_does_not_rule_a_locus() -> None:
+    """Entries are scoped to the edition's year: a 1964 entry at the same (state,
+    locus) leaves the 1960 locus unruled, in the offline and the full check."""
+    other_year = dataclasses.replace(NOTED[0], year=1964)
+    assert offline_ruling_problems(
+        _read(), heading_map=MAP_1960, cases=(other_year, *NOTED[1:])
+    ) == ["1960 'Alabama': the 'Others' cell needs a ruled case (D141 (10))"]
+    byrd_1964 = dataclasses.replace(BYRD_NO_FIGURE, year=1964)
+    doe_1964 = dataclasses.replace(DOE_NOTE, year=1964)
+    assert _full((*NOTED, DOE_NOTE, byrd_1964, doe_1964), BYRD_IN_ALABAMA) == [
+        "1960 'Alabama': 'Harry Byrd', who has electoral votes and no figure, needs a "
+        "ruled case (D141 (10))"
+    ]
+
+
 # ------------------------------------------------------------- the full check
 
 
@@ -509,7 +560,7 @@ def test_the_full_check_passes_with_one_recipient_each() -> None:
 
 
 def test_the_full_check_includes_the_offline_check() -> None:
-    """I2: one call for E17-S14."""
+    """D147 (6): one call for E17-S14."""
     assert _full(NOTED[1:], ONE_EACH) == [
         "1960 'Alabama': the 'Others' cell needs a ruled case (D141 (10))"
     ]
@@ -563,7 +614,7 @@ def test_a_no_figure_entry_must_name_a_recipient_with_no_figure() -> None:
 
 
 def test_a_candidate_outcome_must_name_a_recipient_of_the_year() -> None:
-    """I4: a misspelled candidate fails."""
+    """D147 (6): a misspelled candidate fails."""
     typo = _case("Alaska", "cell", "Democratic", "candidate", "figure_note", "Jon Doe")
     assert _full((*NOTED, typo), ONE_EACH) == [
         f"{_label(typo)}: 'Jon Doe' received no electoral votes in 1960"
@@ -571,16 +622,27 @@ def test_a_candidate_outcome_must_name_a_recipient_of_the_year() -> None:
 
 
 def test_a_state_row_missing_from_the_recipients_fails() -> None:
-    """B4: a partial mapping would make (c) and (d) flag nothing."""
+    """D147 (6): a partial mapping would make (c) and (d) flag nothing; another
+    year's prints-no-figure pair excuses nothing."""
     partial = {k: v for k, v in ONE_EACH.items() if k != "Arizona"}
     assert _full(NOTED, partial) == [
         "no electoral-vote recipients given for ['Arizona']"
     ]
     assert _full(NOTED, partial, skip={(1960, "Arizona")}) == []
+    assert _full(NOTED, partial, skip={(1964, "Arizona")}) == [
+        "no electoral-vote recipients given for ['Arizona']"
+    ]
+
+
+def test_an_empty_recipient_set_counts_as_missing() -> None:
+    """D147 (6): a state row given no recipients would let (c) and (d) flag nothing."""
+    assert _full(NOTED, {**ONE_EACH, "Arizona": frozenset()}) == [
+        "no electoral-vote recipients given for ['Arizona']"
+    ]
 
 
 def test_recipients_for_a_state_with_no_row_fail_unless_skipped() -> None:
-    """B4, the other direction."""
+    """D147 (6), the other direction."""
     recipients = {**ONE_EACH, "Hawaii": frozenset({DOE})}
     assert _full(NOTED, recipients) == [
         "electoral-vote recipients given for ['Hawaii'], which have no row in the "
@@ -589,3 +651,4 @@ def test_recipients_for_a_state_with_no_row_fail_unless_skipped() -> None:
         "ruled case (D141 (10))",
     ]
     assert _full(NOTED, recipients, skip={(1960, "Hawaii")}) == []
+    assert _full(NOTED, recipients, skip={(1964, "Hawaii")}) == _full(NOTED, recipients)
