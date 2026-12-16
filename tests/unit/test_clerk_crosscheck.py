@@ -19,6 +19,7 @@ from types import ModuleType
 import pandas as pd
 import pytest
 
+from tests.clerk_test_rulings import patch_cli_rulings
 from usvote.clerk.__main__ import main as clerk_main
 from usvote.clerk.sources import CLERK_EDITIONS
 from usvote.mit.read import EXPECTED_COLUMNS
@@ -501,9 +502,13 @@ class TestCompare:
         with pytest.raises(SystemExit):
             tool.main(["checksum", "table.tsv"])
 
-    def test_the_built_edition_passes_the_package_check(self, tmp_path: Path) -> None:
+    def test_the_built_edition_passes_the_package_check(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """The builder writes a valid edition, so the failures above are the ones
-        each test plants."""
+        each test plants. Its two party headings take the test-local 1980 entries
+        (``tests/clerk_test_rulings.py``)."""
+        patch_cli_rulings(monkeypatch)
         edition = _write_edition(tmp_path)
         assert clerk_main(["check", str(edition)]) == 0
 

@@ -31,7 +31,9 @@ tab-separated files (D138 (f), D145):
   lines summed where the second reading is a sum of printed lines.
 
 **One cell address**: (year, state, column_id, part), :class:`CellAddress`. #786's
-corrections and #787's heading-keyed loci resolve through it.
+corrections resolve through it. #787's ruled cases name a cell by its column heading,
+which ``columns.tsv`` resolves to the address's ``column_id``, with no part (a cell's
+figures take one outcome, D145 (3); :mod:`usvote.transcription_rulings`).
 
 **What this module does not do.** It checks structure only. The arithmetic (column,
 row and national totals) and the correction constants are
