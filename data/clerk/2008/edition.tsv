@@ -1,0 +1,17 @@
+key	value
+year	2008
+source_url	https://clerk.house.gov/member_info/electionInfo/2008election.pdf
+sha256	ca9fea3dc2259cee9ead5e92c78f577f1309b28e07428164121a40521d91c333
+citation	Statistics of the Presidential and Congressional Election of November 4, 2008. Office of the Clerk, U.S. House of Representatives; clerk.house.gov, https://clerk.house.gov/member_info/electionInfo/2008election.pdf
+table_title	Electoral Votes for President and Vice President, and Popular Votes for Presidential and Vice-Presidential Electors, Election of Nov. 4, 2008
+table_title_page	72
+table_pages	72-73
+column_type	party
+measure_heading	SHOWING THE HIGHEST VOTE FOR PRESIDENTIAL ELECTORS, AND THE VOTE CAST FOR EACH NOMINEE FOR UNITED STATES SENATOR, REPRESENTATIVE, RESIDENT COMMISSIONER, AND DELEGATE TO THE ONE HUNDRED ELEVENTH CONGRESS, TOGETHER WITH A RECAPITULATION THEREOF, INCLUDING THE ELECTORAL VOTE
+measure_heading_page	1
+denominator_wording	
+denominator_page	
+denominator_note	
+denominator_none	The 2008 edition prints no wording on what its state totals count. Oklahoma's note 27, on its state name (write-in votes left out of its final tally), is quoted in notes.tsv.
+denominator_kind	printed
+denominator_rule	

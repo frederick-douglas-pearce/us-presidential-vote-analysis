@@ -45,11 +45,6 @@ def _read(year: int) -> Transcription:
     return tr.read_transcription(SYNTHETIC / str(year))
 
 
-def test_the_heading_map_is_created_empty() -> None:
-    """E17-S8c creates it empty; each transcription story adds its years (D141 (9))."""
-    assert CLERK_HEADING_MAP == {}
-
-
 def test_the_single_codes_are_pinned() -> None:
     """The codes an entry may hold: every vocabulary code that joins no parties,
     without ``no_nomination``, as a hand-written literal."""
@@ -209,3 +204,23 @@ def test_a_heading_not_on_one_spaced_line_fails(heading: str) -> None:
         f"heading map (1896, {heading!r}): the heading is empty or not on one "
         "spaced line"
     ]
+
+
+#: D148 (6)'s rule for the 2000–2024 editions, hand-written: these headings map to
+#: these codes, and every other heading those editions print maps to the empty set.
+D148_HEADING_CODES: dict[str, frozenset[str]] = {
+    "Democratic": frozenset({"democratic"}),
+    "Republican": frozenset({"republican"}),
+    "Libertarian": frozenset({"libertarian"}),
+}
+
+
+def test_the_2000_2024_heading_codes_follow_d148() -> None:
+    entries = {k: v for k, v in CLERK_HEADING_MAP.items() if 2000 <= k[0] <= 2024}
+    assert entries, "no 2000–2024 heading-map entry"
+    assert {
+        (year, heading): entry.codes for (year, heading), entry in entries.items()
+    } == {
+        (year, heading): D148_HEADING_CODES.get(heading, frozenset())
+        for (year, heading) in entries
+    }

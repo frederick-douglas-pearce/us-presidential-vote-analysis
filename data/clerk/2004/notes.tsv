@@ -1,0 +1,41 @@
+marker	state	locus	column_id	part	text	page
+1	Alabama	cell	ind		Includes candidates appearing on the following party tickets in most other States: 3,495 for Libertarian; 6,701 for Reform; and 1,994 for Constitution.	64
+2	Arizona	cell	other		Includes candidates appearing on the following party tickets in most other States: 138 for Green and 2,773 for Independent.	64
+3	Arkansas	cell	dem		According to Arkansas law, it is not required to tabulate votes for unopposed candidates.	64
+4	California	cell	other_parties		Peace and Freedom Party.	64
+5	California	cell	other		Includes candidates appearing on the following party tickets in most other States: 20,714 for Independent and 49 for Workers World.	64
+6	Colorado	cell	other_parties		Concerns of People Party.	64
+7	Connecticut	cell	other_parties		Includes 1,543 for Concerned Citizens Party and 12 for Write-in (Socialist Workers) Party.	64
+8	Delaware	cell	other_parties		Natural Law Party.	64
+9	Georgia	cell	other		Includes candidates appearing on the following party tickets in most other States: 228 for Green; 2,231 for Independent; and 580 for Constitution.	64
+10	Illinois	cell	other		Includes candidates appearing on the following party tickets in most other States: 3,571 for Independent; 241 for Green; and 440 for Constitution.	64
+11	Indiana	cell	other		Includes candidates appearing on the following party tickets in most other States: 37 for Democratic; 102 for Green; 1,328 for Independent; and 22 for Socialist.	64
+12	Iowa	cell	other		Includes candidates appearing on the following party tickets in most other States: 5,973 for Independent and 176 for Social Equality.	64
+13	Kentucky	cell	other		Includes candidate appearing on the following party ticket in most other States: 13 for Socialist.	64
+14	Louisiana	cell	other_parties		Protecting Working Families Party.	64
+15	Maryland	cell	other_parties		Write-in (Democratic) Party.	64
+16	Michigan	cell	other_parties		Natural Law (Socialist Party Candidate).	64
+17	Minnesota	cell	ev_kerry		Minnesota has 10 electoral votes. John Edwards (D) received 1 electoral vote for President.	64
+18	Minnesota	cell	other_parties		Christian Freedom Party.	64
+19	Minnesota	cell	other		Includes candidate appearing on the following party ticket in most other States: 2 for Socialist.	64
+20	Nebraska	cell	other_parties		Nebraska Party.	64
+21	Nebraska	cell	other		Includes candidates appearing on the following party tickets in most other States: 5,698 for Independent and 82 for Socialist Workers.	64
+22	Nevada	cell	other_parties		Independent American Party.	64
+23	New Jersey	cell	ind		Includes candidates appearing on the following party tickets in most other States: 19,418 for Independent; 4,514 for Libertarian; 2,750 for Constitution; 1,807 for Green; 575 for Socialist Equality; 664 for Socialist; and 530 for Socialist Workers.	64
+24	New York	cell	other_parties		Includes 155,574 for Conservative (Republican Party Candidate); 133,525 for Working Families (Democratic Party Candidate); 84,247 for Independence (Independent Party Candidate); and 15,626 for Peace and Justice (Independent Party Candidate).	64
+25	New York	cell	other		Includes candidates appearing on the following party tickets in most other States: 207 for Constitution; 87 for Green; and 2 for Socialist Equality.	64
+26	North Carolina	cell	other_parties		Write-in (Unaffiliated) Party.	64
+27	Ohio	cell	other		Includes candidates appearing on the following party tickets in most other States: 192 for Green; 17 for Socialist Workers; and 2 for Workers World.	64
+28	Pennsylvania	cell	other_parties		Write-in (Independent Party Candidate).	64
+29	Rhode Island	cell	other_parties		Reform (Independent Party Candidate).	64
+30	South Carolina	cell	other_parties		United Citizens Party.	64
+31	Tennessee	cell	ind		Includes candidates appearing on the following party tickets in most other States: 4,866 for Libertarian and 2,570 for Constitution.	64
+32	Tennessee	cell	other		Includes candidates appearing on the following party tickets in most other States: 33 for Green and 6 for Socialist.	64
+33	Texas	cell	other		Includes candidates appearing on the following party tickets in most other States: 9,153 for Independent; 1,626 for Constitution; 1,014 for Green; and 111 for Socialist.	64
+34	Utah	cell	other_parties		Includes 11,305 for Unaffiliated (Independent Party Candidate) and 946 for Personal Choice Party.	64
+35	Utah	cell	other		Includes candidate appearing on the following party ticket in most other States: 39 for Green.	64
+36	Vermont	cell	other_parties		Liberty Union Party.	64
+37	Virginia	cell	other		Includes candidates appearing on the following party tickets in most other States: 2,393 for Independent; 104 for Green; and 23 for Socialist.	64
+38	West Virginia	cell	other_parties		Write-in (Green Party Candidate).	64
+39	Wisconsin	cell	ind		Includes candidates appearing on the following party tickets in most other States: 411 for Socialist Workers and 471 for Socialist.	64
+40	Wyoming	cell	ind		Includes candidate appearing on the following party ticket in most other States: 631 for Constitution.	64

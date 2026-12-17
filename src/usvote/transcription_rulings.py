@@ -14,8 +14,8 @@ state's total cell), a ``state_name`` note, or a ``no_figure_candidate`` (a cand
 who received electoral votes in the state and has no figure there). It holds the
 outcome (``candidate``, ``state_total`` or ``no_figure``), the citation, and the grain
 of the note it serves (``figure_note``, ``state_total_note`` or ``none``; the served
-names and wording are E17-S19's, through ``ba``). The literal is created **empty**;
-each transcription story (E17-S9 to S13) adds its years' entries.
+names and wording are E17-S19's, through ``ba``). The literal was created **empty**
+(#787); each transcription story (E17-S9 to S13) adds its years' entries.
 
 **What the detector flags** (:func:`flag_loci`):
 
@@ -115,8 +115,210 @@ class RuledCase:
         return Locus(self.state, self.locus_kind, self.locus)
 
 
-#: Every ruled case. Empty until E17-S9 (D147).
-CLERK_RULED_CASES: tuple[RuledCase, ...] = ()
+#: Every ruled case (D147). E17-S9 (#765) adds 2000–2024 (D148): each noted cell on
+#: a nominee's column is his figure with its note; each other noted cell or state name
+#: stays in the state's total with no served note (D141 (5)), except a line printed
+#: apart from a nominee, which carries one; electors voting otherwise take D141 (7)'s
+#: pair; a district split takes an entry on each recipient's own cell, with no note.
+# fmt: off
+CLERK_RULED_CASES: tuple[RuledCase, ...] = (
+    RuledCase(2000, "Alabama", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 1"),  # noqa: E501
+    RuledCase(2000, "Arizona", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 2"),  # noqa: E501
+    RuledCase(2000, "California", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 3"),  # noqa: E501
+    RuledCase(2000, "Colorado", "cell", "Other Parties", "state_total", "none", "2000 edition, p. 75, note 5"),  # noqa: E501
+    RuledCase(2000, "Colorado", "cell", "Reform", "state_total", "none", "2000 edition, p. 75, note 4"),  # noqa: E501
+    RuledCase(2000, "Connecticut", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 6"),  # noqa: E501
+    RuledCase(2000, "Connecticut", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 7"),  # noqa: E501
+    RuledCase(2000, "Georgia", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 8"),  # noqa: E501
+    RuledCase(2000, "Idaho", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 9"),  # noqa: E501
+    RuledCase(2000, "Illinois", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 10"),  # noqa: E501
+    RuledCase(2000, "Illinois", "cell", "Natural Law", "state_total", "none", "2000 edition, p. 75, note 11"),  # noqa: E501
+    RuledCase(2000, "Illinois", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 12"),  # noqa: E501
+    RuledCase(2000, "Indiana", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 13"),  # noqa: E501
+    RuledCase(2000, "Indiana", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 14"),  # noqa: E501
+    RuledCase(2000, "Iowa", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 15"),  # noqa: E501
+    RuledCase(2000, "Kansas", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 16"),  # noqa: E501
+    RuledCase(2000, "Massachusetts", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 17"),  # noqa: E501
+    RuledCase(2000, "Michigan", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 18"),  # noqa: E501
+    RuledCase(2000, "Michigan", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 19"),  # noqa: E501
+    RuledCase(2000, "Minnesota", "cell", "Democratic", "candidate", "figure_note", "2000 edition, p. 75, note 20", "Albert Gore Jr."),  # noqa: E501
+    RuledCase(2000, "Minnesota", "cell", "Natural Law", "state_total", "none", "2000 edition, p. 75, note 22"),  # noqa: E501
+    RuledCase(2000, "Minnesota", "cell", "Reform", "state_total", "none", "2000 edition, p. 75, note 21"),  # noqa: E501
+    RuledCase(2000, "Mississippi", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 23"),  # noqa: E501
+    RuledCase(2000, "Nebraska", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 24"),  # noqa: E501
+    RuledCase(2000, "Nevada", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 26"),  # noqa: E501
+    RuledCase(2000, "Nevada", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 27"),  # noqa: E501
+    RuledCase(2000, "Nevada", "cell", "Reform", "state_total", "none", "2000 edition, p. 75, note 25"),  # noqa: E501
+    RuledCase(2000, "New Hampshire", "cell", "Reform", "state_total", "none", "2000 edition, p. 75, note 28"),  # noqa: E501
+    RuledCase(2000, "New Jersey", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 29"),  # noqa: E501
+    RuledCase(2000, "New York", "cell", "Democratic", "candidate", "figure_note", "2000 edition, p. 75, note 30", "Albert Gore Jr."),  # noqa: E501
+    RuledCase(2000, "New York", "cell", "Natural Law", "state_total", "none", "2000 edition, p. 75, note 33"),  # noqa: E501
+    RuledCase(2000, "New York", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 34"),  # noqa: E501
+    RuledCase(2000, "New York", "cell", "Reform", "state_total", "none", "2000 edition, p. 75, note 32"),  # noqa: E501
+    RuledCase(2000, "New York", "cell", "Republican", "candidate", "figure_note", "2000 edition, p. 75, note 31", "George W. Bush"),  # noqa: E501
+    RuledCase(2000, "North Carolina", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 35"),  # noqa: E501
+    RuledCase(2000, "North Dakota", "cell", "Democratic", "candidate", "figure_note", "2000 edition, p. 75, note 36", "Albert Gore Jr."),  # noqa: E501
+    RuledCase(2000, "North Dakota", "cell", "Independent", "state_total", "none", "2000 edition, p. 76, note 37"),  # noqa: E501
+    RuledCase(2000, "Ohio", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 76, note 38"),  # noqa: E501
+    RuledCase(2000, "Oregon", "cell", "Independent", "state_total", "none", "2000 edition, p. 76, note 39"),  # noqa: E501
+    RuledCase(2000, "Oregon", "cell", "Natural Law", "state_total", "none", "2000 edition, p. 76, note 40"),  # noqa: E501
+    RuledCase(2000, "South Carolina", "cell", "Green", "state_total", "none", "2000 edition, p. 76, note 41"),  # noqa: E501
+    RuledCase(2000, "South Dakota", "cell", "Independent", "state_total", "none", "2000 edition, p. 76, note 42"),  # noqa: E501
+    RuledCase(2000, "Tennessee", "cell", "Independent", "state_total", "none", "2000 edition, p. 76, note 43"),  # noqa: E501
+    RuledCase(2000, "Texas", "cell", "Independent", "state_total", "none", "2000 edition, p. 76, note 44"),  # noqa: E501
+    RuledCase(2000, "Texas", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 76, note 45"),  # noqa: E501
+    RuledCase(2000, "Utah", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 76, note 46"),  # noqa: E501
+    RuledCase(2000, "Vermont", "cell", "Green", "state_total", "none", "2000 edition, p. 76, note 47"),  # noqa: E501
+    RuledCase(2000, "Vermont", "cell", "Other Parties", "state_total", "none", "2000 edition, p. 76, note 49"),  # noqa: E501
+    RuledCase(2000, "Vermont", "cell", "Socialist", "state_total", "none", "2000 edition, p. 76, note 48"),  # noqa: E501
+    RuledCase(2000, "Virginia", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 76, note 50"),  # noqa: E501
+    RuledCase(2000, "Washington", "cell", "Reform", "state_total", "none", "2000 edition, p. 76, note 51"),  # noqa: E501
+    RuledCase(2000, "West Virginia", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 76, note 52"),  # noqa: E501
+    RuledCase(2000, "Wisconsin", "cell", "Independent", "state_total", "none", "2000 edition, p. 76, note 53"),  # noqa: E501
+    RuledCase(2000, "Wyoming", "cell", "Independent", "state_total", "none", "2000 edition, p. 76, note 54"),  # noqa: E501
+    RuledCase(2004, "Alabama", "cell", "Independent", "state_total", "none", "2004 edition, p. 64, note 1"),  # noqa: E501
+    RuledCase(2004, "Arizona", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 2"),  # noqa: E501
+    RuledCase(2004, "Arkansas", "cell", "Democratic", "candidate", "figure_note", "2004 edition, p. 64, note 3", "John F. Kerry"),  # noqa: E501
+    RuledCase(2004, "California", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 5"),  # noqa: E501
+    RuledCase(2004, "California", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 4"),  # noqa: E501
+    RuledCase(2004, "Colorado", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 6"),  # noqa: E501
+    RuledCase(2004, "Connecticut", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 7"),  # noqa: E501
+    RuledCase(2004, "Delaware", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 8"),  # noqa: E501
+    RuledCase(2004, "Georgia", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 9"),  # noqa: E501
+    RuledCase(2004, "Illinois", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 10"),  # noqa: E501
+    RuledCase(2004, "Indiana", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 11"),  # noqa: E501
+    RuledCase(2004, "Iowa", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 12"),  # noqa: E501
+    RuledCase(2004, "Kentucky", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 13"),  # noqa: E501
+    RuledCase(2004, "Louisiana", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 14"),  # noqa: E501
+    RuledCase(2004, "Maryland", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 15"),  # noqa: E501
+    RuledCase(2004, "Michigan", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 16"),  # noqa: E501
+    RuledCase(2004, "Minnesota", "cell", "Democratic", "candidate", "figure_note", "2004 edition, p. 64, note 17", "John F. Kerry"),  # noqa: E501
+    RuledCase(2004, "Minnesota", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 19"),  # noqa: E501
+    RuledCase(2004, "Minnesota", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 18"),  # noqa: E501
+    RuledCase(2004, "Minnesota", "no_figure_candidate", "John Edwards", "no_figure", "none", "2004 edition, p. 64, note 17"),  # noqa: E501
+    RuledCase(2004, "Nebraska", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 21"),  # noqa: E501
+    RuledCase(2004, "Nebraska", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 20"),  # noqa: E501
+    RuledCase(2004, "Nevada", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 22"),  # noqa: E501
+    RuledCase(2004, "New Jersey", "cell", "Independent", "state_total", "none", "2004 edition, p. 64, note 23"),  # noqa: E501
+    RuledCase(2004, "New York", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 25"),  # noqa: E501
+    RuledCase(2004, "New York", "cell", "Other Parties", "state_total", "state_total_note", "2004 edition, p. 64, note 24; a line printed apart (D148)"),  # noqa: E501
+    RuledCase(2004, "North Carolina", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 26"),  # noqa: E501
+    RuledCase(2004, "Ohio", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 27"),  # noqa: E501
+    RuledCase(2004, "Pennsylvania", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 28"),  # noqa: E501
+    RuledCase(2004, "Rhode Island", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 29"),  # noqa: E501
+    RuledCase(2004, "South Carolina", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 30"),  # noqa: E501
+    RuledCase(2004, "Tennessee", "cell", "Independent", "state_total", "none", "2004 edition, p. 64, note 31"),  # noqa: E501
+    RuledCase(2004, "Tennessee", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 32"),  # noqa: E501
+    RuledCase(2004, "Texas", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 33"),  # noqa: E501
+    RuledCase(2004, "Utah", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 35"),  # noqa: E501
+    RuledCase(2004, "Utah", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 34"),  # noqa: E501
+    RuledCase(2004, "Vermont", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 36"),  # noqa: E501
+    RuledCase(2004, "Virginia", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 37"),  # noqa: E501
+    RuledCase(2004, "West Virginia", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 38"),  # noqa: E501
+    RuledCase(2004, "Wisconsin", "cell", "Independent", "state_total", "none", "2004 edition, p. 64, note 39"),  # noqa: E501
+    RuledCase(2004, "Wyoming", "cell", "Independent", "state_total", "none", "2004 edition, p. 64, note 40"),  # noqa: E501
+    RuledCase(2008, "Arizona", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 1"),  # noqa: E501
+    RuledCase(2008, "California", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 2"),  # noqa: E501
+    RuledCase(2008, "California", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2008 edition, p. 73, note 3"),  # noqa: E501
+    RuledCase(2008, "Colorado", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 4"),  # noqa: E501
+    RuledCase(2008, "Colorado", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2008 edition, p. 73, note 6"),  # noqa: E501
+    RuledCase(2008, "Colorado", "cell", "Other Parties", "state_total", "none", "2008 edition, p. 73, note 5"),  # noqa: E501
+    RuledCase(2008, "Florida", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 7"),  # noqa: E501
+    RuledCase(2008, "Florida", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2008 edition, p. 73, note 9"),  # noqa: E501
+    RuledCase(2008, "Florida", "cell", "Other Parties", "state_total", "none", "2008 edition, p. 73, note 8"),  # noqa: E501
+    RuledCase(2008, "Georgia", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 10"),  # noqa: E501
+    RuledCase(2008, "Illinois", "cell", "Other Parties", "state_total", "none", "2008 edition, p. 73, note 11"),  # noqa: E501
+    RuledCase(2008, "Indiana", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 12"),  # noqa: E501
+    RuledCase(2008, "Indiana", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2008 edition, p. 73, note 13"),  # noqa: E501
+    RuledCase(2008, "Iowa", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 14"),  # noqa: E501
+    RuledCase(2008, "Louisiana", "cell", "Other Parties", "state_total", "none", "2008 edition, p. 73, note 15"),  # noqa: E501
+    RuledCase(2008, "Michigan", "cell", "Constitution", "state_total", "none", "2008 edition, p. 73, note 17"),  # noqa: E501
+    RuledCase(2008, "Michigan", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 16"),  # noqa: E501
+    RuledCase(2008, "Nebraska", "cell", "Constitution", "state_total", "none", "2008 edition, p. 73, note 20"),  # noqa: E501
+    RuledCase(2008, "Nebraska", "cell", "Democratic", "candidate", "none", "2008 edition, p. 72; district allocation (D148)", "Barack Obama"),  # noqa: E501
+    RuledCase(2008, "Nebraska", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 19"),  # noqa: E501
+    RuledCase(2008, "Nebraska", "cell", "Republican", "candidate", "none", "2008 edition, p. 72; district allocation (D148)", "John McCain"),  # noqa: E501
+    RuledCase(2008, "Nebraska", "state_name", "", "state_total", "none", "2008 edition, p. 73, note 18"),  # noqa: E501
+    RuledCase(2008, "Nevada", "cell", "Other Parties", "state_total", "none", "2008 edition, p. 73, note 21"),  # noqa: E501
+    RuledCase(2008, "New York", "cell", "Democratic", "candidate", "figure_note", "2008 edition, p. 73, note 22", "Barack Obama"),  # noqa: E501
+    RuledCase(2008, "New York", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 24"),  # noqa: E501
+    RuledCase(2008, "New York", "cell", "Republican", "candidate", "figure_note", "2008 edition, p. 73, note 23", "John McCain"),  # noqa: E501
+    RuledCase(2008, "North Carolina", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 25"),  # noqa: E501
+    RuledCase(2008, "Ohio", "cell", "Other Parties", "state_total", "none", "2008 edition, p. 73, note 26"),  # noqa: E501
+    RuledCase(2008, "Oklahoma", "state_name", "", "state_total", "none", "2008 edition, p. 73, note 27"),  # noqa: E501
+    RuledCase(2008, "Oregon", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 28"),  # noqa: E501
+    RuledCase(2008, "South Carolina", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 29"),  # noqa: E501
+    RuledCase(2008, "South Dakota", "cell", "Libertarian", "state_total", "none", "2008 edition, p. 73, note 30"),  # noqa: E501
+    RuledCase(2008, "Tennessee", "cell", "Other Parties", "state_total", "none", "2008 edition, p. 73, note 31"),  # noqa: E501
+    RuledCase(2008, "Texas", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 32"),  # noqa: E501
+    RuledCase(2008, "Utah", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 33"),  # noqa: E501
+    RuledCase(2008, "Vermont", "cell", "Other Parties", "state_total", "none", "2008 edition, p. 73, note 34"),  # noqa: E501
+    RuledCase(2008, "Virginia", "cell", "Constitution", "state_total", "none", "2008 edition, p. 73, note 35"),  # noqa: E501
+    RuledCase(2008, "West Virginia", "cell", "Independent", "state_total", "none", "2008 edition, p. 73, note 36"),  # noqa: E501
+    RuledCase(2008, "Wyoming", "cell", "Constitution", "state_total", "none", "2008 edition, p. 73, note 37"),  # noqa: E501
+    RuledCase(2012, "Alabama", "cell", "Independent", "state_total", "none", "2012 edition, p. 72, note 1"),  # noqa: E501
+    RuledCase(2012, "Arizona", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 2"),  # noqa: E501
+    RuledCase(2012, "California", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 4"),  # noqa: E501
+    RuledCase(2012, "California", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 3"),  # noqa: E501
+    RuledCase(2012, "Colorado", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 5"),  # noqa: E501
+    RuledCase(2012, "Connecticut", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 6"),  # noqa: E501
+    RuledCase(2012, "Florida", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 7"),  # noqa: E501
+    RuledCase(2012, "Idaho", "cell", "Independent", "state_total", "none", "2012 edition, p. 72, note 8"),  # noqa: E501
+    RuledCase(2012, "Illinois", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 9"),  # noqa: E501
+    RuledCase(2012, "Indiana", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 10"),  # noqa: E501
+    RuledCase(2012, "Iowa", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 11"),  # noqa: E501
+    RuledCase(2012, "Kansas", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 12"),  # noqa: E501
+    RuledCase(2012, "Kentucky", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 13"),  # noqa: E501
+    RuledCase(2012, "Louisiana", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 14"),  # noqa: E501
+    RuledCase(2012, "Maine", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 16"),  # noqa: E501
+    RuledCase(2012, "Maine", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 15"),  # noqa: E501
+    RuledCase(2012, "Maryland", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 17"),  # noqa: E501
+    RuledCase(2012, "Massachusetts", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 18"),  # noqa: E501
+    RuledCase(2012, "Michigan", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 20"),  # noqa: E501
+    RuledCase(2012, "Michigan", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 19"),  # noqa: E501
+    RuledCase(2012, "Minnesota", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 21"),  # noqa: E501
+    RuledCase(2012, "Montana", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 22"),  # noqa: E501
+    RuledCase(2012, "Nebraska", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 23"),  # noqa: E501
+    RuledCase(2012, "Nevada", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 24"),  # noqa: E501
+    RuledCase(2012, "New Hampshire", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 25"),  # noqa: E501
+    RuledCase(2012, "New Jersey", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 26"),  # noqa: E501
+    RuledCase(2012, "New Mexico", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 27"),  # noqa: E501
+    RuledCase(2012, "New York", "cell", "Other Parties", "state_total", "state_total_note", "2012 edition, p. 72, note 28; a line printed apart (D148)"),  # noqa: E501
+    RuledCase(2012, "North Carolina", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 29"),  # noqa: E501
+    RuledCase(2012, "Oregon", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 30"),  # noqa: E501
+    RuledCase(2012, "Rhode Island", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 31"),  # noqa: E501
+    RuledCase(2012, "Tennessee", "cell", "Independent", "state_total", "none", "2012 edition, p. 72, note 32"),  # noqa: E501
+    RuledCase(2012, "Texas", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 33"),  # noqa: E501
+    RuledCase(2012, "Utah", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 35"),  # noqa: E501
+    RuledCase(2012, "Utah", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 34"),  # noqa: E501
+    RuledCase(2012, "Vermont", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 36"),  # noqa: E501
+    RuledCase(2012, "Washington", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 37"),  # noqa: E501
+    RuledCase(2012, "West Virginia", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 38"),  # noqa: E501
+    RuledCase(2012, "Wisconsin", "cell", "Independent", "state_total", "none", "2012 edition, p. 72, note 39"),  # noqa: E501
+    RuledCase(2016, "Hawaii", "cell", "Democratic", "candidate", "figure_note", "2016 edition, p. 84, note 2", "Hillary Clinton"),  # noqa: E501
+    RuledCase(2016, "Hawaii", "no_figure_candidate", "Bernie Sanders", "no_figure", "none", "2016 edition, p. 84, note 2"),  # noqa: E501
+    RuledCase(2016, "Maine", "cell", "Democratic", "candidate", "none", "2016 edition, p. 83; district allocation (D148)", "Hillary Clinton"),  # noqa: E501
+    RuledCase(2016, "Maine", "cell", "Republican", "candidate", "none", "2016 edition, p. 83; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
+    RuledCase(2016, "Maryland", "cell", "Write-in", "state_total", "state_total_note", "2016 edition, p. 83; a line printed apart (D148)"),  # noqa: E501
+    RuledCase(2016, "New York", "cell", "Other Parties", "state_total", "state_total_note", "2016 edition, p. 83; a line printed apart (D148)"),  # noqa: E501
+    RuledCase(2016, "Texas", "cell", "Republican", "candidate", "figure_note", "2016 edition, p. 84, note 3", "Donald J. Trump"),  # noqa: E501
+    RuledCase(2016, "Texas", "no_figure_candidate", "John Kasich", "no_figure", "none", "2016 edition, p. 84, note 3"),  # noqa: E501
+    RuledCase(2016, "Texas", "no_figure_candidate", "Ron Paul", "no_figure", "none", "2016 edition, p. 84, note 3"),  # noqa: E501
+    RuledCase(2016, "Washington", "cell", "Democratic", "candidate", "figure_note", "2016 edition, p. 84, note 4", "Hillary Clinton"),  # noqa: E501
+    RuledCase(2016, "Washington", "no_figure_candidate", "Colin Powell", "no_figure", "none", "2016 edition, p. 84, note 4"),  # noqa: E501
+    RuledCase(2016, "Washington", "no_figure_candidate", "Faith Spotted Eagle", "no_figure", "none", "2016 edition, p. 84, note 4"),  # noqa: E501
+    RuledCase(2020, "Maine", "cell", "Democratic", "candidate", "none", "2020 edition, p. 77; district allocation (D148)", "Joseph R. Biden Jr."),  # noqa: E501
+    RuledCase(2020, "Maine", "cell", "Republican", "candidate", "none", "2020 edition, p. 77; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
+    RuledCase(2020, "Nebraska", "cell", "Democratic", "candidate", "none", "2020 edition, p. 77; district allocation (D148)", "Joseph R. Biden Jr."),  # noqa: E501
+    RuledCase(2020, "Nebraska", "cell", "Republican", "candidate", "none", "2020 edition, p. 77; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
+    RuledCase(2020, "New York", "cell", "Other Parties", "state_total", "state_total_note", "2020 edition, p. 77; a line printed apart (D148)"),  # noqa: E501
+    RuledCase(2024, "Maine", "cell", "Democratic", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Kamala D. Harris"),  # noqa: E501
+    RuledCase(2024, "Maine", "cell", "Republican", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
+    RuledCase(2024, "Nebraska", "cell", "Democratic", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Kamala D. Harris"),  # noqa: E501
+    RuledCase(2024, "Nebraska", "cell", "Republican", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
+    RuledCase(2024, "New York", "cell", "Other Parties", "state_total", "state_total_note", "2024 edition, p. 83; a line printed apart (D148)"),  # noqa: E501
+)
+# fmt: on
 
 
 def _label(c: RuledCase) -> str:
@@ -232,7 +434,7 @@ def _figures(cells: Mapping[str, str]) -> dict[str, list[str]]:
 
 def note_loci(t: Transcription) -> frozenset[Locus]:
     """The loci (a) and (b) flag: noted popular-vote and ``total`` cells, and noted
-    state names, in state rows."""
+    state names, in state rows. A note on a column's heading is not a locus (D148)."""
     headings = {c.column_id: c.heading for c in t.columns if c.vote_kind == "popular"}
     headings[TOTAL_COLUMN] = TOTAL_COLUMN
     states = {r.state for r in t.rows}
@@ -242,7 +444,7 @@ def note_loci(t: Transcription) -> frozenset[Locus]:
             continue
         if n.locus == "state_name":
             loci.add(Locus(n.state, "state_name", ""))
-        elif n.column_id in headings:
+        elif n.locus == "cell" and n.column_id in headings:
             loci.add(Locus(n.state, "cell", headings[n.column_id]))
     return frozenset(loci)
 

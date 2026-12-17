@@ -1,0 +1,17 @@
+key	value
+year	2024
+source_url	https://clerk.house.gov/member_info/electionInfo/2024/statistics2024.pdf
+sha256	d4ba800fc17135b616ae556c92861080ab962d95916ace34b546c5aac824aec4
+citation	Statistics of the Presidential and Congressional Election from Official Sources for the Election of November 5, 2024. Office of the Clerk, U.S. House of Representatives; clerk.house.gov, https://clerk.house.gov/member_info/electionInfo/2024/statistics2024.pdf
+table_title	Electoral Votes for President and Vice President, Popular Votes for Presidential and Vice Presidential Electors, Election of November 5, 2024
+table_title_page	83
+table_pages	83-84
+column_type	party
+measure_heading	SHOWING THE HIGHEST VOTE FOR PRESIDENTIAL ELECTORS, AND THE VOTE CAST FOR EACH NOMINEE FOR UNITED STATES SENATOR, REPRESENTATIVE, RESIDENT COMMISSIONER, AND DELEGATE TO THE ONE HUNDRED NINETEENTH CONGRESS, TOGETHER WITH A RECAPITULATION THEREOF, INCLUDING THE ELECTORAL VOTE
+measure_heading_page	1
+denominator_wording	
+denominator_page	
+denominator_note	
+denominator_none	The 2024 edition prints no wording on what its state totals count. Note 1, on the Other Parties heading, is quoted in notes.tsv.
+denominator_kind	printed
+denominator_rule	

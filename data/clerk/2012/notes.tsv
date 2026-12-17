@@ -1,0 +1,40 @@
+marker	state	locus	column_id	part	text	page
+1	Alabama	cell	ind		Includes votes for candidates appearing on the following party tickets in most other States: 2,981 for Constitution; 12,328 for Libertarian; and 3,397 for Green.	72
+2	Arizona	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 289 for Constitution; 119 for Justice; 14 for Independent American; and 7 for Democratic.	72
+3	California	cell	other_parties		Includes 53,824 for Peace and Freedom; and 38,372 for American Independent.	72
+4	California	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 21,461 for Republican; 992 for Justice; and 503 for Constitution.	72
+5	Colorado	cell	other_parties		Includes 6,234 for American Constitution Party; 5,057 for Peace and Freedom; 2,588 for Unaffiliated; 1,262 for Justice; 791 for We the People; 679 for America’s Party; 267 for American Third Position; 235 for Objectivist; and 189 for Socialist Equality Party.	72
+6	Connecticut	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 863 for Green; and 25 for Socialist Workers.	72
+7	Florida	cell	other_parties		Includes 8,154 for Peace and Freedom; 3,856 for Objectivist; 1,754 for Justice; and 946 for America’s Independent Party of Florida.	72
+8	Idaho	cell	ind		Includes votes for candidates appearing on the following party tickets in most other States: 4,402 for Green; and 2,499 for Justice.	72
+9	Illinois	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 415 for Constitution; and 185 for Justice.	72
+10	Indiana	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 290 for Constitution; 625 for Green; 7 for Democratic; 51 for Independent; 17 for Socialist; and 2 for Republican.	72
+11	Iowa	cell	other_parties		Includes 372 for Party for Socialism and Liberation; and 1,027 for Nominated by Petition.	72
+12	Kansas	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 95 for Justice; 19 for Reform; 58 for Peace and Freedom; 187 for Constitution; and 714 for Green.	72
+13	Kentucky	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 245 for Constitution; and 60 for Justice.	72
+14	Louisiana	cell	other_parties		Includes 1,767 for We the People; 1,368 for Justice; 518 for Prohibition; and 355 for Socialist Equality.	72
+15	Maine	cell	other_parties		Green Independent.	72
+16	Maine	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 62 for Justice; and 2,035 for Republican.	72
+17	Maryland	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 453 for Constitution; 204 for Justice; 19 for Reform; and 64 for Peace and Freedom.	72
+18	Massachusetts	cell	other_parties		Includes 20,691 for Green-Rainbow.	72
+19	Michigan	cell	other_parties		Includes 16,119 for U.S. Taxpayers; and 5,147 for Natural Law.	72
+20	Michigan	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 7,774 for Libertarian; 42 for American Independent; and 89 for Socialist.	72
+21	Minnesota	cell	other_parties		Includes 3,149 for Grassroots Party and 1,092 for Constitutional Government Party.	72
+22	Montana	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 59 for Justice; 6 for Peace and Freedom; 4 for Socialist; and 39 for Constitution.	72
+23	Nebraska	cell	other_parties		By Petition Party.	72
+24	Nevada	cell	other_parties		Includes 5,770 for None of These Candidates Party and 3,240 for Independent American Party.	72
+25	New Hampshire	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 1,374 for Republican; and 324 for Green.	72
+26	New Jersey	cell	other_parties		Includes 1,723 for N.J. Justice Party; 1,024 for NSA Did 911 Party; and 664 for American Third Position.	72
+27	New Mexico	cell	other_parties		New Mexico Independent Party.	72
+28	New York	cell	other_parties		Includes 262,035 for Conservative; and 147,643 for Working Families.	72
+29	North Carolina	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 534 for Constitution.	72
+30	Oregon	cell	other_parties		Includes 19,427 for Pacific Green; and 3,384 for Progressive.	72
+31	Rhode Island	cell	other_parties		Justice.	72
+32	Tennessee	cell	ind		Includes votes for candidates appearing on the following party tickets in most other States: 2,639 for Justice; 18,623 for Libertarian; and 1,739 for American Third Position.	72
+33	Texas	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 162 for Socialist; 1,287 for Constitution; 87 for Reform; and 426 for Justice.	72
+34	Utah	cell	other_parties		Includes 5,335 for Utah Justice Party; and 393 for Unaffiliated.	72
+35	Utah	cell	other		Includes votes for candidates appearing on the following party tickets in most other States: 18 for Peace and Freedom; 5 for Reform; and 5 for Independent American.	72
+36	Vermont	cell	other_parties		Justice.	72
+37	Washington	cell	other_parties		Justice.	72
+38	West Virginia	cell	other_parties		No Affiliation Party.	72
+39	Wisconsin	cell	ind		Includes votes for candidates appearing on the following party tickets in most other States: 20,439 for Libertarian; 7,665 for Green; 112 for Justice; and 88 for Peace and Freedom.	72

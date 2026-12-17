@@ -1,0 +1,11 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_biden	Joseph R. Biden	77	electoral			
+ev_trump	Donald J. Trump	77	electoral			
+dem	Democratic	77	popular	Democratic	Joseph R. Biden Jr.	ev_biden
+rep	Republican	77	popular	Republican	Donald J. Trump	ev_trump
+lib	Libertarian	77	popular	Libertarian		
+green	Green	77	popular	Green		
+ind	Independent	77	popular	Independent		
+const	Constitution	77	popular	Constitution		
+other_parties	Other Parties	77	popular			
+write_in	Write-in	77	popular			

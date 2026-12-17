@@ -1,0 +1,17 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_obama	Barack H. Obama	72	electoral			
+ev_mccain	John McCain	72	electoral			
+dem	Democratic	72	popular	Democratic	Barack Obama	ev_obama
+rep	Republican	72	popular	Republican	John McCain	ev_mccain
+ind	Independent	72	popular	Independent		
+lib	Libertarian	72	popular	Libertarian		
+green	Green	72	popular	Green		
+const	Constitution	72	popular	Constitution		
+write_in_ind	Write-in (Independent)	72	popular	Write-in (Independent)		
+swp	Socialist Workers	72	popular	Socialist Workers		
+psl	Socialism and Liberation	72	popular	Socialism and Liberation		
+socialist	Socialist	72	popular	Socialist		
+reform	Reform	72	popular	Reform		
+prohibition	Prohibition	72	popular	Prohibition		
+other_parties	Other Parties	72	popular			
+other	Other (Scattering, Write-ins, etc.)	72	popular			

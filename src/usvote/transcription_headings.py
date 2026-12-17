@@ -18,8 +18,9 @@ Every entry cites edition and page.
 
 **Total and exact, checked both ways** for each edition (:func:`heading_map_problems`):
 a printed key with no entry fails, and an entry of that year for a key the edition does
-not print fails as stale. The map is created **empty**; each transcription story
-(E17-S9 to S13) adds its years' entries in the change that commits the edition, and
+not print fails as stale. The map was created **empty** (#787); each transcription
+story (E17-S9 to S13) adds its years' entries in the change that commits the edition,
+and
 ``tests/unit/test_transcription.py::test_every_ruling_literal_year_is_a_transcribed_year``
 pins every entry's year to :data:`usvote.transcription.TRANSCRIBED_YEARS`.
 
@@ -68,8 +69,95 @@ class HeadingEntry:
     note: str = ""
 
 
-#: (year, printed heading) → its party codes. Empty until E17-S9 (D147).
-CLERK_HEADING_MAP: Mapping[tuple[int, str], HeadingEntry] = {}
+#: (year, printed heading) → its party codes (D147). E17-S9 (#765) adds 2000–2024:
+#: the Democratic, Republican and Libertarian headings to their codes, and every other
+#: heading to the empty set, since no other code in the vocabulary names a party these
+#: editions print (D148).
+# fmt: off
+CLERK_HEADING_MAP: Mapping[tuple[int, str], HeadingEntry] = {
+    (2000, "Democratic"): HeadingEntry(frozenset({"democratic"}), "2000 edition, p. 74"),  # noqa: E501
+    (2000, "Republican"): HeadingEntry(frozenset({"republican"}), "2000 edition, p. 74"),  # noqa: E501
+    (2000, "Independent"): HeadingEntry(frozenset(), "2000 edition, p. 74"),
+    (2000, "Green"): HeadingEntry(frozenset(), "2000 edition, p. 74"),
+    (2000, "Reform"): HeadingEntry(frozenset(), "2000 edition, p. 74"),
+    (2000, "Libertarian"): HeadingEntry(frozenset({"libertarian"}), "2000 edition, p. 74"),  # noqa: E501
+    (2000, "Constitution/al"): HeadingEntry(frozenset(), "2000 edition, p. 74"),
+    (2000, "Natural Law"): HeadingEntry(frozenset(), "2000 edition, p. 74"),
+    (2000, "Socialist"): HeadingEntry(frozenset(), "2000 edition, p. 74"),
+    (2000, "Socialist Workers"): HeadingEntry(frozenset(), "2000 edition, p. 74"),
+    (2000, "Workers World"): HeadingEntry(frozenset(), "2000 edition, p. 74"),
+    (2000, "Other Parties"): HeadingEntry(frozenset(), "2000 edition, p. 74"),
+    (2000, "Other (Scattering, Write-ins, etc.)"): HeadingEntry(frozenset(), "2000 edition, p. 74"),  # noqa: E501
+    (2004, "Democratic"): HeadingEntry(frozenset({"democratic"}), "2004 edition, p. 63"),  # noqa: E501
+    (2004, "Republican"): HeadingEntry(frozenset({"republican"}), "2004 edition, p. 63"),  # noqa: E501
+    (2004, "Independent"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Libertarian"): HeadingEntry(frozenset({"libertarian"}), "2004 edition, p. 63"),  # noqa: E501
+    (2004, "Constitution"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Green"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Reform"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Populist"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "The Better Life (Independent)"): HeadingEntry(frozenset(), "2004 edition, p. 63"),  # noqa: E501
+    (2004, "Independence"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Socialist Workers"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Write-in (Independent)"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Socialist"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Prohibition"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Workers World"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Socialist Equality"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Other Parties"): HeadingEntry(frozenset(), "2004 edition, p. 63"),
+    (2004, "Other (Scattering, Write-ins, etc.)"): HeadingEntry(frozenset(), "2004 edition, p. 63"),  # noqa: E501
+    (2008, "Democratic"): HeadingEntry(frozenset({"democratic"}), "2008 edition, p. 72"),  # noqa: E501
+    (2008, "Republican"): HeadingEntry(frozenset({"republican"}), "2008 edition, p. 72"),  # noqa: E501
+    (2008, "Independent"): HeadingEntry(frozenset(), "2008 edition, p. 72"),
+    (2008, "Libertarian"): HeadingEntry(frozenset({"libertarian"}), "2008 edition, p. 72"),  # noqa: E501
+    (2008, "Green"): HeadingEntry(frozenset(), "2008 edition, p. 72"),
+    (2008, "Constitution"): HeadingEntry(frozenset(), "2008 edition, p. 72"),
+    (2008, "Write-in (Independent)"): HeadingEntry(frozenset(), "2008 edition, p. 72"),
+    (2008, "Socialist Workers"): HeadingEntry(frozenset(), "2008 edition, p. 72"),
+    (2008, "Socialism and Liberation"): HeadingEntry(frozenset(), "2008 edition, p. 72"),  # noqa: E501
+    (2008, "Socialist"): HeadingEntry(frozenset(), "2008 edition, p. 72"),
+    (2008, "Reform"): HeadingEntry(frozenset(), "2008 edition, p. 72"),
+    (2008, "Prohibition"): HeadingEntry(frozenset(), "2008 edition, p. 72"),
+    (2008, "Other Parties"): HeadingEntry(frozenset(), "2008 edition, p. 72"),
+    (2008, "Other (Scattering, Write-ins, etc.)"): HeadingEntry(frozenset(), "2008 edition, p. 72"),  # noqa: E501
+    (2012, "Democratic"): HeadingEntry(frozenset({"democratic"}), "2012 edition, p. 71"),  # noqa: E501
+    (2012, "Republican"): HeadingEntry(frozenset({"republican"}), "2012 edition, p. 71"),  # noqa: E501
+    (2012, "Independent"): HeadingEntry(frozenset(), "2012 edition, p. 71"),
+    (2012, "Libertarian"): HeadingEntry(frozenset({"libertarian"}), "2012 edition, p. 71"),  # noqa: E501
+    (2012, "Green"): HeadingEntry(frozenset(), "2012 edition, p. 71"),
+    (2012, "Constitution"): HeadingEntry(frozenset(), "2012 edition, p. 71"),
+    (2012, "Socialism and Liberation"): HeadingEntry(frozenset(), "2012 edition, p. 71"),  # noqa: E501
+    (2012, "Reform"): HeadingEntry(frozenset(), "2012 edition, p. 71"),
+    (2012, "Socialist"): HeadingEntry(frozenset(), "2012 edition, p. 71"),
+    (2012, "Socialist Workers"): HeadingEntry(frozenset(), "2012 edition, p. 71"),
+    (2012, "Other Parties"): HeadingEntry(frozenset(), "2012 edition, p. 71"),
+    (2012, "Other (Scattering, Write-ins, etc.)"): HeadingEntry(frozenset(), "2012 edition, p. 71"),  # noqa: E501
+    (2016, "Republican"): HeadingEntry(frozenset({"republican"}), "2016 edition, p. 83"),  # noqa: E501
+    (2016, "Democratic"): HeadingEntry(frozenset({"democratic"}), "2016 edition, p. 83"),  # noqa: E501
+    (2016, "Libertarian"): HeadingEntry(frozenset({"libertarian"}), "2016 edition, p. 83"),  # noqa: E501
+    (2016, "Green"): HeadingEntry(frozenset(), "2016 edition, p. 83"),
+    (2016, "Independent"): HeadingEntry(frozenset(), "2016 edition, p. 83"),
+    (2016, "Constitution"): HeadingEntry(frozenset(), "2016 edition, p. 83"),
+    (2016, "Other Parties"): HeadingEntry(frozenset(), "2016 edition, p. 83"),
+    (2016, "Write-in"): HeadingEntry(frozenset(), "2016 edition, p. 83"),
+    (2020, "Democratic"): HeadingEntry(frozenset({"democratic"}), "2020 edition, p. 77"),  # noqa: E501
+    (2020, "Republican"): HeadingEntry(frozenset({"republican"}), "2020 edition, p. 77"),  # noqa: E501
+    (2020, "Libertarian"): HeadingEntry(frozenset({"libertarian"}), "2020 edition, p. 77"),  # noqa: E501
+    (2020, "Green"): HeadingEntry(frozenset(), "2020 edition, p. 77"),
+    (2020, "Independent"): HeadingEntry(frozenset(), "2020 edition, p. 77"),
+    (2020, "Constitution"): HeadingEntry(frozenset(), "2020 edition, p. 77"),
+    (2020, "Other Parties"): HeadingEntry(frozenset(), "2020 edition, p. 77"),
+    (2020, "Write-in"): HeadingEntry(frozenset(), "2020 edition, p. 77"),
+    (2024, "Republican"): HeadingEntry(frozenset({"republican"}), "2024 edition, p. 83"),  # noqa: E501
+    (2024, "Democratic"): HeadingEntry(frozenset({"democratic"}), "2024 edition, p. 83"),  # noqa: E501
+    (2024, "Green"): HeadingEntry(frozenset(), "2024 edition, p. 83"),
+    (2024, "Libertarian"): HeadingEntry(frozenset({"libertarian"}), "2024 edition, p. 83"),  # noqa: E501
+    (2024, "Independent"): HeadingEntry(frozenset(), "2024 edition, p. 83"),
+    (2024, "Constitution"): HeadingEntry(frozenset(), "2024 edition, p. 83"),
+    (2024, "Other Parties"): HeadingEntry(frozenset(), "2024 edition, p. 83"),
+    (2024, "Write-in"): HeadingEntry(frozenset(), "2024 edition, p. 83"),
+}
+# fmt: on
 
 
 def heading_entry_problems(

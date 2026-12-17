@@ -3,7 +3,7 @@
 **Test input, not rulings.** ``python -m usvote.clerk check`` and the committed-edition
 check run the ruling checks that need no electoral vote (#787, D147) with
 :data:`usvote.transcription_headings.CLERK_HEADING_MAP` and
-:data:`usvote.transcription_rulings.CLERK_RULED_CASES`, both empty until E17-S9. The
+:data:`usvote.transcription_rulings.CLERK_RULED_CASES`, which hold no 1932 entry. The
 1932 fixture (``tests/fixtures/clerk/editions/1932/``) prints eight party headings and
 eight noted cells, so the tests that check it patch these literals in. They follow
 D141 (5)'s group D shape (each noted Scattering or minor-party cell in the state's

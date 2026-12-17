@@ -115,10 +115,16 @@ class ClerkCorrection:
     ``printed`` is the national table's figure at ``address`` as transcribed, or
     ``None`` for an empty cell or a state the table has no row for. ``corrected`` and
     ``basis`` belong to ``set``; ``difference`` to ``printed_mismatch``;
-    ``other_figure`` and ``other_page`` (the other printing's figure and the page that
-    prints it) to ``differs``. ``source`` cites the edition and page; ``explanation``
-    says what the page holds; ``ruling`` names the owner ruling or decision, where one
-    exists. Every constant has a row in ``docs/corrections.md``.
+    ``other_figure`` and ``other_page`` (what the other printing gives: a figure it
+    prints, or the sum of its lines that match the lines of the cell's reading; and the
+    page they are on) to ``differs``. ``source`` cites the edition and page;
+    ``explanation`` says what the page holds; ``ruling`` names the owner ruling or
+    decision, where one exists. Every constant has a row in ``docs/corrections.md``.
+
+    A ``differs`` changes no figure and clears no sum, so it is checked for
+    self-consistency only (its address, its printed figure, a reading it can stand on);
+    ``test_docs_corrections_lists_every_constant_and_no_other`` (in
+    ``tests/unit/test_transcription_checks.py``) pins that each one has its catalog row.
     """
 
     address: CellAddress
@@ -157,6 +163,142 @@ CLERK_CORRECTIONS: tuple[ClerkCorrection, ...] = (
             "that no module reads as an electoral-vote figure (D145 (5))."
         ),
         ruling="D146 (7)",
+    ),
+    # 2000 (#765, D148): the Reform column and the Colorado row cannot both tie as
+    # printed, and the Republican column's printed total is 9,000 over its cells.
+    ClerkCorrection(
+        address=CellAddress(2000, "Colorado", "reform"),
+        kind="printed_mismatch",
+        disagrees_with="national_total",
+        printed=10461,
+        difference=-4,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 7, 2000, national table, p. 74"
+        ),
+        explanation=(
+            "Colorado's Reform cell prints 10,461, and the state's printed total, "
+            "1,741,368, is the sum of its cells with this cell at 10,465, the figure "
+            "the state's candidate list (p. 10) and recapitulation (p. 11) print for "
+            "the Freedom (Reform Party candidate) line; the Reform column's printed "
+            "total ties with 10,461. The figure as printed stands (D141 (1)). The −4 "
+            "counts in the Reform column too, where the TOTAL row's Reform constant "
+            "cancels it."
+        ),
+        ruling="D148",
+    ),
+    ClerkCorrection(
+        address=CellAddress(2000, TOTAL_ROW, "reform"),
+        kind="printed_mismatch",
+        disagrees_with="national_total",
+        printed=323930,
+        difference=-4,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 7, 2000, national table, p. 75"
+        ),
+        explanation=(
+            "The Reform column's printed total, 323,930, ties with its cells as "
+            "printed. The grand total, 105,594,024, is the sum of the state totals, so "
+            "it counts Colorado's Reform at 10,465; against it this total is 4 under. "
+            "The Colorado constant's −4 in the Reform column cancels this one's, and "
+            "this one carries Colorado's 4 into the national sum."
+        ),
+        ruling="D148",
+    ),
+    ClerkCorrection(
+        address=CellAddress(2000, TOTAL_ROW, "rep"),
+        kind="printed_mismatch",
+        disagrees_with="national_cells",
+        printed=50465169,
+        difference=9000,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 7, 2000, national table, p. 75"
+        ),
+        explanation=(
+            "The Republican column's printed total, 50,465,169, is 9,000 more than the "
+            "sum of its state cells, 50,456,169; the grand total, 105,594,024, is the "
+            "sum of the state totals, which do not carry the 9,000."
+        ),
+        ruling="D148",
+    ),
+    # 2008 (#765, D148): other printings of the same edition that disagree with the
+    # national table, whose figures stand.
+    ClerkCorrection(
+        address=CellAddress(2008, "Indiana", "other"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=1201,
+        other_figure=11201,
+        other_page=23,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 4, 2008, national table, p. 72"
+        ),
+        explanation=(
+            "Indiana's candidate list prints a Write-in line of 11,201; the "
+            "recapitulation (p. 24) and the national table print 1,201, and the "
+            "national table's row ties with its printed total."
+        ),
+        ruling="D148",
+    ),
+    ClerkCorrection(
+        address=CellAddress(2008, "New York", "dem"),
+        kind="differs",
+        disagrees_with="recapitulation",
+        printed=4804945,
+        other_figure=4804935,
+        other_page=50,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 4, 2008, national table, p. 72"
+        ),
+        explanation=(
+            "The national table's Democratic cell, 4,804,945, is the candidate list's "
+            "Democratic 4,645,332 and Working Families 159,613 lines (p. 46); the "
+            "recapitulation prints the Democratic line as 4,645,322, so its same two "
+            "lines sum to 4,804,935."
+        ),
+        ruling="D148",
+    ),
+    ClerkCorrection(
+        address=CellAddress(2008, "New York", "other"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=85539,
+        other_figure=85403,
+        other_page=46,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 4, 2008, national table, p. 72"
+        ),
+        explanation=(
+            "The candidate list's Blank/Scattering 84,701 and Write-in 702 lines sum "
+            "to 85,403, and the recapitulation (p. 50) prints the same two figures; "
+            "the national table prints 85,539, and its row ties with its printed total "
+            "7,722,155. No other printing agrees with the national table, so the "
+            "cell's reading is a named single (D148, amending D146 (5))."
+        ),
+        ruling="D148",
+    ),
+    ClerkCorrection(
+        address=CellAddress(2008, "North Carolina", "other"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=None,
+        other_figure=12494,
+        other_page=51,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 4, 2008, national table, p. 72"
+        ),
+        explanation=(
+            "The national table leaves North Carolina's Other cell empty, and its "
+            "printed total, 4,298,357, is the sum of its other cells; the candidate "
+            "list and the recapitulation (p. 52) print a Write-in line of 12,494."
+        ),
+        ruling="D148",
     ),
 )
 
@@ -365,8 +507,16 @@ def _differs_problems(
         ),
         None,
     )
-    if reading is None or reading.status != "second_reading":
-        problems.append(f"{label}: the cell has no second reading to tie it to")
+    # D148 amends D146 (5): where no other printing agrees with the national
+    # table, the cell's reading is a named single, and a differs still records the
+    # disagreement (naming one printing; its explanation names the other). A single
+    # reading names no printing (``transcription._check_readings`` refuses one that
+    # does), so the same-printing refusal below can only fire on a second reading.
+    if reading is None or reading.status not in ("second_reading", "single"):
+        problems.append(
+            f"{label}: the cell has no second reading or named single reading to "
+            "tie it to"
+        )
     elif reading.printing == c.disagrees_with:
         problems.append(
             f"{label}: the cell's second reading is the {reading.printing} "

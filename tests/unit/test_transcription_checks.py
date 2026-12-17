@@ -502,9 +502,32 @@ CASES = [
         (_differs("Arizona", "others", 12, 14, part=1),),
         [
             "correction 1960 'Arizona' 'others' part 1: the cell has no second "
-            "reading to tie it to"
+            "reading or named single reading to tie it to"
         ],
-        id="differs-no-second-reading",
+        id="differs-on-an-eye-check-reading",
+    ),
+    pytest.param(
+        1960,
+        [],
+        (_differs("Arizona", "others", 3, 5, "candidate_list", part=2),),
+        [],
+        id="differs-on-a-named-single-reading",  # D148 amends D146 (5)
+    ),
+    pytest.param(
+        1960,
+        [
+            (
+                tr.READINGS_FILE,
+                "Arizona\tothers\t2\tsingle\t\t",
+                "Arizona\tothers\t2\tsecond_reading\trecapitulation\t2",
+            )
+        ],
+        (_differs("Arizona", "others", 3, 5, "recapitulation", part=2),),
+        [
+            "correction 1960 'Arizona' 'others' part 2: the cell's second reading "
+            "is the recapitulation the correction says disagrees"
+        ],
+        id="differs-same-printing-still-refused",
     ),
     pytest.param(
         1960,
@@ -850,12 +873,13 @@ CASES += [
                 "Arizona\tothers\t1\teye_check\t\t\t\t\tRe-read on the page; no "
                 "second printing of the line.",
                 "Arizona\tothers\t1\tsecond_reading\tcandidate_list\t2\t\t\t",
-            )
+            ),
+            (R, "Arizona\tothers\t2\tsingle", "Arizona\tothers\t2\teye_check"),
         ],
         (_differs("Arizona", "others", 3, 5, part=2),),
         [
             "correction 1960 'Arizona' 'others' part 2: the cell has no second "
-            "reading to tie it to"
+            "reading or named single reading to tie it to"
         ],
         id="differs-tied-to-its-own-part",
     ),
@@ -1244,7 +1268,7 @@ def _catalog_key(c: ClerkCorrection) -> tuple[object, ...]:
     if c.kind == "set":
         correction = f"set to {c.corrected}"
     elif c.kind == "differs":
-        correction = f"the {c.disagrees_with} prints {c.other_figure}"
+        correction = f"the {c.disagrees_with} gives {c.other_figure}"
     else:
         correction = f"difference {c.difference:+d}"
     return (*c.address, c.kind, printed, correction)

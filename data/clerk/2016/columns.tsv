@@ -1,0 +1,11 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_trump	Donald J. Trump	83	electoral			
+ev_clinton	Hillary Clinton	83	electoral			
+rep	Republican	83	popular	Republican	Donald J. Trump	ev_trump
+dem	Democratic	83	popular	Democratic	Hillary Clinton	ev_clinton
+lib	Libertarian	83	popular	Libertarian		
+green	Green	83	popular	Green		
+ind	Independent	83	popular	Independent		
+const	Constitution	83	popular	Constitution		
+other_parties	Other Parties	83	popular			
+write_in	Write-in	83	popular			

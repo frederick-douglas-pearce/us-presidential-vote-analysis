@@ -1,0 +1,17 @@
+key	value
+year	2020
+source_url	https://clerk.house.gov/member_info/electionInfo/2020/statistics2020.pdf
+sha256	666b2a1f673f263087c141c4d44b0dce47cbddc8f4df27fbc8b415cf05842b76
+citation	Statistics of the Presidential and Congressional Election from Official Sources for the Election of November 3, 2020. Office of the Clerk, U.S. House of Representatives; clerk.house.gov, https://clerk.house.gov/member_info/electionInfo/2020/statistics2020.pdf
+table_title	Electoral Votes for President and Vice President, Popular Votes for Presidential and Vice Presidential Electors, Election of November 3, 2020
+table_title_page	77
+table_pages	77-78
+column_type	party
+measure_heading	SHOWING THE HIGHEST VOTE FOR PRESIDENTIAL ELECTORS, AND THE VOTE CAST FOR EACH NOMINEE FOR UNITED STATES SENATOR, REPRESENTATIVE, RESIDENT COMMISSIONER, AND DELEGATE TO THE ONE HUNDRED SEVENTEENTH CONGRESS, TOGETHER WITH A RECAPITULATION THEREOF, INCLUDING THE ELECTORAL VOTE
+measure_heading_page	1
+denominator_wording	
+denominator_page	
+denominator_note	
+denominator_none	The 2020 edition prints no wording on what its state totals count. Note 1, on the Other Parties heading, is quoted in notes.tsv.
+denominator_kind	printed
+denominator_rule	

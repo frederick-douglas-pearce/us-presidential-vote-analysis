@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from usvote import transcription as tr
+from usvote.getters import EC_GETTERS_WITHOUT_POPULAR_VOTE
 from usvote.transcription import Note, Transcription
 from usvote.transcription_headings import HeadingEntry
 from usvote.transcription_rulings import (
@@ -44,7 +45,16 @@ DOE, ROE, BYRD = "John Doe", "Richard Roe", "Harry Byrd"
 #: The pinned no-figure literal (D141 (10), AC1): hand-written, never read from the
 #: literal it pins. Each transcription story adds its no-figure entries here and to
 #: ``CLERK_RULED_CASES`` in the same change.
-PINNED_NO_FIGURE: frozenset[tuple[int, str, str]] = frozenset()
+PINNED_NO_FIGURE: frozenset[tuple[int, str, str]] = frozenset(
+    {
+        (2004, "Minnesota", "John Edwards"),
+        (2016, "Hawaii", "Bernie Sanders"),
+        (2016, "Texas", "Ron Paul"),
+        (2016, "Texas", "John Kasich"),
+        (2016, "Washington", "Colin Powell"),
+        (2016, "Washington", "Faith Spotted Eagle"),
+    }
+)
 
 MAP_1960: dict[tuple[int, str], HeadingEntry] = {
     (1960, "Democratic"): HeadingEntry(frozenset({"democratic"}), "p. 5"),
@@ -130,9 +140,17 @@ def _emptied(t: Transcription, state: str, column_id: str) -> Transcription:
 # --------------------------------------------------------------- the literal
 
 
-def test_the_ruled_cases_literal_is_created_empty() -> None:
-    """E17-S8c creates it empty; each transcription story adds its years (D141 (10))."""
-    assert CLERK_RULED_CASES == ()
+def test_the_pinned_no_figure_literal_matches_the_getters_without_popular_vote() -> (
+    None
+):
+    """An independent record ties the pin (D148 (5)): every committed year's
+    Electoral College recipient whom the Archives list with no popular-vote figure has a
+    no-figure entry, and no other recipient has one."""
+    assert {(year, name) for year, _, name in PINNED_NO_FIGURE} == {
+        (year, name)
+        for year, name in EC_GETTERS_WITHOUT_POPULAR_VOTE
+        if year in tr.TRANSCRIBED_YEARS
+    }
 
 
 def test_the_pinned_no_figure_literal_equals_the_literal_s_no_figure_set() -> None:
@@ -362,6 +380,18 @@ def test_notes_on_electoral_vote_cells_and_the_total_row_are_not_flagged() -> No
         Note("8", "Alabama", "cell", "ev_doe", None, "x", 6),
         Note("9", "TOTAL", "cell", "dem", None, "x", 6),
         Note("9", "TOTAL", "state_name", "", None, "x", 6),
+    )
+    assert note_loci(t) == note_loci(_read())
+
+
+def test_a_heading_note_is_not_a_locus() -> None:
+    """D148: a note on a column's heading is a record of the print. The second note
+    names a state, which the validator refuses; the detector still flags nothing, so
+    the test pins the explicit ``cell`` branch rather than the state filter."""
+    t = _with_notes(
+        _read(),
+        Note("9", "", "heading", "others", None, "x", 6),
+        Note("9", "Alabama", "heading", "rep", None, "x", 6),
     )
     assert note_loci(t) == note_loci(_read())
 

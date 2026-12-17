@@ -1,0 +1,55 @@
+marker	state	locus	column_id	part	text	page
+1	Alabama	cell	ind		Includes candidates appearing on the following party tickets in most other States: 18,323 for Green; 6,351 for Reform; 447 for Natural Law; and 775 for Constitution.	75
+2	Arizona	cell	other		Candidate appeared on the Constitution Party ticket in most other States.	75
+3	California	cell	const_al		Candidate appeared in this State on the American Independent Party ticket.	75
+4	Colorado	cell	reform		Candidate appeared in this State on the Freedom Party ticket.	75
+5	Colorado	cell	other_parties		Prohibition Party.	75
+6	Connecticut	cell	const_al		Candidate appeared in this State on the Concerned Citizens Party ticket.	75
+7	Connecticut	cell	other		Includes candidates appearing on the following party tickets in most other States: 40 for Natural Law; and 4 for Socialist Workers.	75
+8	Georgia	cell	ind		Candidate appeared on the Reform Party ticket in most other States.	75
+9	Idaho	cell	other		Candidate appeared on the Green Party ticket in most other States.	75
+10	Illinois	cell	ind		Candidate appeared on the Reform Party ticket in most other States.	75
+11	Illinois	cell	natural_law		Candidate appeared in this State on the Reform Party ticket.	75
+12	Illinois	cell	other		Includes candidates appearing on the following party tickets in most other States: 42 for Constitution; and 4 for Socialist.	75
+13	Indiana	cell	ind		Candidate appeared on the Reform Party ticket in most other States.	75
+14	Indiana	cell	other		Includes candidates appearing on the following party tickets in most other States: 18,531 for Green; 200 for Constitution; 167 for Natural Law; 43 for Socialist; 43 for Independent; 8 for Republican; and 5 for Veterans Industrial.	75
+15	Iowa	cell	other		Includes 2,281 votes for candidate appearing on the Natural Law Party ticket in most other States.	75
+16	Kansas	cell	ind		Includes candidates appearing on the following party tickets in most other States: 36,086 for Green; and 1,373 for Natural Law.	75
+17	Massachusetts	cell	other		Includes 2,884 for candidate appearing on the Natural Law Party ticket in most other States; and 42 votes for candidate appearing on the Socialist Party ticket in most other States.	75
+18	Michigan	cell	const_al		Candidate appeared in this State on the U.S. Taxpayers Party ticket.	75
+19	Michigan	cell	other		Candidate appeared on the Reform Party ticket in most other States.	75
+20	Minnesota	cell	dem		Candidate appeared in this State on the Democratic-Farmer-Labor Party ticket.	75
+21	Minnesota	cell	reform		Candidate appeared in this State on the Reform Party Minnesota ticket.	75
+22	Minnesota	cell	natural_law		Candidate appeared in this State on the Reform Party ticket.	75
+23	Mississippi	cell	ind		Includes candidates appearing on the following party tickets in most other States: 8,122 for Green; and 613 for Socialist Workers.	75
+24	Nebraska	cell	other		Includes candidates appearing on the following party tickets in most other States: 3,646 for Reform; and 468 for Constitution.	75
+25	Nevada	cell	reform		Candidate appeared in this State on the Citizens First Party ticket.	75
+26	Nevada	cell	const_al		Candidate appeared in this State on the Independent American Party ticket.	75
+27	Nevada	cell	other		Includes 3,315 for None Of These Candidates; 282 for No Vote Cast.	75
+28	New Hampshire	cell	reform		Candidate appeared in this State on the Independence Party ticket.	75
+29	New Jersey	cell	ind		Includes candidates appearing on the following party tickets in most other States: 94,554 for Green; 6,989 for Reform; 6,312 for Libertarian; 2,215 for Natural Law; 1,880 for Socialist; 1,409 for Constitution; and 844 for Socialist Workers.	75
+30	New York	cell	dem		Includes candidate appearing on the following party tickets: 88,395 for Working Families; and 77,087 for Liberal. Candidate also appeared on the Democratic Party ticket in this State.	75
+31	New York	cell	rep		Includes 144,797 votes for candidate appearing on the Conservative Party ticket. Candidate also appeared on Republican Party ticket in this State.	75
+32	New York	cell	reform		Includes 25,175 votes for candidate appearing on the Right to Life Party ticket. Candidate also appeared on the Reform Party ticket in this State.	75
+33	New York	cell	natural_law		Candidate appeared in this State on the Independence Party ticket.	75
+34	New York	cell	other		Includes 2 votes for candidate appearing on the Socialist Party ticket in most other States.	75
+35	North Carolina	cell	other		Candidate appeared on the Socialist Party ticket in most other States.	75
+36	North Dakota	cell	dem		Candidate appeared in this State on the Democratic-Nonpartisan League Party ticket.	75
+37	North Dakota	cell	ind		Includes candidates appearing on the following party tickets in most other States: 9,486 for Green; 660 for Libertarian; and 313 for Natural Law.	76
+38	Ohio	cell	other		Candidates appeared in this State as Not Designated. Includes candidates appearing on the following party tickets in most other States: 117,799 for Green; 26,721 for Reform; 3,823 for Constitution; and 10 for Socialist Workers.	76
+39	Oregon	cell	ind		Candidate appeared on the Reform Party ticket in most other States.	76
+40	Oregon	cell	natural_law		Candidate appeared in this State on the Reform Party ticket.	76
+41	South Carolina	cell	green		Candidate appeared in this State on the United Citizens Party ticket.	76
+42	South Dakota	cell	ind		Candidate appeared on the Constitution Party ticket in most other States.	76
+43	Tennessee	cell	ind		Includes 2,141 for two Independent candidates and also candidates appearing on the following party tickets in most other states: 19,781 for Green; 4,284 for Libertarian; 4,250 for Reform; 1,035 for Constitution; and 613 for Natural Law.	76
+44	Texas	cell	ind		Candidate appeared on the Reform Party ticket in most other States.	76
+45	Texas	cell	other		Includes candidates appearing on the following party tickets in most other States: 567 for Constitution; and 63 for Socialist.	76
+46	Utah	cell	const_al		Candidate appeared in this State on the Independent American Party ticket.	76
+47	Vermont	cell	green		Progressive/Green Party.	76
+48	Vermont	cell	socialist		Candidate appeared in this State on the Liberty Union Party ticket.	76
+49	Vermont	cell	other_parties		Vermont Grassroots Party.	76
+50	Virginia	cell	const_al		Candiate appeared in this State on the Conservative Party ticket.	76
+51	Washington	cell	reform		Candidate appeared in this State on the Freedom Party ticket.	76
+52	West Virginia	cell	other		Includes 23 votes for candidate appearing on the Constitution Party ticket in most other States.	76
+53	Wisconsin	cell	ind		Includes candidates appearing on the following party tickets in most other States: 11,446 for Reform; 1,063 for Workers World; 878 for Natural Law; and 306 for Socialist Workers.	76
+54	Wyoming	cell	ind		Candidate appeared on the Constitution Party ticket in most other States.	76

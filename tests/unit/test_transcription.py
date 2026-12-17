@@ -177,6 +177,40 @@ def test_the_1932_states_and_candidates_are_spelled_as_the_spine_spells_them() -
     _assert_spine_spellings(read_transcription(REAL_1932), exact=True)
 
 
+#: D148 (1)'s pairing, hand-written from each edition's electoral-vote headings and the
+#: nominees' nominating parties: (year, popular column) → (candidate, electoral column).
+#: Never derived from ``columns.tsv``, which it checks.
+PAIRED_NOMINEES: dict[tuple[int, str], tuple[str, str]] = {
+    (2000, "dem"): ("Albert Gore Jr.", "ev_gore"),
+    (2000, "rep"): ("George W. Bush", "ev_bush"),
+    (2004, "dem"): ("John F. Kerry", "ev_kerry"),
+    (2004, "rep"): ("George W. Bush", "ev_bush"),
+    (2008, "dem"): ("Barack Obama", "ev_obama"),
+    (2008, "rep"): ("John McCain", "ev_mccain"),
+    (2012, "dem"): ("Barack Obama", "ev_obama"),
+    (2012, "rep"): ("Mitt Romney", "ev_romney"),
+    (2016, "dem"): ("Hillary Clinton", "ev_clinton"),
+    (2016, "rep"): ("Donald J. Trump", "ev_trump"),
+    (2020, "dem"): ("Joseph R. Biden Jr.", "ev_biden"),
+    (2020, "rep"): ("Donald J. Trump", "ev_trump"),
+    (2024, "dem"): ("Kamala D. Harris", "ev_harris"),
+    (2024, "rep"): ("Donald J. Trump", "ev_trump"),
+}
+
+
+def test_every_committed_party_column_names_the_nominee_d148_pairs_it_with() -> None:
+    """Both ways: each committed edition's candidate-naming columns are exactly the
+    pinned Democratic and Republican columns, each with its pinned nominee and
+    electoral column, so a swapped or added pairing fails."""
+    committed = {
+        (year, c.column_id): (c.candidate, c.ev_column_id)
+        for year in tr.TRANSCRIBED_YEARS
+        for c in read_transcription(tr.edition_dir(year)).columns
+        if c.candidate
+    }
+    assert committed == PAIRED_NOMINEES
+
+
 @pytest.mark.parametrize("year", sorted(tr.TRANSCRIBED_YEARS))
 def test_every_committed_edition_spells_states_and_candidates_as_the_spine(
     year: int,
@@ -735,8 +769,51 @@ MUTATIONS = [
     pytest.param(
         1960,
         [(N, "Alaska\tstate_name", "Alaska\tfootnote")],
-        ["note '2' on 'Alaska' '': locus 'footnote' not in ('cell', 'state_name')"],
+        [
+            "note '2' on 'Alaska' '': locus 'footnote' not in "
+            "('cell', 'state_name', 'heading')"
+        ],
         id="note-locus",
+    ),
+    # A note on a popular-vote column's heading (D148).
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tothers\t")],
+        [],
+        id="heading-note",
+    ),
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\tAlaska\theading\tothers\t")],
+        ["note '2' on 'Alaska' 'others': a heading note names a state or part"],
+        id="heading-note-with-state",
+    ),
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tothers\t1")],
+        ["note '2' on '' 'others': a heading note names a state or part"],
+        id="heading-note-with-part",
+    ),
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tev_doe\t")],
+        ["note '2' on '' 'ev_doe': no such popular-vote column"],
+        id="heading-note-on-an-electoral-column",
+    ),
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tnope\t")],
+        ["note '2' on '' 'nope': no such popular-vote column"],
+        id="heading-note-on-no-such-column",
+    ),
+    pytest.param(
+        1960,
+        [(N, "2\tAlaska\tstate_name\t\t", "2\t\theading\tdem\t")],
+        [
+            "note '2' on '' 'dem': a heading note on a column that names a candidate "
+            "needs an owner ruling"
+        ],
+        id="heading-note-on-a-candidate-s-column",
     ),
     pytest.param(
         1960,
@@ -1165,8 +1242,8 @@ def _assert_edition_valid(
 
 
 def test_the_committed_edition_check_runs_on_the_1932_fixture() -> None:
-    """The check below is empty until E17-S9 adds a year; this runs its body now, with
-    the test-local 1932 literals (``tests/clerk_test_rulings.py``)."""
+    """The check below runs on the committed editions; this runs its body on the 1932
+    fixture too, with the test-local 1932 literals (``tests/clerk_test_rulings.py``)."""
     _assert_edition_valid(
         1932, EDITIONS, heading_map=HEADING_MAP_1932, cases=RULED_CASES_1932
     )
@@ -1228,8 +1305,8 @@ def test_check_passes_a_well_formed_edition(
 
 
 def test_check_runs_the_ruling_checks(capsys: pytest.CaptureFixture[str]) -> None:
-    """With the real literals, empty until E17-S9, the 1932 fixture's headings and
-    noted cells are unruled (#787)."""
+    """With the real literals, which hold no 1932 entry, the 1932 fixture's headings
+    and noted cells are unruled (#787)."""
     assert clerk_main(["check", str(REAL_1932)]) == 1
     assert capsys.readouterr().err.splitlines() == [
         f"{REAL_1932}: 16 problems",
