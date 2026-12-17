@@ -115,15 +115,16 @@ class ClerkCorrection:
     ``printed`` is the national table's figure at ``address`` as transcribed, or
     ``None`` for an empty cell or a state the table has no row for. ``corrected`` and
     ``basis`` belong to ``set``; ``difference`` to ``printed_mismatch``;
-    ``other_figure`` and ``other_page`` (the other printing's figure, or the sum of its
-    lines over the same lines as the cell's reading, and the page that prints it) to
-    ``differs``. ``source`` cites the edition and page; ``explanation`` says what the
+    ``other_figure`` and ``other_page`` (what the other printing gives: a figure it
+    prints, or the sum of its lines that match the lines of the cell's reading; and the
+    page they are on) to ``differs``. ``source`` cites the edition and page; ``explanation`` says what the
     page holds; ``ruling`` names the owner ruling or decision, where one exists. Every
     constant has a row in ``docs/corrections.md``.
 
     A ``differs`` changes no figure and clears no sum, so it is checked for
     self-consistency only (its address, its printed figure, a reading it can stand on);
-    ``docs/corrections.md`` pins that each one exists.
+    ``test_docs_corrections_lists_every_constant_and_no_other`` (in
+    ``tests/unit/test_transcription_checks.py``) pins that each one has its catalog row.
     """
 
     address: CellAddress
