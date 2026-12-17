@@ -509,13 +509,15 @@ def _differs_problems(
     )
     # D148 amends D146 (5): where no other printing agrees with the national
     # table, the cell's reading is a named single, and a differs still records the
-    # disagreement (naming one printing; its explanation names the other).
+    # disagreement (naming one printing; its explanation names the other). A single
+    # reading names no printing (``transcription._check_readings`` refuses one that
+    # does), so the same-printing refusal below can only fire on a second reading.
     if reading is None or reading.status not in ("second_reading", "single"):
         problems.append(
             f"{label}: the cell has no second reading or named single reading to "
             "tie it to"
         )
-    elif reading.status == "second_reading" and reading.printing == c.disagrees_with:
+    elif reading.printing == c.disagrees_with:
         problems.append(
             f"{label}: the cell's second reading is the {reading.printing} "
             "the correction says disagrees"
