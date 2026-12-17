@@ -117,9 +117,9 @@ class ClerkCorrection:
     ``basis`` belong to ``set``; ``difference`` to ``printed_mismatch``;
     ``other_figure`` and ``other_page`` (what the other printing gives: a figure it
     prints, or the sum of its lines that match the lines of the cell's reading; and the
-    page they are on) to ``differs``. ``source`` cites the edition and page; ``explanation`` says what the
-    page holds; ``ruling`` names the owner ruling or decision, where one exists. Every
-    constant has a row in ``docs/corrections.md``.
+    page they are on) to ``differs``. ``source`` cites the edition and page;
+    ``explanation`` says what the page holds; ``ruling`` names the owner ruling or
+    decision, where one exists. Every constant has a row in ``docs/corrections.md``.
 
     A ``differs`` changes no figure and clears no sum, so it is checked for
     self-consistency only (its address, its printed figure, a reading it can stand on);
