@@ -9938,9 +9938,10 @@ labeled with the nominee's own party whose figure already includes the lines.
   With them, each nominee's New York figure equals MIT's in all five years. Each nominee
   takes a popular-vote figure note recording the lines the figure includes (wording at
   E17-S19/S20 through `ba`); whatever else each Other Parties cell holds (2004's
-  Independence and Peace and Justice lines; 2016–2024's Independence, blank, void and
-  scattering lines; nothing in 2012; D141 (5)'s group D) stays in the state's total with
-  no served note. **This amends D148 (8)** for these five cells.
+  Independence and Peace and Justice lines; 2016's Independence, blank, void and
+  scattering lines; 2020's Independence, blank and void lines; 2024's blank and void
+  lines; nothing in 2012; D141 (5)'s group D) stays in the state's total with no served
+  note. **This amends D148 (8)** for these five cells.
 - **(2) A line printed inside another cell (amends D141 (1); clarifies D145 (3)).** A line
   tied to a candidate, by the edition's candidate-list label or by an owner exception
   under D141 (5) / D143 (5), and printed inside another national-table cell, is credited

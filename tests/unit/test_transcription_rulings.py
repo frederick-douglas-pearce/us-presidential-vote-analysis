@@ -1048,7 +1048,7 @@ def test_the_committed_literals_pass_their_shape_rules() -> None:
 
 
 def test_two_bare_figure_notes_do_not_pair_with_each_other() -> None:
-    """New York's shape (ge.1): both nominees' figure notes on un-noted cells, with no
+    """New York's shape (#804's review, ge.1): both nominees' figure notes on un-noted cells, with no
     credited line, each need one; neither is the other's D141 (7) pair."""
     bare = (
         "a figure note on a cell with no note of its own needs a credited line, or "
@@ -1071,7 +1071,8 @@ def test_two_bare_figure_notes_do_not_pair_with_each_other() -> None:
 def test_a_note_missing_the_figure_or_the_party_fails(
     note: str, figure: int, party: str
 ) -> None:
-    """Each half of the note check, and the figure as a whole number (ge.2)."""
+    """Each half of the note check, and the figure as a whole number (#804's review,
+    ge.2)."""
     assert _credited(_with_line(note=note)) == [
         f"{_line_label(LINE)}: note 1 on the cell does not print {figure} for {party!r}"
     ]
@@ -1123,7 +1124,7 @@ def _with_rep_column(**change: str) -> Transcription:
 
 
 def test_the_party_is_matched_against_the_printed_party_not_the_heading() -> None:
-    """ge.7: a column headed "Rep." that prints the Republican party passes ..."""
+    """#804's review, ge.7: a column headed "Rep." that prints the Republican party passes ..."""
     heading_map = {
         **{k: v for k, v in MAP_1960.items() if k != (1960, "Republican")},
         (1960, "Rep."): HeadingEntry(frozenset({"republican"}), "p. 5"),
@@ -1196,7 +1197,7 @@ def test_a_decided_drop_the_edition_lists_passes() -> None:
 
 @pytest.mark.parametrize(
     "change",
-    [{"figure": 14}, {"line": "Liberal"}, {"state": "Arizona"}],
+    [{"figure": 14}, {"figure": 1}, {"line": "Liberal"}, {"state": "Arizona"}],
 )
 def test_a_decided_drop_the_edition_does_not_list_fails(
     change: dict[str, object],
