@@ -515,8 +515,9 @@ p. 11 (35); 2012 `fec.gov/documents/1683/2012pres.pdf` p. 19 (36); 2016
 ("Donald J. Trump (R, C)", "Kamala D. Harris (D, DFL, DNL, WF)"); 1984
 `fec.gov/documents/1548/federalelections84.pdf` p. 15 (10); 1988
 `fec.gov/documents/1550/federalelections88.pdf` p. 17 (10); 1992
-`fec.gov/documents/1552/federalelections92.pdf` p. 29 (24). FEC prints the nominee's name on
-each line. NY canvass is the New York State Board of Canvassers' Statement of Canvass on the
+`fec.gov/documents/1552/federalelections92.pdf` p. 29 (24). FEC lists each line under the
+nominee's name: 2004–2020 repeat the name on the line; 1984–1992 print it once, with each line
+beneath it and a "Combined Parties" total. NY canvass is the New York State Board of Canvassers' Statement of Canvass on the
 state's Certificate of Ascertainment (`archives.gov/files/electoral-college/<year>/ascertainment-new-york.pdf`;
 2012 pp. 2–3, 2016 pp. 3–4, 2020 pp. 5–6, 2024 pp. 3–4), which prints the votes on each line for
 one slate of electors and no nominee's name; no 2004 certificate was found at that address, and
@@ -549,8 +550,11 @@ Clerk's cell plus its lines.
 The 1980–1992 Clerk pages are the editions' New York presidential-elector blocks (page index),
 which print party labels only; which national-table cell holds each line is E17-S10's (#766).
 1980's Liberal (467,801) and Right-to-Life (24,159) lines have no official record naming a
-candidate; MIT gives them to Anderson and McCormack, neither a spine candidate. The NY canvass
-and FEC each give 2012's and 2016's nominee lines figures of their own; neither says why.
+candidate; MIT gives them to Anderson and McCormack, neither a spine candidate. The 1992 page
+prints each figure one line below its label (its Senate block too), and the 1988 page drifts
+less; the 1988 and 1992 figures here are read in order, as FEC and MIT pair them. The NY canvass
+gives 2012's and 2016's lines figures of its own; the FEC gives its own to 2012's lines, 2016's
+Working Families and Women's Equality lines, and 2020's lines; neither says why.
 
 **Maryland 2016.** The Clerk's candidate list (p. 29) prints "Write-in (Republican)" 259 and
 "Write-in (Democratic)" 78 inside the Write-in cell. The Maryland State Board of Elections'
@@ -559,7 +563,7 @@ print them by candidate: Republican, Paij Boring 53, Joann Breivogel 20, Jacquel
 Stephen McCarthy 97, Janet L. Reid 53; Democratic, Paul Adams 44, Cathy Johnson Pendleton 17,
 Doug Terry 1, Mary E. Thomas 16. Its 2016 candidate list records each as a filed write-in
 candidate of that party. Trump and Clinton appear on their ballot lines only (943,169;
-1,677,928). FEC (p. 37–38 (32)) lists the same nine by name. MIT gives the 259 to Trump and the
+1,677,928). FEC (p. 37 (32)) lists the same nine by name. MIT gives the 259 to Trump and the
 78 to Clinton.
 
 ## 12. House Clerk "Statistics" — 1920–1972, and the proposed decision (#727)

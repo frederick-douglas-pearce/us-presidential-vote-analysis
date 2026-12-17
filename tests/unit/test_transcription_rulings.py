@@ -33,6 +33,7 @@ from usvote.transcription_rulings import (
     Locus,
     RuledCase,
     credited_line_shape_problems,
+    decided_drop_problems,
     decided_drop_shape_problems,
     flag_loci,
     mapped_cells,
@@ -126,6 +127,7 @@ def _full(
         heading_map=MAP_1960,
         cases=cases,
         credited=(),
+        drops=(),
         ev_recipients=recipients,
         skip=skip,
     )
@@ -139,7 +141,9 @@ def _offline(
 ) -> list[str]:
     """The offline check with no credited line; the credited-line tests pass their
     own."""
-    return offline_ruling_problems(t, heading_map=heading_map, cases=cases, credited=())
+    return offline_ruling_problems(
+        t, heading_map=heading_map, cases=cases, credited=(), drops=()
+    )
 
 
 def _with_notes(t: Transcription, *notes: Note) -> Transcription:
@@ -516,7 +520,8 @@ def test_an_entry_that_resolves_to_no_transcribed_locus_fails(case: RuledCase) -
 
 def test_an_entry_the_detector_does_not_require_is_allowed() -> None:
     """A documented outcome on an unnoted cell, and on the total cell. (A figure note on
-    an unnoted cell needs its reason, D149: see the credited-line tests.)"""
+    an unnoted cell needs its reason, D149:
+    ``test_a_figure_note_on_an_unnoted_cell_with_no_credited_line_fails``.)"""
     extra = (
         _case("Alaska", "cell", "Democratic", "candidate", "none", DOE),
         _case("Alaska", "cell", "total", "state_total", "state_total_note"),
@@ -774,9 +779,11 @@ def _credited(
     t: Transcription,
     credited: tuple[CreditedLine, ...] = (LINE,),
     cases: tuple[RuledCase, ...] = (*NOTED, ROE_NOTE),
+    drops: tuple[DecidedDrop, ...] = (),
+    heading_map: Mapping[tuple[int, str], HeadingEntry] = MAP_1960,
 ) -> list[str]:
     return offline_ruling_problems(
-        t, heading_map=MAP_1960, cases=cases, credited=credited
+        t, heading_map=heading_map, cases=cases, credited=credited, drops=drops
     )
 
 
@@ -813,6 +820,7 @@ def test_the_full_check_passes_a_credited_line() -> None:
             heading_map=MAP_1960,
             cases=(*NOTED, ROE_NOTE),
             credited=(LINE,),
+            drops=(),
             ev_recipients=ONE_EACH,
             skip=(),
         )
@@ -908,20 +916,39 @@ def test_a_cited_tie_needs_no_party_in_its_label() -> None:
     assert _credited(t, (cited,)) == []
 
 
-@pytest.mark.parametrize(
-    ("change", "message"),
-    [
-        ({"heading": "Liberal"}, "the 1960 edition has no such cell, or it is empty"),
-        ({"state": "Alaska"}, "the 1960 edition has no such cell, or it is empty"),
-    ],
-)
-def test_a_credited_line_with_no_cell_fails(
-    change: dict[str, str], message: str
-) -> None:
-    moved = dataclasses.replace(LINE, **change)  # type: ignore[arg-type]
-    note = _case(moved.state, "cell", "Republican", "candidate", "figure_note", ROE)
-    problems = _credited(_with_line(), (moved,), (*NOTED, ROE_NOTE, note))
-    assert f"{_line_label(moved)}: {message}" in problems
+def test_a_credited_line_in_no_such_column_fails() -> None:
+    moved = dataclasses.replace(LINE, heading="Liberal")
+    assert _credited(_with_line(), (moved,)) == [
+        f"{_line_label(moved)}: the 1960 edition has no such cell, or it is empty"
+    ]
+
+
+def test_a_credited_line_in_an_empty_cell_fails() -> None:
+    """Alaska's Others cell is empty: one problem, and no one-figure check after it."""
+    moved = dataclasses.replace(LINE, state="Alaska")
+    note = _case("Alaska", "cell", "Republican", "candidate", "figure_note", ROE)
+    assert _credited(_with_line(), (moved,), (*NOTED, note)) == [
+        f"{_line_label(moved)}: the 1960 edition has no such cell, or it is empty"
+    ]
+
+
+def test_a_credited_line_in_a_state_with_no_row_fails() -> None:
+    moved = dataclasses.replace(LINE, state="Ohio")
+    assert _credited(_with_line(), (moved,), NOTED) == [
+        f"{_line_label(moved)}: the 1960 edition has no such cell, or it is empty",
+        f"1960 'Ohio': {ROE!r} is credited a line and has no figure_note entry on a "
+        "cell of that candidate's (D149)",
+    ]
+
+
+def test_a_credited_line_whose_cell_has_no_reading_fails() -> None:
+    t = _with_line()
+    readings = tuple(
+        r for r in t.readings if (r.state, r.column_id) != ("Alabama", "others")
+    )
+    assert _credited(dataclasses.replace(t, readings=readings)) == [
+        f"{_line_label(LINE)}: the cell's reading is not a second reading"
+    ]
 
 
 def test_a_line_in_a_two_figure_cell_fails() -> None:
@@ -935,7 +962,7 @@ def test_a_line_in_a_two_figure_cell_fails() -> None:
 def test_a_credited_line_with_no_figure_note_fails() -> None:
     assert _credited(_with_line(), cases=NOTED) == [
         f"1960 'Alabama': {ROE!r} is credited a line and has no figure_note entry on "
-        "a cell of his (D149)"
+        "a cell of that candidate's (D149)"
     ]
 
 
@@ -1018,3 +1045,187 @@ def test_a_decided_drop_named_twice_fails() -> None:
 def test_the_committed_literals_pass_their_shape_rules() -> None:
     assert credited_line_shape_problems(CLERK_CREDITED_LINES) == []
     assert decided_drop_shape_problems(CLERK_MIT_DECIDED_DROPS) == []
+
+
+def test_two_bare_figure_notes_do_not_pair_with_each_other() -> None:
+    """New York's shape (ge.1): both nominees' figure notes on un-noted cells, with no
+    credited line, each need one; neither is the other's D141 (7) pair."""
+    bare = (
+        "a figure note on a cell with no note of its own needs a credited line, or "
+        "D141 (7)'s pair in the state"
+    )
+    assert _credited(_read(), (), (*NOTED, ROE_NOTE, DOE_LINE_NOTE)) == [
+        f"{_label(ROE_NOTE)}: {bare}",
+        f"{_label(DOE_LINE_NOTE)}: {bare}",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("note", "figure", "party"),
+    [
+        ("Includes 15 for Independence.", 15, "Conservative"),
+        ("Includes 16 for Conservative.", 15, "Conservative"),
+        ("Includes 150 for Conservative.", 15, "Conservative"),
+    ],
+)
+def test_a_note_missing_the_figure_or_the_party_fails(
+    note: str, figure: int, party: str
+) -> None:
+    """Each half of the note check, and the figure as a whole number (ge.2)."""
+    assert _credited(_with_line(note=note)) == [
+        f"{_line_label(LINE)}: note 1 on the cell does not print {figure} for {party!r}"
+    ]
+
+
+def test_the_right_figure_under_another_label_is_no_line() -> None:
+    t = _with_line(lines="Liberal (Republican Party Candidate) 15 + Scattering 5")
+    assert _credited(t) == [
+        f"{_line_label(LINE)}: the cell's reading lists no line {CONSERVATIVE!r} of 15"
+    ]
+
+
+def test_a_figure_that_prefixes_the_listed_one_is_no_line() -> None:
+    one = dataclasses.replace(LINE, figure=1)
+    t = _with_line(note=f"Includes 1 for {CONSERVATIVE}.")
+    assert _credited(t, (one,)) == [
+        f"{_line_label(one)}: the cell's reading lists no line {CONSERVATIVE!r} of 1"
+    ]
+
+
+def test_lines_that_fill_the_cell_exactly_pass() -> None:
+    liberal = CreditedLine(
+        1960, "Alabama", "Others", LIBERAL, 5, DOE, "candidate_list", CITE
+    )
+    t = _with_line(
+        lines=f"{CONSERVATIVE} 15 + {LIBERAL} 5 + others",
+        note="15 for Conservative; 5 for Liberal",
+    )
+    assert _credited(t, (LINE, liberal), (*NOTED, ROE_NOTE, DOE_LINE_NOTE)) == []
+
+
+def test_another_year_s_figure_note_backs_no_credited_line() -> None:
+    other = dataclasses.replace(ROE_NOTE, year=1964)
+    assert _credited(_with_line(), cases=(*NOTED, other)) == [
+        f"1960 'Alabama': {ROE!r} is credited a line and has no figure_note entry on "
+        "a cell of that candidate's (D149)"
+    ]
+
+
+def _with_rep_column(**change: str) -> Transcription:
+    t = _with_line()
+    columns = tuple(
+        dataclasses.replace(c, **change)  # type: ignore[arg-type]
+        if c.column_id == "rep"
+        else c
+        for c in t.columns
+    )
+    return dataclasses.replace(t, columns=columns)
+
+
+def test_the_party_is_matched_against_the_printed_party_not_the_heading() -> None:
+    """ge.7: a column headed "Rep." that prints the Republican party passes ..."""
+    heading_map = {
+        **{k: v for k, v in MAP_1960.items() if k != (1960, "Republican")},
+        (1960, "Rep."): HeadingEntry(frozenset({"republican"}), "p. 5"),
+    }
+    note = dataclasses.replace(ROE_NOTE, locus="Rep.")
+    t = _with_rep_column(heading="Rep.")
+    assert _credited(t, (LINE,), (*NOTED, note), heading_map=heading_map) == []
+
+
+def test_a_column_printing_another_party_fails_the_pairing() -> None:
+    """... and one headed "Republican" that prints another party fails."""
+    t = _with_rep_column(party_printed="Union")
+    assert _credited(t) == [
+        f"{_line_label(LINE)}: the label names the Republican party's candidate, and "
+        f"{ROE!r} heads no column printing that party"
+    ]
+
+
+def test_a_cited_tie_is_not_paired_by_its_label() -> None:
+    label = "Conservative (Democratic Party Candidate)"
+    cited = dataclasses.replace(LINE, line=label, tie="cited")
+    t = _with_line(lines=f"{label} 15 + Scattering 5")
+    assert _credited(t, (cited,)) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"state": ""}, "no state"),
+        ({"heading": " "}, "no heading"),
+        ({"line": ""}, "no line"),
+    ],
+)
+def test_a_credited_line_with_an_empty_field_fails(
+    change: dict[str, str], message: str
+) -> None:
+    bad = dataclasses.replace(LINE, **change)  # type: ignore[arg-type]
+    assert f"{_line_label(bad)}: {message}" in credited_line_shape_problems((bad,))
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"state": ""}, "no state"),
+        ({"candidate": " "}, "no candidate"),
+        ({"figure": 0}, "the figure must be positive"),
+    ],
+)
+def test_a_decided_drop_with_an_empty_field_fails(
+    change: dict[str, object], message: str
+) -> None:
+    bad = dataclasses.replace(DROP, **change)  # type: ignore[arg-type]
+    label = f"decided drop ({bad.year}, {bad.state!r}, {bad.candidate!r}, {bad.line!r})"
+    assert f"{label}: {message}" in decided_drop_shape_problems((bad,))
+
+
+#: A decided drop of Alabama's printed Independent line (15), which the 1960 edition's
+#: Others reading lists ("Independent 15 + Scattering 5").
+DROP_1960 = DecidedDrop(1960, "Alabama", ROE, "Independent", 15, "a decision")
+
+
+def _drop_label(d: DecidedDrop) -> str:
+    return f"decided drop ({d.year}, {d.state!r}, {d.candidate!r}, {d.line!r})"
+
+
+def test_a_decided_drop_the_edition_lists_passes() -> None:
+    assert decided_drop_problems(_read(), drops=(DROP_1960,)) == []
+    assert _credited(_read(), (), NOTED, drops=(DROP_1960,)) == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"figure": 14}, {"line": "Liberal"}, {"state": "Arizona"}],
+)
+def test_a_decided_drop_the_edition_does_not_list_fails(
+    change: dict[str, object],
+) -> None:
+    bad = dataclasses.replace(DROP_1960, **change)  # type: ignore[arg-type]
+    assert decided_drop_problems(_read(), drops=(bad,)) == [
+        f"{_drop_label(bad)}: no second reading in the 1960 edition's {bad.state!r} "
+        f"row lists the line '{bad.line} {bad.figure}'"
+    ]
+
+
+def test_a_decided_drop_on_a_reading_that_is_not_second_fails() -> None:
+    t = _with_line(lines="Independent 15 + Scattering 5", status="eye_check")
+    assert decided_drop_problems(t, drops=(DROP_1960,)) == [
+        f"{_drop_label(DROP_1960)}: no second reading in the 1960 edition's "
+        "'Alabama' row lists the line 'Independent 15'"
+    ]
+
+
+def test_another_year_s_decided_drop_is_not_checked_against_the_edition() -> None:
+    other = dataclasses.replace(DROP_1960, year=1964, figure=99)
+    assert decided_drop_problems(_read(), drops=(other,)) == []
+
+
+def test_the_offline_check_runs_the_decided_drop_checks() -> None:
+    bad = dataclasses.replace(DROP_1960, figure=14)
+    shape = dataclasses.replace(DROP_1960, year=1964, decision="")
+    assert _credited(_read(), (), NOTED, drops=(bad, shape)) == [
+        f"{_drop_label(shape)}: no decision",
+        f"{_drop_label(bad)}: no second reading in the 1960 edition's 'Alabama' row "
+        "lists the line 'Independent 14'",
+    ]

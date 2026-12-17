@@ -14,8 +14,8 @@ Three subcommands (D027):
   edition (:func:`usvote.transcription_checks.validate_edition`), then, on an edition
   that passes, the ruling checks that need no electoral vote (#787,
   :func:`usvote.transcription_rulings.offline_ruling_problems`: the heading map both
-  ways, every noted cell and state name ruled, and every credited line borne out,
-  D149). A year reads
+  ways, every noted cell and state name ruled, and every credited line and decided
+  drop borne out, D149). A year reads
   ``data/clerk/<year>/``, a path reads that directory. It reads committed
   transcriptions, never the PDF corpus. It passes in the edition catalog's pins, since
   the top-level modules may not import :mod:`usvote.clerk`, and
@@ -63,6 +63,7 @@ from usvote.transcription_checks import (
 from usvote.transcription_headings import CLERK_HEADING_MAP
 from usvote.transcription_rulings import (
     CLERK_CREDITED_LINES,
+    CLERK_MIT_DECIDED_DROPS,
     CLERK_RULED_CASES,
     offline_ruling_problems,
 )
@@ -127,6 +128,7 @@ def _run_check(targets: Sequence[str]) -> int:
                 heading_map=CLERK_HEADING_MAP,
                 cases=CLERK_RULED_CASES,
                 credited=CLERK_CREDITED_LINES,
+                drops=CLERK_MIT_DECIDED_DROPS,
             )
         if problems:
             failed += 1

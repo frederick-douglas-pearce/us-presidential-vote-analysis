@@ -39,18 +39,21 @@ as having no figure.
 **Credited lines** (:data:`CLERK_CREDITED_LINES`, D149). A line printed inside another
 cell (New York's Conservative line inside Other Parties) is credited to a candidate
 whole, with the figure the edition prints for it, where the edition's candidate list
-labels it as his party's candidate or an owner exception cites an official record (D141
-(5), D143 (5)). The cell stays as printed and keeps its one outcome for the rest; the
-state's total is unchanged. :func:`credited_line_problems` checks each line against the
-cell's reading and notes, and pairs it with the candidate's ``figure_note`` entry both
-ways. :data:`CLERK_MIT_DECIDED_DROPS` names each line MIT credits to a candidate that
-the Clerk's figures leave out, with its decision, for E17-S14's (#770) Clerk-vs-MIT
-guard.
+labels it as that party's candidate or an owner exception cites an official record
+(D141 (5), D143 (5)). The cell's printed figure and the state's total stay as printed:
+the cell's figure still includes its credited lines, so a sum that counts the cell never
+also counts them. :func:`credited_line_problems` checks each line against the cell's
+reading and notes, and pairs it with the candidate's ``figure_note`` entry both ways.
+:data:`CLERK_MIT_DECIDED_DROPS` names each line MIT credits to a candidate that the
+Clerk's figures leave out, with its decision; :func:`decided_drop_problems` checks each
+against the edition's readings, and E17-S14's (#770) Clerk-vs-MIT guard will check each
+against MIT (D149 (8)).
 
 **Two checks.** :func:`offline_ruling_problems` needs no electoral vote: the heading map
 both ways (:mod:`usvote.transcription_headings`), the literals' shape, (a) and (b)
 covered, every cell and state-name entry resolving to a transcribed locus (a no-figure
-entry resolves only in the full check), and every credited line borne out.
+entry resolves only in the full check), and every credited line and decided drop borne
+out.
 ``python -m usvote.clerk check`` and the committed-edition test
 (``tests/unit/test_transcription.py::test_every_committed_edition_is_valid``) run it.
 :func:`ruling_problems` is the full check, the offline one included: it takes each
@@ -359,8 +362,9 @@ class CreditedLine:
     """One line printed inside another popular-vote cell and credited to a candidate
     (D149 (2)). ``heading`` names the cell that holds it; ``line`` is the line's label
     as the cell's reading lists it, and ``figure`` the figure printed for it. The cell
-    stays as printed: the line is not a part of it (D145 (3)), the cell keeps its one
-    outcome for what remains, and the state's total is unchanged."""
+    stays as printed: the line is not a part of it (D145 (3)), and the state's total is
+    unchanged. The cell's printed figure still includes its credited lines, so a sum
+    that counts the cell never also counts its credited lines (D149 (2))."""
 
     year: int
     state: str
@@ -377,9 +381,10 @@ class CreditedLine:
 
 
 #: Every credited line (D149). Each New York 2004–2024 line the edition's candidate
-#: list labels as a nominee's party candidate, credited whole to him with the figure
-#: the edition prints for it, as an owner exception approved line by line (D141 (5),
-#: D143 (5)). 1984–1992 New York's lines join in E17-S10 (#766), tied by citation.
+#: list labels as a nominee's party candidate, credited whole to that nominee with
+#: the figure the edition prints for it, as an owner exception approved line by line
+#: (D141 (5), D143 (5)). 1984–1992 New York's lines join in E17-S10 (#766), tied by
+#: citation.
 # fmt: off
 CLERK_CREDITED_LINES: tuple[CreditedLine, ...] = (
     CreditedLine(2004, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 155574, "George W. Bush", "candidate_list", "2004 edition, p. 64, note 24; candidate list p. 38 (D149)"),  # noqa: E501
@@ -400,9 +405,11 @@ CLERK_CREDITED_LINES: tuple[CreditedLine, ...] = (
 @dataclass(frozen=True)
 class DecidedDrop:
     """One line MIT credits to a candidate that the Clerk's figures do not, with the
-    decision that leaves it out (D149 (8)). ``figure`` is the line's own figure, the
-    amount by which MIT's figure for the candidate exceeds the Clerk's; E17-S14 (#770)
-    checks every such difference against this literal."""
+    decision that leaves it out (D149 (5), (8)). ``line`` is the line's label and
+    ``figure`` its figure as a second reading in the state's row lists them
+    (:func:`decided_drop_problems` checks both); a key's drops add up to the amount by
+    which MIT's figure for the candidate exceeds the Clerk's. E17-S14 (#770) will check
+    that difference against this literal (D149 (8))."""
 
     year: int
     state: str
@@ -584,15 +591,16 @@ def credited_line_problems(
     - the cell's reading is a second reading whose ``lines`` hold the term
       ``<line> <figure>`` exactly, and, where every term ends in a figure, the terms add
       up to the cell's figure;
-    - every note on the cell prints the figure (separators stripped) and the line's
-      party, its label before `` (``;
+    - every note on the cell prints the figure as a whole number (separators stripped)
+      and the line's party name, its label before `` (``;
     - the credited figures add up to no more than the cell's figure;
     - the candidate heads a popular-vote column of the edition, and for a
-      ``candidate_list`` tie the label's party is the one that column prints;
+      ``candidate_list`` tie the party whose candidate the label names,
+      ``(<Party> Party Candidate)``, is one that the candidate's columns print;
     - each (state, candidate) credited a line has a ``figure_note`` entry on a cell of
-      his, and each ``figure_note`` entry on a cell with no note of its own is backed by
-      a credited line, unless it is one of D141 (7)'s pair (the state has a no-figure
-      entry, or a cell ruled to another candidate, D147 (5)).
+      that candidate's, and each ``figure_note`` entry on a cell with no note of its own
+      is backed by a credited line, unless it is one of D141 (7)'s pair (the state has a
+      no-figure entry, or a cell ruled to another candidate, D147 (5)).
     """
     cases = tuple(cases)
     year = t.edition.year
@@ -652,7 +660,10 @@ def credited_line_problems(
                 continue
             if n.column_id != column.column_id:
                 continue
-            if str(c.figure) not in n.text.replace(",", "") or party not in n.text:
+            printed = re.search(
+                rf"(?<![0-9]){c.figure}(?![0-9])", n.text.replace(",", "")
+            )
+            if not printed or party not in n.text:
                 problems.append(
                     f"{label}: note {n.marker} on the cell does not print "
                     f"{c.figure} for {party!r}"
@@ -691,7 +702,8 @@ def credited_line_problems(
         )
 
     # D141 (7)'s pair: the other recipient has no figure (a no-figure entry) or a cell
-    # ruled his (D147 (5)), other than a figure note on a cell with no note of its own.
+    # ruled to that recipient (D147 (5)), other than a figure note on a cell with no
+    # note of its own.
     others = {
         (c.state, c.candidate or c.locus)
         for c in mine_cases
@@ -704,7 +716,7 @@ def credited_line_problems(
     backed = {(c.state, c.candidate) for c in mine}
     problems += [
         f"{year} {state!r}: {candidate!r} is credited a line and has no figure_note "
-        "entry on a cell of his (D149)"
+        "entry on a cell of that candidate's (D149)"
         for state, candidate in sorted(backed - figure_noted)
     ]
     for case in mine_cases:
@@ -714,6 +726,33 @@ def credited_line_problems(
             problems.append(
                 f"{_label(case)}: a figure note on a cell with no note of its own "
                 "needs a credited line, or D141 (7)'s pair in the state"
+            )
+    return problems
+
+
+def decided_drop_problems(
+    t: Transcription, *, drops: Iterable[DecidedDrop]
+) -> list[str]:
+    """Every decided drop of ``t``'s year that ``t`` does not bear out (D149 (5)): a
+    second reading in the state's row must list ``<line> <figure>`` as one of its
+    `` + ``-separated lines, so the drop names a line the edition prints."""
+    year = t.edition.year
+    problems: list[str] = []
+    for d in drops:
+        if d.year != year:
+            continue
+        term = f"{d.line} {d.figure}"
+        listed = any(
+            r.state == d.state
+            and r.status == "second_reading"
+            and term in _terms(r.lines)[0]
+            for r in t.readings
+        )
+        if not listed:
+            problems.append(
+                f"decided drop ({d.year}, {d.state!r}, {d.candidate!r}, {d.line!r}): "
+                f"no second reading in the {year} edition's {d.state!r} row lists the "
+                f"line {term!r}"
             )
     return problems
 
@@ -841,19 +880,24 @@ def offline_ruling_problems(
     heading_map: Mapping[tuple[int, str], HeadingEntry],
     cases: Iterable[RuledCase],
     credited: Iterable[CreditedLine],
+    drops: Iterable[DecidedDrop],
 ) -> list[str]:
     """Every ruling problem in ``t`` that needs no electoral vote: the heading map both
-    ways, the literals' shape, every noted cell and state name ruled, every cell and
-    state-name entry of ``t``'s year resolving to a transcribed locus, and every
-    credited line of ``t``'s year borne out (:func:`credited_line_problems`)."""
+    ways, the three literals' shape, every noted cell and state name ruled, every cell
+    and state-name entry of ``t``'s year resolving to a transcribed locus, and every
+    credited line and decided drop of ``t``'s year borne out
+    (:func:`credited_line_problems`, :func:`decided_drop_problems`)."""
     cases = tuple(cases)
     credited = tuple(credited)
+    drops = tuple(drops)
     year = t.edition.year
     problems = [
         *heading_map_problems(t, heading_map),
         *ruled_case_shape_problems(cases),
         *credited_line_shape_problems(credited),
+        *decided_drop_shape_problems(drops),
         *credited_line_problems(t, cases=cases, credited=credited),
+        *decided_drop_problems(t, drops=drops),
     ]
     if any(c.vote_kind == "popular" and c.heading == TOTAL_COLUMN for c in t.columns):
         problems.append(
@@ -876,6 +920,7 @@ def ruling_problems(
     heading_map: Mapping[tuple[int, str], HeadingEntry],
     cases: Iterable[RuledCase],
     credited: Iterable[CreditedLine],
+    drops: Iterable[DecidedDrop],
     ev_recipients: Mapping[str, Collection[str]],
     skip: Collection[tuple[int, str]],
 ) -> list[str]:
@@ -887,7 +932,7 @@ def ruling_problems(
     cases = tuple(cases)
     year = t.edition.year
     problems = offline_ruling_problems(
-        t, heading_map=heading_map, cases=cases, credited=credited
+        t, heading_map=heading_map, cases=cases, credited=credited, drops=drops
     )
     states = {r.state for r in t.rows}
     skipped = {state for (y, state) in skip if y == year}

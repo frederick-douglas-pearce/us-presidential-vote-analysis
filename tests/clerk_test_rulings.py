@@ -18,7 +18,7 @@ from __future__ import annotations
 import pytest
 
 from usvote.transcription_headings import HeadingEntry
-from usvote.transcription_rulings import CreditedLine, RuledCase
+from usvote.transcription_rulings import CreditedLine, DecidedDrop, RuledCase
 
 _TEST = "Test input, not a ruling: 1932 fixture, p. 42"
 
@@ -69,6 +69,8 @@ TEST_HEADING_MAP = {**HEADING_MAP_1932, **HEADING_MAP_1980}
 TEST_RULED_CASES = RULED_CASES_1932
 #: No test edition credits a line (D149), so the CLI patch runs with none.
 TEST_CREDITED_LINES: tuple[CreditedLine, ...] = ()
+#: Nor names a decided drop.
+TEST_DECIDED_DROPS: tuple[DecidedDrop, ...] = ()
 
 
 def patch_cli_rulings(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -78,3 +80,4 @@ def patch_cli_rulings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(clerk_cli, "CLERK_HEADING_MAP", TEST_HEADING_MAP)
     monkeypatch.setattr(clerk_cli, "CLERK_RULED_CASES", TEST_RULED_CASES)
     monkeypatch.setattr(clerk_cli, "CLERK_CREDITED_LINES", TEST_CREDITED_LINES)
+    monkeypatch.setattr(clerk_cli, "CLERK_MIT_DECIDED_DROPS", TEST_DECIDED_DROPS)

@@ -9897,7 +9897,8 @@ did for 1920–1972.
 
 **Date:** 2026-12-16
 **Status:** Accepted by the owner on 2026-12-16, on #804's plan with the architect's
-rulings (Q1–Q6 as recommended).
+rulings (Q1–Q6 as recommended); the Context and (1)–(4), (7), (8) and the Rationale
+corrected on 2026-12-17 by the owner's ruling on the first code review.
 **Amends:** D141 (1) (by (2)); D148 (8) (by (1)). **Clarifies:** D145 (3), D141 (11) and
 D148 (8) (by (2), (6)). **Builds:** D141 (5), (10), (12); D143 (5); D147; D148 (1), (5).
 **Evidence:** #804's plan, its source table (`research-pv-source.md` §11.9) and the
@@ -9912,9 +9913,11 @@ the same kind of line inside the nominee's cell. D148 (8) left the 2004–2024 l
 state's total with a served note, and D143 (5) put each such line, and each line MIT
 credits to a nominee, to the owner with a search for an official, public-domain tie. MIT,
 which the API serves today, credits all of them; left uncredited, a New York nominee's
-figure under the Clerk would be 3–12% lower than MIT's, and his national share 0.11–0.24
-points lower. Among the electoral-vote recipients, MIT sums several lines only for New
-York's nominees, 1976–2024, and Maryland 2016's write-in rows.
+figure under the Clerk would be 3–11% lower than MIT's, and the nominee's national share
+0.11–0.24 points lower. Among the electoral-vote recipients, MIT credits several lines to
+one candidate only for New York's nominees, 1976–2024, and Maryland 2016's write-in rows:
+as separate rows through 2016, as one combined-label row in 2024, and in 2020 as one row
+labeled with the nominee's own party whose figure already includes the lines.
 
 **Decision.**
 - **(1) New York 2004–2024: eleven owner exceptions, line by line (D141 (5), D143 (5)).**
@@ -9933,48 +9936,59 @@ York's nominees, 1976–2024, and Maryland 2016's write-in rows.
     Harris.
 
   With them, each nominee's New York figure equals MIT's in all five years. Each nominee
-  takes a popular-vote figure note recording the lines his figure includes (wording at
-  E17-S19/S20 through `ba`); each Other Parties cell keeps the rest (Independence, Peace
-  and Justice, blank, void and scattering lines, D141 (5)'s group D) in the state's total
-  with no served note. **This amends D148 (8)** for these five cells.
+  takes a popular-vote figure note recording the lines the figure includes (wording at
+  E17-S19/S20 through `ba`); whatever else each Other Parties cell holds (2004's
+  Independence and Peace and Justice lines; 2016–2024's Independence, blank, void and
+  scattering lines; nothing in 2012; D141 (5)'s group D) stays in the state's total with
+  no served note. **This amends D148 (8)** for these five cells.
 - **(2) A line printed inside another cell (amends D141 (1); clarifies D145 (3)).** A line
   tied to a candidate, by the edition's candidate-list label or by an owner exception
   under D141 (5) / D143 (5), and printed inside another national-table cell, is credited
   with the figure the edition prints for that line: the cell's own national-table note
-  where it prints one (2004, 2012), otherwise the line in the state's section. The cell
-  stays as printed in the grid (no `set`, no new part): a credited line is not a part of
-  it, the cell keeps its one outcome for what remains, and the state's total is
-  unchanged. Nothing else changes: a state section still never creates or changes a
-  figure. A line printed in its own national-table column is credited whole by a ruled
-  case (outcome `candidate`, a `figure_note`, its citation), as D141 (5) already allows.
+  where it prints one (2004, 2012), otherwise the line in the state's section. (This
+  amends D141 (1)'s "figures come from national-table cells only" and "never creates,
+  splits or changes a figure": a tied line's figure may come from its cell's own note or
+  the state's section, and is credited out of the cell that holds it; the cell's printed
+  figure and the state's total are unchanged.) Nothing else changes: a state section or
+  recapitulation still never creates, splits or changes a national-table cell or a
+  state's total, and supplies no figure but a tied line's. The cell stays as printed in
+  the grid (no `set`, no new part): a credited line is not a part of it (D145 (3)). The
+  cell's printed figure still includes its credited lines, so a sum that counts the cell
+  never also counts its credited lines. A line printed in its own national-table column
+  is credited whole by a ruled case (outcome `candidate`, a `figure_note`, its citation),
+  as D141 (5) already allows.
 - **(3) The record.** `CLERK_CREDITED_LINES` in `src/usvote/transcription_rulings.py`
   holds each line inside another cell: (year, state, the cell's heading, the line's label,
   its figure, the candidate, the tie, `candidate_list` or `cited`, and the citation). The
-  offline check refuses a line whose cell maps to a candidate, whose cell's reading is not
-  a second reading listing `<label> <figure>` as one of its ` + `-separated lines (and,
-  where every line carries a figure, adding up to the cell), whose cell's own note does not
-  print the figure and the line's party, whose credited lines exceed the cell, or whose
-  candidate heads no popular-vote column of the edition (for a `candidate_list` tie, the
-  column printing the label's party); and it pairs each credited candidate with a
-  `figure_note` entry on a cell of his, and each `figure_note` entry on a cell with no note
+  offline check refuses a line whose cell is not a one-figure cell, or maps to a
+  candidate; whose cell's reading is not a second reading listing `<label> <figure>` as
+  one of its ` + `-separated lines (and, where every line carries a figure, adding up to
+  the cell); whose cell's own note does not print the figure, as a whole number, and the
+  line's party; whose credited lines exceed the cell; or whose candidate heads no
+  popular-vote column of the edition (for a `candidate_list` tie, none printing the party
+  whose candidate the label names). It pairs each credited candidate with a `figure_note`
+  entry on that candidate's own cell, and each `figure_note` entry on a cell with no note
   of its own with a credited line, unless it is one of D141 (7)'s pair. **This narrows
-  D147's "an entry the detector does not require is allowed"** for a `figure_note` on an
-  un-noted cell: it needs its reason.
+  what D147 leaves open**, and what
+  `test_transcription_rulings.py::test_an_entry_the_detector_does_not_require_is_allowed`
+  pins, for a `figure_note` on an un-noted cell: it needs its reason.
 - **(4) New York 1980–1992 (E17-S10, #766).** The candidate lists label no candidate for
   these lines (§11.3, #732). The tie search D143 (5) requires found:
   - 1984 Conservative 288,244 (Reagan) and Liberal 118,324 (Mondale); 1988 Conservative
     243,457 (Bush) and Liberal 92,395 (Dukakis); 1992 Conservative 177,000 and
     Right-To-Life 127,959 (Bush) and Liberal 97,556 (Clinton): FEC *Federal Elections 84*
-    p. 15, *88* p. 17 and *92* p. 29 print the nominee's name on each line. Each is
-    credited as an owner exception with that citation, entered by #766 with its edition:
-    a `CreditedLine` (tie `cited`) where the line sits inside another cell, which needs
-    that cell's reading to be a `second_reading` listing its lines (`transcription.py`
-    refuses `lines` on any other reading), or a ruled case where it has its own column.
+    p. 15, *88* p. 17 and *92* p. 29 list each line under the nominee's name and add it
+    into the nominee's "Combined Parties" total. Each is credited as an owner exception
+    with that citation, entered by #766 with its edition: a `CreditedLine` (tie `cited`)
+    where the line sits inside another cell, which needs that cell's reading to be a
+    `second_reading` listing its lines (`transcription.py` refuses `lines` on any other
+    reading), or a ruled case where it has its own column.
   - 1980 Conservative 256,131, Liberal 467,801 and Right-to-Life 24,159: no official record
     found names a candidate on any of them (FEC's series starts with 1982; the Clerk prints
     party labels only). Each stays in the state's total. MIT credits the Conservative line
-    to Reagan, so it is a decided drop ((5)); MIT credits the other two to no spine
-    candidate. A record found later reopens it as an owner exception.
+    to Reagan, so it is a decided drop ((5)), which needs a second reading in New York's
+    row listing the line ((8)); MIT credits the other two to no spine candidate. A record
+    found later reopens it as an owner exception.
   - 1988 Right-to-Life 20,497: FEC prints it under Marra, who is not a spine candidate.
     The other 1980–1992 lines (Libertarian, Citizens, Communist, Alliance, Workers World,
     New Alliance, Socialist Workers, Natural Law, Perot's 1992 Independent line, other,
@@ -9989,23 +10003,28 @@ York's nominees, 1976–2024, and Maryland 2016's write-in rows.
   2004 Nader's Independence and Peace and Justice lines and 2016 Johnson's Independence
   line take no note. A credited line's reading status is the reading status of the cell
   that holds it, so E17-S17's gate needs no new status.
-- **(7) Which figure.** The Clerk's. MIT, the FEC and New York's own Statement of Canvass
-  print figures for some of these lines that differ from the Clerk's; the source table
-  records each with its citation, and no served note repeats them. E17-S21 (#777) is where
-  Clerk-vs-MIT differences are published.
+- **(7) Which figure.** The Clerk's. The FEC and New York's own Statement of Canvass print
+  figures for some of these lines that differ from the Clerk's (MIT's equal it); the
+  source table records each with its citation, and no served note repeats them.
 - **(8) MIT's credits and #770 (AC4).** Every line MIT credits to a spine candidate is
   credited here, already inside the nominee's cell (1976, 1996, 2000, 2008), credited by an
   exception in #766 (1984–1992), or a decided drop: `CLERK_MIT_DECIDED_DROPS`, beside the
-  credited lines, holds each drop's line figure and decision (Maryland 2016 now; 1980 New
-  York's Conservative line with #766, since each literal's years are pinned to
-  `TRANSCRIBED_YEARS`). E17-S14 (#770) fails its build on any (year, state, nominee) whose
-  MIT figure is summed from more than one row, or from a row with a combined party label,
-  unless the Clerk's figure (cell plus credited lines) equals MIT's, or a decided drop
-  names it with MIT's figure less the Clerk's equal to its line figure; a drop matching
-  nothing fails as stale. The multi-line key set is taken from MIT's rows before they are
-  summed, by the composition root, and passed in as data. E17-S15's Clerk-vs-MIT
-  comparison shares it. D142's gate alone would not catch these: Maryland's 259 is far
-  under its 1% flag.
+  credited lines, holds each drop's line label, figure and decision (Maryland 2016 now;
+  1980 New York's Conservative line with #766, since each literal's years are pinned to
+  `TRANSCRIBED_YEARS`). The offline check requires each drop's `<line> <figure>` in a
+  second reading of its state's row, so a drop names a line the edition prints. E17-S14
+  (#770) checks a key set that is the union of every (year, state, nominee) MIT shows as
+  several lines (more than one raw row, or a row with a combined party label), every one
+  with an entry in `CLERK_CREDITED_LINES`, and every one named in
+  `CLERK_MIT_DECIDED_DROPS`. A key passes if the Clerk's figure (cell plus credited lines)
+  equals MIT's, or if MIT's figure less the Clerk's equals the sum of the key's drop
+  figures; otherwise the build fails, and a drop matching no key fails as stale. The
+  MIT-row part of the key set is taken from MIT's rows before they are summed, by the
+  composition root, and passed in as data. E17-S15's Clerk-vs-MIT comparison shares it.
+  D142's gate alone would not catch these: Maryland's 259 is far under its 1% flag.
+  **The blind spot:** a key MIT prints as one row under a plain label whose figure
+  already includes lines (as 2020 New York does), with no credited line and no drop, is
+  in no part of the key set; only D142's 1% flag and 15% gate see it.
 - **(9) Served claims and note keys.** New York's 2004–2024 nominee figures and Maryland
   2016 join D141 (12)'s served claims the owner checks before publication. E17-S19's
   hand-written set of served note keys loses New York's five state-total keys (2004–2024)
@@ -10014,12 +10033,13 @@ York's nominees, 1976–2024, and Maryland 2016's write-in rows.
 **Rationale.**
 - **Why line by line, not a class rule.** D143 (5) says no class of lines is credited by
   default. A class rule keyed on the candidate-list label would credit exactly these
-  eleven lines and nothing more (the 1976–2008 editions print such lines inside the
-  nominee's cell, and the 1980–1992 candidate lists label none), so it would reopen D143
-  (5) for no gain; any later edition's line is put to the owner by D141 (11) anyway.
+  eleven lines and nothing more (the 1976, 1996, 2000 and 2008 editions print such lines
+  inside the nominee's cell, and the 1980–1992 candidate lists label none), so it would
+  reopen D143 (5) for no gain; any later edition's line is put to the owner by D141 (11)
+  anyway.
 - **Why the Clerk's figure.** It keeps one source (D137 (2)), it is the figure §11.3's
   owner-frozen matching rule already counted, and New York's own canvass equals it in 2020
   and 2024.
-- **Why splitting a cell is narrow enough.** The edition prints each line's figure, in the
-  national table's note or in the state section, so nothing is computed; the cell and the
-  state's total stay as printed.
+- **Why crediting a line out of a cell is narrow enough.** The edition prints each line's
+  figure, in the national table's note or in the state section, so nothing is computed;
+  the cell and the state's total stay as printed.

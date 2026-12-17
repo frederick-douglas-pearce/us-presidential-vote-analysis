@@ -1237,15 +1237,16 @@ def _assert_edition_valid(
     heading_map: Mapping[tuple[int, str], HeadingEntry] = CLERK_HEADING_MAP,
     cases: tuple[RuledCase, ...] = CLERK_RULED_CASES,
     credited: tuple[CreditedLine, ...] = CLERK_CREDITED_LINES,
+    drops: tuple[DecidedDrop, ...] = CLERK_MIT_DECIDED_DROPS,
 ) -> None:
     """Structure, checksums and corrections (#786), through the one entry point, then
-    the ruling checks that need no electoral vote (#787), credited lines included
-    (D149)."""
+    the ruling checks that need no electoral vote (#787), credited lines and decided
+    drops included (D149)."""
     t = load_checked_edition(
         tr.edition_dir(year, data_dir), pins=CATALOG_PINS, corrections=CLERK_CORRECTIONS
     )
     problems = offline_ruling_problems(
-        t, heading_map=heading_map, cases=cases, credited=credited
+        t, heading_map=heading_map, cases=cases, credited=credited, drops=drops
     )
     assert problems == []
 
@@ -1330,6 +1331,31 @@ def test_check_passes_a_well_formed_edition(
         "figure is ruled (the electoral-vote rulings need the spine and were not "
         "checked)\n"
     )
+
+
+def test_check_passes_the_committed_credited_lines() -> None:
+    """D149: 2004 New York's nominee figure notes sit on cells with no note of their own,
+    so ``check 2004`` passes only if the command passes ``CLERK_CREDITED_LINES``."""
+    assert clerk_main(["check", "2004"]) == 0
+
+
+def test_check_passes_the_committed_decided_drops(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """D149: a decided drop the 2016 edition does not list fails ``check 2016``, so the
+    command passes ``CLERK_MIT_DECIDED_DROPS``."""
+    import usvote.clerk.__main__ as clerk_cli
+
+    bad = DecidedDrop(
+        2016, "Maryland", "Donald J. Trump", "Write-in (Republican)", 260, "d"
+    )
+    monkeypatch.setattr(clerk_cli, "CLERK_MIT_DECIDED_DROPS", (bad,))
+    assert clerk_main(["check", "2016"]) == 1
+    assert (
+        "- decided drop (2016, 'Maryland', 'Donald J. Trump', 'Write-in (Republican)'): "
+        "no second reading in the 2016 edition's 'Maryland' row lists the line "
+        "'Write-in (Republican) 260'"
+    ) in capsys.readouterr().err.splitlines()
 
 
 def test_check_runs_the_ruling_checks(capsys: pytest.CaptureFixture[str]) -> None:
