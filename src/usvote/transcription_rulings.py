@@ -36,11 +36,22 @@ A cell maps to the candidate its column names, unless a ``cell`` entry rules oth
 (:func:`mapped_cells`): so a recipient credited through a ruled cell is not also flagged
 as having no figure.
 
+**Credited lines** (:data:`CLERK_CREDITED_LINES`, D149). A line printed inside another
+cell (New York's Conservative line inside Other Parties) is credited to a candidate
+whole, with the figure the edition prints for it, where the edition's candidate list
+labels it as his party's candidate or an owner exception cites an official record (D141
+(5), D143 (5)). The cell stays as printed and keeps its one outcome for the rest; the
+state's total is unchanged. :func:`credited_line_problems` checks each line against the
+cell's reading and notes, and pairs it with the candidate's ``figure_note`` entry both
+ways. :data:`CLERK_MIT_DECIDED_DROPS` names each line MIT credits to a candidate that
+the Clerk's figures leave out, with its decision, for E17-S14's (#770) Clerk-vs-MIT
+guard.
+
 **Two checks.** :func:`offline_ruling_problems` needs no electoral vote: the heading map
 both ways (:mod:`usvote.transcription_headings`), the literals' shape, (a) and (b)
-covered, and every cell and state-name entry resolving to a transcribed locus (a
-no-figure entry resolves only in the full check). ``python -m usvote.clerk check`` and
-the committed-edition test
+covered, every cell and state-name entry resolving to a transcribed locus (a no-figure
+entry resolves only in the full check), and every credited line borne out.
+``python -m usvote.clerk check`` and the committed-edition test
 (``tests/unit/test_transcription.py::test_every_committed_edition_is_valid``) run it.
 :func:`ruling_problems` is the full check, the offline one included: it takes each
 state's electoral-vote recipients and the D140 (4) pairs as arguments, so this module
@@ -62,6 +73,7 @@ in; once a year has entries, ``test_every_committed_edition_is_valid`` runs them
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Literal, NamedTuple, get_args
@@ -79,7 +91,8 @@ NOTE_GRAINS: tuple[str, ...] = get_args(NoteGrain)
 
 
 class RuledCaseError(ValueError):
-    """Raised at import when :data:`CLERK_RULED_CASES` breaks its own shape rules."""
+    """Raised at import when :data:`CLERK_RULED_CASES`, :data:`CLERK_CREDITED_LINES`
+    or :data:`CLERK_MIT_DECIDED_DROPS` breaks its own shape rules."""
 
 
 class Locus(NamedTuple):
@@ -201,7 +214,9 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(2004, "Nevada", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 22"),  # noqa: E501
     RuledCase(2004, "New Jersey", "cell", "Independent", "state_total", "none", "2004 edition, p. 64, note 23"),  # noqa: E501
     RuledCase(2004, "New York", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 25"),  # noqa: E501
-    RuledCase(2004, "New York", "cell", "Other Parties", "state_total", "state_total_note", "2004 edition, p. 64, note 24; a line printed apart (D148)"),  # noqa: E501
+    RuledCase(2004, "New York", "cell", "Democratic", "candidate", "figure_note", "2004 edition, p. 64, note 24; candidate list p. 38; credited lines (D149)", "John F. Kerry"),  # noqa: E501
+    RuledCase(2004, "New York", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 24; candidate list p. 38; its nominees' lines credited (D149)"),  # noqa: E501
+    RuledCase(2004, "New York", "cell", "Republican", "candidate", "figure_note", "2004 edition, p. 64, note 24; candidate list p. 38; credited lines (D149)", "George W. Bush"),  # noqa: E501
     RuledCase(2004, "North Carolina", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 26"),  # noqa: E501
     RuledCase(2004, "Ohio", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2004 edition, p. 64, note 27"),  # noqa: E501
     RuledCase(2004, "Pennsylvania", "cell", "Other Parties", "state_total", "none", "2004 edition, p. 64, note 28"),  # noqa: E501
@@ -283,7 +298,9 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(2012, "New Hampshire", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 25"),  # noqa: E501
     RuledCase(2012, "New Jersey", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 26"),  # noqa: E501
     RuledCase(2012, "New Mexico", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 27"),  # noqa: E501
-    RuledCase(2012, "New York", "cell", "Other Parties", "state_total", "state_total_note", "2012 edition, p. 72, note 28; a line printed apart (D148)"),  # noqa: E501
+    RuledCase(2012, "New York", "cell", "Democratic", "candidate", "figure_note", "2012 edition, p. 72, note 28; candidate list p. 43; credited lines (D149)", "Barack Obama"),  # noqa: E501
+    RuledCase(2012, "New York", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 28; candidate list p. 43; its nominees' lines credited (D149)"),  # noqa: E501
+    RuledCase(2012, "New York", "cell", "Republican", "candidate", "figure_note", "2012 edition, p. 72, note 28; candidate list p. 43; credited lines (D149)", "Mitt Romney"),  # noqa: E501
     RuledCase(2012, "North Carolina", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2012 edition, p. 72, note 29"),  # noqa: E501
     RuledCase(2012, "Oregon", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 30"),  # noqa: E501
     RuledCase(2012, "Rhode Island", "cell", "Other Parties", "state_total", "none", "2012 edition, p. 72, note 31"),  # noqa: E501
@@ -300,7 +317,9 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(2016, "Maine", "cell", "Democratic", "candidate", "none", "2016 edition, p. 83; district allocation (D148)", "Hillary Clinton"),  # noqa: E501
     RuledCase(2016, "Maine", "cell", "Republican", "candidate", "none", "2016 edition, p. 83; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2016, "Maryland", "cell", "Write-in", "state_total", "state_total_note", "2016 edition, p. 83; a line printed apart (D148)"),  # noqa: E501
-    RuledCase(2016, "New York", "cell", "Other Parties", "state_total", "state_total_note", "2016 edition, p. 83; a line printed apart (D148)"),  # noqa: E501
+    RuledCase(2016, "New York", "cell", "Democratic", "candidate", "figure_note", "2016 edition, p. 83; candidate list p. 52; credited lines (D149)", "Hillary Clinton"),  # noqa: E501
+    RuledCase(2016, "New York", "cell", "Other Parties", "state_total", "none", "2016 edition, p. 83; candidate list p. 52; its nominees' lines credited (D149)"),  # noqa: E501
+    RuledCase(2016, "New York", "cell", "Republican", "candidate", "figure_note", "2016 edition, p. 83; candidate list p. 52; credited lines (D149)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2016, "Texas", "cell", "Republican", "candidate", "figure_note", "2016 edition, p. 84, note 3", "Donald J. Trump"),  # noqa: E501
     RuledCase(2016, "Texas", "no_figure_candidate", "John Kasich", "no_figure", "none", "2016 edition, p. 84, note 3"),  # noqa: E501
     RuledCase(2016, "Texas", "no_figure_candidate", "Ron Paul", "no_figure", "none", "2016 edition, p. 84, note 3"),  # noqa: E501
@@ -311,12 +330,97 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(2020, "Maine", "cell", "Republican", "candidate", "none", "2020 edition, p. 77; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2020, "Nebraska", "cell", "Democratic", "candidate", "none", "2020 edition, p. 77; district allocation (D148)", "Joseph R. Biden Jr."),  # noqa: E501
     RuledCase(2020, "Nebraska", "cell", "Republican", "candidate", "none", "2020 edition, p. 77; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
-    RuledCase(2020, "New York", "cell", "Other Parties", "state_total", "state_total_note", "2020 edition, p. 77; a line printed apart (D148)"),  # noqa: E501
+    RuledCase(2020, "New York", "cell", "Democratic", "candidate", "figure_note", "2020 edition, p. 77; candidate list p. 49; credited lines (D149)", "Joseph R. Biden Jr."),  # noqa: E501
+    RuledCase(2020, "New York", "cell", "Other Parties", "state_total", "none", "2020 edition, p. 77; candidate list p. 49; its nominees' lines credited (D149)"),  # noqa: E501
+    RuledCase(2020, "New York", "cell", "Republican", "candidate", "figure_note", "2020 edition, p. 77; candidate list p. 49; credited lines (D149)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2024, "Maine", "cell", "Democratic", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Kamala D. Harris"),  # noqa: E501
     RuledCase(2024, "Maine", "cell", "Republican", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2024, "Nebraska", "cell", "Democratic", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Kamala D. Harris"),  # noqa: E501
     RuledCase(2024, "Nebraska", "cell", "Republican", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
-    RuledCase(2024, "New York", "cell", "Other Parties", "state_total", "state_total_note", "2024 edition, p. 83; a line printed apart (D148)"),  # noqa: E501
+    RuledCase(2024, "New York", "cell", "Democratic", "candidate", "figure_note", "2024 edition, p. 83; candidate list p. 48; credited lines (D149)", "Kamala D. Harris"),  # noqa: E501
+    RuledCase(2024, "New York", "cell", "Other Parties", "state_total", "none", "2024 edition, p. 83; candidate list p. 48; its nominees' lines credited (D149)"),  # noqa: E501
+    RuledCase(2024, "New York", "cell", "Republican", "candidate", "figure_note", "2024 edition, p. 83; candidate list p. 48; credited lines (D149)", "Donald J. Trump"),  # noqa: E501
+)
+# fmt: on
+
+
+Tie = Literal["candidate_list", "cited"]
+
+#: How a credited line is tied to its candidate (D149 (1), (2)): ``candidate_list``,
+#: the edition's own candidate list labels the line as the nominee's party candidate;
+#: ``cited``, an owner exception under D141 (5) / D143 (5), its official record cited.
+TIES: tuple[str, ...] = get_args(Tie)
+
+_PARTY_CANDIDATE = re.compile(r"\((\w+) Party Candidate\)$")
+
+
+@dataclass(frozen=True)
+class CreditedLine:
+    """One line printed inside another popular-vote cell and credited to a candidate
+    (D149 (2)). ``heading`` names the cell that holds it; ``line`` is the line's label
+    as the cell's reading lists it, and ``figure`` the figure printed for it. The cell
+    stays as printed: the line is not a part of it (D145 (3)), the cell keeps its one
+    outcome for what remains, and the state's total is unchanged."""
+
+    year: int
+    state: str
+    heading: str
+    line: str
+    figure: int
+    candidate: str
+    tie: str
+    citation: str
+
+    @property
+    def key(self) -> tuple[int, str, str, str]:
+        return (self.year, self.state, self.heading, self.line)
+
+
+#: Every credited line (D149). Each New York 2004–2024 line the edition's candidate
+#: list labels as a nominee's party candidate, credited whole to him with the figure
+#: the edition prints for it, as an owner exception approved line by line (D141 (5),
+#: D143 (5)). 1984–1992 New York's lines join in E17-S10 (#766), tied by citation.
+# fmt: off
+CLERK_CREDITED_LINES: tuple[CreditedLine, ...] = (
+    CreditedLine(2004, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 155574, "George W. Bush", "candidate_list", "2004 edition, p. 64, note 24; candidate list p. 38 (D149)"),  # noqa: E501
+    CreditedLine(2004, "New York", "Other Parties", "Working Families (Democratic Party Candidate)", 133525, "John F. Kerry", "candidate_list", "2004 edition, p. 64, note 24; candidate list p. 38 (D149)"),  # noqa: E501
+    CreditedLine(2012, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 262035, "Mitt Romney", "candidate_list", "2012 edition, p. 72, note 28; candidate list p. 43 (D149)"),  # noqa: E501
+    CreditedLine(2012, "New York", "Other Parties", "Working Families (Democratic Party Candidate)", 147643, "Barack Obama", "candidate_list", "2012 edition, p. 72, note 28; candidate list p. 43 (D149)"),  # noqa: E501
+    CreditedLine(2016, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 292392, "Donald J. Trump", "candidate_list", "2016 edition, candidate list p. 52 (D149)"),  # noqa: E501
+    CreditedLine(2016, "New York", "Other Parties", "Working Families (Democratic Party Candidate)", 140041, "Hillary Clinton", "candidate_list", "2016 edition, candidate list p. 52 (D149)"),  # noqa: E501
+    CreditedLine(2016, "New York", "Other Parties", "Women’s Equality (Democratic Party Candidate)", 36294, "Hillary Clinton", "candidate_list", "2016 edition, candidate list p. 52 (D149)"),  # noqa: E501
+    CreditedLine(2020, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 295657, "Donald J. Trump", "candidate_list", "2020 edition, candidate list p. 49 (D149)"),  # noqa: E501
+    CreditedLine(2020, "New York", "Other Parties", "Working Families (Democratic Party Candidate)", 386010, "Joseph R. Biden Jr.", "candidate_list", "2020 edition, candidate list p. 49 (D149)"),  # noqa: E501
+    CreditedLine(2024, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 321733, "Donald J. Trump", "candidate_list", "2024 edition, candidate list p. 48 (D149)"),  # noqa: E501
+    CreditedLine(2024, "New York", "Other Parties", "Working Families (Democratic Party Candidate)", 277820, "Kamala D. Harris", "candidate_list", "2024 edition, candidate list p. 48 (D149)"),  # noqa: E501
+)
+# fmt: on
+
+
+@dataclass(frozen=True)
+class DecidedDrop:
+    """One line MIT credits to a candidate that the Clerk's figures do not, with the
+    decision that leaves it out (D149 (8)). ``figure`` is the line's own figure, the
+    amount by which MIT's figure for the candidate exceeds the Clerk's; E17-S14 (#770)
+    checks every such difference against this literal."""
+
+    year: int
+    state: str
+    candidate: str
+    line: str
+    figure: int
+    decision: str
+
+    @property
+    def key(self) -> tuple[int, str, str, str]:
+        return (self.year, self.state, self.candidate, self.line)
+
+
+#: Every decided drop (D149). 1980 New York's Conservative line joins in E17-S10.
+# fmt: off
+CLERK_MIT_DECIDED_DROPS: tuple[DecidedDrop, ...] = (
+    DecidedDrop(2016, "Maryland", "Donald J. Trump", "Write-in (Republican)", 259, "D149 (5): the Maryland State Board of Elections names other filed write-in candidates"),  # noqa: E501
+    DecidedDrop(2016, "Maryland", "Hillary Clinton", "Write-in (Democratic)", 78, "D149 (5): the Maryland State Board of Elections names other filed write-in candidates"),  # noqa: E501
 )
 # fmt: on
 
@@ -392,6 +496,224 @@ def ruled_case_shape_problems(cases: Iterable[RuledCase]) -> list[str]:
             problems.append(
                 f"{_label(c)}: no other entry for {c.year} {c.state!r} carries a note "
                 "recording the other electoral votes"
+            )
+    return problems
+
+
+def _line_label(c: CreditedLine) -> str:
+    return f"credited line ({c.year}, {c.state!r}, {c.heading!r}, {c.line!r})"
+
+
+def credited_line_shape_problems(lines: Iterable[CreditedLine]) -> list[str]:
+    """Every credited line that breaks the literal's shape rules, whatever its year."""
+    problems: list[str] = []
+    seen: set[tuple[int, str, str, str]] = set()
+    for c in lines:
+        label = _line_label(c)
+        if c.key in seen:
+            problems.append(f"{label} appears twice")
+        seen.add(c.key)
+        if c.tie not in TIES:
+            problems.append(f"{label}: tie {c.tie!r} not in {TIES}")
+        for name, value in (
+            ("state", c.state),
+            ("heading", c.heading),
+            ("line", c.line),
+            ("candidate", c.candidate),
+            ("citation", c.citation),
+        ):
+            if not value.strip():
+                problems.append(f"{label}: no {name}")
+        if c.heading == TOTAL_COLUMN:
+            problems.append(f"{label}: a line is credited out of a popular-vote cell")
+        if c.figure <= 0:
+            problems.append(f"{label}: the figure must be positive")
+        if c.tie == "candidate_list" and not _PARTY_CANDIDATE.search(c.line):
+            problems.append(
+                f"{label}: a candidate-list tie needs a label naming the party's "
+                "candidate, '(<Party> Party Candidate)'"
+            )
+    return problems
+
+
+def decided_drop_shape_problems(drops: Iterable[DecidedDrop]) -> list[str]:
+    """Every decided drop that breaks the literal's shape rules, whatever its year."""
+    problems: list[str] = []
+    seen: set[tuple[int, str, str, str]] = set()
+    for d in drops:
+        label = f"decided drop ({d.year}, {d.state!r}, {d.candidate!r}, {d.line!r})"
+        if d.key in seen:
+            problems.append(f"{label} appears twice")
+        seen.add(d.key)
+        for name, value in (
+            ("state", d.state),
+            ("candidate", d.candidate),
+            ("line", d.line),
+            ("decision", d.decision),
+        ):
+            if not value.strip():
+                problems.append(f"{label}: no {name}")
+        if d.figure <= 0:
+            problems.append(f"{label}: the figure must be positive")
+    return problems
+
+
+def _terms(lines: str) -> tuple[list[str], int | None]:
+    """A reading's ``lines`` split on `` + ``, and their sum where every term ends in a
+    figure (``<label> <figure>``), else ``None``."""
+    terms = [x.strip() for x in lines.split(" + ")] if lines.strip() else []
+    total = 0
+    for term in terms:
+        _, _, figure = term.rpartition(" ")
+        if not figure.isdigit():
+            return terms, None
+        total += int(figure)
+    return terms, total
+
+
+def credited_line_problems(
+    t: Transcription,
+    *,
+    cases: Iterable[RuledCase],
+    credited: Iterable[CreditedLine],
+) -> list[str]:
+    """Every credited line of ``t``'s year that ``t`` does not bear out (D149 (2)):
+
+    - the cell is a transcribed one-figure popular-vote cell that maps to no candidate
+      (:func:`mapped_cells`), so its figure is never counted twice;
+    - the cell's reading is a second reading whose ``lines`` hold the term
+      ``<line> <figure>`` exactly, and, where every term ends in a figure, the terms add
+      up to the cell's figure;
+    - every note on the cell prints the figure (separators stripped) and the line's
+      party, its label before `` (``;
+    - the credited figures add up to no more than the cell's figure;
+    - the candidate heads a popular-vote column of the edition, and for a
+      ``candidate_list`` tie the label's party is the one that column prints;
+    - each (state, candidate) credited a line has a ``figure_note`` entry on a cell of
+      his, and each ``figure_note`` entry on a cell with no note of its own is backed by
+      a credited line, unless it is one of D141 (7)'s pair (the state has a no-figure
+      entry, or a cell ruled to another candidate, D147 (5)).
+    """
+    cases = tuple(cases)
+    year = t.edition.year
+    mine = [c for c in credited if c.year == year]
+    mine_cases = _mine(t, cases)
+    mapped = mapped_cells(t, mine_cases)
+    popular = {c.heading: c for c in t.columns if c.vote_kind == "popular"}
+    rows = {r.state: r for r in t.rows}
+    problems: list[str] = []
+    totals: dict[tuple[str, str], int] = {}
+    for c in mine:
+        label = _line_label(c)
+        row = rows.get(c.state)
+        column = popular.get(c.heading)
+        if row is None or column is None or not row.cells[column.column_id]:
+            problems.append(
+                f"{label}: the {year} edition has no such cell, or it is empty"
+            )
+            continue
+        figures = row.cells[column.column_id]
+        if len(figures) != 1:
+            problems.append(
+                f"{label}: a line is credited out of a one-figure cell only"
+            )
+            continue
+        cell = figures[0]
+        totals[(c.state, c.heading)] = totals.get((c.state, c.heading), 0) + c.figure
+        goes_to = mapped.get(c.state, {}).get(column.column_id, "")
+        if goes_to:
+            problems.append(
+                f"{label}: the cell goes to {goes_to!r}, so the line would count twice"
+            )
+        reading = next(
+            (
+                r
+                for r in t.readings
+                if r.state == c.state and r.column_id == column.column_id
+            ),
+            None,
+        )
+        if reading is None or reading.status != "second_reading":
+            problems.append(f"{label}: the cell's reading is not a second reading")
+        else:
+            terms, total = _terms(reading.lines)
+            if f"{c.line} {c.figure}" not in terms:
+                problems.append(
+                    f"{label}: the cell's reading lists no line {c.line!r} of "
+                    f"{c.figure}"
+                )
+            if total is not None and total != cell:
+                problems.append(
+                    f"{label}: the cell's reading adds up to {total}, not {cell}"
+                )
+        party = c.line.split(" (", 1)[0]
+        for n in t.notes:
+            if n.state != c.state or n.locus != "cell":
+                continue
+            if n.column_id != column.column_id:
+                continue
+            if str(c.figure) not in n.text.replace(",", "") or party not in n.text:
+                problems.append(
+                    f"{label}: note {n.marker} on the cell does not print "
+                    f"{c.figure} for {party!r}"
+                )
+        heads = [x for x in popular.values() if x.candidate == c.candidate]
+        if not heads:
+            problems.append(
+                f"{label}: {c.candidate!r} heads no popular-vote column of the "
+                f"{year} edition"
+            )
+        elif c.tie == "candidate_list":
+            match = _PARTY_CANDIDATE.search(c.line)
+            if match and match.group(1) not in {x.party_printed for x in heads}:
+                problems.append(
+                    f"{label}: the label names the {match.group(1)} party's candidate, "
+                    f"and {c.candidate!r} heads no column printing that party"
+                )
+    for (state, heading), credited_total in sorted(totals.items()):
+        column = popular[heading]
+        cell = rows[state].cells[column.column_id][0]
+        if credited_total > cell:
+            problems.append(
+                f"{year} {state!r}: the lines credited out of the {heading!r} cell add "
+                f"up to {credited_total}, more than its {cell}"
+            )
+    noted = {
+        (n.state, n.column_id) for n in t.notes if n.locus == "cell" and n.state in rows
+    }
+
+    def _bare_figure_note(c: RuledCase) -> bool:
+        column = popular.get(c.locus)
+        return (
+            c.note_grain == "figure_note"
+            and column is not None
+            and (c.state, column.column_id) not in noted
+        )
+
+    # D141 (7)'s pair: the other recipient has no figure (a no-figure entry) or a cell
+    # ruled his (D147 (5)), other than a figure note on a cell with no note of its own.
+    others = {
+        (c.state, c.candidate or c.locus)
+        for c in mine_cases
+        if c.outcome == "no_figure"
+        or (c.outcome == "candidate" and not _bare_figure_note(c))
+    }
+    figure_noted = {
+        (c.state, c.candidate) for c in mine_cases if c.note_grain == "figure_note"
+    }
+    backed = {(c.state, c.candidate) for c in mine}
+    problems += [
+        f"{year} {state!r}: {candidate!r} is credited a line and has no figure_note "
+        "entry on a cell of his (D149)"
+        for state, candidate in sorted(backed - figure_noted)
+    ]
+    for case in mine_cases:
+        if not _bare_figure_note(case) or (case.state, case.candidate) in backed:
+            continue
+        if not any(s == case.state and name != case.candidate for s, name in others):
+            problems.append(
+                f"{_label(case)}: a figure note on a cell with no note of its own "
+                "needs a credited line, or D141 (7)'s pair in the state"
             )
     return problems
 
@@ -518,15 +840,20 @@ def offline_ruling_problems(
     *,
     heading_map: Mapping[tuple[int, str], HeadingEntry],
     cases: Iterable[RuledCase],
+    credited: Iterable[CreditedLine],
 ) -> list[str]:
     """Every ruling problem in ``t`` that needs no electoral vote: the heading map both
-    ways, the literal's shape, every noted cell and state name ruled, and every cell
-    and state-name entry of ``t``'s year resolving to a transcribed locus."""
+    ways, the literals' shape, every noted cell and state name ruled, every cell and
+    state-name entry of ``t``'s year resolving to a transcribed locus, and every
+    credited line of ``t``'s year borne out (:func:`credited_line_problems`)."""
     cases = tuple(cases)
+    credited = tuple(credited)
     year = t.edition.year
     problems = [
         *heading_map_problems(t, heading_map),
         *ruled_case_shape_problems(cases),
+        *credited_line_shape_problems(credited),
+        *credited_line_problems(t, cases=cases, credited=credited),
     ]
     if any(c.vote_kind == "popular" and c.heading == TOTAL_COLUMN for c in t.columns):
         problems.append(
@@ -548,6 +875,7 @@ def ruling_problems(
     *,
     heading_map: Mapping[tuple[int, str], HeadingEntry],
     cases: Iterable[RuledCase],
+    credited: Iterable[CreditedLine],
     ev_recipients: Mapping[str, Collection[str]],
     skip: Collection[tuple[int, str]],
 ) -> list[str]:
@@ -558,7 +886,9 @@ def ruling_problems(
     as missing) and no state with neither a row nor a skip."""
     cases = tuple(cases)
     year = t.edition.year
-    problems = offline_ruling_problems(t, heading_map=heading_map, cases=cases)
+    problems = offline_ruling_problems(
+        t, heading_map=heading_map, cases=cases, credited=credited
+    )
     states = {r.state for r in t.rows}
     skipped = {state for (y, state) in skip if y == year}
     given = {state for state, names in ev_recipients.items() if names}
@@ -593,6 +923,10 @@ def ruling_problems(
     return problems
 
 
-_IMPORT_PROBLEMS = ruled_case_shape_problems(CLERK_RULED_CASES)
+_IMPORT_PROBLEMS = [
+    *ruled_case_shape_problems(CLERK_RULED_CASES),
+    *credited_line_shape_problems(CLERK_CREDITED_LINES),
+    *decided_drop_shape_problems(CLERK_MIT_DECIDED_DROPS),
+]
 if _IMPORT_PROBLEMS:
     raise RuledCaseError("\n".join(_IMPORT_PROBLEMS))

@@ -503,6 +503,65 @@ a list. Run on #730's 1976 and 1992 hand tables before #786, it reproduced §11.
 discrepant states (48 of 51; 47 of 51); the tool now reads only whole editions in the package's
 format, so the rerun waits on E17-S10 (#766) committing those editions. #732 is its first user.
 
+### 11.9 Lines printed apart from a nominee: each source's figure (#804)
+
+For D149. Each figure is as the source prints it; read 2026-12-16. "—" means the source
+prints no figure for the line on its own. FEC is the Federal Election Commission's
+*Federal Elections* (PDF page, then printed folio): 2004 `fec.gov/documents/1627/2004pres.pdf`
+p. 11 (35); 2012 `fec.gov/documents/1683/2012pres.pdf` p. 19 (36); 2016
+`fec.gov/documents/1889/federalelections2016.pdf` p. 42 (37); 2020
+`fec.gov/documents/4227/federalelections2020.pdf` p. 39 (34); 2024 official results
+`fec.gov/documents/5644/2024presgeresults.pdf` pp. 3–8, which print one figure per candidate
+("Donald J. Trump (R, C)", "Kamala D. Harris (D, DFL, DNL, WF)"); 1984
+`fec.gov/documents/1548/federalelections84.pdf` p. 15 (10); 1988
+`fec.gov/documents/1550/federalelections88.pdf` p. 17 (10); 1992
+`fec.gov/documents/1552/federalelections92.pdf` p. 29 (24). FEC prints the nominee's name on
+each line. NY canvass is the New York State Board of Canvassers' Statement of Canvass on the
+state's Certificate of Ascertainment (`archives.gov/files/electoral-college/<year>/ascertainment-new-york.pdf`;
+2012 pp. 2–3, 2016 pp. 3–4, 2020 pp. 5–6, 2024 pp. 3–4), which prints the votes on each line for
+one slate of electors and no nominee's name; no 2004 certificate was found at that address, and
+the State Board of Elections' results site was not reachable by the fetch used. MIT is
+`1976-2024-president.csv`; for 2020 and 2024 it prints one row per nominee, which equals the
+Clerk's cell plus its lines.
+
+| Year | Line (nominee) | Clerk (where) | MIT | FEC | NY canvass |
+|---|---|---|---|---|---|
+| 2004 | Conservative (Bush) | 155,574 (note 24, p. 64; candidate list p. 38) | 155,574 | 155,574 | — |
+| 2004 | Working Families (Kerry) | 133,525 (same) | 133,525 | 133,525 | — |
+| 2012 | Conservative (Romney) | 262,035 (note 28, p. 72; candidate list p. 43) | 262,035 | 262,371 | 256,171 |
+| 2012 | Working Families (Obama) | 147,643 (same) | 147,643 | 148,119 | 141,056 |
+| 2016 | Conservative (Trump) | 292,392 (candidate list p. 52) | 292,392 | 292,392 | 288,873 |
+| 2016 | Working Families (Clinton) | 140,041 (same) | 140,041 | 140,043 | 138,843 |
+| 2016 | Women's Equality (Clinton) | 36,294 (same) | 36,294 | 36,292 | 35,706 |
+| 2020 | Conservative (Trump) | 295,657 (candidate list p. 49) | in 3,244,798 | 296,335 | 295,657 |
+| 2020 | Working Families (Biden) | 386,010 (same) | in 5,230,985 | 386,613 | 386,010 |
+| 2024 | Conservative (Trump) | 321,733 (candidate list p. 48) | in 3,578,899 | — (3,578,899 in all) | 321,733 |
+| 2024 | Working Families (Harris) | 277,820 (same) | in 4,619,195 | — (4,619,195 in all) | 277,820 |
+| 1980 | Conservative (none named) | 256,131 (elector block p. 41) | 256,131, Reagan | no publication | — |
+| 1984 | Conservative (Reagan) | 288,244 (p. 38) | 288,244 | 288,244 | — |
+| 1984 | Liberal (Mondale) | 118,324 (p. 38) | 118,324 | 118,324 | — |
+| 1988 | Conservative (Bush) | 243,457 (p. 34) | 243,457 | 243,457 | — |
+| 1988 | Liberal (Dukakis) | 92,395 (p. 34) | 92,395 | 92,395 | — |
+| 1992 | Conservative (Bush) | 177,000 (p. 52) | 177,000 | 177,000 | — |
+| 1992 | Right-To-Life (Bush) | 127,959 (p. 52) | 127,959 | 127,959 | — |
+| 1992 | Liberal (Clinton) | 97,556 (p. 52) | 97,556 | 97,556 | — |
+
+The 1980–1992 Clerk pages are the editions' New York presidential-elector blocks (page index),
+which print party labels only; which national-table cell holds each line is E17-S10's (#766).
+1980's Liberal (467,801) and Right-to-Life (24,159) lines have no official record naming a
+candidate; MIT gives them to Anderson and McCormack, neither a spine candidate. The NY canvass
+and FEC each give 2012's and 2016's nominee lines figures of their own; neither says why.
+
+**Maryland 2016.** The Clerk's candidate list (p. 29) prints "Write-in (Republican)" 259 and
+"Write-in (Democratic)" 78 inside the Write-in cell. The Maryland State Board of Elections'
+official results (`elections.maryland.gov/elections/archive/2016/results/general/gen_results_2016_4_001-.html`)
+print them by candidate: Republican, Paij Boring 53, Joann Breivogel 20, Jacqueline Gates 36,
+Stephen McCarthy 97, Janet L. Reid 53; Democratic, Paul Adams 44, Cathy Johnson Pendleton 17,
+Doug Terry 1, Mary E. Thomas 16. Its 2016 candidate list records each as a filed write-in
+candidate of that party. Trump and Clinton appear on their ballot lines only (943,169;
+1,677,928). FEC (p. 37–38 (32)) lists the same nine by name. MIT gives the 259 to Trump and the
+78 to Clinton.
+
 ## 12. House Clerk "Statistics" — 1920–1972, and the proposed decision (#727)
 
 **Date:** 2026-12-06 · **Issue:** #727 (scope as amended on #727, 2026-12-05: the MIT overlap is §11
