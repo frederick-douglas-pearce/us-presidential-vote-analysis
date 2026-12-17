@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from usvote import transcription as tr
+from usvote import transcription_rulings
 from usvote.getters import EC_GETTERS_WITHOUT_POPULAR_VOTE
 from usvote.transcription import Note, Transcription
 from usvote.transcription_headings import HeadingEntry
@@ -994,6 +995,11 @@ def test_another_year_s_credited_line_backs_nothing() -> None:
             "a candidate-list tie needs a label naming the party's candidate, "
             "'(<Party> Party Candidate)'",
         ),
+        (
+            {"line": f"{CONSERVATIVE} 2"},
+            "a candidate-list tie needs a label naming the party's candidate, "
+            "'(<Party> Party Candidate)'",
+        ),
     ],
 )
 def test_a_credited_line_breaking_a_shape_rule_fails(
@@ -1230,3 +1236,82 @@ def test_the_offline_check_runs_the_decided_drop_checks() -> None:
         f"{_drop_label(bad)}: no second reading in the 1960 edition's 'Alabama' row "
         "lists the line 'Independent 14'",
     ]
+
+
+def test_a_d141_7_pair_in_another_state_excuses_nothing() -> None:
+    """A cell ruled to another candidate in Alaska is no pair for a bare figure note in
+    Alabama: the pair must be in the note's own state."""
+    alaska = _case("Alaska", "cell", "Democratic", "candidate", "none", DOE)
+    assert _credited(_read(), (), (*NOTED, ROE_NOTE, alaska)) == [
+        f"{_label(ROE_NOTE)}: a figure note on a cell with no note of its own needs a "
+        "credited line, or D141 (7)'s pair in the state"
+    ]
+
+
+def test_the_offline_check_reads_one_shot_iterables_whole() -> None:
+    """``credited`` and ``drops`` may be single-pass iterables: the shape rules must not
+    use them up before the edition checks read them."""
+    wrong = dataclasses.replace(LINE, figure=14)
+    bad_drop = dataclasses.replace(DROP_1960, figure=14)
+    problems = offline_ruling_problems(
+        _with_line(note=f"Includes 14 for {CONSERVATIVE}."),
+        heading_map=MAP_1960,
+        cases=(*NOTED, ROE_NOTE),
+        credited=iter((wrong,)),
+        drops=iter((bad_drop,)),
+    )
+    assert problems == [
+        f"{_line_label(wrong)}: the cell's reading lists no line {CONSERVATIVE!r} of 14",
+        f"{_drop_label(bad_drop)}: no second reading in the 1960 edition's 'Alabama' "
+        "row lists the line 'Independent 14'",
+    ]
+
+
+def test_the_full_check_runs_the_decided_drop_checks() -> None:
+    bad_drop = dataclasses.replace(DROP_1960, figure=14)
+    assert ruling_problems(
+        _read(),
+        heading_map=MAP_1960,
+        cases=NOTED,
+        credited=(),
+        drops=(bad_drop,),
+        ev_recipients=ONE_EACH,
+        skip=(),
+    ) == [
+        f"{_drop_label(bad_drop)}: no second reading in the 1960 edition's 'Alabama' "
+        "row lists the line 'Independent 14'"
+    ]
+
+
+_RULINGS_SOURCE = Path(transcription_rulings.__file__).read_text(encoding="utf-8")
+
+
+def _import_with(old: str, new: str) -> None:
+    """Execute the module's source with ``old`` replaced by ``new``, as an import
+    would, so its import-time shape check runs on the edited literal. The executed
+    source defines its own ``RuledCaseError`` class, so the tests match it by name."""
+    assert _RULINGS_SOURCE.count(old) == 1
+    source = _RULINGS_SOURCE.replace(old, new)
+    namespace = {"__name__": transcription_rulings.__name__}
+    exec(compile(source, transcription_rulings.__file__, "exec"), namespace)
+
+
+def test_the_module_imports_with_its_committed_literals() -> None:
+    """Non-vacuity for the two tests below: the unedited source executes cleanly."""
+    _import_with("_IMPORT_PROBLEMS = [", "_IMPORT_PROBLEMS = [")
+
+
+def test_a_malformed_credited_line_fails_at_import() -> None:
+    old = "CLERK_CREDITED_LINES: tuple[CreditedLine, ...] = ("
+    bad = 'CreditedLine(2004, "New York", "Other Parties", "L", 0, "C", "cited", "c"),'
+    with pytest.raises(Exception, match="the figure must be positive") as raised:
+        _import_with(old, f"{old}\n    {bad}")
+    assert type(raised.value).__name__ == "RuledCaseError"
+
+
+def test_a_malformed_decided_drop_fails_at_import() -> None:
+    old = "CLERK_MIT_DECIDED_DROPS: tuple[DecidedDrop, ...] = ("
+    bad = 'DecidedDrop(2016, "Maryland", "C", "L", 1, ""),'
+    with pytest.raises(Exception, match="no decision") as raised:
+        _import_with(old, f"{old}\n    {bad}")
+    assert type(raised.value).__name__ == "RuledCaseError"
