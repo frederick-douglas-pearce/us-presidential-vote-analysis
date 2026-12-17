@@ -43,7 +43,11 @@ from usvote.transcription import (
 from usvote.transcription_checks import CLERK_CORRECTIONS, load_checked_edition
 from usvote.transcription_headings import CLERK_HEADING_MAP, HeadingEntry
 from usvote.transcription_rulings import (
+    CLERK_CREDITED_LINES,
+    CLERK_MIT_DECIDED_DROPS,
     CLERK_RULED_CASES,
+    CreditedLine,
+    DecidedDrop,
     RuledCase,
     offline_ruling_problems,
 )
@@ -1232,13 +1236,19 @@ def _assert_edition_valid(
     *,
     heading_map: Mapping[tuple[int, str], HeadingEntry] = CLERK_HEADING_MAP,
     cases: tuple[RuledCase, ...] = CLERK_RULED_CASES,
+    credited: tuple[CreditedLine, ...] = CLERK_CREDITED_LINES,
+    drops: tuple[DecidedDrop, ...] = CLERK_MIT_DECIDED_DROPS,
 ) -> None:
     """Structure, checksums and corrections (#786), through the one entry point, then
-    the ruling checks that need no electoral vote (#787)."""
+    the ruling checks that need no electoral vote (#787), credited lines and decided
+    drops included (D149)."""
     t = load_checked_edition(
         tr.edition_dir(year, data_dir), pins=CATALOG_PINS, corrections=CLERK_CORRECTIONS
     )
-    assert offline_ruling_problems(t, heading_map=heading_map, cases=cases) == []
+    problems = offline_ruling_problems(
+        t, heading_map=heading_map, cases=cases, credited=credited, drops=drops
+    )
+    assert problems == []
 
 
 def test_the_committed_edition_check_runs_on_the_1932_fixture() -> None:
@@ -1259,22 +1269,41 @@ def test_every_ruling_literal_year_is_a_transcribed_year() -> None:
     """An entry for an edition not committed under ``data/clerk/`` is stale, and an
     edition not yet transcribed meets no ruling check (#787, D147), as
     ``test_every_constant_key_is_an_ingest_year`` scopes ``party.py``'s constants."""
-    assert _untranscribed_ruling_years(CLERK_HEADING_MAP, CLERK_RULED_CASES) == []
+    assert (
+        _untranscribed_ruling_years(
+            CLERK_HEADING_MAP,
+            CLERK_RULED_CASES,
+            CLERK_CREDITED_LINES,
+            CLERK_MIT_DECIDED_DROPS,
+        )
+        == []
+    )
 
 
 def _untranscribed_ruling_years(
     heading_map: Mapping[tuple[int, str], HeadingEntry],
     cases: tuple[RuledCase, ...],
+    credited: tuple[CreditedLine, ...],
+    drops: tuple[DecidedDrop, ...],
 ) -> list[int]:
-    years = {y for (y, _) in heading_map} | {c.year for c in cases}
+    years = (
+        {y for (y, _) in heading_map}
+        | {c.year for c in cases}
+        | {c.year for c in credited}
+        | {d.year for d in drops}
+    )
     return sorted(years - tr.TRANSCRIBED_YEARS)
 
 
-def test_the_ruling_year_scan_reads_both_literals() -> None:
-    """Non-vacuity for the test above: an entry in either literal for 1932, which
-    is not committed under ``data/clerk/``, is reported."""
-    assert _untranscribed_ruling_years(HEADING_MAP_1932, ()) == [1932]
-    assert _untranscribed_ruling_years({}, RULED_CASES_1932) == [1932]
+def test_the_ruling_year_scan_reads_every_literal() -> None:
+    """Non-vacuity for the test above: an entry in any of the four literals for 1932,
+    which is not committed under ``data/clerk/``, is reported."""
+    line = CreditedLine(1932, "New York", "Others", "Line", 1, "Someone", "cited", "c")
+    drop = DecidedDrop(1932, "New York", "Someone", "Line", 1, "a decision")
+    assert _untranscribed_ruling_years(HEADING_MAP_1932, (), (), ()) == [1932]
+    assert _untranscribed_ruling_years({}, RULED_CASES_1932, (), ()) == [1932]
+    assert _untranscribed_ruling_years({}, (), (line,), ()) == [1932]
+    assert _untranscribed_ruling_years({}, (), (), (drop,)) == [1932]
 
 
 @pytest.mark.parametrize("year", sorted(tr.TRANSCRIBED_YEARS))
@@ -1302,6 +1331,31 @@ def test_check_passes_a_well_formed_edition(
         "figure is ruled (the electoral-vote rulings need the spine and were not "
         "checked)\n"
     )
+
+
+def test_check_passes_the_committed_credited_lines() -> None:
+    """D149: 2004 New York's nominee figure notes sit on cells with no note of their own,
+    so ``check 2004`` passes only if the command passes ``CLERK_CREDITED_LINES``."""
+    assert clerk_main(["check", "2004"]) == 0
+
+
+def test_check_passes_the_committed_decided_drops(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """D149: a decided drop the 2016 edition does not list fails ``check 2016``, so the
+    command passes ``CLERK_MIT_DECIDED_DROPS``."""
+    import usvote.clerk.__main__ as clerk_cli
+
+    bad = DecidedDrop(
+        2016, "Maryland", "Donald J. Trump", "Write-in (Republican)", 260, "d"
+    )
+    monkeypatch.setattr(clerk_cli, "CLERK_MIT_DECIDED_DROPS", (bad,))
+    assert clerk_main(["check", "2016"]) == 1
+    assert (
+        "- decided drop (2016, 'Maryland', 'Donald J. Trump', 'Write-in (Republican)'): "
+        "no second reading in the 2016 edition's 'Maryland' row lists the line "
+        "'Write-in (Republican) 260'"
+    ) in capsys.readouterr().err.splitlines()
 
 
 def test_check_runs_the_ruling_checks(capsys: pytest.CaptureFixture[str]) -> None:

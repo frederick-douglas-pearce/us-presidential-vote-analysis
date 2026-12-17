@@ -79,8 +79,12 @@ on a partial grid for a research year.
    popular-vote or total cell and noted state name (#787, D147; `data/clerk/README.md`).
    Those problems are the transcription story's work list: the entries are rulings under
    D141, taken from `research-pv-source.md` §16 (1920–1972) or, from 1976, D141 (7) and (11);
-   stop for the owner on a case of a kind D141 does not cover. The entries, the edition and
-   its year in `TRANSCRIBED_YEARS` land in one change. Step 4 may run once no structural or
+   stop for the owner on a case of a kind D141 does not cover. A line printed inside another
+   cell that is tied to a nominee (by the candidate list's label, or by an owner exception
+   with its citation) is an entry in `CLERK_CREDITED_LINES`, with a `figure_note` entry on the
+   nominee's own cell (D149); a line MIT credits that the Clerk's figures leave out is put to
+   the owner, and a drop the owner decides goes in `CLERK_MIT_DECIDED_DROPS`. The entries, the
+   edition and its year in `TRANSCRIBED_YEARS` land in one change. Step 4 may run once no structural or
    checksum problem remains, before the rulings are written (D147 (6)). Repeat until the
    edition is reported well formed. Exit status: 0 every edition passes, 1 one has problems,
    2 a configuration error.

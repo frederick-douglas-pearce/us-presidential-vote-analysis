@@ -143,6 +143,26 @@ to rule.
   electoral-vote recipients (a split state, a recipient with no figure) take them from the
   spine: each transcription story runs `ruling_problems` against the warehouse and records the
   run in its PR, and E17-S14's load runs it on every edition.
+- `CLERK_CREDITED_LINES` (same module): each line printed inside another popular-vote cell
+  and credited to a candidate whole (D149): the year, state, the cell's heading, the line's
+  label as the cell's reading lists it, its figure, the candidate, the tie
+  (`candidate_list`, the edition's candidate list labels it as that party's candidate, or
+  `cited`, an owner exception citing an official record) and the citation. The cell's
+  printed figure and the state's total stay as printed: the cell's figure still includes
+  its credited lines, so a sum that counts the cell never also counts them. `check` fails on
+  a line whose cell prints more than one figure or maps to a candidate, whose cell's reading
+  is not a `second_reading` listing `<label> <figure>` among its ` + `-separated `lines`
+  (which, where every line carries a figure, must add up to the cell), whose cell's note
+  does not print the figure (as a whole number) and the line's party, or whose candidate
+  heads no popular-vote column (for a `candidate_list` tie, none printing the party whose
+  candidate the label names); on lines exceeding their cell; on a credited candidate with no
+  `figure_note` entry; and on a `figure_note` entry on a cell with no note of its own that
+  no credited line (or D141 (7)'s pair) explains.
+- `CLERK_MIT_DECIDED_DROPS` (same module): each line the Election Lab's 1976–2024 figures
+  credit to a candidate that the Clerk's figures leave out, with the line's figure and the
+  decision (D149 (5), (8)). `check` fails on a drop whose `<line> <figure>` no second
+  reading in its state's row lists. E17-S14 (#770) will check each nominee figure in D149
+  (8)'s key set against the credited lines and this literal.
 
 ## Checksums and corrections
 
