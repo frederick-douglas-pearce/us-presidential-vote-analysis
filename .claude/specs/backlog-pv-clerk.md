@@ -185,9 +185,9 @@ filed from the backlog.
 | 2.3 | E17-S8b (#786) | Checksum validator + corrections + skill on the validator | high | code | yes | S8a |
 | 2.4 | E17-S8c (#787) | Heading map, ruled cases, note detector | high | code | **yes** | S8a |
 | 3 | E17-S9 (#765) | Transcribe 2000–2024 | high | code | yes (corrections) | S8a–S8d |
-| 4.1 | E17-S10a (#766) | Transcribe 1976, 1980 | high | code | yes (corrections) | S8a–S8d, #732, #806, #803 |
+| 4.1 | E17-S10a (#766) | Transcribe 1976, 1980 | high | code | yes (corrections) | S8a–S8d, #730, #732, #806, #803 |
 | 4.2 | E17-S10b (#807) | Transcribe 1984, 1988 | high | code | yes (corrections) | S10a, S8a–S8d, #732, #806, #803 |
-| 4.3 | E17-S10c (#808) | Transcribe 1992, 1996 | high | code | yes (corrections) | S10b, S8a–S8d, #732, #806, #803 |
+| 4.3 | E17-S10c (#808) | Transcribe 1992, 1996 | high | code | yes (corrections) | S10b, S8a–S8d, #730, #732, #806, #803 |
 | 5 | E17-S14 (#770) | Load + pv_source + per-state-year views | high | code | **yes** | S2, S8a–S8c, S9, S10a–S10c |
 | 6 | E17-S15 (#771) | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14, S9, S10a–S10c |
 | 7 | E17-S11 (#767) | Transcribe 1956–1972 | high | code | yes (corrections) | S8a–S8d, S5, S14 |
@@ -813,7 +813,7 @@ _Story of epic E17. Phase 1 (E17-S8d)._
 
 ---
 
-## Phase 2 — transcription (one PR per era)
+## Phase 2 — transcription (one PR per slice)
 
 **Shared acceptance criteria for E17-S9 to S13** (each body repeats them):
 - [ ] Every edition in the slice has a committed transcription that passes the validator (E17-S8).
@@ -831,7 +831,9 @@ _Story of epic E17. Phase 1 (E17-S8d)._
   owner exception (D141 (3), (5)) carries its citation in the ruling literals in
   `src/usvote/transcription_rulings.py`: a line credited out of another cell is a
   `CLERK_CREDITED_LINES` entry with its tie (D149 (3)), and a whole cell is a `CLERK_RULED_CASES`
-  entry (D147). It takes no `docs/corrections.md` row: that catalog lists `CLERK_CORRECTIONS` only.
+  entry (D147). It takes no `docs/corrections.md` row: its House Clerk section lists
+  `CLERK_CORRECTIONS` only, which `test_docs_corrections_lists_every_constant_and_no_other`
+  (`tests/unit/test_transcription_checks.py`) checks in both directions.
 - [ ] Lines printed apart (D141 (5), (11); D143 (5)): in E17-S9 and S10, for every line §11.3 ties
   to a nominee through the candidate list that the national table prints apart, and every line the
   national table prints apart that MIT credits to a nominee (found so far: New York 1980–1992,
@@ -878,16 +880,20 @@ A cell of the New York shape (a line printed apart from the nominee's cell, whic
 may cross D051 gate 2's fail line; this PR lists any it finds, and E17-S15's plan says what follows
 (D142, Limits). Dependencies: E17-S8; D139, D140, D141, D142, D143.
 
+---
+
 **E17-S10 was split three ways on 2026-12-17** (owner ruling on the dev loop's size guard: none
 of the six editions has a text layer, so every figure is read by eye from page images).
-E17-S10, wherever D138–D149, this spec or an issue body names it, means E17-S10a–S10c together, so
-no append-only decision entry needs editing and no new D-entry is owed. #766 now tracks S10a only;
+A reference to E17-S10, wherever it appears, means E17-S10a–S10c together, so no append-only
+decision entry or other file needs editing and no new D-entry is owed. #766 now tracks S10a only;
 an earlier reference to #766 means all of E17-S10. The three run S10a → S10b → S10c, each after
 #806 and #803, and each carries every shared acceptance criterion above, scoped to its own
-editions. The original E17-S10 body is kept, collapsed, at the end of #766's body. By the same
-ruling, the hand readings of the D, R and Total columns from #730 (1976, 1992) and #732 (1980,
+editions. The original E17-S10 body is kept, collapsed, at the end of #766's body. By an owner
+ruling the same day, the hand readings of the D, R and Total columns from #730 (1976, 1992) and #732 (1980,
 1984, 1988, 1996), kept outside the repo, count as one of a figure's two readings; the architect
 sets out at each piece's plan how such a reading is recorded.
+
+---
 
 ### E17-S10a: Transcribe the 1976 and 1980 editions (scanned)
 
@@ -907,10 +913,11 @@ pinned no-figure literal and the ruled-cases literal, with the companion figure-
 Ford. New York 1980 (D149 (4)): the Conservative (256,131), Liberal (467,801) and Right-to-Life
 (24,159) lines stay in the state's total, because no official record found names a candidate on
 any of them; the Conservative line, which MIT credits to Reagan, becomes a
-`CLERK_MIT_DECIDED_DROPS` entry, pinned in the rulings tests. Also (D141 (11)): §11.3's
+`CLERK_MIT_DECIDED_DROPS` entry, which needs a second reading of New York's 1980 row listing
+the line (D149 (4), (8)), pinned in the rulings tests. Also (D141 (11)): §11.3's
 candidate-list-tied lines for 1976 and 1980, put to the owner before merge, as E17-S9; and the
 D147 (7) rulings run on both editions, recorded in the PR (#803's command). Shared ACs above.
-Dependencies: E17-S8, #732, #806, #803; D139, D140, D141, D143, D149.
+Dependencies: E17-S8, #730, #732, #806, #803; D139, D140, D141, D143, D149.
 
 ### E17-S10b: Transcribe the 1984 and 1988 editions (scanned)
 
@@ -927,9 +934,11 @@ entry on Dukakis. New York's lines printed apart, credited as owner exceptions (
 FEC *Federal Elections*: 1984 Conservative 288,244 (Reagan) and Liberal 118,324 (Mondale),
 *Federal Elections 84* p. 15; 1988 Conservative 243,457 (Bush) and Liberal 92,395 (Dukakis),
 *Federal Elections 88* p. 17. Inside another national-table cell (1984 and 1988 count them in
-Other Parties, D143 (5)) each is a `CLERK_CREDITED_LINES` entry with tie `cited`, on a cell read as
-a second reading that lists the line; in a column of its own, a `CLERK_RULED_CASES` entry; either
-way the nominee takes a figure-note entry on the nominee's own cell, and each credited line is
+Other Parties, D143 (1), (5)) each is a `CLERK_CREDITED_LINES` entry with tie `cited`, on a cell
+read as a second reading that lists the line; in a column of its own, a `CLERK_RULED_CASES`
+entry. On the `CreditedLine` path the nominee takes a `figure_note` entry on the nominee's own
+cell (D149 (3)); how the own-column path records its figure note is settled at the plan of the
+piece that first meets one (none expected in 1984 or 1988, D143 (1)). Each credited line is
 pinned in the rulings tests. 1988 Right-to-Life (20,497) is Marra's (FEC), not a spine candidate:
 it stays in the state's total. Also (D141 (11)) the candidate-list-tied lines for 1984 and 1988,
 put to the owner before merge; and the D147 (7) rulings run on both editions. Shared ACs above.
@@ -952,7 +961,7 @@ columns already include New York's Liberal, Conservative and Freedom lines (its 
 recorded as in S10b. No no-figure entry is expected in 1992 or 1996; any the detector flags gets
 one, with its companion figure note (D141 (7)). Also (D141 (11)) the candidate-list-tied lines
 for 1992 and 1996, put to the owner before merge; and the D147 (7) rulings run on both editions.
-Shared ACs above. Dependencies: S10b (#807), E17-S8, #732, #806, #803; D139, D140, D141, D143,
+Shared ACs above. Dependencies: S10b (#807), E17-S8, #730, #732, #806, #803; D139, D140, D141, D143,
 D149.
 
 ### E17-S11: Transcribe the 1956–1972 editions (party columns)
