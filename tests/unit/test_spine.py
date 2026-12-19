@@ -1,12 +1,14 @@
-"""Unit tests for :mod:`usvote.spine` — the EC-spine DB readers (#37).
+"""Unit tests for :mod:`usvote.spine` — the EC-spine DB readers (#37, #803).
 
-Offline. The two readers are the DB seam a PV source uses to derive facts from the
-loaded EC star schema; the real ``SELECT`` against Postgres runs in the ``#37``
-integration test. Here ``select_query_to_df`` is stubbed to capture the SQL each reader
-builds and to return a canned result, so the tests pin the two things that are the
-readers' whole reason to exist: the ``is_total`` bool cast the roster derivation
-requires, and the ``WHERE is_total`` getter grain (one row per candidate, not per
-state) plus the year narrowing.
+Offline. The three readers are the DB seam a popular-vote stage uses to derive facts
+from the loaded EC star schema; the real ``SELECT`` against Postgres runs in the ``#37``
+integration test for the first two and in ``tests/integration/test_spine_state_votes.py``
+for :func:`read_ec_state_votes`. Here ``select_query_to_df`` is stubbed to capture the
+SQL each reader builds and to return a canned result, so the tests pin what the readers
+exist for: the ``is_total`` bool cast the roster derivation requires, the
+``WHERE is_total`` getter grain (one row per candidate, not per state), the per-state
+grain of :func:`read_ec_state_votes`, and the year narrowing. :func:`ev_recipients`, the
+pure shaping of the third reader's frame, is tested on hand-written frames.
 """
 
 from __future__ import annotations

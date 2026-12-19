@@ -52,9 +52,10 @@ from usvote.transcription_rulings import (
 
 #: The (year, state) pairs an edition prints no figure for, which the full check skips
 #: (D140 (4): 1964's District of Columbia). D140 (4) puts that set in a Clerk-scoped
-#: constant with its own test and ``docs/corrections.md`` row; it does not exist yet,
-#: and wiring it here in its place is an acceptance criterion recorded on #770. Empty is
-#: correct for every edition committed today (2000–2024).
+#: constant with its own test and ``docs/corrections.md`` row, which #770 creates; one
+#: of #770's acceptance criteria makes that set this constant, filled in place or
+#: replaced under one name, never a second set. Until then this is its empty
+#: placeholder, correct for every edition committed today (2000–2024).
 PRINTS_NO_FIGURE: tuple[tuple[int, str], ...] = ()
 
 

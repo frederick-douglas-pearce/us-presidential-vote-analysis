@@ -105,7 +105,8 @@ on a partial grid for a research year.
    whose recipients differ between the cast and counted measures fails the run and needs an owner
    ruling, documented as the electoral-vote count-status differences are. Paste the output into
    the transcription story's PR: it is the record D147 (7) asks for. Exit status: 0 no problem,
-   1 a problem or a failed connection or read, 2 a year with no committed transcription.
+   1 a problem or a failed connection or read, 2 a year with no committed transcription or
+   no password (`PGPASSWORD` unset and no terminal to prompt on).
 
 4. **Compare with MIT:**
 

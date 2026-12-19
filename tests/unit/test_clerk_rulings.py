@@ -126,6 +126,35 @@ def test_a_counted_recipient_absent_from_cast_is_checked_and_reported() -> None:
     assert "differ between the counted measure" in run.problems[2]
 
 
+def test_a_state_with_cast_recipients_only_is_a_difference() -> None:
+    """The comparison reads both measures' states, not only the counted ones."""
+    cast = {**ONE_EACH, "Extra": frozenset({BYRD})}
+    run = _run(ONE_EACH, cast)
+    assert run.states == 4
+    assert run.cast_agrees is False
+    assert run.problems == (
+        "1960 Extra: the electoral-vote recipients differ between the counted measure "
+        "[] and the cast measure ['Harry Byrd']; this needs an owner ruling, "
+        "documented as the electoral-vote count-status differences are",
+    )
+
+
+def test_a_state_with_counted_recipients_only_is_checked_and_a_difference() -> None:
+    counted = {**ONE_EACH, "Extra": frozenset({BYRD})}
+    run = _run(counted, ONE_EACH)
+    assert run.states == 5
+    assert run.cast_agrees is False
+    assert run.problems == (
+        "electoral-vote recipients given for ['Extra'], which have no row in the 1960 "
+        "edition and are not in the prints-no-figure set",
+        "1960 'Extra': 'Harry Byrd', who has electoral votes and no figure, needs a "
+        "ruled case (D141 (10))",
+        "1960 Extra: the electoral-vote recipients differ between the counted measure "
+        "['Harry Byrd'] and the cast measure []; this needs an owner ruling, "
+        "documented as the electoral-vote count-status differences are",
+    )
+
+
 def test_no_recipients_at_all_says_the_warehouse_has_no_rows() -> None:
     assert _run({}).problems == ("the warehouse has no EC state rows for 1960",)
 
@@ -170,6 +199,6 @@ def test_the_committed_literals_reach_the_full_check(
 
 
 def test_the_prints_no_figure_set_is_empty_until_d140_4_exists() -> None:
-    """Every committed edition (2000–2024) prints a figure for every state; #770 wires
-    D140 (4)'s constant in its place."""
+    """Every committed edition (2000–2024) prints a figure for every state. One of
+    #770's acceptance criteria makes D140 (4)'s set this constant."""
     assert rulings.PRINTS_NO_FIGURE == ()

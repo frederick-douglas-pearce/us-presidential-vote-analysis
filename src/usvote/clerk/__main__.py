@@ -29,8 +29,9 @@ Four subcommands (D027):
   every year in ``TRANSCRIBED_YEARS``), with each state's electoral-vote recipients read
   from the local warehouse (:func:`usvote.spine.read_ec_state_votes`) on the counted
   measure, and the cast measure compared. It needs the libpq ``PG*`` settings, with
-  ``PGPASSWORD`` set (it prompts otherwise). Exit 1 on any problem or a failed
-  connection or read, 2 on a year with no committed transcription.
+  ``PGPASSWORD`` set (it prompts otherwise, and exits 2 when there is no terminal to
+  prompt on). Exit 1 on any problem or a failed connection or read, 2 on a year with
+  no committed transcription or no password.
 
 **There is no bare default yet.** D027 gives each package a named default subcommand;
 MIT's is ``load`` (D027), and Census took the same (D059 (10)). The Clerk has no
@@ -158,13 +159,20 @@ def _run_check(targets: Sequence[str]) -> int:
 
 def _connect() -> DBC:
     """Connect to the warehouse from the libpq ``PG*`` settings (each defaulted by
-    :func:`usvote.config.db_config_from_env`), prompting for the password when
-    ``PGPASSWORD`` is unset. Raises :class:`DBConnectionError`."""
+    :func:`usvote.config.db_config_from_env` but the password), prompting for the
+    password when ``PGPASSWORD`` is unset. Raises :class:`ConfigError` when the prompt
+    can read no password (no terminal and nothing on stdin), and
+    :class:`DBConnectionError` when the connection fails."""
     db_config: dict[str, Any] = config.db_config_from_env(os.environ)
     if "password" not in db_config:
-        db_config["password"] = getpass.getpass(
-            f"Password for {db_config['user']}@{db_config['host']}: "
-        )
+        try:
+            db_config["password"] = getpass.getpass(
+                f"Password for {db_config['user']}@{db_config['host']}: "
+            )
+        except EOFError as e:
+            raise ConfigError(
+                "PGPASSWORD is not set and there is no terminal to prompt for it"
+            ) from e
     return DBC(db_config)
 
 
@@ -190,6 +198,9 @@ def _run_rulings(years: Sequence[int]) -> int:
         return 2
     try:
         dbc = _connect()
+    except ConfigError as e:
+        print(f"Configuration error: {e}", file=sys.stderr)
+        return 2
     except DBConnectionError as e:
         print(e, file=sys.stderr)
         return 1

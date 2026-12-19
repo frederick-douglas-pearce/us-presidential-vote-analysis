@@ -1,8 +1,9 @@
 """EC-spine readers — the DB seam a PV source uses to derive facts from the spine.
 
-Three ``SELECT``s of the loaded EC star schema (``dwh.votes``/``dwh.candidate``), each
-returning the exact frame a popular-vote stage expects across its dependency-injection
-seam:
+Three ``SELECT``s of the loaded EC star schema (``dwh.votes``/``dwh.candidate``): the
+first two each return the exact frame a UCSB stage expects across its
+dependency-injection seam, and the third a frame :func:`ev_recipients` shapes for the
+Clerk's ruling check:
 
 - :func:`read_ec_participation` — the ``dwh.votes`` participation frame
   :func:`usvote.ucsb.transform.transform_ucsb` builds the D024 roster from.
@@ -26,7 +27,8 @@ Their frames are passed to the stages rather than queried inside them, so every 
 transform/reconcile test and the Clerk rulings tests stay offline (the frames or the
 mappings come from committed fixtures or hand-written literals); this module is the one
 place the real DB read happens. The first two are exercised by the ``#37`` integration
-test; :func:`read_ec_state_votes` by the owner's ``rulings`` run (#803).
+test; :func:`read_ec_state_votes` by ``tests/integration/test_spine_state_votes.py``
+(and by the owner's ``rulings`` run, #803).
 """
 
 from __future__ import annotations

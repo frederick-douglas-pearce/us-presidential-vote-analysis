@@ -6,11 +6,12 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import psycopg2
 import pytest
 
 from usvote.clerk import __main__ as cli
 from usvote.clerk.config import CLERK_CORPUS_DIR_VAR
-from usvote.clerk.rulings import PRINTS_NO_FIGURE, RulingsRun
+from usvote.clerk.rulings import RulingsRun
 from usvote.clerk.scrape import ClerkCorpusError, Verification
 from usvote.db import DBConnectionError
 from usvote.transcription import TRANSCRIBED_YEARS, edition_dir
@@ -113,14 +114,23 @@ class FakeDBC:
         self.closed = True
 
 
-#: 2000 rows for two states, counted and cast agreeing; and a 2004 row.
+#: Hand-written rows, not history. 2000: two states, and a cast vote for "Test Elector"
+#: in Alaska that was not counted, so the two measures differ there. 2004: one state whose
+#: counted votes went to two candidates.
 STATE_VOTES = pd.DataFrame(
     {
-        "year": [2000, 2000, 2000, 2004],
-        "state": ["Alabama", "Alaska", "Alaska", "Alabama"],
-        "candidate": ["George W. Bush", "George W. Bush", "Al Gore", "George W. Bush"],
-        "president_electoral_votes": [9, 3, 0, 9],
-        "president_electoral_votes_counted": [9, 3, 0, 9],
+        "year": [2000, 2000, 2000, 2000, 2004, 2004],
+        "state": ["Alabama", "Alaska", "Alaska", "Alaska", "Alabama", "Alabama"],
+        "candidate": [
+            "George W. Bush",
+            "George W. Bush",
+            "Al Gore",
+            "Test Elector",
+            "George W. Bush",
+            "John Kerry",
+        ],
+        "president_electoral_votes": [9, 3, 0, 1, 8, 1],
+        "president_electoral_votes_counted": [9, 3, 0, 0, 8, 1],
     }
 )
 
@@ -138,11 +148,12 @@ def warehouse(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     def run(path: Path, **kwargs: Any) -> RulingsRun:
         seen["runs"].append((path, kwargs))
         problems = seen.get("problems", {}).get(kwargs["year"], ())
+        counted = kwargs["counted"]
         return RulingsRun(
             year=kwargs["year"],
-            states=len(kwargs["counted"]),
-            cast_agrees=kwargs["counted"] == kwargs["cast"],
-            splits=(),
+            states=len(counted),
+            cast_agrees=counted == kwargs["cast"],
+            splits=tuple(sorted(s for s, names in counted.items() if len(names) > 1)),
             problems=tuple(problems),
         )
 
@@ -152,8 +163,12 @@ def warehouse(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 
 def test_rulings_runs_each_named_year_on_its_own_recipients(
-    warehouse: dict[str, Any], capsys: pytest.CaptureFixture[str]
+    warehouse: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
+    sentinel = ((1964, "District of Columbia"),)
+    monkeypatch.setattr(cli, "PRINTS_NO_FIGURE", sentinel)
     assert cli.main(["rulings", "2004", "2000"]) == 0
     assert warehouse["reads"] == [[2000, 2004]]
     assert warehouse["dbc"].closed
@@ -164,15 +179,22 @@ def test_rulings_runs_each_named_year_on_its_own_recipients(
         "Alabama": frozenset({"George W. Bush"}),
         "Alaska": frozenset({"George W. Bush"}),
     }
-    assert run_2000["cast"] == run_2000["counted"]
-    assert run_2004["counted"] == {"Alabama": frozenset({"George W. Bush"})}
-    assert run_2000["skip"] is PRINTS_NO_FIGURE
+    assert run_2000["cast"] == {
+        "Alabama": frozenset({"George W. Bush"}),
+        "Alaska": frozenset({"George W. Bush", "Test Elector"}),
+    }
+    assert run_2004["counted"] == {
+        "Alabama": frozenset({"George W. Bush", "John Kerry"}),
+    }
+    assert run_2004["cast"] == run_2004["counted"]
+    assert run_2000["skip"] is sentinel
+    assert run_2004["skip"] is sentinel
     out = capsys.readouterr().out
     assert out.splitlines() == [
-        "2000: 2 states; cast agrees with counted: yes; states with more than one "
+        "2000: 2 states; cast agrees with counted: no; states with more than one "
         "recipient: []; problems: 0",
         "2004: 1 states; cast agrees with counted: yes; states with more than one "
-        "recipient: []; problems: 0",
+        "recipient: ['Alabama']; problems: 0",
     ]
 
 
@@ -217,13 +239,22 @@ def test_rulings_reports_a_connection_failure(
     assert "Unable to connect" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    "error",
+    [
+        pd.errors.DatabaseError('relation "dwh.votes" does not exist'),
+        psycopg2.Error("server closed the connection unexpectedly"),
+    ],
+    ids=["pandas", "psycopg2"],
+)
 def test_rulings_reports_a_failed_read_and_closes_the_connection(
     warehouse: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    error: Exception,
 ) -> None:
     def broken(dbc: Any, *, years: Any) -> pd.DataFrame:
-        raise pd.errors.DatabaseError('relation "dwh.votes" does not exist')
+        raise error
 
     monkeypatch.setattr(cli, "read_ec_state_votes", broken)
     assert cli.main(["rulings", "2000"]) == 1
@@ -251,3 +282,51 @@ def test_connect_prompts_for_a_missing_password(monkeypatch: pytest.MonkeyPatch)
     (used,) = configs
     assert used["password"] == "typed"
     assert used["user"] == "owner"
+
+
+def _no_pg_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    for var in ("PGHOST", "PGPORT", "PGUSER", "PGDATABASE", "PGPASSWORD"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("PGUSER", "owner")
+
+
+def test_connect_uses_pgpassword_without_prompting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _no_pg_settings(monkeypatch)
+    monkeypatch.setenv("PGPASSWORD", "from-env")
+    configs: list[dict[str, Any]] = []
+
+    def fake_dbc(config: dict[str, Any]) -> Any:
+        configs.append(config)
+        return object()
+
+    def no_prompt(prompt: str) -> str:
+        raise AssertionError("prompted although PGPASSWORD is set")
+
+    monkeypatch.setattr(cli, "DBC", fake_dbc)
+    monkeypatch.setattr(cli.getpass, "getpass", no_prompt)
+    cli._connect()
+    assert [c["password"] for c in configs] == ["from-env"]
+
+
+def test_rulings_without_a_password_or_a_terminal_exits_2(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """No ``PGPASSWORD`` and nothing to prompt on: a configuration error, not a
+    traceback, and no connection is attempted (AC1; #803 review, owner option (a))."""
+    _no_pg_settings(monkeypatch)
+
+    def no_terminal(prompt: str) -> str:
+        raise EOFError
+
+    def no_dbc(config: dict[str, Any]) -> Any:
+        raise AssertionError("connected")
+
+    monkeypatch.setattr(cli.getpass, "getpass", no_terminal)
+    monkeypatch.setattr(cli, "DBC", no_dbc)
+    assert cli.main(["rulings", "2000"]) == 2
+    assert capsys.readouterr().err == (
+        "Configuration error: PGPASSWORD is not set and there is no terminal to "
+        "prompt for it\n"
+    )

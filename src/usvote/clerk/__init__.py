@@ -5,7 +5,7 @@ Its source-name literal, :data:`usvote.pv.source.SOURCE_CLERK`, lives in
 :mod:`usvote.pv.source`, not here, so the shared popular-vote layer can name it without
 importing a source subpackage (the D006 ``source -> pv`` direction).
 
-What is here today (E17-S7):
+What is here today (E17-S7, and #803's ``rulings``):
 
 - :mod:`usvote.clerk.sources`: the Clerk edition catalog, the committed sha256 pin for
   each of the 27 editions (D138 (d)). Stdlib-only.
