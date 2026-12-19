@@ -126,6 +126,18 @@ def test_a_counted_recipient_absent_from_cast_is_checked_and_reported() -> None:
     assert "differ between the counted measure" in run.problems[2]
 
 
+def test_recipients_of_the_same_number_but_different_names_are_a_difference() -> None:
+    """The comparison is of names, not of how many recipients each measure has."""
+    cast = {**ONE_EACH, "Alabama": frozenset({ROE})}
+    run = _run(ONE_EACH, cast)
+    assert run.cast_agrees is False
+    assert run.problems == (
+        "1960 Alabama: the electoral-vote recipients differ between the counted "
+        "measure ['John Doe'] and the cast measure ['Richard Roe']; this needs an owner "
+        "ruling, documented as the electoral-vote count-status differences are",
+    )
+
+
 def test_a_state_with_cast_recipients_only_is_a_difference() -> None:
     """The comparison reads both measures' states, not only the counted ones."""
     cast = {**ONE_EACH, "Extra": frozenset({BYRD})}

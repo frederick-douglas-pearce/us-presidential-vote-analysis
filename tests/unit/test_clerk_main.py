@@ -209,11 +209,17 @@ def test_rulings_with_no_year_runs_every_transcribed_year(
 def test_rulings_exits_1_and_prints_each_problem(
     warehouse: dict[str, Any], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    warehouse["problems"] = {2004: ("a problem", "another")}
+    """The problems are on the first year and the last is clean: a problem in any year
+    fails the run, not only one in the last year run."""
+    warehouse["problems"] = {2000: ("a problem", "another")}
     assert cli.main(["rulings", "2000", "2004"]) == 1
     captured = capsys.readouterr()
-    assert "2004: 1 states; cast agrees with counted: yes" in captured.out
-    assert "problems: 2" in captured.out
+    assert captured.out.splitlines() == [
+        "2000: 2 states; cast agrees with counted: no; states with more than one "
+        "recipient: []; problems: 2",
+        "2004: 1 states; cast agrees with counted: yes; states with more than one "
+        "recipient: ['Alabama']; problems: 0",
+    ]
     assert captured.err.splitlines() == ["- a problem", "- another"]
 
 
