@@ -159,6 +159,13 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(1976, "District of Columbia", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
     RuledCase(1976, "Washington", "cell", "Ford", "candidate", "figure_note", "1976 edition, p. 57; electoral vote for Reagan (D141 (7))", "Gerald R. Ford"),  # noqa: E501
     RuledCase(1976, "Washington", "no_figure_candidate", "Ronald Reagan", "no_figure", "none", "1976 edition, p. 57; electoral vote for Reagan (D141 (7))"),  # noqa: E501
+    # 1980 (#766, D150): the five Other cells' notes name minor parties; New York's
+    # lines stay in the state's total, with a served note (D149 (4), (5)).
+    RuledCase(1980, "California", "cell", "Other", "state_total", "none", "1980 edition, p. 73, note 1 (p. 74)"),  # noqa: E501
+    RuledCase(1980, "Kentucky", "cell", "Other", "state_total", "none", "1980 edition, p. 73, note 2 (p. 74)"),  # noqa: E501
+    RuledCase(1980, "New Jersey", "cell", "Other", "state_total", "none", "1980 edition, p. 73, note 3 (p. 74)"),  # noqa: E501
+    RuledCase(1980, "New York", "cell", "Other", "state_total", "state_total_note", "1980 edition, p. 73, note 4 (p. 74); a line printed apart (D149 (4))"),  # noqa: E501
+    RuledCase(1980, "North Dakota", "cell", "Other", "state_total", "none", "1980 edition, p. 73, note 5 (p. 74)"),  # noqa: E501
     RuledCase(2000, "Alabama", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 1"),  # noqa: E501
     RuledCase(2000, "Arizona", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 2"),  # noqa: E501
     RuledCase(2000, "California", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 3"),  # noqa: E501
@@ -426,7 +433,7 @@ CLERK_CREDITED_LINES: tuple[CreditedLine, ...] = (
 @dataclass(frozen=True)
 class DecidedDrop:
     """One line MIT credits to a candidate that the Clerk's figures do not, with the
-    decision that leaves it out (D149 (5), (8)). ``line`` is the line's label and
+    decision that leaves it out (D149 (4), (5), (8)). ``line`` is the line's label and
     ``figure`` its figure as a second reading in the state's row lists them
     (:func:`decided_drop_problems` checks both); a key's drops add up to the amount by
     which MIT's figure for the candidate exceeds the Clerk's. E17-S14 (#770) will check
@@ -444,9 +451,10 @@ class DecidedDrop:
         return (self.year, self.state, self.candidate, self.line)
 
 
-#: Every decided drop (D149). 1980 New York's Conservative line joins in E17-S10.
+#: Every decided drop (D149 (4), (5), (8)).
 # fmt: off
 CLERK_MIT_DECIDED_DROPS: tuple[DecidedDrop, ...] = (
+    DecidedDrop(1980, "New York", "Ronald Reagan", "Conservative", 256131, "D149 (4): no official record found names a candidate on the line"),  # noqa: E501
     DecidedDrop(2016, "Maryland", "Donald J. Trump", "Write-in (Republican)", 259, "D149 (5): the Maryland State Board of Elections names other filed write-in candidates"),  # noqa: E501
     DecidedDrop(2016, "Maryland", "Hillary Clinton", "Write-in (Democratic)", 78, "D149 (5): the Maryland State Board of Elections names other filed write-in candidates"),  # noqa: E501
 )
@@ -754,9 +762,9 @@ def credited_line_problems(
 def decided_drop_problems(
     t: Transcription, *, drops: Iterable[DecidedDrop]
 ) -> list[str]:
-    """Every decided drop of ``t``'s year that ``t`` does not bear out (D149 (5)): a
-    second reading in the state's row must list ``<line> <figure>`` as one of its
-    `` + ``-separated lines, so the drop names a line the edition prints."""
+    """Every decided drop of ``t``'s year that ``t`` does not bear out (D149 (4),
+    (8)): a second reading in the state's row must list ``<line> <figure>`` as one of
+    its `` + ``-separated lines, so the drop names a line the edition prints."""
     year = t.edition.year
     problems: list[str] = []
     for d in drops:

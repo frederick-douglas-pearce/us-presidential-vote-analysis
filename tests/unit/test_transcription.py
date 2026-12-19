@@ -189,6 +189,8 @@ PAIRED_NOMINEES: dict[tuple[int, str], tuple[str, str]] = {
     # electoral-column pairing (D141 (1), D150).
     (1976, "carter"): ("Jimmy Carter", ""),
     (1976, "ford"): ("Gerald R. Ford", ""),
+    (1980, "dem"): ("Jimmy Carter", "ev_carter"),
+    (1980, "rep"): ("Ronald Reagan", "ev_reagan"),
     (2000, "dem"): ("Albert Gore Jr.", "ev_gore"),
     (2000, "rep"): ("George W. Bush", "ev_bush"),
     (2004, "dem"): ("John F. Kerry", "ev_kerry"),

@@ -1,0 +1,17 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_carter	Jimmy Carter	73	electoral			
+ev_reagan	Ronald Reagan	73	electoral			
+dem	Democrat	73	popular	Democrat	Jimmy Carter	ev_carter
+rep	Republican	73	popular	Republican	Ronald Reagan	ev_reagan
+ind	Independent	73	popular	Independent		
+lib	Libertarian	73	popular	Libertarian		
+citizens	Citizens	73	popular	Citizens		
+swp	Socialist Workers	73	popular	Socialist Workers		
+comm	Communist	73	popular	Communist		
+aip	American Independent	73	popular	American Independent		
+american	American	73	popular	American		
+ww	Workers World	73	popular	Workers World		
+statesman	Statesman	73	popular	Statesman		
+socialist	Socialist	73	popular	Socialist		
+other	Other	73	popular			
+writein	Write-in	73	popular			

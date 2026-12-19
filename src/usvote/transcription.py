@@ -169,7 +169,7 @@ QUALIFIERS: tuple[str, ...] = get_args(Qualifier)
 #: or a year listed with no edition, fails.
 #: Each transcription story (E17-S9 to S13) adds its years in the same change.
 TRANSCRIBED_YEARS: frozenset[int] = frozenset(
-    {1976, 2000, 2004, 2008, 2012, 2016, 2020, 2024}
+    {1976, 1980, 2000, 2004, 2008, 2012, 2016, 2020, 2024}
 )
 
 _COLUMN_ID = re.compile(r"[a-z][a-z0-9_]*")
