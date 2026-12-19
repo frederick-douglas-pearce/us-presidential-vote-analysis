@@ -56,6 +56,7 @@ DOE, ROE, BYRD = "John Doe", "Richard Roe", "Harry Byrd"
 #: ``CLERK_RULED_CASES`` in the same change.
 PINNED_NO_FIGURE: frozenset[tuple[int, str, str]] = frozenset(
     {
+        (1976, "Washington", "Ronald Reagan"),
         (2004, "Minnesota", "John Edwards"),
         (2016, "Hawaii", "Bernie Sanders"),
         (2016, "Texas", "Ron Paul"),
@@ -735,9 +736,10 @@ PINNED_CREDITED: frozenset[tuple[int, str, str, int]] = frozenset(
         (2024, "New York", "Kamala D. Harris", 277820),
     }
 )
-#: The decided drops (D149 (5)): (year, state, candidate, figure).
+#: The decided drops (D149 (4), (5), (8)): (year, state, candidate, figure).
 PINNED_DROPS: frozenset[tuple[int, str, str, int]] = frozenset(
     {
+        (1980, "New York", "Ronald Reagan", 256131),
         (2016, "Maryland", "Donald J. Trump", 259),
         (2016, "Maryland", "Hillary Clinton", 78),
     }

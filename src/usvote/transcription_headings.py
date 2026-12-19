@@ -72,9 +72,26 @@ class HeadingEntry:
 #: (year, printed heading) → its party codes (D147). E17-S9 (#765) adds 2000–2024:
 #: the Democratic, Republican and Libertarian headings to their codes, and every other
 #: heading to the empty set, since no other code in the vocabulary names a party these
-#: editions print (D148).
+#: editions print (D148). E17-S10a (#766) adds 1980 by the same rule; 1976 prints
+#: candidate columns with no party and takes no key (D150 (4)).
 # fmt: off
 CLERK_HEADING_MAP: Mapping[tuple[int, str], HeadingEntry] = {
+    # 1980 (#766, D150): as 2000–2024; American and American Independent take no code
+    # (the vocabulary's are the 1856 and 1968 parties).
+    (1980, "Democrat"): HeadingEntry(frozenset({"democratic"}), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Republican"): HeadingEntry(frozenset({"republican"}), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Independent"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Libertarian"): HeadingEntry(frozenset({"libertarian"}), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Citizens"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Socialist Workers"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Communist"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "American Independent"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "American"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Workers World"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Statesman"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Socialist"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Other"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
+    (1980, "Write-in"): HeadingEntry(frozenset(), "1980 edition, p. 73"),  # noqa: E501
     (2000, "Democratic"): HeadingEntry(frozenset({"democratic"}), "2000 edition, p. 74"),  # noqa: E501
     (2000, "Republican"): HeadingEntry(frozenset({"republican"}), "2000 edition, p. 74"),  # noqa: E501
     (2000, "Independent"): HeadingEntry(frozenset(), "2000 edition, p. 74"),

@@ -224,3 +224,32 @@ def test_the_2000_2024_heading_codes_follow_d148() -> None:
         (year, heading): D148_HEADING_CODES.get(heading, frozenset())
         for (year, heading) in entries
     }
+
+
+#: D150's rule for the scanned 1976–1996 editions, hand-written: these headings map to
+#: these codes, and every other heading those editions print maps to the empty set.
+#: "American" and "American Independent" take none: the vocabulary's ``american`` is the
+#: 1856 party and ``american_independent`` the 1968 one, and no citation ties a later
+#: party of either name to them. 1976 prints candidate columns with no party, so it
+#: takes no key at all (D139 (4)).
+D150_HEADING_CODES: dict[str, frozenset[str]] = {
+    "Democrat": frozenset({"democratic"}),
+    "Democratic": frozenset({"democratic"}),
+    "Republican": frozenset({"republican"}),
+    "Libertarian": frozenset({"libertarian"}),
+}
+
+
+def test_the_1976_1996_heading_codes_follow_d150() -> None:
+    entries = {k: v for k, v in CLERK_HEADING_MAP.items() if 1976 <= k[0] <= 1996}
+    assert entries, "no 1976–1996 heading-map entry"
+    assert {k[0] for k in entries} >= {1980}
+    assert not {k for k in entries if k[0] == 1976}
+    assert {
+        (year, heading): entry.codes for (year, heading), entry in entries.items()
+    } == {
+        (year, heading): D150_HEADING_CODES.get(heading, frozenset())
+        for (year, heading) in entries
+    }
+    assert entries[(1980, "American")].codes == frozenset()
+    assert entries[(1980, "American Independent")].codes == frozenset()
