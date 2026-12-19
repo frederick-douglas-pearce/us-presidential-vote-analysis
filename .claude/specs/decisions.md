@@ -10044,3 +10044,120 @@ labeled with the nominee's own party whose figure already includes the lines.
 - **Why crediting a line out of a cell is narrow enough.** The edition prints each line's
   figure, in the national table's note or in the state section, so nothing is computed;
   the cell and the state's total stay as printed.
+
+## D150: The Clerk's 1976 and 1980 national tables are transcribed, and scanned editions are read by a set procedure (settles E17-S10a)
+
+**Date:** 2026-12-19
+**Status:** Accepted by the owner on 2026-12-19, on #766's plan with the architect's review
+(O1 the reading procedure, O2 the prior readings, O3 an owner spot-check, O4 New York 1980's
+served note). The lines printed apart (8), the measure headings (9), the spot-check and the
+D147 (7) run are put to the owner on #766's PR before merge.
+**Evidence:** #766's plan and the architect's review of it; the 1976 national table (PDF
+pp. 56–57) and state sections (pp. 2–55); the 1980 national table (pp. 73–74) and state
+sections (pp. 2–72).
+**Builds:** D137 (3); D139 (4); D140 (1), (2); D141 (1), (5), (7), (10), (11); D143 (3), (5);
+D145 (7), (11); D146; D147; D148 (1), (5); D149 (4), (5), (8).
+
+**Context.** E17-S10a commits the first two of the 20 editions that have no text layer, so
+every figure is read by eye from page images. E17-S10 was split three ways (#809); this
+piece is 1976 and 1980. The owner ruled (2026-12-17) that #730's and #732's hand readings of
+the Democratic, Republican and Total columns count as one of a figure's two readings, and asked
+the plan to set out how such a reading is recorded and how a scanned edition is read.
+
+**Decision.**
+- **(1) Reading a scanned edition (binds S10b, S10c and S11–S13).**
+  - The national table is rendered at 300 dpi, rotated upright and **deskewed**, then read by
+    eye row by row. A machine OCR of the same pages is compared with that reading as a
+    cross-check; it is not a recorded reading.
+  - **Every row and every column is added up against its printed total before any second
+    reading.** A sum that fails is re-read on the image first.
+  - **The second reading is in the state's own section,** by blind readers: subagents given
+    the state and its page images only, never a transcribed figure (the method of #735). They
+    transcribe the state's "For Presidential Electors" block and its recapitulation's
+    "Presidential electors" row, with any note on either. A table figure is a `second_reading`
+    where a line of that state, whose label agrees with the figure's column, prints the same
+    figure (the candidate list first, then the recapitulation); where several agreeing lines
+    add up to it (`lines` lists them, and they must sum to the cell); or where the figure is
+    printed in a note of that printing (1976 Wisconsin's recapitulation: "Includes 4,298 votes
+    for Socialist Party, ..."), which counts as a line
+    of the printing the note sits in. A state's own label for a candidate's line (1976
+    California's "Peace and Freedom" for Wright) agrees where the figure is printed once in
+    the block, and the reading's note names the label.
+  - A figure printed nowhere in the edition but the national table (a state section that
+    prints it only inside a lumped line) takes `eye_check`, after a second blind reader
+    re-reads it on the national table.
+  - A printing that disagrees with the national table is recorded by a `differs` constant
+    (D146 (5)); the reading comes from the printing that agrees.
+  - OCR matching of the state sections, which the plan proposed, is not used for these scans:
+    their OCR separates labels from figures and loses blocks across pages, so it agreed on
+    about half the figures. Blind reading replaced it for every block.
+  - The owner spot-checks a sample (O3).
+- **(2) The prior hand readings (owner ruling, 2026-12-17).** #730's 1976 and #732's 1980 hand
+  readings of the Democratic, Republican and Total columns (kept outside the repository:
+  `clerk_work/hand_1976.tsv` and `clerk_work/732/hand_1980.tsv`) are reading 1 for those
+  cells; this story's eye reading of the table checks them, and all 309 agree. Every figure
+  still takes a second reading in another printing, as (1) says, so `readings.tsv` records no
+  new status. Recording the hand reading as the second reading was rejected: it reads the same
+  printing, and it would have passed 1976 Colorado's, Indiana's and Iowa's other printings
+  unchecked.
+- **(3) Skew, not a shifted print.** On 1980's p. 74 several columns looked a line below their
+  state. Deskewing the scan (0.79°) aligned every row, so it was the scan, not the print.
+  Readers of later editions deskew before reading; a row's sum still catches a figure read on
+  the wrong row.
+- **(4) Columns and headings.** 1976 prints candidate columns, as D139 (4) says: Carter's and
+  Ford's columns name those spine candidates, no other popular-vote column names one, and no
+  heading prints a party, so 1976 takes no heading-map key. Reagan has an electoral-vote
+  column and no popular-vote column. 1980 prints party columns; its Democrat and Republican
+  columns are paired with Carter and Reagan by D148 (1). 1980's headings map as 2000–2024's
+  do, with Democrat, Republican and Libertarian to their codes and every other heading to the
+  empty set. That includes "American" and "American Independent": the vocabulary's
+  `american` is the 1856 party and `american_independent` the 1968 one, and nothing cited ties
+  a 1980 party of either name to them.
+- **(5) The records (1976; 1980 needs none).**
+  - Colorado's printed total, 1,081,439, is one under its cells. The candidate list prints the
+    same lines and the recapitulation the same total. A `printed_mismatch` of −1 on Colorado's
+    total, and one on the TOTAL row's total, which carries it into the national sum.
+  - Arkansas's 389 is printed under Maddox, and the candidate list and recapitulation label it
+    American Independent, his line. The Anderson and Maddox column totals count it under
+    Anderson: `printed_mismatch` +389 and −389 on those two TOTAL-row cells. The figure stands
+    where it is printed.
+  - `differs`, the recapitulation agreeing with the table: Indiana Ford (the candidate list
+    prints 1,183,958); ten Iowa cells (Carter, Ford, MacBride, McCarthy, Camejo, Hall,
+    Anderson, Levin, Zeidler, Other; the candidate list's lines sum to 1,279,309 against
+    1,279,306); Mississippi MacBride (2,606); Washington Anderson (1,046, where the
+    recapitulation's note gives 5,046). `differs`, the candidate list agreeing: Nebraska Ford
+    and MacBride (the recapitulation prints 359,217 and 1,146 but a total that only the
+    candidate list's lines add up to).
+  - Groupings are not disagreements. A recapitulation column that lumps several lines (1976
+    Wisconsin's Independent 35,886, McCarthy's 34,943 and Wright's 943; the footnoted
+    "Independent" and "Other" cells of both years) takes no constant.
+- **(6) Readings.** 1976: 391 figures, 315 `second_reading` from the candidate list, 69 from the
+  recapitulation, 7 `eye_check` (Massachusetts Bubar, Wright and Other, inside its Scattering
+  1,401; Washington Wright and Zeidler; Wisconsin Wright; Wyoming Other). 1980: 410 figures,
+  360 from the candidate list, 50 from the recapitulation. No digit is `digit_unclear`.
+- **(7) Ruled cases.** Every noted cell in both years is an Other cell, ruled `state_total`
+  with grain `none` (D148 I1), except 1980 New York's. That cell's note says it includes the
+  Liberal (467,801), Conservative (256,131) and Right-to-Life (24,159) lines; it is ruled
+  `state_total` with grain `state_total_note`, as Maryland 2016's is (D149 (5)), because MIT
+  credits the Conservative line to Reagan (D148 (8)). E17-S19's served state-total note keys
+  gain (1980, New York). 1976 Washington's elector for Reagan is a no-figure entry, paired with
+  a `figure_note` entry on Ford's Washington cell (D141 (7)).
+- **(8) Lines printed apart (D141 (11), D143 (5), D149 (4)).** 1976: New York's Liberal and
+  Conservative lines, which the candidate list ties to Carter and Ford, are inside their
+  candidate columns (each cell is the sum of its two lines, as MIT's figures are); no line is
+  printed apart. Those cells carry no note, so no served note says they include the lines.
+  1980: New York's Conservative line is the decided drop D149 (4) set; MIT's Reagan figure
+  exceeds the Clerk's by exactly 256,131, so D149 (8)'s equation holds. MIT credits no other
+  line printed apart to a nominee in either year. Its other differences, 1976 Indiana's and
+  Iowa's Republican figures, follow the candidate lists recorded in (5). The split moves
+  D149 (4)'s 1984–1992 entries to S10b (#807) and S10c (#808).
+- **(9) Measure and denominator (D140 (1), (2)).** Both title pages print "Showing the highest
+  vote for presidential electors", D137 (3)'s wording (the 1976 scan clips "Congress" at the
+  page edge). Neither edition defines its totals; both print them.
+- **(10) Calibration for S10b and S10c.** 801 popular-vote figures (391 and 410), 22 notes,
+  12 blind readers of about nine states each, and one blind re-read of seven table cells.
+
+**Rationale.** A row and a column total catch any single misread in the table, and a blind
+reading in another printing catches a misread total or a figure on the wrong row. Neither
+reader sees the other's figure, so their agreement is evidence; where printings disagree, the
+constant records it and the table's figure stands (D141 (1)).
