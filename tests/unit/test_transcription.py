@@ -185,6 +185,10 @@ def test_the_1932_states_and_candidates_are_spelled_as_the_spine_spells_them() -
 #: nominees' nominating parties: (year, popular column) → (candidate, electoral column).
 #: Never derived from ``columns.tsv``, which it checks.
 PAIRED_NOMINEES: dict[tuple[int, str], tuple[str, str]] = {
+    # 1976 prints candidate columns: the column names its candidate, with no
+    # electoral-column pairing (D141 (1), D150).
+    (1976, "carter"): ("Jimmy Carter", ""),
+    (1976, "ford"): ("Gerald R. Ford", ""),
     (2000, "dem"): ("Albert Gore Jr.", "ev_gore"),
     (2000, "rep"): ("George W. Bush", "ev_bush"),
     (2004, "dem"): ("John F. Kerry", "ev_kerry"),

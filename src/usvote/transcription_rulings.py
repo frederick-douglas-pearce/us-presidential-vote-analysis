@@ -138,6 +138,27 @@ class RuledCase:
 #: pair; a district split takes an entry on each recipient's own cell, with no note.
 # fmt: off
 CLERK_RULED_CASES: tuple[RuledCase, ...] = (
+    # 1976 (#766, D150): the Other cells' notes (Scattering, Write-in, Other) stay in
+    # the state's total; Washington's Reagan elector has no popular figure (D141 (7)).
+    RuledCase(1976, "Alabama", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Alaska", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Arizona", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Connecticut", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 1 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Florida", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Illinois", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Iowa", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 1 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Minnesota", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Missouri", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 1 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "New Hampshire", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 1 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Oregon", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "South Carolina", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Tennessee", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 3 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Texas", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Vermont", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 4 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Wyoming", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "District of Columbia", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Washington", "cell", "Ford", "candidate", "figure_note", "1976 edition, p. 57; electoral vote for Reagan (D141 (7))", "Gerald R. Ford"),  # noqa: E501
+    RuledCase(1976, "Washington", "no_figure_candidate", "Ronald Reagan", "no_figure", "none", "1976 edition, p. 57; electoral vote for Reagan (D141 (7))"),  # noqa: E501
     RuledCase(2000, "Alabama", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 1"),  # noqa: E501
     RuledCase(2000, "Arizona", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 2"),  # noqa: E501
     RuledCase(2000, "California", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 3"),  # noqa: E501

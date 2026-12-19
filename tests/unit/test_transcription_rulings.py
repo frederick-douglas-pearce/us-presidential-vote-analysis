@@ -56,6 +56,7 @@ DOE, ROE, BYRD = "John Doe", "Richard Roe", "Harry Byrd"
 #: ``CLERK_RULED_CASES`` in the same change.
 PINNED_NO_FIGURE: frozenset[tuple[int, str, str]] = frozenset(
     {
+        (1976, "Washington", "Ronald Reagan"),
         (2004, "Minnesota", "John Edwards"),
         (2016, "Hawaii", "Bernie Sanders"),
         (2016, "Texas", "Ron Paul"),

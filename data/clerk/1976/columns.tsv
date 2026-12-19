@@ -1,0 +1,18 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_carter	Jimmy Carter	56	electoral			
+ev_ford	Gerald R. Ford	56	electoral			
+ev_reagan	Ronald Reagan	56	electoral			
+carter	Carter	56	popular		Jimmy Carter	
+ford	Ford	56	popular		Gerald R. Ford	
+macbride	MacBride	56	popular			
+mccarthy	McCarthy	56	popular			
+camejo	Camejo	56	popular			
+larouche	LaRouche	56	popular			
+hall	Hall	56	popular			
+anderson	Anderson	56	popular			
+maddox	Maddox	56	popular			
+levin	Levin	56	popular			
+bubar	Bubar	56	popular			
+wright	Wright	56	popular			
+zeidler	Zeidler	56	popular			
+other	Other	56	popular			
