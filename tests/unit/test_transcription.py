@@ -1329,7 +1329,7 @@ def test_check_passes_a_well_formed_edition(
     assert capsys.readouterr().out == (
         f"{REAL_1932}: well formed, every total adds up, and every heading and noted "
         "figure is ruled (the electoral-vote rulings need the spine and were not "
-        "checked)\n"
+        "checked: run rulings)\n"
     )
 
 

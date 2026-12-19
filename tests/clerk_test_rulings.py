@@ -74,10 +74,13 @@ TEST_DECIDED_DROPS: tuple[DecidedDrop, ...] = ()
 
 
 def patch_cli_rulings(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Point ``python -m usvote.clerk check`` at the test-local literals."""
+    """Point ``python -m usvote.clerk check`` and ``rulings`` (through
+    :mod:`usvote.clerk.rulings`) at the test-local literals."""
     import usvote.clerk.__main__ as clerk_cli
+    import usvote.clerk.rulings as clerk_rulings
 
-    monkeypatch.setattr(clerk_cli, "CLERK_HEADING_MAP", TEST_HEADING_MAP)
-    monkeypatch.setattr(clerk_cli, "CLERK_RULED_CASES", TEST_RULED_CASES)
-    monkeypatch.setattr(clerk_cli, "CLERK_CREDITED_LINES", TEST_CREDITED_LINES)
-    monkeypatch.setattr(clerk_cli, "CLERK_MIT_DECIDED_DROPS", TEST_DECIDED_DROPS)
+    for module in (clerk_cli, clerk_rulings):
+        monkeypatch.setattr(module, "CLERK_HEADING_MAP", TEST_HEADING_MAP)
+        monkeypatch.setattr(module, "CLERK_RULED_CASES", TEST_RULED_CASES)
+        monkeypatch.setattr(module, "CLERK_CREDITED_LINES", TEST_CREDITED_LINES)
+        monkeypatch.setattr(module, "CLERK_MIT_DECIDED_DROPS", TEST_DECIDED_DROPS)

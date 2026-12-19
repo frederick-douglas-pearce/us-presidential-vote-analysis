@@ -12,13 +12,17 @@ state) plus the year narrowing.
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 
 from tests._helpers import RecordingConnection, make_dbc
 from usvote.spine import (
     EC_GETTERS_COLUMNS,
     EC_PARTICIPATION_COLUMNS,
+    EC_STATE_VOTES_COLUMNS,
+    ev_recipients,
     read_ec_getters,
     read_ec_participation,
+    read_ec_state_votes,
 )
 
 
@@ -186,3 +190,117 @@ def test_getters_empty_years_emits_always_false_not_invalid_in() -> None:
     (query,) = stub.queries
     assert "WHERE v.is_total AND FALSE" in query
     assert "IN ()" not in query
+
+
+# --- read_ec_state_votes and ev_recipients (#803) ---------------------------
+
+
+def _state_votes(**columns: list[object]) -> pd.DataFrame:
+    """A frame in a scrambled column order, so the reader's reordering is tested."""
+    base: dict[str, list[object]] = {
+        "president_electoral_votes_counted": [10],
+        "candidate": ["Rutherford B. Hayes"],
+        "state": ["Alabama"],
+        "president_electoral_votes": [10],
+        "year": [1876],
+    }
+    return pd.DataFrame({**base, **columns})
+
+
+def test_state_votes_returns_the_state_votes_columns_in_order() -> None:
+    out = read_ec_state_votes(StubDBC(_state_votes()))  # type: ignore[arg-type]
+    assert list(out.columns) == [
+        "year",
+        "state",
+        "candidate",
+        "president_electoral_votes",
+        "president_electoral_votes_counted",
+    ]
+    assert list(out.columns) == list(EC_STATE_VOTES_COLUMNS)
+
+
+def test_state_votes_reads_state_rows_joined_to_the_candidate_name() -> None:
+    stub = StubDBC(_state_votes())
+    read_ec_state_votes(stub)  # type: ignore[arg-type]
+    (query,) = stub.queries
+    assert "WHERE NOT v.is_total" in query
+    assert "JOIN dwh.candidate c ON v.candidate_id = c.candidate_id" in query
+    assert "c.name AS candidate" in query
+    assert "v.president_electoral_votes_counted" in query
+    assert query.count("WHERE") == 1
+
+
+def test_state_votes_year_filter_uses_and() -> None:
+    stub = StubDBC(_state_votes())
+    read_ec_state_votes(stub, years={2004, 2000})  # type: ignore[arg-type]
+    (query,) = stub.queries
+    assert "WHERE NOT v.is_total AND v.year IN (2000, 2004)" in query
+
+
+def test_state_votes_empty_years_emits_always_false() -> None:
+    stub = StubDBC(_state_votes())
+    read_ec_state_votes(stub, years=set())  # type: ignore[arg-type]
+    (query,) = stub.queries
+    assert "WHERE NOT v.is_total AND FALSE" in query
+    assert "IN ()" not in query
+
+
+#: 2000 District of Columbia: Gore 2 cast and counted, one elector abstained (a
+#: zero-vote row for Bush). 1872 Georgia (D044): Greeley's 3 cast, not counted, beside
+#: one of the candidates whose votes were counted (a hand-picked subset of the state).
+STATE_VOTES = pd.DataFrame(
+    {
+        "year": [2000, 2000, 2000, 2000, 1872, 1872],
+        "state": [
+            "District of Columbia",
+            "District of Columbia",
+            "Florida",
+            "Florida",
+            "Georgia",
+            "Georgia",
+        ],
+        "candidate": [
+            "Al Gore",
+            "George W. Bush",
+            "George W. Bush",
+            "Al Gore",
+            "Horace Greeley",
+            "B. Gratz Brown",
+        ],
+        "president_electoral_votes": [2, 0, 25, 0, 3, 6],
+        "president_electoral_votes_counted": [2, 0, 25, 0, 0, 6],
+    }
+)
+
+
+def test_recipients_are_the_candidates_with_votes_on_the_measure() -> None:
+    assert ev_recipients(STATE_VOTES, year=1872, measure="counted") == {
+        "Georgia": frozenset({"B. Gratz Brown"}),
+    }
+    assert ev_recipients(STATE_VOTES, year=1872, measure="cast") == {
+        "Georgia": frozenset({"Horace Greeley", "B. Gratz Brown"}),
+    }
+
+
+def test_recipients_read_only_the_named_year() -> None:
+    """A multi-year frame never unions recipients across elections."""
+    assert ev_recipients(STATE_VOTES, year=2000, measure="counted") == {
+        "District of Columbia": frozenset({"Al Gore"}),
+        "Florida": frozenset({"George W. Bush"}),
+    }
+    assert ev_recipients(STATE_VOTES, year=1876, measure="counted") == {}
+
+
+def test_recipients_refuse_a_null_count() -> None:
+    frame = STATE_VOTES.astype({"president_electoral_votes_counted": "Int64"})
+    frame.loc[0, "president_electoral_votes_counted"] = pd.NA
+    with pytest.raises(ValueError, match="president_electoral_votes_counted is null"):
+        ev_recipients(frame, year=2000, measure="counted")
+    assert ev_recipients(frame, year=1872, measure="counted") == {
+        "Georgia": frozenset({"B. Gratz Brown"}),
+    }
+
+
+def test_recipients_refuse_an_unknown_measure() -> None:
+    with pytest.raises(ValueError, match="unknown electoral-vote measure"):
+        ev_recipients(STATE_VOTES, year=2000, measure="appointed")  # type: ignore[arg-type]

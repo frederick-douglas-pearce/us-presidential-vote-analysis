@@ -117,6 +117,16 @@ python -m usvote.clerk check tests/fixtures/clerk/editions/1932 # any directory
 corrections in `usvote.transcription_checks` (#786, D146), then, on an edition that passes,
 the ruling checks that need no electoral vote (#787, D147; below).
 
+```
+python -m usvote.clerk rulings 2000 2004   # named years
+python -m usvote.clerk rulings             # every year in TRANSCRIBED_YEARS
+```
+
+`rulings` runs the full ruling check, `ruling_problems`, on each committed edition, with each
+state's electoral-vote recipients read from the local warehouse (#803, D147 (7)). It needs the
+libpq `PG*` settings with `PGPASSWORD` set. The recipients are on the counted measure, and a
+state whose recipients differ on the cast measure fails the run until the owner rules on it.
+
 ## The heading map and the ruled cases
 
 Two hand-written literals say what a printed heading and a noted figure mean (D141 (9), (10);
@@ -141,8 +151,9 @@ to rule.
   locus (a cell entry needs a non-empty cell); a no-figure entry resolves only in
   `ruling_problems`. The checks that need each state's
   electoral-vote recipients (a split state, a recipient with no figure) take them from the
-  spine: each transcription story runs `ruling_problems` against the warehouse and records the
-  run in its PR, and E17-S14's load runs it on every edition.
+  spine: each transcription story runs `ruling_problems` against the warehouse with
+  `python -m usvote.clerk rulings` and records the run in its PR, and E17-S14's load runs it
+  on every edition.
 - `CLERK_CREDITED_LINES` (same module): each line printed inside another popular-vote cell
   and credited to a candidate whole (D149): the year, state, the cell's heading, the line's
   label as the cell's reading lists it, its figure, the candidate, the tie
