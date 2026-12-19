@@ -29,9 +29,9 @@ Four subcommands (D027):
   every year in ``TRANSCRIBED_YEARS``), with each state's electoral-vote recipients read
   from the local warehouse (:func:`usvote.spine.read_ec_state_votes`) on the counted
   measure, and the cast measure compared. It needs the libpq ``PG*`` settings, with
-  ``PGPASSWORD`` set (it prompts otherwise, and exits 2 when there is no terminal to
-  prompt on). Exit 1 on any problem or a failed connection or read, 2 on a year with
-  no committed transcription or no password.
+  ``PGPASSWORD`` set (it prompts otherwise, and exits 2 when no password can be read at
+  the prompt: no terminal, or end of input). Exit 1 on any problem or a failed
+  connection or read, 2 on a year with no committed transcription or no password.
 
 **There is no bare default yet.** D027 gives each package a named default subcommand;
 MIT's is ``load`` (D027), and Census took the same (D059 (10)). The Clerk has no
@@ -161,7 +161,7 @@ def _connect() -> DBC:
     """Connect to the warehouse from the libpq ``PG*`` settings (each defaulted by
     :func:`usvote.config.db_config_from_env` but the password), prompting for the
     password when ``PGPASSWORD`` is unset. Raises :class:`ConfigError` when the prompt
-    can read no password (no terminal and nothing on stdin), and
+    reads end of input (no terminal and nothing on stdin, or Ctrl-D at the prompt), and
     :class:`DBConnectionError` when the connection fails."""
     db_config: dict[str, Any] = config.db_config_from_env(os.environ)
     if "password" not in db_config:
@@ -171,7 +171,7 @@ def _connect() -> DBC:
             )
         except EOFError as e:
             raise ConfigError(
-                "PGPASSWORD is not set and there is no terminal to prompt for it"
+                "PGPASSWORD is not set and no password could be read at the prompt"
             ) from e
     return DBC(db_config)
 

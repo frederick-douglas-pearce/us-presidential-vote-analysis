@@ -106,7 +106,8 @@ on a partial grid for a research year.
    ruling, documented as the electoral-vote count-status differences are. Paste the output into
    the transcription story's PR: it is the record D147 (7) asks for. Exit status: 0 no problem,
    1 a problem or a failed connection or read, 2 a year with no committed transcription or
-   no password (`PGPASSWORD` unset and no terminal to prompt on).
+   no password (`PGPASSWORD` unset and no password can be read at the prompt: no terminal, or
+   end of input).
 
 4. **Compare with MIT:**
 

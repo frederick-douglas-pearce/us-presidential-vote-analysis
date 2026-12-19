@@ -310,11 +310,12 @@ def test_connect_uses_pgpassword_without_prompting(
     assert [c["password"] for c in configs] == ["from-env"]
 
 
-def test_rulings_without_a_password_or_a_terminal_exits_2(
+def test_rulings_without_a_password_at_the_prompt_exits_2(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """No ``PGPASSWORD`` and nothing to prompt on: a configuration error, not a
-    traceback, and no connection is attempted (AC1; #803 review, owner option (a))."""
+    """No ``PGPASSWORD`` and the prompt reads end of input (no terminal, or Ctrl-D): a
+    configuration error, not a traceback, and no connection is attempted (AC1; #803
+    review, owner option (a))."""
     _no_pg_settings(monkeypatch)
 
     def no_terminal(prompt: str) -> str:
@@ -327,6 +328,6 @@ def test_rulings_without_a_password_or_a_terminal_exits_2(
     monkeypatch.setattr(cli, "DBC", no_dbc)
     assert cli.main(["rulings", "2000"]) == 2
     assert capsys.readouterr().err == (
-        "Configuration error: PGPASSWORD is not set and there is no terminal to "
-        "prompt for it\n"
+        "Configuration error: PGPASSWORD is not set and no password could be read at "
+        "the prompt\n"
     )
