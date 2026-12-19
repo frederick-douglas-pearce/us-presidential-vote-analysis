@@ -1,6 +1,6 @@
 """Runnable entry point: ``python -m usvote.clerk``.
 
-Three subcommands (D027):
+Four subcommands (D027):
 
 - ``python -m usvote.clerk corpus``: bring ``USVOTE_CLERK_CORPUS_DIR`` to the pins in
   the Clerk edition catalog, downloading from clerk.house.gov each ``fetch`` edition
@@ -22,7 +22,16 @@ Three subcommands (D027):
   :data:`~usvote.transcription_checks.CLERK_CORRECTIONS`, a required argument
   (D146 (8)). The ruling checks that need each state's electoral-vote recipients
   (:func:`usvote.transcription_rulings.ruling_problems`) are not run here: they need
-  the spine (D147).
+  the spine (D147), and ``rulings`` runs them.
+- ``python -m usvote.clerk rulings [YEAR ...]``: the full ruling check D147 (7) has each
+  transcription story run and record in its PR (#803,
+  :func:`usvote.clerk.rulings.run_rulings`), on each named committed edition (no year:
+  every year in ``TRANSCRIBED_YEARS``), with each state's electoral-vote recipients read
+  from the local warehouse (:func:`usvote.spine.read_ec_state_votes`) on the counted
+  measure, and the cast measure compared. It needs the libpq ``PG*`` settings, with
+  ``PGPASSWORD`` set (it prompts otherwise, and exits 2 when no password can be read at
+  the prompt: no terminal, or end of input). Exit 1 on any problem or a failed
+  connection or read, 2 on a year with no committed transcription or no password.
 
 **There is no bare default yet.** D027 gives each package a named default subcommand;
 MIT's is ``load`` (D027), and Census took the same (D059 (10)). The Clerk has no
@@ -36,12 +45,19 @@ than principle. So bare prints usage and exits 2.
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
+import psycopg2
+from pandas.errors import DatabaseError
+
+from usvote import config
 from usvote.clerk.config import clerk_corpus_dir_from_env
+from usvote.clerk.rulings import PRINTS_NO_FIGURE, RulingsRun, load_edition, run_rulings
 from usvote.clerk.scrape import (
     ClerkCorpusError,
     describe_corpus,
@@ -50,15 +66,13 @@ from usvote.clerk.scrape import (
 )
 from usvote.clerk.sources import CLERK_EDITIONS
 from usvote.config import ConfigError
+from usvote.db import DBC, DBConnectionError
+from usvote.spine import ev_recipients, read_ec_state_votes
 from usvote.transcription import (
+    TRANSCRIBED_YEARS,
     TranscriptionError,
     edition_dir,
     pins_from_catalog,
-)
-from usvote.transcription_checks import (
-    CLERK_CORRECTIONS,
-    load_checked_edition,
-    validate_edition,
 )
 from usvote.transcription_headings import CLERK_HEADING_MAP
 from usvote.transcription_rulings import (
@@ -120,9 +134,8 @@ def _run_check(targets: Sequence[str]) -> int:
         except TranscriptionError as e:
             print(f"Configuration error: {e}", file=sys.stderr)
             return 2
-        problems = validate_edition(path, pins=pins, corrections=CLERK_CORRECTIONS)
-        if not problems:
-            t = load_checked_edition(path, pins=pins, corrections=CLERK_CORRECTIONS)
+        t, problems = load_edition(path, pins=pins)
+        if t is not None:
             problems = offline_ruling_problems(
                 t,
                 heading_map=CLERK_HEADING_MAP,
@@ -139,8 +152,79 @@ def _run_check(targets: Sequence[str]) -> int:
             print(
                 f"{path}: well formed, every total adds up, and every heading and "
                 "noted figure is ruled (the electoral-vote rulings need the spine "
-                "and were not checked)"
+                "and were not checked: run rulings)"
             )
+    return 1 if failed else 0
+
+
+def _connect() -> DBC:
+    """Connect to the warehouse from the libpq ``PG*`` settings (each defaulted by
+    :func:`usvote.config.db_config_from_env` but the password), prompting for the
+    password when ``PGPASSWORD`` is unset. Raises :class:`ConfigError` when the prompt
+    reads end of input (no terminal and nothing on stdin, or Ctrl-D at the prompt), and
+    :class:`DBConnectionError` when the connection fails."""
+    db_config: dict[str, Any] = config.db_config_from_env(os.environ)
+    if "password" not in db_config:
+        try:
+            db_config["password"] = getpass.getpass(
+                f"Password for {db_config['user']}@{db_config['host']}: "
+            )
+        except EOFError as e:
+            raise ConfigError(
+                "PGPASSWORD is not set and no password could be read at the prompt"
+            ) from e
+    return DBC(db_config)
+
+
+def _report(run: RulingsRun) -> None:
+    print(
+        f"{run.year}: {run.states} states; cast agrees with counted: "
+        f"{'yes' if run.cast_agrees else 'no'}; states with more than one recipient: "
+        f"{list(run.splits)}; problems: {len(run.problems)}"
+    )
+    for problem in run.problems:
+        print(f"- {problem}", file=sys.stderr)
+
+
+def _run_rulings(years: Sequence[int]) -> int:
+    chosen = sorted(set(years)) if years else sorted(TRANSCRIBED_YEARS)
+    untranscribed = [y for y in chosen if y not in TRANSCRIBED_YEARS]
+    if untranscribed:
+        print(
+            f"Configuration error: no committed transcription for {untranscribed}; "
+            f"the transcribed years are {sorted(TRANSCRIBED_YEARS)}",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        dbc = _connect()
+    except ConfigError as e:
+        print(f"Configuration error: {e}", file=sys.stderr)
+        return 2
+    except DBConnectionError as e:
+        print(e, file=sys.stderr)
+        return 1
+    try:
+        frame = read_ec_state_votes(dbc, years=chosen)
+    except (DatabaseError, psycopg2.Error) as e:
+        # read_sql wraps a driver error (e.g. no dwh schema) in DatabaseError
+        print(f"Reading the warehouse's EC state rows failed: {e}", file=sys.stderr)
+        return 1
+    finally:
+        dbc.close_connection()
+    pins = pins_from_catalog(CLERK_EDITIONS)
+    failed = False
+    for year in chosen:
+        run = run_rulings(
+            edition_dir(year),
+            year=year,
+            pins=pins,
+            counted=ev_recipients(frame, year=year, measure="counted"),
+            cast=ev_recipients(frame, year=year, measure="cast"),
+            skip=PRINTS_NO_FIGURE,
+        )
+        _report(run)
+        failed = failed or bool(run.problems)
     return 1 if failed else 0
 
 
@@ -166,6 +250,13 @@ def _parser() -> argparse.ArgumentParser:
         "edition (a year reads data/clerk/<year>/; a path reads that directory)",
     )
     check.add_argument("editions", nargs="+", metavar="YEAR_OR_PATH")
+    rulings = sub.add_parser(
+        "rulings",
+        help="run the full ruling check on each committed edition with each state's "
+        "electoral-vote recipients read from the local warehouse (no year: every "
+        "transcribed year); needs the PG* settings",
+    )
+    rulings.add_argument("years", nargs="*", type=int, metavar="YEAR")
     return parser
 
 
@@ -176,6 +267,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_corpus()
     if args.command == "check":
         return _run_check(args.editions)
+    if args.command == "rulings":
+        return _run_rulings(args.years)
     return _run_verify()
 
 

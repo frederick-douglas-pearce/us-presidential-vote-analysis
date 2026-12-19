@@ -89,6 +89,26 @@ on a partial grid for a research year.
    edition is reported well formed. Exit status: 0 every edition passes, 1 one has problems,
    2 a configuration error.
 
+   **Then the full ruling check, against the warehouse (D147 (7)).** `check` cannot run the
+   rulings that need each state's electoral-vote recipients. Once `check` passes, the owner runs
+   them with the edition's year committed in `TRANSCRIBED_YEARS` (#803):
+
+   ```sh
+   uv run python -m usvote.clerk rulings <year>
+   ```
+
+   It reads the recipients from the local warehouse (`dwh`, EC spine loaded), so it needs the
+   libpq `PG*` settings **with `PGPASSWORD` set**: the agent cannot load the credentials, and a
+   password prompt under Claude Code's `!` prefix is unreliable, so the owner runs it. It prints
+   one line per year (states, whether the cast measure gives the same recipients as the counted
+   one, the states with more than one recipient, the problem count) and every problem. A state
+   whose recipients differ between the cast and counted measures fails the run and needs an owner
+   ruling, documented as the electoral-vote count-status differences are. Paste the output into
+   the transcription story's PR: it is the record D147 (7) asks for. Exit status: 0 no problem,
+   1 a problem or a failed connection or read, 2 a year with no committed transcription or
+   no password (`PGPASSWORD` unset and no password can be read at the prompt: no terminal, or
+   end of input).
+
 4. **Compare with MIT:**
 
    ```sh
@@ -169,5 +189,8 @@ the tool's unit tests are the only regression check.
   replaced the tool's `checksum` subcommand and its `--accept-mismatch` flag; `compare` calls its
   checksum half through `load_checked_edition`, and `check` also runs the offline ruling
   checks (#787, D147).
+- `python -m usvote.clerk rulings` (#803) replaced the one-off script #765 used for D147 (7)'s
+  warehouse run (posted on #803), which stopped running when `ruling_problems` gained its
+  `credited` and `drops` arguments (D149).
 - `edition_file` reads each edition's file name from the Clerk edition catalog (`usvote/clerk/sources.py`, E17-S7, D138), which replaced its file-name rule.
 - #750 tracks the OCR and second-reading aids (`second_read`, `band`, `ocr_halves`) left out here.

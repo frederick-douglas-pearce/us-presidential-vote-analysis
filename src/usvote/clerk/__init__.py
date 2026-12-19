@@ -5,7 +5,7 @@ Its source-name literal, :data:`usvote.pv.source.SOURCE_CLERK`, lives in
 :mod:`usvote.pv.source`, not here, so the shared popular-vote layer can name it without
 importing a source subpackage (the D006 ``source -> pv`` direction).
 
-What is here today (E17-S7):
+What is here today (E17-S7, and #803's ``rulings``):
 
 - :mod:`usvote.clerk.sources`: the Clerk edition catalog, the committed sha256 pin for
   each of the 27 editions (D138 (d)). Stdlib-only.
@@ -13,6 +13,9 @@ What is here today (E17-S7):
   the repository (D138 (b)).
 - :mod:`usvote.clerk.scrape`: the fetch (``python -m usvote.clerk corpus``) and the
   offline check of a local corpus (``python -m usvote.clerk verify``), D138 (a).
+- :mod:`usvote.clerk.rulings` (#803): the full ruling check bound to the committed
+  literals, given each state's electoral-vote recipients; ``python -m usvote.clerk
+  rulings`` reads them from the warehouse through :mod:`usvote.spine` (D147 (7)).
 
 The transcription format, its reader, structural checks and locator are **not** here but
 in the top-level, stdlib-only :mod:`usvote.transcription` (E17-S8a, #764, D145), because
