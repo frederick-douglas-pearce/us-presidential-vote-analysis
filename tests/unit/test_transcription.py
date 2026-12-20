@@ -210,8 +210,9 @@ PAIRED_NOMINEES: dict[tuple[int, str], tuple[str, str]] = {
 
 def test_every_committed_party_column_names_the_nominee_d148_pairs_it_with() -> None:
     """Both ways: each committed edition's candidate-naming columns are exactly the
-    pinned Democratic and Republican columns, each with its pinned nominee and
-    electoral column, so a swapped or added pairing fails."""
+    pinned ones (a party-column edition's Democratic and Republican columns, each with
+    the electoral column D148 (1) pairs it with; 1976's Carter and Ford candidate
+    columns, D139 (4), with none), so a swapped or added pairing fails."""
     committed = {
         (year, c.column_id): (c.candidate, c.ev_column_id)
         for year in tr.TRANSCRIBED_YEARS

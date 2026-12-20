@@ -51,7 +51,7 @@ Connecticut	other	1	second_reading	candidate_list	8
 Connecticut	total	1	second_reading	recapitulation	9			
 Delaware	carter	1	second_reading	candidate_list	9			
 Delaware	ford	1	second_reading	candidate_list	9			
-Delaware	mccarthy	1	second_reading	candidate_list	9			
+Delaware	mccarthy	1	second_reading	candidate_list	9			the candidate list prints this line as Non-Partisan
 Delaware	larouche	1	second_reading	candidate_list	9			
 Delaware	anderson	1	second_reading	candidate_list	9			
 Delaware	levin	1	second_reading	candidate_list	9			
@@ -230,8 +230,8 @@ New Mexico	camejo	1	second_reading	candidate_list	32
 New Mexico	bubar	1	second_reading	candidate_list	32			
 New Mexico	zeidler	1	second_reading	candidate_list	32			
 New Mexico	total	1	second_reading	recapitulation	32			
-New York	carter	1	second_reading	candidate_list	32	Democratic 3244165 + Liberal 145393		
-New York	ford	1	second_reading	candidate_list	32	Republican 2825913 + Conservative 274878		
+New York	carter	1	second_reading	candidate_list	32	Democratic 3244165 + Liberal 145393		the candidate list prints Democratic and Liberal lines with no candidate; the 1976 national table's Carter column includes both (research-pv-source.md §11.3; D150 (1))
+New York	ford	1	second_reading	candidate_list	32	Republican 2825913 + Conservative 274878		the candidate list prints Republican and Conservative lines with no candidate; the 1976 national table's Ford column includes both (research-pv-source.md §11.3; D150 (1))
 New York	macbride	1	second_reading	candidate_list	32			
 New York	camejo	1	second_reading	candidate_list	32			
 New York	larouche	1	second_reading	candidate_list	32			

@@ -70,6 +70,7 @@ from usvote.transcription import (
     TranscriptionError,
     grid_problems,
     read_transcription,
+    reading_lines,
     structural_problems,
 )
 
@@ -1069,14 +1070,44 @@ def sum_problems(t: Transcription, corrections: Iterable[ClerkCorrection]) -> li
 # ---------------------------------------------------------------- entry points
 
 
+def lines_problems(
+    t: Transcription, corrections: Iterable[ClerkCorrection]
+) -> list[str]:
+    """Every second reading whose ``lines`` all carry a figure and do not add up to
+    the cell they read, its ``set`` corrections applied (D150 (1)). A free-text
+    ``lines`` ("all 7 presidential-elector lines") names lines without summing them
+    and is not checked."""
+    mine = [c for c in corrections if c.address.year == t.edition.year]
+    corrected = _apply_sets(t, [c for c in mine if c.kind == "set"])
+    figures = {
+        (r.state, column_id, i): figure
+        for r in corrected.rows
+        for column_id, parts in r.cells.items()
+        for i, figure in enumerate(parts, start=1)
+    }
+    problems: list[str] = []
+    for g in corrected.readings:
+        if g.status != "second_reading" or not g.lines.strip():
+            continue
+        _, total = reading_lines(g.lines)
+        figure = figures.get((g.state, g.column_id, g.part))
+        if total is not None and figure is not None and total != figure:
+            problems.append(
+                f"reading {g.state!r} {g.column_id!r} part {g.part}: its lines add up "
+                f"to {total}, not the cell's {figure} (D150 (1))"
+            )
+    return problems
+
+
 def validate_edition(
     path: Path,
     *,
     pins: Mapping[int, Pin],
     corrections: Iterable[ClerkCorrection],
 ) -> list[str]:
-    """Every problem with the edition at ``path``: structure, sums and corrections;
-    empty when it is well formed and adds up.
+    """Every problem with the edition at ``path``: structure, sums, corrections and
+    second readings whose lines do not add up to their cell; empty when it is well
+    formed and adds up.
 
     The sums run once ``columns.tsv`` and ``table.tsv`` are structurally clean, so a
     transcriber sees the arithmetic before the rest is finished; then only the
@@ -1094,7 +1125,11 @@ def validate_edition(
     valid = [c for c in mine if not _correction_problems(t, c)]
     if structural:
         return [*structural, *sum_problems(t, valid)]
-    return [*correction_problems(t, mine), *sum_problems(t, valid)]
+    return [
+        *correction_problems(t, mine),
+        *sum_problems(t, valid),
+        *lines_problems(t, valid),
+    ]
 
 
 def load_checked_edition(

@@ -10051,16 +10051,19 @@ labeled with the nominee's own party whose figure already includes the lines.
 **Status:** Accepted by the owner on 2026-12-19, on #766's plan with the architect's review
 (O1 the reading procedure, O2 the prior readings, O3 an owner spot-check, O4 New York 1980's
 served note). The lines printed apart (8), the measure headings (9), the spot-check and the
-D147 (7) run are put to the owner on #766's PR before merge.
+D147 (7) run were put to the owner on #766's PR and answered there (2026-12-20): the
+spot-check confirmed all 14 figures; no objection on the lines printed apart; the measure
+headings ok; the D147 (7) run found no problem in either year. (1), (5), (6) and (8) as
+corrected by the owner's ruling on the first code review (2026-12-20).
 **Evidence:** #766's plan and the architect's review of it; the 1976 national table (PDF
 pp. 56–57) and state sections (pp. 2–55); the 1980 national table (pp. 73–74) and state
 sections (pp. 2–72).
 **Builds:** D137 (3); D139 (4); D140 (1), (2); D141 (1), (5), (7), (10), (11); D143 (3), (5);
-D145 (7), (11); D146; D147; D148 (1), (5); D149 (4), (5), (8).
+D146 (5); D147; D148 (1), (5), (8); D149 (4), (5), (8).
 
 **Context.** E17-S10a commits the first two of the 20 editions that have no text layer, so
-every figure is read by eye from page images. E17-S10 was split three ways (#809); this
-piece is 1976 and 1980. The owner ruled (2026-12-17) that #730's and #732's hand readings of
+every figure is read by eye from page images. E17-S10 was split three ways by the owner's
+ruling on #766 (2026-12-17): S10a (#766, 1976 and 1980), S10b (#807) and S10c (#808). The owner ruled (2026-12-17) that #730's and #732's hand readings of
 the Democratic, Republican and Total columns count as one of a figure's two readings, and asked
 the plan to set out how such a reading is recorded and how a scanned edition is read.
 
@@ -10077,12 +10080,21 @@ the plan to set out how such a reading is recorded and how a scanned edition is 
     "Presidential electors" row, with any note on either. A table figure is a `second_reading`
     where a line of that state, whose label agrees with the figure's column, prints the same
     figure (the candidate list first, then the recapitulation); where several agreeing lines
-    add up to it (`lines` lists them, and they must sum to the cell); or where the figure is
-    printed in a note of that printing (1976 Wisconsin's recapitulation: "Includes 4,298 votes
-    for Socialist Party, ..."), which counts as a line
-    of the printing the note sits in. A state's own label for a candidate's line (1976
-    California's "Peace and Freedom" for Wright) agrees where the figure is printed once in
-    the block, and the reading's note names the label.
+    add up to it (`lines` lists them); or where the figure is printed in a note of that
+    printing (1976 Wisconsin's recapitulation note: "... 749 votes for Communist Party, and
+    738 votes for U.S. Labor Party"), which counts as a line of the printing the note sits in.
+    A state's own label for a candidate's line (1976 California's "Peace and Freedom" for
+    Wright) agrees where the figure is printed once in the block, and the reading's note names
+    the label.
+  - **Lines that sum to a candidate column.** In a candidate-column edition (D139 (4)), lines
+    agree with a candidate's column when one of them carries the candidate's own party label,
+    they sum exactly to the cell, and `research-pv-source.md` §11.3 records that the edition's
+    candidate columns include fusion lines; the reading's note names the other lines (1976 New
+    York: Carter is the Democratic and Liberal lines, Ford the Republican and Conservative).
+  - **Where every listed line carries a figure, the lines must add up to the cell,** after its
+    `set` corrections. `usvote.transcription_checks.lines_problems` checks it in every edition
+    (`validate_edition`), and a decided drop must stand on such a reading, with any note on its
+    cell printing the dropped figure and the line's party (`decided_drop_problems`).
   - A figure printed nowhere in the edition but the national table (a state section that
     prints it only inside a lumped line) takes `eye_check`, after a second blind reader
     re-reads it on the national table.
@@ -10090,7 +10102,7 @@ the plan to set out how such a reading is recorded and how a scanned edition is 
     (D146 (5)); the reading comes from the printing that agrees.
   - OCR matching of the state sections, which the plan proposed, is not used for these scans:
     their OCR separates labels from figures and loses blocks across pages, so it agreed on
-    about half the figures. Blind reading replaced it for every block.
+    about half of 1976's figures (197 of 391). Blind reading replaced it for every block.
   - The owner spot-checks a sample (O3).
 - **(2) The prior hand readings (owner ruling, 2026-12-17).** #730's 1976 and #732's 1980 hand
   readings of the Democratic, Republican and Total columns (kept outside the repository:
@@ -10128,32 +10140,48 @@ the plan to set out how such a reading is recorded and how a scanned edition is 
     recapitulation's note gives 5,046). `differs`, the candidate list agreeing: Nebraska Ford
     and MacBride (the recapitulation prints 359,217 and 1,146 but a total that only the
     candidate list's lines add up to).
+  - Each `differs` constant's `other_figure` is one blind reader's reading of the other
+    printing, and no test checks it: as D146 (5) says, the other printing's own figure can be
+    checked only against the page, offline, by the transcription story's second reading and
+    E17-S13's re-check.
   - Groupings are not disagreements. A recapitulation column that lumps several lines (1976
     Wisconsin's Independent 35,886, McCarthy's 34,943 and Wright's 943; the footnoted
     "Independent" and "Other" cells of both years) takes no constant.
 - **(6) Readings.** 1976: 391 figures, 315 `second_reading` from the candidate list, 69 from the
   recapitulation, 7 `eye_check` (Massachusetts Bubar, Wright and Other, inside its Scattering
   1,401; Washington Wright and Zeidler; Wisconsin Wright; Wyoming Other). 1980: 410 figures,
-  360 from the candidate list, 50 from the recapitulation. No digit is `digit_unclear`.
+  360 from the candidate list, 50 from the recapitulation. No digit is `digit_unclear`. The
+  blind readers' transcriptions, and the reader prompt, are kept outside the repository in
+  `clerk_work/766/` (beside (2)'s hand readings). Every `second_reading` status and every
+  `differs` `other_figure` rests on them, and no test checks a status against them; the sums
+  are the only automated check on a figure.
 - **(7) Ruled cases.** Every noted cell in both years is an Other cell, ruled `state_total`
-  with grain `none` (D148 I1), except 1980 New York's. That cell's note says it includes the
+  with grain `none` (D148 (5)), except 1980 New York's. That cell's note says it includes the
   Liberal (467,801), Conservative (256,131) and Right-to-Life (24,159) lines; it is ruled
   `state_total` with grain `state_total_note`, as Maryland 2016's is (D149 (5)), because MIT
   credits the Conservative line to Reagan (D148 (8)). E17-S19's served state-total note keys
   gain (1980, New York). 1976 Washington's elector for Reagan is a no-figure entry, paired with
-  a `figure_note` entry on Ford's Washington cell (D141 (7)).
-- **(8) Lines printed apart (D141 (11), D143 (5), D149 (4)).** 1976: New York's Liberal and
-  Conservative lines, which the candidate list ties to Carter and Ford, are inside their
-  candidate columns (each cell is the sum of its two lines, as MIT's figures are); no line is
-  printed apart. Those cells carry no note, so no served note says they include the lines.
+  a `figure_note` entry on Ford's Washington cell (D141 (7)). The 1976 and 1980 entries are
+  pinned by a hand-written literal,
+  `test_transcription_rulings.py::test_the_1976_1980_ruled_cases_are_pinned_both_ways`, and
+  `test_transcription.py::test_every_committed_party_column_names_the_nominee_d148_pairs_it_with`
+  now pins 1976's two candidate columns as well.
+- **(8) Lines printed apart (D141 (11), D143 (5), D149 (4)).** 1976: the candidate list prints
+  New York's Liberal and Conservative lines under party labels only; the national table's
+  Carter and Ford candidate columns include them (§11.3; each cell is the sum of its two lines,
+  as MIT's figures are), so no line is printed apart. Those cells carry no note, so no served note says they include the lines.
   1980: New York's Conservative line is the decided drop D149 (4) set; MIT's Reagan figure
   exceeds the Clerk's by exactly 256,131, so D149 (8)'s equation holds. MIT credits no other
-  line printed apart to a nominee in either year. Its other differences, 1976 Indiana's and
-  Iowa's Republican figures, follow the candidate lists recorded in (5). The split moves
+  line printed apart to a nominee in either year. Its other differences are 1976's. Colorado's
+  total: MIT's 1,081,440 is the sum of the cells, against the printed 1,081,439 ((5)).
+  Indiana's Republican figure and total follow the candidate list (1,183,958; 2,220,362).
+  Iowa's Republican figure follows the candidate list (632,864); its total, MIT's 1,279,303,
+  matches neither the table's 1,279,306 nor the sum of the candidate list's lines, 1,279,309. The split moves
   D149 (4)'s 1984–1992 entries to S10b (#807) and S10c (#808).
 - **(9) Measure and denominator (D140 (1), (2)).** Both title pages print "Showing the highest
-  vote for presidential electors", D137 (3)'s wording (the 1976 scan clips "Congress" at the
-  page edge). Neither edition defines its totals; both print them.
+  vote for presidential electors", D137 (3)'s wording (the 1976 title page drops the "ss" of
+  "Congress" at the end of its line; `edition.tsv`'s `measure_heading` restores the letters
+  in square brackets). Neither edition defines its totals; both print them.
 - **(10) Calibration for S10b and S10c.** 801 popular-vote figures (391 and 410), 22 notes,
   12 blind readers of about nine states each, and one blind re-read of seven table cells.
 

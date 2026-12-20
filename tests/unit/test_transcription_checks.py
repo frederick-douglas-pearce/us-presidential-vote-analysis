@@ -380,6 +380,8 @@ CASES = [
             "correction 1960 'Alabama' 'others': no note on the cell prints 20",
             "column 'others': the figures sum to 36, the edition prints 35 (+1)",
             "row 'Alabama': the figures sum to 821, the edition prints 820 (+1)",
+            "reading 'Alabama' 'others' part 1: its lines add up to 20, not the cell's "
+            "21 (D150 (1))",
         ],
         id="set-note-without-the-figure",
     ),
@@ -584,6 +586,12 @@ OTHERS_OFF = [
     "column 'others': the figures sum to 36, the edition prints 35 (+1)",
     "row 'Alabama': the figures sum to 821, the edition prints 820 (+1)",
 ]
+#: The 1960 Others reading lists "Independent 15 + Scattering 5", so a cell left at 21
+#: also fails D150 (1)'s lines check.
+LINES_OFF_21 = (
+    "reading 'Alabama' 'others' part 1: its lines add up to 20, not the cell's 21 "
+    "(D150 (1))"
+)
 ARIZONA_OTHERS_12_4 = (T, ARIZONA, "Arizona\t\t6\t\t4\t150\t250\t12;4\t415")
 ALABAMA_NOTE = "1\tAlabama\tcell\tothers\t\tIndependent line.\t6"
 ARIZONA_NOTE = "4\tArizona\tcell\tothers\t1\tJobless line.\t6"
@@ -761,6 +769,7 @@ CASES += [
         [
             "correction 1960 'Alabama' 'others': no note on the cell prints 20",
             *OTHERS_OFF,
+            LINES_OFF_21,
         ],
         id="note-on-another-cell",
     ),
@@ -771,6 +780,7 @@ CASES += [
         [
             "correction 1960 'Alabama' 'others': no note on the cell prints 20",
             *OTHERS_OFF,
+            LINES_OFF_21,
         ],
         id="note-on-the-state-name",
     ),
@@ -781,6 +791,7 @@ CASES += [
         [
             "correction 1960 'Alabama' 'others': no note on the cell prints 20",
             *OTHERS_OFF,
+            LINES_OFF_21,
         ],
         id="note-on-another-state",
     ),
@@ -791,6 +802,7 @@ CASES += [
         [
             "correction 1960 'Alabama' 'others': no note on the cell prints 20",
             *OTHERS_OFF,
+            LINES_OFF_21,
         ],
         id="note-on-the-same-column-of-another-state",
     ),
@@ -1384,3 +1396,34 @@ def test_valid_corrections_are_applied_while_the_edition_is_unfinished(
     assert validate_edition(path, pins=SYNTHETIC_PINS, corrections=(fix,)) == [
         "1 figures have no reading status: Alaska dem part 1"
     ]
+
+
+# ------------------------------------------------------- lines of a second reading
+
+
+def test_a_second_reading_whose_lines_miss_the_cell_fails(tmp_path: Path) -> None:
+    """D150 (1): where every line of a second reading carries a figure, the lines add
+    up to the cell they read. The 1960 Alabama Others cell is 20, read as
+    "Independent 15 + Scattering 5"; a misread line breaks the check, and no row or
+    column sum sees it."""
+    path = _copy(1960, tmp_path)
+    assert validate_edition(path, pins=SYNTHETIC_PINS, corrections=()) == []
+    _edit(
+        path / "readings.tsv",
+        "Independent 15 + Scattering 5",
+        "Independent 15 + Scattering 6",
+    )
+    assert validate_edition(path, pins=SYNTHETIC_PINS, corrections=()) == [
+        "reading 'Alabama' 'others' part 1: its lines add up to 21, not the cell's 20 "
+        "(D150 (1))"
+    ]
+
+
+def test_lines_that_name_lines_without_figures_are_not_summed(tmp_path: Path) -> None:
+    path = _copy(1960, tmp_path)
+    _edit(
+        path / "readings.tsv",
+        "Independent 15 + Scattering 5",
+        "all presidential-elector lines",
+    )
+    assert validate_edition(path, pins=SYNTHETIC_PINS, corrections=()) == []

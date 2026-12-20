@@ -226,12 +226,12 @@ def test_the_2000_2024_heading_codes_follow_d148() -> None:
     }
 
 
-#: D150's rule for the scanned 1976–1996 editions, hand-written: these headings map to
-#: these codes, and every other heading those editions print maps to the empty set.
-#: "American" and "American Independent" take none: the vocabulary's ``american`` is the
-#: 1856 party and ``american_independent`` the 1968 one, and no citation ties a later
-#: party of either name to them. 1976 prints candidate columns with no party, so it
-#: takes no key at all (D139 (4)).
+#: D150 (4)'s rule for 1976 and 1980, which S10b and S10c are expected to extend to
+#: 1984–1996, hand-written: these headings map to these codes, and every other heading
+#: maps to the empty set. "American" and "American Independent" take none: the
+#: vocabulary's ``american`` is the 1856 party and ``american_independent`` the 1968
+#: one, and no citation ties a 1980 party of either name to them. 1976 prints candidate
+#: columns with no party, so it takes no key at all (D139 (4)).
 D150_HEADING_CODES: dict[str, frozenset[str]] = {
     "Democrat": frozenset({"democratic"}),
     "Democratic": frozenset({"democratic"}),
