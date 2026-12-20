@@ -101,7 +101,10 @@ transcribed as printed.
   the page where no second printing exists) or `single`.
 - `eye_check` and `single` must say why in `reading_note`; the publication gate treats
   both as a named single reading.
-- `lines` names the printed lines summed where the second reading is a sum.
+- `lines` names the printed lines summed where the second reading is a sum. Where every
+  ` + `-separated term ends in a figure, the terms must add up to the cell, after its `set`
+  corrections (D150 (1); `usvote.transcription_checks.lines_problems`, run by `check`). A
+  free-text `lines` ("all 7 presidential-elector lines") is not summed.
 - `qualifier` is `digit_unclear` where a digit is not fully legible, and `reading_note`
   names the digit.
 - A disagreement between printings that the owner rules on is recorded by its correction
@@ -173,7 +176,8 @@ to rule.
 - `CLERK_MIT_DECIDED_DROPS` (same module): each line the Election Lab's 1976–2024 figures
   credit to a candidate that the Clerk's figures leave out, with the line's figure and the
   decision (D149 (5), (8)). `check` fails on a drop whose `<line> <figure>` no second
-  reading in its state's row lists. E17-S14 (#770) will check each nominee figure in D149
+  reading in its state's row lists, whose listing reading's lines do not all carry a figure,
+  or whose cell's note does not print the figure and the line's party (D150 (1)). E17-S14 (#770) will check each nominee figure in D149
   (8)'s key set against the credited lines and this literal.
 
 ## Checksums and corrections

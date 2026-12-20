@@ -1211,7 +1211,7 @@ def test_a_decided_drop_the_edition_lists_passes() -> None:
 
 
 def test_a_decided_drop_whose_cell_note_does_not_print_it_fails() -> None:
-    """D150 (ge.2): a note on the cell that lists the line must print the dropped
+    """D150 (1): a note on the cell that lists the line must print the dropped
     figure and the line's party, so a drop whose figure was changed in both the
     reading and the literal is caught by the page's own note (the 1960 fixture's note
     is "Independent line.", which prints no figure)."""
@@ -1225,6 +1225,13 @@ def test_a_decided_drop_whose_cell_note_does_not_print_it_fails() -> None:
     moved = dataclasses.replace(DROP_1960, figure=16)
     assert decided_drop_problems(t, drops=(moved,)) == [
         f"{_drop_label(moved)}: note 1 on the cell does not print 16 for 'Independent'"
+    ]
+    other_party = _with_line(
+        lines="Independent 15 + Scattering 5", note="Includes 15 for Scattering."
+    )
+    assert decided_drop_problems(other_party, drops=(DROP_1960,)) == [
+        f"{_drop_label(DROP_1960)}: note 1 on the cell does not print 15 for "
+        "'Independent'"
     ]
 
 

@@ -10053,8 +10053,8 @@ labeled with the nominee's own party whose figure already includes the lines.
 served note). The lines printed apart (8), the measure headings (9), the spot-check and the
 D147 (7) run were put to the owner on #766's PR and answered there (2026-12-20): the
 spot-check confirmed all 14 figures; no objection on the lines printed apart; the measure
-headings ok; the D147 (7) run found no problem in either year. (1), (5), (6) and (8) as
-corrected by the owner's ruling on the first code review (2026-12-20).
+headings ok; the D147 (7) run found no problem in either year. The Context, Builds and (1),
+(5)–(9) as corrected after the first code review (owner ruling, 2026-12-20).
 **Evidence:** #766's plan and the architect's review of it; the 1976 national table (PDF
 pp. 56–57) and state sections (pp. 2–55); the 1980 national table (pp. 73–74) and state
 sections (pp. 2–72).
@@ -10063,9 +10063,10 @@ D146 (5); D147; D148 (1), (5), (8); D149 (4), (5), (8).
 
 **Context.** E17-S10a commits the first two of the 20 editions that have no text layer, so
 every figure is read by eye from page images. E17-S10 was split three ways by the owner's
-ruling on #766 (2026-12-17): S10a (#766, 1976 and 1980), S10b (#807) and S10c (#808). The owner ruled (2026-12-17) that #730's and #732's hand readings of
-the Democratic, Republican and Total columns count as one of a figure's two readings, and asked
-the plan to set out how such a reading is recorded and how a scanned edition is read.
+ruling on #766 (2026-12-17): S10a (#766, 1976 and 1980), S10b (#807) and S10c (#808).
+The owner ruled (2026-12-17) that #730's and #732's hand readings of the Democratic,
+Republican and Total columns count as one of a figure's two readings, and asked the plan to
+set out how such a reading is recorded and how a scanned edition is read.
 
 **Decision.**
 - **(1) Reading a scanned edition (binds S10b, S10c and S11–S13).**
@@ -10141,9 +10142,10 @@ the plan to set out how such a reading is recorded and how a scanned edition is 
     and MacBride (the recapitulation prints 359,217 and 1,146 but a total that only the
     candidate list's lines add up to).
   - Each `differs` constant's `other_figure` is one blind reader's reading of the other
-    printing, and no test checks it: as D146 (5) says, the other printing's own figure can be
-    checked only against the page, offline, by the transcription story's second reading and
-    E17-S13's re-check.
+    printing, and no test checks it against the page (the `docs/corrections.md` catalog test
+    checks only that its row repeats it): as D146 (5) says, the other printing's own figure
+    can be checked only against the page, offline, by the transcription story's second
+    reading and E17-S13's re-check.
   - Groupings are not disagreements. A recapitulation column that lumps several lines (1976
     Wisconsin's Independent 35,886, McCarthy's 34,943 and Wright's 943; the footnoted
     "Independent" and "Other" cells of both years) takes no constant.
@@ -10169,15 +10171,16 @@ the plan to set out how such a reading is recorded and how a scanned edition is 
 - **(8) Lines printed apart (D141 (11), D143 (5), D149 (4)).** 1976: the candidate list prints
   New York's Liberal and Conservative lines under party labels only; the national table's
   Carter and Ford candidate columns include them (§11.3; each cell is the sum of its two lines,
-  as MIT's figures are), so no line is printed apart. Those cells carry no note, so no served note says they include the lines.
+  as MIT's figures are), so no line is printed apart. Those cells carry no note, so no served
+  note says they include the lines.
   1980: New York's Conservative line is the decided drop D149 (4) set; MIT's Reagan figure
   exceeds the Clerk's by exactly 256,131, so D149 (8)'s equation holds. MIT credits no other
   line printed apart to a nominee in either year. Its other differences are 1976's. Colorado's
   total: MIT's 1,081,440 is the sum of the cells, against the printed 1,081,439 ((5)).
   Indiana's Republican figure and total follow the candidate list (1,183,958; 2,220,362).
   Iowa's Republican figure follows the candidate list (632,864); its total, MIT's 1,279,303,
-  matches neither the table's 1,279,306 nor the sum of the candidate list's lines, 1,279,309. The split moves
-  D149 (4)'s 1984–1992 entries to S10b (#807) and S10c (#808).
+  matches neither the table's 1,279,306 nor the sum of the candidate list's lines, 1,279,309.
+  The split moves D149 (4)'s 1984–1992 entries to S10b (#807) and S10c (#808).
 - **(9) Measure and denominator (D140 (1), (2)).** Both title pages print "Showing the highest
   vote for presidential electors", D137 (3)'s wording (the 1976 title page drops the "ss" of
   "Congress" at the end of its line; `edition.tsv`'s `measure_heading` restores the letters
