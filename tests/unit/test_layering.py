@@ -957,6 +957,60 @@ def test_the_unchecked_reader_scan_sees_every_spelling(source: str) -> None:
     assert _reads_an_edition_unchecked(source)
 
 
+#: The one module that may call the sums-only loader (#796, D151): it reads an edition
+#: whose readings are incomplete, which ``load_checked_edition`` refuses.
+_SUMMED_EDITION_READERS = frozenset({"clerk/match.py"})
+
+
+def _calls_the_sums_only_loader(source: str) -> bool:
+    imported = {
+        alias.name
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
+    return "load_summed_edition" in imported or _names_attribute(
+        source, "load_summed_edition"
+    )
+
+
+def test_only_the_matcher_calls_the_sums_only_loader() -> None:
+    """``load_summed_edition`` checks the sums but not the readings, so it is D146 (8)'s
+    second entry point with one pinned caller (D151); every other reader of the figures
+    goes through ``load_checked_edition``."""
+    callers = {
+        py.relative_to(PKG_ROOT).as_posix()
+        for py in PKG_ROOT.rglob("*.py")
+        if py.name != "transcription_checks.py"
+        and _calls_the_sums_only_loader(py.read_text())
+    }
+    assert "clerk/match.py" in callers, "the guard found no caller"
+    assert callers <= _SUMMED_EDITION_READERS, sorted(callers - _SUMMED_EDITION_READERS)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from usvote.transcription_checks import load_summed_edition",
+        "from usvote.transcription_checks import load_summed_edition as load",
+        "import usvote.transcription_checks as tc\ntc.load_summed_edition(p)",
+        "from usvote import transcription_checks\n"
+        "transcription_checks.load_summed_edition(p, corrections=())",
+        "getattr(tc, 'load_summed_edition')",
+    ],
+)
+def test_the_sums_only_loader_scan_sees_every_spelling(source: str) -> None:
+    """Non-vacuity for the guard above: a planted caller is seen."""
+    assert _calls_the_sums_only_loader(source)
+
+
+def test_only_the_clerk_command_imports_the_matcher() -> None:
+    """One hop (D151): ``usvote.clerk.match`` is reached only from ``python -m
+    usvote.clerk``, so no build step comes to depend on reader files."""
+    importers = _importers("usvote.clerk.match")
+    assert importers == {"clerk/__main__.py"}, sorted(importers)
+
+
 def test_the_transcription_checks_module_imports_only_the_reader() -> None:
     """``usvote/transcription_checks.py`` imports only the standard library and
     ``usvote.transcription`` (#786, D146 (1)).

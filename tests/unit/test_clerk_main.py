@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +15,18 @@ from usvote.clerk.config import CLERK_CORPUS_DIR_VAR
 from usvote.clerk.rulings import RulingsRun
 from usvote.clerk.scrape import ClerkCorpusError, Verification
 from usvote.db import DBConnectionError
-from usvote.transcription import TRANSCRIBED_YEARS, edition_dir
+from usvote.transcription import READINGS_HEADER, TRANSCRIBED_YEARS, Pin, edition_dir
+
+SYNTHETIC_1960 = (
+    Path(__file__).resolve().parents[2]
+    / "tests"
+    / "fixtures"
+    / "clerk"
+    / "editions"
+    / "synthetic"
+    / "1960"
+)
+_PIN_1960 = Pin("a" * 64, "https://clerk.house.gov/synthetic/1960.pdf", 10)
 
 
 def test_bare_prints_usage_and_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
@@ -337,3 +349,70 @@ def test_rulings_without_a_password_at_the_prompt_exits_2(
         "Configuration error: PGPASSWORD is not set and no password could be read at "
         "the prompt\n"
     )
+
+
+def _match_edition(tmp_path: Path, column_type: str = "party") -> Path:
+    """A one-state synthetic edition (party columns), its readings empty."""
+    path = tmp_path / "edition"
+    shutil.copytree(SYNTHETIC_1960, path)
+    (path / "readings.tsv").write_text(
+        "\t".join(READINGS_HEADER) + "\n", encoding="utf-8"
+    )
+    edition = path / "edition.tsv"
+    edition.write_text(
+        edition.read_text().replace(
+            "column_type\tparty", f"column_type\t{column_type}"
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_match_writes_the_readings_and_exits_0(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = _match_edition(tmp_path)
+    readers = tmp_path / "readers"
+    readers.mkdir()
+    (readers / "a.tsv").write_text(
+        "state\tprinting\tpage\tlabel\tfigure\tunclear\n"
+        "Alabama\tcandidate_list\t2\tDemocratic\t500\t\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(cli, "CLERK_EDITIONS", ())
+    monkeypatch.setattr(cli, "pins_from_catalog", lambda _: {1960: _PIN_1960})
+    assert cli.main(["match", str(path), "--readers", str(readers)]) == 0
+    assert "Alabama\tdem\t1\tsecond_reading\tcandidate_list\t2" in (
+        (path / "readings.tsv").read_text()
+    )
+    assert "review (" in capsys.readouterr().out
+
+
+def test_match_refusing_its_inputs_writes_nothing_and_exits_1(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = _match_edition(tmp_path)
+    before = (path / "readings.tsv").read_bytes()
+    readers = tmp_path / "readers"
+    readers.mkdir()
+    (readers / "a.tsv").write_text("state\tfigure\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "pins_from_catalog", lambda _: {1960: _PIN_1960})
+    assert cli.main(["match", str(path), "--readers", str(readers)]) == 1
+    assert (path / "readings.tsv").read_bytes() == before
+    assert "refused" in capsys.readouterr().err
+
+
+def test_match_with_fusion_on_a_party_column_edition_exits_2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _match_edition(tmp_path)
+    readers = tmp_path / "readers"
+    readers.mkdir()
+    monkeypatch.setattr(cli, "pins_from_catalog", lambda _: {1960: _PIN_1960})
+    args = ["match", str(path), "--readers", str(readers), "--fusion"]
+    assert cli.main(args) == 2
+
+
+def test_match_with_no_reader_directory_exits_2(tmp_path: Path) -> None:
+    path = _match_edition(tmp_path)
+    assert cli.main(["match", str(path), "--readers", str(tmp_path / "none")]) == 2

@@ -1,0 +1,936 @@
+"""``usvote.clerk.match``: blind readers' readings matched to a scanned edition (#796).
+
+Offline: every edition here is synthetic, written to ``tmp_path`` by :func:`_edition`,
+and every reader file is written by :func:`_readers`. No Clerk scan or reader output is
+read; the real-edition replay (#796's PR body) is a local run. The committed editions
+are read only by the round-trip test, which re-writes each ``readings.tsv`` unchanged.
+"""
+
+from __future__ import annotations
+
+import random
+import shutil
+from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from usvote.clerk import match as m
+from usvote.clerk.sources import CLERK_EDITIONS
+from usvote.transcription import (
+    PRINTINGS,
+    TRANSCRIBED_YEARS,
+    CellAddress,
+    Pin,
+    edition_dir,
+    pins_from_catalog,
+)
+from usvote.transcription_checks import CLERK_CORRECTIONS, ClerkCorrection
+from usvote.transcription_rulings import (
+    CLERK_CREDITED_LINES,
+    CLERK_MIT_DECIDED_DROPS,
+    CreditedLine,
+    DecidedDrop,
+)
+
+REPO = Path(__file__).resolve().parents[2]
+SYNTHETIC_1960 = (
+    REPO / "tests" / "fixtures" / "clerk" / "editions" / "synthetic" / "1960"
+)
+YEAR = 1960
+PINS = {YEAR: Pin("a" * 64, "https://clerk.house.gov/synthetic/1960.pdf", 10)}
+
+#: (column_id, heading, party_printed, candidate) of a party-column edition.
+PARTY = (
+    ("dem", "Democrat", "Democrat", ""),
+    ("rep", "Republican", "Republican", ""),
+    ("lib", "Libertarian", "Libertarian", ""),
+    ("other", "Other", "", ""),
+    ("writein", "Write-in", "", ""),
+)
+#: A candidate-column edition: headings print surnames and no party.
+CANDIDATE = (
+    ("doe", "Doe", "", "John Doe"),
+    ("roe", "Roe", "", "Richard Roe"),
+    ("other", "Other", "", ""),
+)
+CL = "candidate_list"
+RC = "recapitulation"
+FN = "footnote"
+
+Rows = Sequence[tuple[str, Mapping[str, str]]]
+ReaderLine = tuple[str, str, int, str, str, str]
+
+
+def _edition(
+    tmp_path: Path,
+    rows: Rows,
+    *,
+    columns: Sequence[tuple[str, str, str, str]] = PARTY,
+    column_type: str = "party",
+    readings: Iterable[str] = (),
+    totals: Mapping[str, int] | None = None,
+) -> Path:
+    """A synthetic edition: ``rows`` maps each state to its popular-vote cells (a cell
+    may hold ``a;b``); the row and column totals are computed unless ``totals``
+    overrides a row's printed total."""
+    path = tmp_path / "edition"
+    path.mkdir()
+    edition = (SYNTHETIC_1960 / "edition.tsv").read_text(encoding="utf-8")
+    (path / "edition.tsv").write_text(
+        edition.replace("column_type\tparty", f"column_type\t{column_type}"),
+        encoding="utf-8",
+    )
+    ids = [c[0] for c in columns]
+    (path / "columns.tsv").write_text(
+        "column_id\theading\tpage\tvote_kind\tparty_printed\tcandidate\tev_column_id\n"
+        + "".join(f"{c}\t{h}\t5\tpopular\t{p}\t{n}\t\n" for c, h, p, n in columns),
+        encoding="utf-8",
+    )
+
+    def figures(cell: str) -> int:
+        return sum(int(x) for x in cell.split(";")) if cell else 0
+
+    lines = ["\t".join(["state", "state_printed", "page", *ids, "total"])]
+    sums = dict.fromkeys(ids, 0)
+    grand = 0
+    for state, cells in rows:
+        row_total = sum(figures(cells.get(c, "")) for c in ids)
+        printed = (totals or {}).get(state, row_total)
+        for c in ids:
+            sums[c] += figures(cells.get(c, ""))
+        grand += printed
+        lines.append(
+            "\t".join([state, "", "5", *(cells.get(c, "") for c in ids), str(printed)])
+        )
+    lines.append(
+        "\t".join(["TOTAL", "", "5", *(str(sums[c]) if sums[c] else "" for c in ids)])
+        + f"\t{grand}"
+    )
+    (path / "table.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (path / "notes.tsv").write_text(
+        "marker\tstate\tlocus\tcolumn_id\tpart\ttext\tpage\n", encoding="utf-8"
+    )
+    (path / "readings.tsv").write_text(
+        "\t".join(m.READINGS_HEADER) + "\n" + "".join(f"{r}\n" for r in readings),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _readers(tmp_path: Path, files: Mapping[str, Sequence[ReaderLine]]) -> list[Path]:
+    out = tmp_path / "readers"
+    out.mkdir(exist_ok=True)
+    paths = []
+    for name, rows in files.items():
+        p = out / name
+        p.write_text(
+            "\t".join(m.READER_HEADER)
+            + "\n"
+            + "".join("\t".join(str(v) for v in r) + "\n" for r in rows),
+            encoding="utf-8",
+        )
+        paths.append(p)
+    return paths
+
+
+def _match(
+    edition: Path,
+    readers: Sequence[Path],
+    *,
+    corrections: Iterable[ClerkCorrection] = (),
+    credited: Iterable[CreditedLine] = (),
+    drops: Iterable[DecidedDrop] = (),
+    aliases: Path | None = None,
+    fusion: bool = False,
+) -> m.MatchResult:
+    return m.match_edition(
+        edition,
+        readers,
+        pins=PINS,
+        corrections=corrections,
+        credited=credited,
+        drops=drops,
+        aliases=aliases,
+        fusion=fusion,
+    )
+
+
+def _rows(result: m.MatchResult) -> dict[tuple[str, str], tuple[str, ...]]:
+    assert not result.refusal, result.refusal
+    return {
+        (g.state, g.column_id): (g.status, g.printing, str(g.printing_page), g.lines)
+        for g in result.rows
+    }
+
+
+def _review(result: m.MatchResult) -> dict[tuple[str, str], str]:
+    return {(r.state, r.column_id): r.reason for r in result.review}
+
+
+def _aliases(tmp_path: Path, rows: Sequence[tuple[str, str, str]]) -> Path:
+    p = tmp_path / "aliases.tsv"
+    p.write_text(
+        "state\tlabel\tcolumn_id\n" + "".join("\t".join(r) + "\n" for r in rows),
+        encoding="utf-8",
+    )
+    return p
+
+
+ONE = [("Alabama", {"dem": "500", "rep": "300", "lib": "20"})]
+
+
+def _line(
+    state: str, printing: str, page: int, label: str, figure: Any = ""
+) -> ReaderLine:
+    return (state, printing, page, label, str(figure), "")
+
+
+# -------------------------------------------------------------- the constants
+
+
+def test_the_match_printings_are_a_subset_of_the_format_s_printings() -> None:
+    assert m.MATCH_PRINTINGS == ("candidate_list", "recapitulation")
+    assert set(m.MATCH_PRINTINGS) <= set(PRINTINGS)
+
+
+def test_the_reader_format_and_the_catch_all_headings_are_pinned() -> None:
+    """D151's contract with #819's skill, and the closed catch-all set."""
+    assert m.READER_HEADER == (
+        "state",
+        "printing",
+        "page",
+        "label",
+        "figure",
+        "unclear",
+    )
+    assert m.READER_PRINTINGS == ("candidate_list", "recapitulation", "footnote")
+    assert frozenset(
+        {"other", "others", "other parties", "scattering", "all others", "writein",
+         "writeins"}
+    ) == m.CATCH_ALL_HEADINGS  # fmt: skip
+    assert {m.norm_label(h) for h in m.CATCH_ALL_HEADINGS} == m.CATCH_ALL_HEADINGS
+
+
+# ------------------------------------------------------------------ labels
+
+
+@pytest.mark.parametrize(
+    ("label", "normalized"),
+    [
+        ("Demo-crat", "democrat"),
+        ("Inde-pend-ent", "independent"),
+        ("Social- ist Labor", "socialist labor"),
+        ("Right-to-Life", "righttolife"),
+        ("Independent (Anderson) 1", "independent (anderson)"),
+        ("Independent (MacBride)1", "independent (macbride)"),
+        ("Socialist U.S.A.", "socialist u.s.a"),
+        ("  Peace   and Freedom ", "peace and freedom"),
+        ("Women’s Equality", "women's equality"),
+        ("Total *", "total"),
+    ],
+)
+def test_labels_normalize_as_d151_states(label: str, normalized: str) -> None:
+    assert m.norm_label(label) == normalized
+
+
+# --------------------------------------------------------------- the rules
+
+
+def test_a_single_agreeing_line_is_a_second_reading_from_the_candidate_list(
+    tmp_path: Path,
+) -> None:
+    ed = _edition(tmp_path, ONE)
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 3, "Republican", 300),
+                _line("Alabama", RC, 4, "Democrat", 500),
+                _line("Alabama", RC, 4, "Libertarian", 20),
+                _line("Alabama", RC, 4, "Total", 820),
+            ]
+        },
+    )
+    rows = _rows(_match(ed, readers))
+    assert rows[("Alabama", "dem")] == ("second_reading", CL, "2", "")
+    assert rows[("Alabama", "rep")] == ("second_reading", CL, "3", "")
+    # Not in the candidate list: the recapitulation is tried next.
+    assert rows[("Alabama", "lib")] == ("second_reading", RC, "4", "")
+    assert rows[("Alabama", "total")] == ("second_reading", RC, "4", "")
+
+
+def test_agreeing_lines_that_sum_to_a_figure_are_listed(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500", "other": "35"})])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Scattering", 5),
+                _line("Alabama", CL, 2, "Independent (Smith)", 30),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert _rows(result)[("Alabama", "other")] == (
+        "second_reading",
+        CL,
+        "2",
+        "Independent (Smith) 30 + Scattering 5",
+    )
+    # "Independent (Smith)" names no column: the residual Other takes it, reported.
+    assert result.residual_labels == {"Independent (Smith)": ["Alabama"]}
+
+
+def test_a_figure_printed_in_a_note_counts_as_a_line_of_its_printing(
+    tmp_path: Path,
+) -> None:
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500", "lib": "20", "other": "40"})])
+    note = "Includes 20 votes for Libertarian Party, and 15 votes Scattering."
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", RC, 3, "Democrat", 500),
+                _line("Alabama", RC, 3, "Other", 40),
+                ("Alabama", FN, 3, "1", "", note),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    rows = _rows(result)
+    assert rows[("Alabama", "lib")] == ("second_reading", RC, "3", "")
+    assert rows[("Alabama", "other")] == ("second_reading", RC, "3", "")
+    assert "Alabama note 1 (p. 3): 20 votes for Libertarian (recapitulation)" in (
+        result.notes
+    )
+
+
+def test_a_note_on_a_page_both_printings_use_goes_unused(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500", "lib": "20"})])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 3, "Democrat", 500),
+                _line("Alabama", RC, 3, "Democrat", 500),
+                ("Alabama", FN, 3, "1", "", "Includes 20 votes for Libertarian."),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert _review(result)[("Alabama", "lib")] == "no line"
+    assert any("printing ambiguous (both" in n for n in result.notes)
+
+
+def test_a_total_with_no_recapitulation_is_the_candidate_list_s_sum(
+    tmp_path: Path,
+) -> None:
+    """1976 District of Columbia: the total uses lines that support other cells."""
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500", "rep": "300", "other": "7"})])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Republican", 300),
+                _line("Alabama", CL, 2, "Others", 7),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    rows = _rows(result)
+    assert rows[("Alabama", "total")] == (
+        "second_reading",
+        CL,
+        "2",
+        "Democrat 500 + Republican 300 + Others 7",
+    )
+    assert rows[("Alabama", "dem")][0] == "second_reading"
+    by_key = {(g.state, g.column_id): g for g in result.rows}
+    assert "prints no recapitulation" in by_key[("Alabama", "total")].reading_note
+
+
+def test_a_line_in_another_state_s_block_or_with_another_label_does_not_match(
+    tmp_path: Path,
+) -> None:
+    """#764's Delaware and New Mexico failure."""
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"dem": "500", "lib": "20"}), ("Alaska", {"dem": "100"})],
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Republican", 20),
+                _line("Alaska", CL, 3, "Democrat", 100),
+                _line("Alaska", CL, 3, "Libertarian", 20),
+            ]
+        },
+    )
+    assert _review(_match(ed, readers))[("Alabama", "lib")] == "no line"
+
+
+def test_a_parenthetical_resolves_and_a_conflict_is_unresolved(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500", "lib": "20", "rep": "9"})])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Conservative (Democrat)", 500),
+                _line("Alabama", CL, 2, "Republican (Libertarian)", 9),
+                _line("Alabama", CL, 2, "Libertarian", 20),
+            ]
+        },
+    )
+    # The whole label is aliased to rep, its parenthetical names lib: unresolved.
+    aliases = _aliases(tmp_path, [("", "Republican (Libertarian)", "rep")])
+    result = _match(ed, readers, aliases=aliases)
+    assert _rows(result)[("Alabama", "dem")][0] == "second_reading"
+    assert _review(result)[("Alabama", "rep")] == "no line"
+    assert any("whole label and parenthetical disagree" in u for u in result.unresolved)
+
+
+def test_with_no_residual_catch_all_an_unknown_label_is_unresolved(
+    tmp_path: Path,
+) -> None:
+    columns = (*PARTY[:3], ("scat", "Scattering", "", ""), ("others", "Others", "", ""))
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500", "scat": "4"})], columns=columns)
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Prohibition", 4),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert _review(result)[("Alabama", "scat")] == "no line"
+    assert result.unresolved == [
+        "Alabama: candidate_list p. 2 'Prohibition' (no column, and no residual "
+        "catch-all)"
+    ]
+
+
+def test_a_write_in_column_takes_only_its_own_label(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, [("Alabama", {"writein": "6", "other": "4"})])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Write-ins", 6),
+                _line("Alabama", CL, 2, "Prohibition", 4),
+            ]
+        },
+    )
+    rows = _rows(_match(ed, readers))
+    assert rows[("Alabama", "writein")][0] == "second_reading"
+    assert rows[("Alabama", "other")][0] == "second_reading"
+
+
+def test_one_use_per_line_refuses_a_line_two_cells_could_use(tmp_path: Path) -> None:
+    """A fusion sum for Doe uses the Liberal line, which alone could be Other."""
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"doe": "120", "other": "20"})],
+        columns=CANDIDATE,
+        column_type="candidate",
+    )
+    aliases = _aliases(tmp_path, [("", "Democratic", "doe")])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democratic", 100),
+                _line("Alabama", CL, 2, "Liberal", 20),
+            ]
+        },
+    )
+    review = _review(_match(ed, readers, aliases=aliases, fusion=True))
+    assert review[("Alabama", "doe")] == "line shared with other"
+    assert review[("Alabama", "other")] == "line shared with doe"
+
+
+def test_more_than_one_support_is_ambiguous(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, [("Alabama", {"other": "30"})])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Prohibition", 10),
+                _line("Alabama", CL, 2, "Scattering", 20),
+                _line("Alabama", CL, 2, "Others", 30),
+            ]
+        },
+    )
+    reason = _review(_match(ed, readers))[("Alabama", "other")]
+    assert reason.startswith("ambiguous: ")
+    assert "Others 30" in reason and "Scattering 20 + Prohibition 10" in reason
+
+
+def test_a_doubtful_digit_goes_to_review(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, ONE)
+    readers = _readers(
+        tmp_path,
+        {"a.tsv": [("Alabama", CL, 2, "Democrat", "500", "3rd digit 0 or 8")]},
+    )
+    assert _review(_match(ed, readers))[("Alabama", "dem")] == (
+        "doubtful digit Democrat 500: 3rd digit 0 or 8"
+    )
+
+
+def test_a_two_part_cell_goes_to_review(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500", "other": "725;34"})])
+    readers = _readers(tmp_path, {"a.tsv": [_line("Alabama", CL, 2, "Others", 725)]})
+    result = _match(ed, readers)
+    parts = {(r.column_id, r.part): r.reason for r in result.review}
+    assert parts[("other", 1)] == parts[("other", 2)] == "two-part cell"
+
+
+def test_a_state_with_no_reader_file_goes_to_review(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, [*ONE, ("Alaska", {"dem": "100"})])
+    readers = _readers(tmp_path, {"a.tsv": [_line("Alabama", CL, 2, "Democrat", 500)]})
+    assert _review(_match(ed, readers))[("Alaska", "dem")] == "no reader file"
+
+
+# ---------------------------------------------------------------- aliases
+
+
+def test_an_alias_agrees_where_its_figure_is_printed_once(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, [("Alabama", {"lib": "20"}), ("Alaska", {"lib": "30"})])
+    aliases = _aliases(tmp_path, [("", "Free Libertarian", "lib")])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Free Libertarian", 20),
+                _line("Alaska", CL, 3, "Free Libertarian", 30),
+                _line("Alaska", CL, 3, "Prohibition", 30),
+            ]
+        },
+    )
+    result = _match(ed, readers, aliases=aliases)
+    by_key = {(g.state, g.column_id): g for g in result.rows}
+    assert by_key[("Alabama", "lib")].reading_note == (
+        "the candidate list prints this line as Free Libertarian"
+    )
+    assert _review(result)[("Alaska", "lib")] == "no line"
+    assert result.alias_rows_used == [("", "Free Libertarian", "lib")]
+    assert len(result.alias_sha256) == 64
+
+
+def test_a_state_alias_overrides_the_edition_wide_one(tmp_path: Path) -> None:
+    """1976's "American": Anderson everywhere, Maddox in Idaho."""
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"lib": "20"}), ("Alaska", {"rep": "30"})],
+    )
+    aliases = _aliases(
+        tmp_path, [("", "American", "lib"), ("Alaska", "American", "rep")]
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "American", 20),
+                _line("Alaska", CL, 3, "American", 30),
+            ]
+        },
+    )
+    rows = _rows(_match(ed, readers, aliases=aliases))
+    assert rows[("Alabama", "lib")][0] == rows[("Alaska", "rep")][0] == "second_reading"
+
+
+def test_an_alias_may_name_the_total(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, ONE)
+    aliases = _aliases(tmp_path, [("Alabama", "Tota", "total")])
+    readers = _readers(tmp_path, {"a.tsv": [_line("Alabama", RC, 4, "Tota", 820)]})
+    assert _rows(_match(ed, readers, aliases=aliases))[("Alabama", "total")][0] == (
+        "second_reading"
+    )
+
+
+@pytest.mark.parametrize(
+    ("rows", "problem"),
+    [
+        ([("", "Liberal", "lib"), ("", "liberal", "dem")], "aliased twice"),
+        ([("", "Liberal", "nope")], "is not a popular-vote column"),
+        ([("Nowhere", "Liberal", "lib")], "is not in the table"),
+        ([("", "Democrat", "lib")], "collides with columns.tsv"),
+    ],
+)
+def test_a_bad_alias_file_is_refused(
+    tmp_path: Path, rows: list[tuple[str, str, str]], problem: str
+) -> None:
+    ed = _edition(tmp_path, ONE)
+    readers = _readers(tmp_path, {"a.tsv": [_line("Alabama", CL, 2, "Democrat", 500)]})
+    result = _match(ed, readers, aliases=_aliases(tmp_path, rows))
+    assert any(problem in p for p in result.refusal), result.refusal
+    assert result.output == ""
+
+
+# ----------------------------------------------------------------- fusion
+
+
+def _fusion_case(tmp_path: Path) -> tuple[Path, list[Path], Path]:
+    ed = _edition(
+        tmp_path,
+        [("New York", {"doe": "120", "roe": "90", "other": "7"})],
+        columns=CANDIDATE,
+        column_type="candidate",
+    )
+    aliases = _aliases(tmp_path, [("", "Democratic", "doe"), ("", "Republican", "roe")])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("New York", CL, 7, "Democratic", 100),
+                _line("New York", CL, 7, "Liberal", 20),
+                _line("New York", CL, 7, "Republican", 90),
+                _line("New York", CL, 7, "Others", 7),
+            ]
+        },
+    )
+    return ed, readers, aliases
+
+
+def test_fusion_lines_sum_to_a_candidate_column_only_when_declared(
+    tmp_path: Path,
+) -> None:
+    ed, readers, aliases = _fusion_case(tmp_path)
+    assert _review(_match(ed, readers, aliases=aliases))[("New York", "doe")] == (
+        "no line"
+    )
+    result = _match(ed, readers, aliases=aliases, fusion=True)
+    by_key = {(g.state, g.column_id): g for g in result.rows}
+    assert by_key[("New York", "doe")].lines == "Democratic 100 + Liberal 20"
+    assert "§11.3" in by_key[("New York", "doe")].reading_note
+
+
+def test_fusion_is_refused_on_a_party_column_edition(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, ONE)
+    result = _match(ed, [], fusion=True)
+    assert result.usage
+    assert "candidate-column edition only" in result.refusal[0]
+
+
+# ---------------------------------------------------------- ruling literals
+
+
+def test_a_ruling_literal_spells_its_line_or_sends_the_cell_to_review(
+    tmp_path: Path,
+) -> None:
+    ed = _edition(
+        tmp_path,
+        [("New York", {"other": "300"}), ("Ohio", {"other": "50"})],
+    )
+    drops = [
+        DecidedDrop(YEAR, "New York", "Richard Roe", "Conservative", 250, "test"),
+        DecidedDrop(YEAR, "Ohio", "Richard Roe", "Conservative", 50, "test"),
+        DecidedDrop(YEAR, "Vermont", "Richard Roe", "Liberty", 9, "test"),
+    ]
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("New York", CL, 8, "Liberal", 50),
+                _line("New York", CL, 8, "Conservative Party", 250),
+                _line("Ohio", CL, 9, "Conservative", 50),
+            ]
+        },
+    )
+    result = _match(ed, readers, drops=drops)
+    assert _review(result)[("New York", "other")] == (
+        "label 'Conservative Party' disagrees with ruling literal 'Conservative'"
+    )
+    # A single line a literal names is written as a one-term ``lines``.
+    assert _rows(result)[("Ohio", "other")][3] == "Conservative 50"
+    assert result.literals_uncarried == [
+        "New York: Conservative 250 is carried by no reading's lines",
+        "Vermont: Liberty 9 is carried by no reading's lines",
+    ]
+
+
+def test_a_credited_line_is_scoped_to_its_heading_s_column(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, [("New York", {"other": "300"})])
+    credited = [
+        CreditedLine(YEAR, "New York", "Other", "Working Families", 100, "John Doe",
+                     CL, "test")
+    ]  # fmt: skip
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("New York", CL, 8, "Working Families (Democrat)", 100),
+                _line("New York", CL, 8, "Others", 200),
+            ]
+        },
+    )
+    # "Working Families (Democrat)" resolves to dem by its parenthetical, so it does
+    # not agree with Other; the literal stays uncarried and is reported.
+    result = _match(ed, readers, credited=credited)
+    assert result.literals_uncarried == [
+        "New York: Working Families 100 is carried by no reading's lines"
+    ]
+
+
+# ------------------------------------------------------------- the writes
+
+
+def test_existing_rows_are_kept_and_a_differing_one_is_reported(
+    tmp_path: Path,
+) -> None:
+    existing = [
+        "Alabama\tdem\t1\tsecond_reading\trecapitulation\t9\t\t\tread by hand",
+        "Alabama\trep\t1\teye_check\t\t\t\t\tre-read on the table",
+    ]
+    ed = _edition(tmp_path, ONE, readings=existing)
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Republican", 300),
+                _line("Alabama", CL, 2, "Libertarian", 20),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    text = result.output.splitlines()
+    assert text[1:3] == existing
+    assert text[3] == "Alabama\tlib\t1\tsecond_reading\tcandidate_list\t2\t\t\t"
+    assert result.existing_differ == [
+        "Alabama dem part 1: printing recapitulation (match: candidate_list); "
+        "page 9 (match: 2)",
+        "Alabama rep part 1: status eye_check (match: second_reading)",
+    ]
+    assert {g.status for g in result.rows} - {"eye_check"} == {"second_reading"}
+
+
+def test_set_corrected_figures_are_matched_and_named(tmp_path: Path) -> None:
+    """The table prints 501; the column total implies 500, as a ``set`` records."""
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500", "rep": "300"})])
+    table = ed / "table.tsv"
+    text = table.read_text(encoding="utf-8")
+    row = "Alabama\t\t5\t500\t300\t\t\t\t800"
+    assert text.count(row) == 1
+    table.write_text(text.replace(row, row.replace("\t500\t", "\t501\t")), "utf-8")
+    fix = ClerkCorrection(
+        address=CellAddress(YEAR, "Alabama", "dem"),
+        kind="set",
+        disagrees_with="national_total",
+        printed=501,
+        source="Synthetic edition, p. 5",
+        explanation="A synthetic correction for the test.",
+        corrected=500,
+        basis="column_remainder",
+    )
+    readers = _readers(tmp_path, {"a.tsv": [_line("Alabama", CL, 2, "Democrat", 500)]})
+    result = _match(ed, readers, corrections=[fix])
+    assert result.corrected == ["Alabama dem part 1: 501 -> 500"]
+    assert _rows(result)[("Alabama", "dem")][0] == "second_reading"
+
+
+def test_differs_candidates_leave_out_the_cell_s_own_lines(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500", "other": "30"})])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Others", 10),
+                _line("Alabama", CL, 2, "Scattering", 20),
+                _line("Alabama", CL, 2, "Libertarian", 4),
+                _line("Alabama", RC, 3, "Democrat", 501),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert [(d.column_id, d.label, d.other_figure) for d in result.differs] == [
+        ("dem", "Democrat", 501)
+    ]
+    assert [(d.column_id, d.label) for d in result.differs_empty] == [
+        ("lib", "Libertarian")
+    ]
+
+
+def test_re_running_on_shuffled_inputs_gives_the_same_bytes(tmp_path: Path) -> None:
+    rows = [
+        ("Alabama", {"dem": "500", "rep": "300", "other": "35"}),
+        ("Alaska", {"dem": "100", "lib": "9"}),
+    ]
+    lines: list[ReaderLine] = [
+        _line("Alabama", CL, 2, "Democrat", 500),
+        _line("Alabama", CL, 2, "Republican", 300),
+        _line("Alabama", CL, 2, "Scattering", 5),
+        _line("Alabama", CL, 2, "Prohibition", 30),
+        _line("Alabama", RC, 3, "Democrat", 499),
+        _line("Alaska", CL, 3, "Democrat", 100),
+        _line("Alaska", RC, 4, "Other", 9),
+        ("Alaska", FN, 4, "1", "", "Includes 9 votes for Libertarian Party."),
+    ]
+    outputs = set()
+    for seed in range(4):
+        base = tmp_path / str(seed)
+        base.mkdir()
+        ed = _edition(base, rows)
+        shuffled = list(lines)
+        random.Random(seed).shuffle(shuffled)
+        alabama = [r for r in shuffled if r[0] == "Alabama"]
+        alaska = [r for r in shuffled if r[0] == "Alaska"]
+        files = {"x.tsv": alabama, "b.tsv": alaska} if seed % 2 else {
+            "c.tsv": alaska, "d.tsv": alabama}  # fmt: skip
+        result = _match(ed, _readers(base, files))
+        report = m.format_report(result)
+        outputs.add((result.output, "\n".join(report)))
+    assert len(outputs) == 1
+
+
+@pytest.mark.parametrize("year", sorted(TRANSCRIBED_YEARS))
+def test_a_committed_readings_file_round_trips_byte_for_byte(
+    year: int, tmp_path: Path
+) -> None:
+    """With no reader file, ``match`` writes every existing row back unchanged."""
+    copy = tmp_path / str(year)
+    shutil.copytree(edition_dir(year), copy)
+    result = m.match_edition(
+        copy,
+        [],
+        pins=pins_from_catalog(CLERK_EDITIONS),
+        corrections=CLERK_CORRECTIONS,
+        credited=CLERK_CREDITED_LINES,
+        drops=CLERK_MIT_DECIDED_DROPS,
+    )
+    assert not result.refusal
+    assert result.output == (edition_dir(year) / "readings.tsv").read_text(
+        encoding="utf-8"
+    )
+    m.write_readings(copy, result.output)
+    assert (copy / "readings.tsv").read_bytes() == (
+        edition_dir(year) / "readings.tsv"
+    ).read_bytes()
+
+
+# ------------------------------------------------------------- refusals
+
+
+@pytest.mark.parametrize(
+    ("files", "problem"),
+    [
+        ({"a.tsv": "state\tprinting\n"}, "header is"),
+        ({"a.tsv": [_line("Nowhere", CL, 2, "Democrat", 5)]}, "is not in the table"),
+        ({"a.tsv": [_line("Alabama", "state_section", 2, "Democrat", 5)]}, "printing"),
+        ({"a.tsv": [_line("Alabama", CL, 2, "Democrat", "1,200")]}, "whole number"),
+        ({"a.tsv": [_line("Alabama", CL, 0, "Democrat", 5)]}, "not a page"),
+        ({"a.tsv": [_line("Alabama", CL, 11, "Democrat", 5)]}, "not a page"),
+        ({"a.tsv": [_line("Alabama", CL, 2, " ", 5)]}, "blank"),
+        ({"a.tsv": [_line("Alabama", CL, 2, "A + B", 5)]}, "' + '"),
+        ({"a.tsv": [_line("Alabama", CL, 2, "A\x07", 5)]}, "control character"),
+        ({"a.tsv": [("Alabama", FN, 2, "1", "5", "note")]}, "carries a figure"),
+        (
+            {"a.tsv": [_line("Alabama", CL, 2, "Democrat", 500)] * 2},
+            "repeats an earlier row",
+        ),
+        (
+            {
+                "a.tsv": [_line("Alabama", CL, 2, "Democrat", 500)],
+                "b.tsv": [_line("Alabama", RC, 3, "Democrat", 500)],
+            },
+            "is also read in a.tsv",
+        ),
+    ],
+)
+def test_bad_reader_files_are_refused_and_nothing_is_written(
+    tmp_path: Path, files: Mapping[str, Any], problem: str
+) -> None:
+    ed = _edition(tmp_path, ONE)
+    readers_dir = tmp_path / "readers"
+    readers_dir.mkdir()
+    paths = []
+    for name, rows in files.items():
+        p = readers_dir / name
+        if isinstance(rows, str):
+            p.write_text(rows, encoding="utf-8")
+        else:
+            p.write_text(
+                "\t".join(m.READER_HEADER)
+                + "\n"
+                + "".join("\t".join(str(v) for v in r) + "\n" for r in rows),
+                encoding="utf-8",
+            )
+        paths.append(p)
+    result = _match(ed, paths)
+    assert any(problem in p for p in result.refusal), result.refusal
+    assert result.output == ""
+
+
+def test_a_blank_figure_is_a_heading_printed_with_no_figure(tmp_path: Path) -> None:
+    """1980 Virginia's recapitulation prints Write-in with no figure (#766's readers)."""
+    ed = _edition(tmp_path, ONE)
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", RC, 3, "Write-in"),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert not result.refusal
+    assert "Alabama: recapitulation p. 3 'Write-in' is printed with no figure" in (
+        result.notes
+    )
+
+
+def test_an_edition_whose_sums_fail_is_refused(tmp_path: Path) -> None:
+    ed = _edition(tmp_path, ONE, totals={"Alabama": 821})
+    before = (ed / "readings.tsv").read_bytes()
+    result = _match(ed, [])
+    assert result.output == ""
+    assert (ed / "readings.tsv").read_bytes() == before
+    assert any("row 'Alabama'" in p for p in result.refusal), result.refusal
+
+
+# ------------------------------------------------------------ note grammar
+
+
+@pytest.mark.parametrize(
+    ("text", "figures", "parsed"),
+    [
+        (
+            "Includes 241 votes for U.S. Labor Party, 234 votes for Socialist U.S.A. "
+            "Party, and 506 votes Scattering. (attached to Others 981)",
+            [(241, "U.S. Labor"), (234, "Socialist U.S.A"), (506, "Scattering")],
+            True,
+        ),
+        (
+            "Includes 14,470 votes for Libertarian party candidate, Clark; 967 votes "
+            "for the Communist party.",
+            [(14470, "Libertarian"), (967, "Communist")],
+            True,
+        ),
+        ("Includes 35, 490 votes for McCarthy '76 Principle.", [], False),
+        ("Includes 1.619 votes for Libertarian.", [], False),
+        ("Includes 12,34 votes for Libertarian.", [], False),
+        (
+            "Includes 5,046 votes for American Constitution Party. (Printed 5,046 "
+            "differs from the list's 1,046.)",
+            [(5046, "American Constitution")],
+            True,
+        ),
+    ],
+)
+def test_note_figures_are_read_by_the_stated_grammar(
+    text: str, figures: list[tuple[int, str]], parsed: bool
+) -> None:
+    found, ok = m.parse_note(text)
+    assert ok is parsed
+    assert [(f.figure, f.label) for f in found] == figures
