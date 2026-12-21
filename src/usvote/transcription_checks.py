@@ -37,14 +37,15 @@ a sum that did not tie. A sum whose printed cell is empty while a summed cell pr
 figure is reported as printing no total, and no correction clears it; a sum with both
 sides empty ties.
 
-**One entry point** for a reader that uses the figures: :func:`load_checked_edition`
-validates the structure, the sums and the corrections, and returns the transcription
-with its ``set`` corrections applied. ``corrections`` is a required argument, as
-``pins`` is: the synthetic test editions carry real years. **A second, sums-only entry
-point**, :func:`load_summed_edition`, is for ``python -m usvote.clerk match`` alone
-(#796, D151): it checks the grid and the sums but not the readings, which ``match`` is
-there to complete. ``test_only_the_matcher_calls_the_sums_only_loader``
-(``tests/unit/test_layering.py``) pins its one caller.
+**One entry point** for every reader that uses the figures but ``match``:
+:func:`load_checked_edition` validates the structure, the sums and the corrections,
+and returns the transcription with its ``set`` corrections applied. ``corrections`` is
+a required argument, as ``pins`` is: the synthetic test editions carry real years.
+**A second, sums-only entry point**, :func:`load_summed_edition`, is for ``python -m
+usvote.clerk match`` alone within the package (#796, D151 (1)): it checks the grid and
+the sums but not the readings, which ``match`` is there to complete.
+``test_only_the_matcher_calls_the_sums_only_loader`` (``tests/unit/test_layering.py``)
+pins its one caller.
 
 **Top-level and stdlib-only** (D146 (1)): E17-S17's gate in the snapshot build re-runs
 the sums with the corrections, and no top-level module but the composition roots may
@@ -1192,9 +1193,11 @@ def load_summed_edition(
     ``columns.tsv`` or ``table.tsv`` (:func:`~usvote.transcription.grid_problems`) and a
     sum that fails once the valid corrections are applied (:func:`sum_problems`, with
     :func:`validate_edition`'s filter), and returns the transcription with its ``set``
-    corrections applied and its readings as they stand. The edition's metadata, notes
-    and readings are not checked. Raises
-    :class:`~usvote.transcription.TranscriptionError` listing every problem.
+    corrections applied and its readings as they stand. Every file must still read:
+    :func:`~usvote.transcription.read_transcription` refuses a missing file, a wrong
+    header or a non-numeric field, raising on the first. The structural checks of the
+    edition's metadata, notes and readings are not run. A grid or sum problem raises
+    :class:`~usvote.transcription.TranscriptionError` listing every such problem.
     """
     t = read_transcription(path)
     problems = grid_problems(t)

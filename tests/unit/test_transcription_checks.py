@@ -1208,11 +1208,12 @@ def test_load_summed_edition_refuses_failing_sums_and_a_bad_grid(
 def test_load_summed_edition_drops_an_invalid_constant_as_validate_edition_does(
     tmp_path: Path,
 ) -> None:
-    """One filter, ``_valid_corrections``: a ``set`` whose figure the table does not
-    yield is not applied, so the sum it was meant to clear still fails."""
+    """One filter, ``_valid_corrections``. The invalid ``set`` here names the wrong
+    printed figure (502; the table prints 501), and applied anyway its 500 would clear
+    both sums, so the loader raising shows the filter ran."""
     path = _copy(1960, tmp_path)
     _edit(path / T, *ALABAMA_DEM_501[1:])
-    wrong = _set("Alabama", "dem", 501, 499, "column_remainder")
+    wrong = _set("Alabama", "dem", 502, 500, "column_remainder")
     assert tc._valid_corrections(tr.read_transcription(path), (wrong,)) == []
     with pytest.raises(TranscriptionError, match="column 'dem'"):
         tc.load_summed_edition(path, corrections=(wrong,))
@@ -1220,6 +1221,37 @@ def test_load_summed_edition_drops_an_invalid_constant_as_validate_edition_does(
         "column 'dem'" in p
         for p in validate_edition(path, pins=SYNTHETIC_PINS, corrections=(wrong,))
     )
+
+
+def test_load_summed_edition_applies_only_the_sets_the_filter_keeps(
+    tmp_path: Path,
+) -> None:
+    """``applied_sets`` is what the filter returned: an invalid ``set`` of the same year
+    beside the valid one is not among them."""
+    path = _copy(1960, tmp_path)
+    _edit(path / T, *ALABAMA_DEM_501[1:])
+    fix = _set("Alabama", "dem", 501, 500, "column_remainder")
+    stray = _set("Alaska", "dem", 101, 100, "column_remainder")
+    summed = tc.load_summed_edition(path, corrections=(fix, stray))
+    assert summed.applied_sets == (fix,)
+
+
+def test_load_summed_edition_reuses_the_grid_sum_and_filter_functions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first AC: it reuses ``grid_problems``, ``sum_problems`` and
+    ``validate_edition``'s filter, and reimplements none of them."""
+    calls: list[str] = []
+    for name in ("grid_problems", "sum_problems", "_valid_corrections"):
+        real = getattr(tc, name)
+
+        def spy(*args: Any, _name: str = name, _real: Any = real, **kw: Any) -> Any:
+            calls.append(_name)
+            return _real(*args, **kw)
+
+        monkeypatch.setattr(tc, name, spy)
+    tc.load_summed_edition(_copy(1960, tmp_path), corrections=())
+    assert calls == ["grid_problems", "_valid_corrections", "sum_problems"]
 
 
 def test_load_checked_edition_leaves_a_mismatch_figure_as_printed() -> None:

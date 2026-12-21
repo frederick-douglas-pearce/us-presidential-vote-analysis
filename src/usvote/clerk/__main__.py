@@ -43,9 +43,12 @@ Its subcommands (D027):
   and prints for human judgment every figure it could not match and every printing
   that disagrees with the table. ``--aliases`` names a per-edition alias file kept
   outside the repository; ``--fusion`` declares that ``research-pv-source.md`` §11.3
-  records fusion lines for a candidate-column edition. Exit 0 on a completed run
-  (review items are not failures), 1 when it refuses its inputs (it writes nothing),
-  2 on bad arguments, ``--fusion`` on a party-column edition included.
+  records fusion lines for a candidate-column edition. It writes ``readings.tsv``
+  only when it adds a row. Exit 0 on a completed run (review items are not
+  failures); 1 when it refuses its inputs (it writes nothing), a failing sum
+  included; 2 on a missing edition or reader directory, a reader directory with no
+  ``*.tsv`` file, a missing alias file, or ``--fusion`` on a party-column edition
+  that loads (an edition whose sums fail is refused first, with 1).
 
 **There is no bare default yet.** D027 gives each package a named default subcommand;
 MIT's is ``load`` (D027), and Census took the same (D059 (10)). The Clerk has no
@@ -174,20 +177,36 @@ def _run_check(targets: Sequence[str]) -> int:
 
 
 def _run_match(edition: str, readers: str, aliases: str | None, fusion: bool) -> int:
-    reader_dir = Path(readers)
-    if not reader_dir.is_dir():
-        print(
-            f"Configuration error: no reader directory at {reader_dir}", file=sys.stderr
-        )
-        return 2
-    alias_path = Path(aliases) if aliases else None
-    if alias_path is not None and not alias_path.is_file():
-        print(f"Configuration error: no alias file at {alias_path}", file=sys.stderr)
-        return 2
     edition_path = Path(edition)
+    reader_dir = Path(readers)
+    alias_path = Path(aliases) if aliases else None
+    reader_files = (
+        sorted(p for p in reader_dir.glob("*.tsv") if p.is_file())
+        if reader_dir.is_dir()
+        else []
+    )
+    usage = [
+        problem
+        for problem, bad in (
+            (f"no edition directory at {edition_path}", not edition_path.is_dir()),
+            (f"no reader directory at {reader_dir}", not reader_dir.is_dir()),
+            (
+                f"no reader file (*.tsv) in {reader_dir}",
+                reader_dir.is_dir() and not reader_files,
+            ),
+            (
+                f"no alias file at {alias_path}",
+                alias_path is not None and not alias_path.is_file(),
+            ),
+        )
+        if bad
+    ]
+    if usage:
+        print(f"Configuration error: {usage[0]}", file=sys.stderr)
+        return 2
     result = match_edition(
         edition_path,
-        sorted(reader_dir.glob("*.tsv")),
+        reader_files,
         pins=pins_from_catalog(CLERK_EDITIONS),
         corrections=CLERK_CORRECTIONS,
         credited=CLERK_CREDITED_LINES,
@@ -199,7 +218,8 @@ def _run_match(edition: str, readers: str, aliases: str | None, fusion: bool) ->
     if result.refusal:
         print("\n".join(report), file=sys.stderr)
         return 2 if result.usage else 1
-    write_readings(edition_path, result.output)
+    if result.new_rows:
+        write_readings(edition_path, result.output)
     print("\n".join(report))
     return 0
 

@@ -21,14 +21,16 @@ is checked before any figure is used (:func:`read_reader_files`).
 **The matching rules** (D150 (1), as D151 extends them):
 
 - A label agrees with a column by exact match after :func:`norm_label`: first the whole
-  label, then the text in its one parenthetical ("Independent (MacBride)"), never the
-  text before it; two answers that differ leave the line unresolved. The label map is
+  label, then the text in the one parenthetical that ends it ("Independent
+  (MacBride)"), never the text before it; two answers that differ leave the line
+  unresolved: it is listed in the report and supports no cell. The label map is
   the edition's ``columns.tsv`` (each popular-vote column's heading and printed party),
   the catch-all headings (:data:`CATCH_ALL_HEADINGS`), and a per-edition alias file
   passed by argument and kept outside the repository (:func:`read_aliases`). A line no
   label resolves agrees with the edition's residual catch-all, its one non-write-in
   catch-all column, and is listed in the report.
-- An alias agrees for a match only where the figure is printed once in that printing.
+- An alias agrees for a match, the ``total`` cell's included, only where the figure is
+  printed once in that printing.
 - A figure is a ``second_reading`` where, in the first printing of
   :data:`MATCH_PRINTINGS` that offers any support, exactly one support exists: one
   agreeing line printing it, several agreeing lines summing to it (``lines`` lists
@@ -37,15 +39,20 @@ is checked before any figure is used (:func:`read_reader_files`).
   label and the rest resolve to a catch-all.
 - One use per line: a support is refused when any of its lines is among another
   popular-vote cell's candidate supports, the ``total`` cell excepted.
-- A doubtful digit, an ambiguity, an unresolved label, a two-part cell, or a label that
-  disagrees with a ruling literal (:mod:`usvote.transcription_rulings`) sends the figure
-  to the review list.
+- A doubtful digit, an ambiguity, a two-part cell, or a label that disagrees with a
+  ruling literal (:mod:`usvote.transcription_rulings`) sends the figure to the review
+  list; so does a figure nothing supports, with the reason "unresolved label" where its
+  state has a line no label resolves, else "no line".
+- An existing ``readings.tsv`` row is never changed: an edition whose ``readings.tsv``
+  ``match`` would not write back byte for byte (a repeated key, rows out of table
+  order, CRLF line ends, a leading zero) is refused.
 
 **Layering.** It reads an edition only through
 :func:`usvote.transcription_checks.load_summed_edition`, which checks the grid and the
-sums (D146 (8)'s second entry point), and returns no transcription, so it is no way
-round that entry point. It imports neither :mod:`usvote.clerk.scrape` nor
-:mod:`usvote.clerk.config`: it reads reader files, never the PDF corpus (D138 (e)).
+sums (the second entry point D151 (1) adds to D146 (8)), and returns no transcription,
+so it is no way round that entry point. It imports neither
+:mod:`usvote.clerk.scrape` nor :mod:`usvote.clerk.config`: it reads reader files, never
+the PDF corpus (D138 (e)).
 """
 
 from __future__ import annotations
@@ -55,6 +62,7 @@ import hashlib
 import itertools
 import os
 import re
+import shutil
 import tempfile
 import unicodedata
 from collections import Counter
@@ -112,6 +120,8 @@ TOTAL_LABEL = "total"
 #: More pooled lines than this in one sum search sends the cell to review rather than
 #: enumerating every subset.
 MAX_SUM_POOL = 18
+#: How many of an ambiguous figure's supports its review reason shows.
+MAX_AMBIGUOUS_SHOWN = 5
 
 _PRINTING_WORDS = {
     "candidate_list": "candidate list",
@@ -121,15 +131,20 @@ _LINE_BREAK_HYPHEN = re.compile(r"(?<=[^\W\d_])- ?(?=[^\W\d_])")
 _TRAILING_MARKER = re.compile(r"(?:\s+|(?<=\)))(?:[0-9]+|\*+)$")
 _PARENTHETICAL = re.compile(r"(?P<before>[^()]*?)\s*\((?P<inside>[^()]*)\)\s*")
 _QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
-_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
-#: A note's ``<figure> votes [for] [the] <label>`` (D151): the label ends at the first
+#: A page or figure as a reader file may write it: ASCII digits only, at most nine
+#: (``str.isdigit`` also accepts superscripts, which ``int`` refuses).
+_ASCII_NUMBER = re.compile(r"[0-9]{1,9}")
+#: The longest note text a footnote row may carry (D151): a bound on the note grammar's
+#: work over untrusted text.
+MAX_NOTE_LENGTH = 2000
+#: A note's ``<figure> vote[s] [for] [the] <label>`` (D151): the label ends at the first
 #: " party", comma, semicolon, " and ", a full stop before "(", or the end of the text.
 _NOTE_VOTES = re.compile(
     r"(?P<figure>[0-9][0-9,]*)\s+votes?\b(?:\s+for)?(?:\s+the)?\s+"
     r"(?P<label>.+?)(?=\s+party\b|,|;|\s+and\s|\.\s*\(|\.?\s*$)",
     re.IGNORECASE,
 )
-_GROUPED = re.compile(r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+")
+_GROUPED = re.compile(r"[0-9]{1,3}(?:,[0-9]{3}){1,3}|[0-9]{1,9}")
 _BROKEN_BEFORE = re.compile(r"[0-9][.,]\s*$")
 
 
@@ -144,14 +159,29 @@ def display_label(label: str) -> str:
 
 
 def norm_label(label: str) -> str:
-    """The form labels are compared in (D151): NFKC, curly quotes straightened, a hyphen
-    between two letters (with an optional following space) removed, whitespace
-    collapsed, a trailing note marker and full stop removed, case folded."""
+    """The form labels are compared in (D151): NFKC, curly quotes straightened, every
+    hyphen between two letters removed with one following space if present (so
+    line-break hyphens and "Right-to-Life" alike), whitespace collapsed, a trailing
+    note marker (after a space or a closing parenthesis) and full stop removed, case
+    folded."""
     text = unicodedata.normalize("NFKC", label).translate(_QUOTES)
     text = _LINE_BREAK_HYPHEN.sub("", text)
     text = re.sub(r"\s+", " ", text).strip()
     text = _TRAILING_MARKER.sub("", text)
     return text.rstrip(".").strip().casefold()
+
+
+def unsafe_label(label: str) -> str:
+    """Why a label cannot go into a ``lines`` term, or "" when it can: checked in the
+    form the term is written in (:func:`display_label`), so a non-breaking space or a
+    fullwidth plus that NFKC turns into " + " is caught. It may not hold " + ", which
+    separates terms, or any Unicode control or format character (category C)."""
+    shown = display_label(label)
+    if " + " in shown:
+        return "holds ' + '"
+    if any(unicodedata.category(ch).startswith("C") for ch in label + shown):
+        return "holds a control or format character"
+    return ""
 
 
 def _parenthetical(normalized: str) -> str | None:
@@ -196,10 +226,13 @@ def read_reader_files(
     Refused: a wrong header; a state not in the table; a printing outside
     :data:`READER_PRINTINGS`; a figure row whose figure is neither blank nor a whole
     number (a blank one is a heading the printing prints with no figure, reported and
-    unused), or a footnote row with a figure; a page outside ``1..pages``; a blank
-    label (or marker); a label holding " + " or a control character (it would corrupt
-    ``lines``); an exact duplicate row within one file; and a state covered by two
-    files.
+    unused), or a footnote row with a figure or a note text over
+    :data:`MAX_NOTE_LENGTH` characters; a page outside ``1..pages``; a page or figure
+    not written in ASCII digits (at most nine); a blank label (or marker); a label
+    :func:`unsafe_label` refuses (it would corrupt ``lines``); a row whose field count
+    differs from the header's; a file that is not UTF-8; an exact duplicate row within
+    one file; and a state covered by two files. Any problem in any file refuses the
+    whole run.
     """
     known = set(states)
     rows: list[ReaderRow] = []
@@ -231,16 +264,22 @@ def read_reader_files(
                 bad.append(f"state {state!r} is not in the table")
             if printing not in READER_PRINTINGS:
                 bad.append(f"printing {printing!r} not in {READER_PRINTINGS}")
-            if not page.isdigit() or not 1 <= int(page) <= pages:
+            if not _ASCII_NUMBER.fullmatch(page) or not 1 <= int(page) <= pages:
                 bad.append(f"page {page!r} is not a page of the edition (1-{pages})")
             if not label.strip():
                 bad.append("the label (or a note's marker) is blank")
-            if " + " in label or _CONTROL.search(label):
-                bad.append(f"label {label!r} holds ' + ' or a control character")
+            why = unsafe_label(label)
+            if why:
+                bad.append(f"label {label!r} {why}")
             if printing == FOOTNOTE:
                 if figure:
                     bad.append("a footnote row carries a figure")
-            elif figure and not figure.isdigit():
+                if len(unclear) > MAX_NOTE_LENGTH:
+                    bad.append(
+                        f"the note text is {len(unclear)} characters, over "
+                        f"{MAX_NOTE_LENGTH}"
+                    )
+            elif figure and not _ASCII_NUMBER.fullmatch(figure):
                 bad.append(f"figure {figure!r} is not a whole number")
             if bad:
                 problems.extend(f"{where}: {b}" for b in bad)
@@ -346,16 +385,18 @@ class NoteFigure(NamedTuple):
 
 
 def parse_note(text: str) -> tuple[list[NoteFigure], bool]:
-    """The ``<figure> votes [for] [the] <label>`` figures of a note's text (D151), and
-    whether the note parsed. A figure with a broken thousands group ("35, 490",
-    "1.619", "12,34") makes the whole note unparseable, and none of its figures is
-    used."""
+    """The ``<figure> vote[s] [for] [the] <label>`` figures of a note's text (D151),
+    and whether the note parsed. A figure with a broken thousands group ("35, 490",
+    "1.619", "12,34"), one over nine digits, or a label :func:`unsafe_label` refuses
+    makes the whole note unparseable, and none of its figures is used."""
     found: list[NoteFigure] = []
     for m in _NOTE_VOTES.finditer(text):
         figure = m.group("figure").rstrip(",")
         if not _GROUPED.fullmatch(figure) or _BROKEN_BEFORE.search(text[: m.start()]):
             return [], False
         label = display_label(m.group("label")).rstrip(".").strip()
+        if unsafe_label(label):
+            return [], False
         found.append(NoteFigure(int(figure.replace(",", "")), label))
     return found, True
 
@@ -392,6 +433,7 @@ class MatchResult:
     refusal: list[str] = field(default_factory=list)
     usage: bool = False
     rows: list[Reading] = field(default_factory=list)
+    new_rows: int = 0
     output: str = ""
     matched: Counter[str] = field(default_factory=Counter)
     review: list[ReviewItem] = field(default_factory=list)
@@ -647,13 +689,28 @@ def match_edition(
     if problems:
         result.refusal = problems
         return result
+    existing_keys = Counter((g.state, g.column_id, g.part) for g in t.readings)
+    repeated = sorted(k for k, n in existing_keys.items() if n > 1)
+    if repeated:
+        result.refusal = [
+            f"readings.tsv repeats {s} {c} part {p}" for s, c, p in repeated
+        ]
+        return result
+    existing = {(g.state, g.column_id, g.part): g for g in t.readings}
+    current = (Path(edition_dir) / READINGS_FILE).read_bytes()
+    if format_readings(_ordered_rows(t, existing, {})).encode("utf-8") != current:
+        result.refusal = [
+            "readings.tsv is not in the form match writes it (rows in table order, "
+            "LF line ends, numbers with no leading zero), so rewriting it would change "
+            "existing rows; put it in that form first"
+        ]
+        return result
     result.alias_sha256 = alias_map.sha256
 
     credited_here = [c for c in credited if c.year == year]
     drops_here = [d for d in drops if d.year == year]
     heading_column = {h: c for c, h in ed.headings.items()}
     carried: set[tuple[str, str, int]] = set()
-    existing = {(g.state, g.column_id, g.part): g for g in t.readings}
     new_rows: dict[tuple[str, str, int], Reading] = {}
     read_states = {r.state for r in rows}
     used_alias: set[tuple[str, str, str]] = set()
@@ -683,6 +740,13 @@ def match_edition(
                 )
             elif r.residual:
                 result.residual_labels.setdefault(lines[i].label, []).append(state)
+        unresolved_labels = sorted(
+            {
+                display_label(lines[i].label)
+                for i, r in enumerate(resolved)
+                if r.conflict or r.column is None
+            }
+        )
 
         work: dict[str, _Cell] = {}
         for c, parts in cells.items():
@@ -706,7 +770,7 @@ def match_edition(
                 if cell.column == TOTAL_COLUMN:
                     for i in ids:
                         if (
-                            resolved[i].column == TOTAL_COLUMN
+                            _agrees(lines, resolved, i, TOTAL_COLUMN)
                             and lines[i].figure == cell.figure
                         ):
                             cands.add(_Support(frozenset({i}), "total_line"))
@@ -769,11 +833,19 @@ def match_edition(
                     cell.printing = "candidate_list"
                     cell.candidates = [_Support(frozenset(ids), "total_sum")]
             if not cell.candidates:
-                cell.reason = "no line"
+                cell.reason = (
+                    f"unresolved label {', '.join(unresolved_labels)}"
+                    if unresolved_labels
+                    else "no line"
+                )
             elif len(cell.candidates) > 1:
-                cell.reason = "ambiguous: " + " | ".join(
-                    " + ".join(_term(lines[i]) for i in _order(lines, s.lines))
-                    for s in cell.candidates
+                shown = cell.candidates[:MAX_AMBIGUOUS_SHOWN]
+                cell.reason = (
+                    f"ambiguous: {len(cell.candidates)} supports; "
+                    + " | ".join(
+                        " + ".join(_term(lines[i]) for i in _order(lines, s.lines))
+                        for s in shown
+                    )
                 )
             else:
                 cell.chosen = cell.candidates[0]
@@ -801,7 +873,7 @@ def match_edition(
                 if x.figure == cell.figure
             )
             if chosen is not None:
-                doubtful = [i for i in chosen.lines if lines[i].unclear]
+                doubtful = [i for i in _order(lines, chosen.lines) if lines[i].unclear]
                 if doubtful:
                     i = doubtful[0]
                     cell.reason = (
@@ -814,6 +886,7 @@ def match_edition(
             if chosen is not None:
                 ordered = _order(lines, chosen.lines)
                 literal_terms: dict[int, str] = {}
+                cell_literals: list[tuple[str, str, int]] = []
                 applicable: list[tuple[str, int, tuple[str, str, int]]] = [
                     (c.line, c.figure, (c.state, c.line, c.figure))
                     for c in credited_here
@@ -835,7 +908,7 @@ def match_edition(
                             chosen = None
                             break
                         literal_terms[i] = f"{lit_line} {lit_figure}"
-                        carried.add(lit_key)
+                        cell_literals.append(lit_key)
                     if chosen is None:
                         break
                 if chosen is not None:
@@ -872,10 +945,9 @@ def match_edition(
                         )
                 else:
                     new_rows[key] = reading
+                    carried.update(cell_literals)
 
             own = chosen.lines if chosen is not None else frozenset()
-            if cell.column == TOTAL_COLUMN:
-                continue
             for i, x in enumerate(lines):
                 if (
                     i in own
@@ -906,7 +978,7 @@ def match_edition(
     for g in t.readings:
         for term in reading_lines(g.lines)[0]:
             label, _, digits = term.rpartition(" ")
-            if digits.isdigit():
+            if _ASCII_NUMBER.fullmatch(digits):
                 carried.add((g.state, label, int(digits)))
     literals: list[tuple[str, str, int]] = [
         (c.state, c.line, c.figure) for c in credited_here
@@ -929,6 +1001,7 @@ def match_edition(
     }
     result.literals_uncarried.sort()
     result.existing_differ.sort()
+    result.new_rows = len(new_rows)
     result.rows = _ordered_rows(t, existing, new_rows)
     result.output = format_readings(result.rows)
     return result
@@ -1037,12 +1110,16 @@ def format_readings(rows: Iterable[Reading]) -> str:
 
 
 def write_readings(edition_dir: Path, text: str) -> None:
-    """Replace ``readings.tsv`` atomically (a temporary file, then a rename)."""
+    """Replace ``readings.tsv`` atomically: a temporary file in the same directory,
+    given the target's permissions (``mkstemp`` creates it 0600), then a rename. A
+    failure leaves the target as it was and removes the temporary file."""
     target = Path(edition_dir) / READINGS_FILE
     fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".readings.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(text)
+        if target.exists():
+            shutil.copymode(target, tmp)
         os.replace(tmp, target)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
@@ -1065,11 +1142,10 @@ def format_report(result: MatchResult) -> list[str]:
         )
     for c in result.corrected:
         out.append(f"corrected cell (set): {c}")
-    written = len(result.rows)
     out.append(
         "matched: "
         + ", ".join(f"{p} {result.matched[p]}" for p in MATCH_PRINTINGS)
-        + f"; readings.tsv rows {written}"
+        + f"; new rows {result.new_rows}; readings.tsv rows {len(result.rows)}"
     )
     out.append(f"review ({len(result.review)}):")
     out.extend(

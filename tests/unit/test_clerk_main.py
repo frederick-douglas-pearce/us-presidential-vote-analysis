@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 from typing import Any
@@ -413,6 +414,60 @@ def test_match_with_fusion_on_a_party_column_edition_exits_2(
     assert cli.main(args) == 2
 
 
+def _reader_dir(tmp_path: Path, body: str = "") -> Path:
+    readers = tmp_path / "readers"
+    readers.mkdir()
+    (readers / "a.tsv").write_text(
+        "state\tprinting\tpage\tlabel\tfigure\tunclear\n" + body, encoding="utf-8"
+    )
+    return readers
+
+
 def test_match_with_no_reader_directory_exits_2(tmp_path: Path) -> None:
     path = _match_edition(tmp_path)
     assert cli.main(["match", str(path), "--readers", str(tmp_path / "none")]) == 2
+
+
+def test_match_with_no_reader_file_exits_2(tmp_path: Path) -> None:
+    """A reader directory holding no ``*.tsv`` (a typo for a sibling) is a usage
+    error, not a run that sends every figure to review."""
+    path = _match_edition(tmp_path)
+    (tmp_path / "readers").mkdir()
+    assert cli.main(["match", str(path), "--readers", str(tmp_path / "readers")]) == 2
+
+
+def test_match_with_no_edition_directory_exits_2(tmp_path: Path) -> None:
+    readers = _reader_dir(tmp_path)
+    assert cli.main(["match", str(tmp_path / "none"), "--readers", str(readers)]) == 2
+
+
+@pytest.mark.parametrize("fusion", [False, True], ids=["plain", "fusion"])
+def test_match_on_an_edition_whose_sums_fail_exits_1_and_writes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fusion: bool
+) -> None:
+    """The edition refusal through the command (a failing sum is refused before
+    ``--fusion`` is checked against the column type)."""
+    path = _match_edition(tmp_path)
+    table = path / "table.tsv"
+    table.write_text(
+        table.read_text().replace("\t500\t300\t20\t820", "\t501\t300\t20\t820"),
+        encoding="utf-8",
+    )
+    before = (path / "readings.tsv").read_bytes()
+    readers = _reader_dir(tmp_path)
+    monkeypatch.setattr(cli, "pins_from_catalog", lambda _: {1960: _PIN_1960})
+    args = ["match", str(path), "--readers", str(readers)] + (["--fusion"] if fusion else [])
+    assert cli.main(args) == 1
+    assert (path / "readings.tsv").read_bytes() == before
+
+
+def test_match_that_adds_no_row_leaves_the_file_untouched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _match_edition(tmp_path)
+    target = path / "readings.tsv"
+    os.utime(target, (1_000_000_000, 1_000_000_000))
+    readers = _reader_dir(tmp_path, "Alabama\tcandidate_list\t2\tNothing\t1\t\n")
+    monkeypatch.setattr(cli, "pins_from_catalog", lambda _: {1960: _PIN_1960})
+    assert cli.main(["match", str(path), "--readers", str(readers)]) == 0
+    assert target.stat().st_mtime == 1_000_000_000

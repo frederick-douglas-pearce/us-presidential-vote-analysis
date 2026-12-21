@@ -975,13 +975,15 @@ def _calls_the_sums_only_loader(source: str) -> bool:
 
 
 def test_only_the_matcher_calls_the_sums_only_loader() -> None:
-    """``load_summed_edition`` checks the sums but not the readings, so it is D146 (8)'s
-    second entry point with one pinned caller (D151); every other reader of the figures
-    goes through ``load_checked_edition``."""
+    """``load_summed_edition`` checks the sums but not the readings: the second entry
+    point D151 (1) adds to D146 (8), with one pinned caller in the package; every other
+    reader of the figures goes through ``load_checked_edition``. It scans ``usvote/``, as
+    the D146 (8) guard above does. The defining module is excluded by its path, so a
+    caller planted under the same file name elsewhere is still seen."""
     callers = {
         py.relative_to(PKG_ROOT).as_posix()
         for py in PKG_ROOT.rglob("*.py")
-        if py.name != "transcription_checks.py"
+        if py.relative_to(PKG_ROOT).as_posix() != "transcription_checks.py"
         and _calls_the_sums_only_loader(py.read_text())
     }
     assert "clerk/match.py" in callers, "the guard found no caller"
