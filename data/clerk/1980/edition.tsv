@@ -1,0 +1,17 @@
+key	value
+year	1980
+source_url	https://clerk.house.gov/member_info/electionInfo/1980election.pdf
+sha256	57df745d0245d3815cd7fd3a2bde14eb13904cb9af55dcd2630d5323bdb58a99
+citation	Statistics of the Presidential and Congressional Election of November 4, 1980. Office of the Clerk, U.S. House of Representatives; clerk.house.gov, https://clerk.house.gov/member_info/electionInfo/1980election.pdf
+table_title	Electoral Votes for President and Vice President, and Popular Votes for Presidential and Vice-Presidential Electors, Election of Nov. 4, 1980
+table_title_page	73
+table_pages	73-74
+column_type	party
+measure_heading	SHOWING THE HIGHEST VOTE FOR PRESIDENTIAL ELECTORS, AND THE VOTE CAST FOR EACH NOMINEE FOR UNITED STATES SENATOR, REPRESENTATIVE, RESIDENT COMMISSIONER AND DELEGATES TO THE NINETY-SEVENTH CONGRESS, TOGETHER WITH A RECAPITULATION THEREOF, INCLUDING THE ELECTORAL VOTE
+measure_heading_page	1
+denominator_wording	
+denominator_page	
+denominator_note	
+denominator_none	The 1980 edition prints no wording on what its state totals count. The five notes on Other cells, which name the parties each cell holds, are quoted in notes.tsv.
+denominator_kind	printed
+denominator_rule	

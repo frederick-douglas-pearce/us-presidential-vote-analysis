@@ -501,7 +501,8 @@ stops for the owner then). `compare` applies §11.3's rule on the MIT side throu
 MIT path (`transform_mit` → `reconcile_mit`), so the nominees come from the D020 name map rather than
 a list. Run on #730's 1976 and 1992 hand tables before #786, it reproduced §11.4's counts and
 discrepant states (48 of 51; 47 of 51); the tool now reads only whole editions in the package's
-format, so the rerun waits on E17-S10 (#766) committing those editions. #732 is its first user.
+format. Rerun on the 1976 and 1980 editions #766 committed (2026-12-19), it reproduces §11.4's
+counts and discrepant states (48 of 51; 50 of 51). #732 is its first user.
 
 ### 11.9 Lines printed apart from a nominee: each source's figure (#804)
 

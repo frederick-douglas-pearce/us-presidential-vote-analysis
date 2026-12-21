@@ -56,6 +56,7 @@ DOE, ROE, BYRD = "John Doe", "Richard Roe", "Harry Byrd"
 #: ``CLERK_RULED_CASES`` in the same change.
 PINNED_NO_FIGURE: frozenset[tuple[int, str, str]] = frozenset(
     {
+        (1976, "Washington", "Ronald Reagan"),
         (2004, "Minnesota", "John Edwards"),
         (2016, "Hawaii", "Bernie Sanders"),
         (2016, "Texas", "Ron Paul"),
@@ -735,9 +736,10 @@ PINNED_CREDITED: frozenset[tuple[int, str, str, int]] = frozenset(
         (2024, "New York", "Kamala D. Harris", 277820),
     }
 )
-#: The decided drops (D149 (5)): (year, state, candidate, figure).
+#: The decided drops (D149 (4), (5), (8)): (year, state, candidate, figure).
 PINNED_DROPS: frozenset[tuple[int, str, str, int]] = frozenset(
     {
+        (1980, "New York", "Ronald Reagan", 256131),
         (2016, "Maryland", "Donald J. Trump", 259),
         (2016, "Maryland", "Hillary Clinton", 78),
     }
@@ -1196,9 +1198,51 @@ def _drop_label(d: DecidedDrop) -> str:
     return f"decided drop ({d.year}, {d.state!r}, {d.candidate!r}, {d.line!r})"
 
 
+#: The 1960 edition with Alabama's Others note printing the dropped line's figure.
+def _drop_read() -> Transcription:
+    return _with_line(
+        lines="Independent 15 + Scattering 5", note="Includes 15 for Independent."
+    )
+
+
 def test_a_decided_drop_the_edition_lists_passes() -> None:
-    assert decided_drop_problems(_read(), drops=(DROP_1960,)) == []
-    assert _credited(_read(), (), NOTED, drops=(DROP_1960,)) == []
+    assert decided_drop_problems(_drop_read(), drops=(DROP_1960,)) == []
+    assert _credited(_drop_read(), (), NOTED, drops=(DROP_1960,)) == []
+
+
+def test_a_decided_drop_whose_cell_note_does_not_print_it_fails() -> None:
+    """D150 (1): a note on the cell that lists the line must print the dropped
+    figure and the line's party, so a drop whose figure was changed in both the
+    reading and the literal is caught by the page's own note (the 1960 fixture's note
+    is "Independent line.", which prints no figure)."""
+    assert decided_drop_problems(_read(), drops=(DROP_1960,)) == [
+        f"{_drop_label(DROP_1960)}: note 1 on the cell does not print 15 for "
+        "'Independent'"
+    ]
+    t = _with_line(
+        lines="Independent 16 + Scattering 4", note="Includes 15 for Independent."
+    )
+    moved = dataclasses.replace(DROP_1960, figure=16)
+    assert decided_drop_problems(t, drops=(moved,)) == [
+        f"{_drop_label(moved)}: note 1 on the cell does not print 16 for 'Independent'"
+    ]
+    other_party = _with_line(
+        lines="Independent 15 + Scattering 5", note="Includes 15 for Scattering."
+    )
+    assert decided_drop_problems(other_party, drops=(DROP_1960,)) == [
+        f"{_drop_label(DROP_1960)}: note 1 on the cell does not print 15 for "
+        "'Independent'"
+    ]
+
+
+def test_a_decided_drop_on_lines_that_do_not_all_carry_a_figure_fails() -> None:
+    t = _with_line(
+        lines="Independent 15 + all other lines", note="Includes 15 for Independent."
+    )
+    assert decided_drop_problems(t, drops=(DROP_1960,)) == [
+        f"{_drop_label(DROP_1960)}: the 'others' reading's lines do not all carry a "
+        "figure, so they cannot be added up against the cell"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -1315,3 +1359,66 @@ def test_a_malformed_decided_drop_fails_at_import() -> None:
     with pytest.raises(Exception, match="no decision") as raised:
         _import_with(old, f"{old}\n    {bad}")
     assert type(raised.value).__name__ == "RuledCaseError"
+
+
+#: Every 1976 and 1980 ruled case (D150 (7)), hand-written: (state, locus_kind, locus,
+#: outcome, candidate, grain). The shape rules and the offline coverage check cannot
+#: see a wrong outcome or the wrong companion cell (an Other cell ruled to a nominee,
+#: Washington's figure note moved to Carter), so the entries are pinned both ways.
+PINNED_RULED_1976_1980: frozenset[tuple[int, str, str, str, str, str, str]] = frozenset(
+    {
+        *(
+            (1976, state, "cell", "Other", "state_total", "", "none")
+            for state in (
+                "Alabama",
+                "Alaska",
+                "Arizona",
+                "Connecticut",
+                "Florida",
+                "Illinois",
+                "Iowa",
+                "Minnesota",
+                "Missouri",
+                "New Hampshire",
+                "Oregon",
+                "South Carolina",
+                "Tennessee",
+                "Texas",
+                "Vermont",
+                "Wyoming",
+                "District of Columbia",
+            )
+        ),
+        (
+            1976,
+            "Washington",
+            "cell",
+            "Ford",
+            "candidate",
+            "Gerald R. Ford",
+            "figure_note",
+        ),
+        (
+            1976,
+            "Washington",
+            "no_figure_candidate",
+            "Ronald Reagan",
+            "no_figure",
+            "",
+            "none",
+        ),
+        *(
+            (1980, state, "cell", "Other", "state_total", "", "none")
+            for state in ("California", "Kentucky", "New Jersey", "North Dakota")
+        ),
+        (1980, "New York", "cell", "Other", "state_total", "", "state_total_note"),
+    }
+)
+
+
+def test_the_1976_1980_ruled_cases_are_pinned_both_ways() -> None:
+    assert {
+        (c.year, c.state, c.locus_kind, c.locus, c.outcome, c.candidate, c.note_grain)
+        for c in CLERK_RULED_CASES
+        if c.year in (1976, 1980)
+    } == PINNED_RULED_1976_1980

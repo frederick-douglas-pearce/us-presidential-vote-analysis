@@ -1,0 +1,392 @@
+state	column_id	part	status	printing	printing_page	lines	qualifier	reading_note
+Alabama	carter	1	second_reading	candidate_list	2			
+Alabama	ford	1	second_reading	candidate_list	2			
+Alabama	macbride	1	second_reading	candidate_list	2			
+Alabama	hall	1	second_reading	candidate_list	2			
+Alabama	maddox	1	second_reading	candidate_list	2			
+Alabama	bubar	1	second_reading	candidate_list	2			
+Alabama	other	1	second_reading	candidate_list	2			
+Alabama	total	1	second_reading	recapitulation	2			
+Alaska	carter	1	second_reading	candidate_list	3			
+Alaska	ford	1	second_reading	candidate_list	3			
+Alaska	macbride	1	second_reading	candidate_list	3			
+Alaska	other	1	second_reading	candidate_list	3			
+Alaska	total	1	second_reading	recapitulation	3			
+Arizona	carter	1	second_reading	candidate_list	3			
+Arizona	ford	1	second_reading	candidate_list	3			
+Arizona	macbride	1	second_reading	candidate_list	3			
+Arizona	mccarthy	1	second_reading	candidate_list	3			
+Arizona	camejo	1	second_reading	candidate_list	3			
+Arizona	anderson	1	second_reading	candidate_list	3			
+Arizona	maddox	1	second_reading	candidate_list	3			
+Arizona	other	1	second_reading	candidate_list	3			
+Arizona	total	1	second_reading	recapitulation	4			
+Arkansas	carter	1	second_reading	candidate_list	4			
+Arkansas	ford	1	second_reading	candidate_list	4			
+Arkansas	mccarthy	1	second_reading	candidate_list	4			
+Arkansas	maddox	1	second_reading	candidate_list	4			
+Arkansas	total	1	second_reading	recapitulation	4			
+California	carter	1	second_reading	candidate_list	4			
+California	ford	1	second_reading	candidate_list	4			
+California	macbride	1	second_reading	candidate_list	4			
+California	camejo	1	second_reading	candidate_list	4			
+California	hall	1	second_reading	candidate_list	4			
+California	maddox	1	second_reading	candidate_list	4			
+California	wright	1	second_reading	candidate_list	4			the candidate list prints this line as Peace and Freedom
+California	total	1	second_reading	recapitulation	7			
+Colorado	carter	1	second_reading	candidate_list	7			
+Colorado	ford	1	second_reading	candidate_list	7			
+Colorado	macbride	1	second_reading	candidate_list	7			
+Colorado	mccarthy	1	second_reading	candidate_list	7			
+Colorado	camejo	1	second_reading	candidate_list	7			
+Colorado	larouche	1	second_reading	candidate_list	7			
+Colorado	hall	1	second_reading	candidate_list	7			
+Colorado	bubar	1	second_reading	candidate_list	7			
+Colorado	total	1	second_reading	recapitulation	8			
+Connecticut	carter	1	second_reading	candidate_list	8			
+Connecticut	ford	1	second_reading	candidate_list	8			
+Connecticut	larouche	1	second_reading	candidate_list	8			
+Connecticut	maddox	1	second_reading	candidate_list	8			the candidate list prints this line as George Wallace
+Connecticut	other	1	second_reading	candidate_list	8			
+Connecticut	total	1	second_reading	recapitulation	9			
+Delaware	carter	1	second_reading	candidate_list	9			
+Delaware	ford	1	second_reading	candidate_list	9			
+Delaware	mccarthy	1	second_reading	candidate_list	9			the candidate list prints this line as Non-Partisan
+Delaware	larouche	1	second_reading	candidate_list	9			
+Delaware	anderson	1	second_reading	candidate_list	9			
+Delaware	levin	1	second_reading	candidate_list	9			
+Delaware	bubar	1	second_reading	candidate_list	9			
+Delaware	total	1	second_reading	recapitulation	10			
+Florida	carter	1	second_reading	candidate_list	10			
+Florida	ford	1	second_reading	candidate_list	10			
+Florida	mccarthy	1	second_reading	candidate_list	10			
+Florida	anderson	1	second_reading	candidate_list	10			
+Florida	other	1	second_reading	candidate_list	10			
+Florida	total	1	second_reading	recapitulation	11			
+Georgia	carter	1	second_reading	candidate_list	11			
+Georgia	ford	1	second_reading	candidate_list	11			
+Georgia	total	1	second_reading	recapitulation	12			
+Hawaii	carter	1	second_reading	candidate_list	12			
+Hawaii	ford	1	second_reading	candidate_list	12			
+Hawaii	macbride	1	second_reading	candidate_list	12			
+Hawaii	total	1	second_reading	recapitulation	12			
+Idaho	carter	1	second_reading	candidate_list	13			
+Idaho	ford	1	second_reading	candidate_list	13			
+Idaho	macbride	1	second_reading	candidate_list	13			
+Idaho	larouche	1	second_reading	candidate_list	13			
+Idaho	maddox	1	second_reading	candidate_list	13			the candidate list prints this line as American
+Idaho	total	1	second_reading	recapitulation	13			
+Illinois	carter	1	second_reading	candidate_list	13			
+Illinois	ford	1	second_reading	candidate_list	13			
+Illinois	macbride	1	second_reading	candidate_list	13			
+Illinois	mccarthy	1	second_reading	candidate_list	13			
+Illinois	camejo	1	second_reading	candidate_list	13			
+Illinois	larouche	1	second_reading	candidate_list	13			
+Illinois	hall	1	second_reading	candidate_list	13			
+Illinois	levin	1	second_reading	candidate_list	13			
+Illinois	other	1	second_reading	candidate_list	13			
+Illinois	total	1	second_reading	recapitulation	15			
+Indiana	carter	1	second_reading	candidate_list	15			
+Indiana	ford	1	second_reading	recapitulation	16			
+Indiana	camejo	1	second_reading	candidate_list	15			
+Indiana	larouche	1	second_reading	candidate_list	15			
+Indiana	anderson	1	second_reading	candidate_list	15			
+Indiana	total	1	second_reading	recapitulation	16			
+Iowa	carter	1	second_reading	recapitulation	17			
+Iowa	ford	1	second_reading	recapitulation	17			
+Iowa	macbride	1	second_reading	recapitulation	17			
+Iowa	mccarthy	1	second_reading	recapitulation	17			
+Iowa	camejo	1	second_reading	recapitulation	17			
+Iowa	larouche	1	second_reading	candidate_list	16			
+Iowa	hall	1	second_reading	recapitulation	17			
+Iowa	anderson	1	second_reading	recapitulation	17			the recapitulation prints this line as American Party of Iowa
+Iowa	levin	1	second_reading	recapitulation	17			
+Iowa	zeidler	1	second_reading	recapitulation	17			printed in the recapitulation's note 1, as 234 votes for Socialist U.S.A.
+Iowa	other	1	second_reading	recapitulation	17			printed in the recapitulation's note 1, as 506 votes Scattering
+Iowa	total	1	second_reading	recapitulation	17			
+Kansas	carter	1	second_reading	candidate_list	17			
+Kansas	ford	1	second_reading	candidate_list	17			
+Kansas	macbride	1	second_reading	candidate_list	17			
+Kansas	mccarthy	1	second_reading	candidate_list	17			
+Kansas	anderson	1	second_reading	candidate_list	17			
+Kansas	maddox	1	second_reading	candidate_list	17			the candidate list prints this line as Conservative
+Kansas	bubar	1	second_reading	candidate_list	17			
+Kansas	total	1	second_reading	recapitulation	17			
+Kentucky	carter	1	second_reading	candidate_list	18			
+Kentucky	ford	1	second_reading	candidate_list	18			
+Kentucky	macbride	1	second_reading	candidate_list	18			
+Kentucky	mccarthy	1	second_reading	candidate_list	18			
+Kentucky	camejo	1	second_reading	candidate_list	18			
+Kentucky	larouche	1	second_reading	candidate_list	18			
+Kentucky	hall	1	second_reading	candidate_list	18			
+Kentucky	anderson	1	second_reading	candidate_list	18			
+Kentucky	maddox	1	second_reading	candidate_list	18			
+Kentucky	total	1	second_reading	recapitulation	18			
+Louisiana	carter	1	second_reading	candidate_list	18			
+Louisiana	ford	1	second_reading	candidate_list	18			
+Louisiana	macbride	1	second_reading	candidate_list	18			
+Louisiana	mccarthy	1	second_reading	candidate_list	18			
+Louisiana	camejo	1	second_reading	candidate_list	18			
+Louisiana	hall	1	second_reading	candidate_list	18			
+Louisiana	maddox	1	second_reading	candidate_list	18			
+Louisiana	total	1	second_reading	recapitulation	19			
+Maine	carter	1	second_reading	candidate_list	19			
+Maine	ford	1	second_reading	candidate_list	19			
+Maine	mccarthy	1	second_reading	candidate_list	19			
+Maine	bubar	1	second_reading	candidate_list	19			
+Maine	total	1	second_reading	recapitulation	20			
+Maryland	carter	1	second_reading	candidate_list	20			
+Maryland	ford	1	second_reading	candidate_list	20			
+Maryland	total	1	second_reading	recapitulation	20			
+Massachusetts	carter	1	second_reading	candidate_list	21			
+Massachusetts	ford	1	second_reading	candidate_list	21			
+Massachusetts	macbride	1	second_reading	candidate_list	21			
+Massachusetts	mccarthy	1	second_reading	candidate_list	21			
+Massachusetts	camejo	1	second_reading	candidate_list	21			
+Massachusetts	larouche	1	second_reading	candidate_list	21			
+Massachusetts	anderson	1	second_reading	candidate_list	21			
+Massachusetts	levin	1	second_reading	candidate_list	21			
+Massachusetts	bubar	1	eye_check					the candidate list (p. 21) and recapitulation (p. 22) print it only within Scattering 1,401; re-read blind on the national table
+Massachusetts	wright	1	eye_check					the candidate list (p. 21) and recapitulation (p. 22) print it only within Scattering 1,401; re-read blind on the national table
+Massachusetts	other	1	eye_check					the candidate list (p. 21) and recapitulation (p. 22) print it only within Scattering 1,401; re-read blind on the national table
+Massachusetts	total	1	second_reading	recapitulation	22			
+Michigan	carter	1	second_reading	candidate_list	22			
+Michigan	ford	1	second_reading	candidate_list	22			
+Michigan	macbride	1	second_reading	candidate_list	22			
+Michigan	mccarthy	1	second_reading	candidate_list	22			
+Michigan	camejo	1	second_reading	candidate_list	22			
+Michigan	larouche	1	second_reading	candidate_list	22			
+Michigan	levin	1	second_reading	candidate_list	22			
+Michigan	wright	1	second_reading	candidate_list	22			the candidate list prints this line as Human Rights
+Michigan	total	1	second_reading	recapitulation	24			
+Minnesota	carter	1	second_reading	candidate_list	24			
+Minnesota	ford	1	second_reading	candidate_list	24			
+Minnesota	macbride	1	second_reading	candidate_list	25			
+Minnesota	mccarthy	1	second_reading	candidate_list	25			
+Minnesota	camejo	1	second_reading	candidate_list	24			
+Minnesota	larouche	1	second_reading	candidate_list	25			the candidate list prints this line as International Development Bank
+Minnesota	hall	1	second_reading	candidate_list	24			
+Minnesota	anderson	1	second_reading	candidate_list	24			
+Minnesota	levin	1	second_reading	candidate_list	24			the candidate list prints this line as Industrial Government
+Minnesota	wright	1	second_reading	candidate_list	25			
+Minnesota	zeidler	1	second_reading	candidate_list	25			
+Minnesota	other	1	second_reading	candidate_list	25			
+Minnesota	total	1	second_reading	recapitulation	25			
+Mississippi	carter	1	second_reading	candidate_list	26			
+Mississippi	ford	1	second_reading	candidate_list	26			
+Mississippi	macbride	1	second_reading	recapitulation	26			
+Mississippi	mccarthy	1	second_reading	candidate_list	26			
+Mississippi	camejo	1	second_reading	candidate_list	26			
+Mississippi	anderson	1	second_reading	candidate_list	26			
+Mississippi	maddox	1	second_reading	candidate_list	26			
+Mississippi	total	1	second_reading	recapitulation	26			
+Missouri	carter	1	second_reading	candidate_list	26			
+Missouri	ford	1	second_reading	candidate_list	26			
+Missouri	mccarthy	1	second_reading	candidate_list	26			
+Missouri	other	1	second_reading	candidate_list	26			
+Missouri	total	1	second_reading	recapitulation	27			
+Montana	carter	1	second_reading	candidate_list	27			
+Montana	ford	1	second_reading	candidate_list	27			
+Montana	anderson	1	second_reading	candidate_list	27			
+Montana	total	1	second_reading	recapitulation	28			
+Nebraska	carter	1	second_reading	candidate_list	28			
+Nebraska	ford	1	second_reading	candidate_list	28			
+Nebraska	macbride	1	second_reading	candidate_list	28			
+Nebraska	mccarthy	1	second_reading	candidate_list	28			
+Nebraska	maddox	1	second_reading	candidate_list	28			
+Nebraska	total	1	second_reading	recapitulation	28			
+Nevada	carter	1	second_reading	candidate_list	28			
+Nevada	ford	1	second_reading	candidate_list	28			
+Nevada	macbride	1	second_reading	candidate_list	28			
+Nevada	maddox	1	second_reading	candidate_list	28			
+Nevada	other	1	second_reading	candidate_list	28			
+Nevada	total	1	second_reading	recapitulation	29			
+New Hampshire	carter	1	second_reading	candidate_list	29			
+New Hampshire	ford	1	second_reading	candidate_list	29			
+New Hampshire	macbride	1	second_reading	candidate_list	29			
+New Hampshire	mccarthy	1	second_reading	candidate_list	29			
+New Hampshire	camejo	1	second_reading	candidate_list	29			
+New Hampshire	larouche	1	second_reading	candidate_list	29			
+New Hampshire	levin	1	second_reading	candidate_list	29			
+New Hampshire	other	1	second_reading	candidate_list	29			
+New Hampshire	total	1	second_reading	recapitulation	29			
+New Jersey	carter	1	second_reading	candidate_list	30			
+New Jersey	ford	1	second_reading	candidate_list	30			
+New Jersey	macbride	1	second_reading	candidate_list	30			
+New Jersey	mccarthy	1	second_reading	candidate_list	30			
+New Jersey	camejo	1	second_reading	candidate_list	30			
+New Jersey	larouche	1	second_reading	candidate_list	30			
+New Jersey	hall	1	second_reading	candidate_list	30			
+New Jersey	maddox	1	second_reading	candidate_list	30			
+New Jersey	levin	1	second_reading	candidate_list	30			
+New Jersey	bubar	1	second_reading	candidate_list	30			
+New Jersey	wright	1	second_reading	candidate_list	30			the candidate list prints this line as Peace and Freedom
+New Jersey	zeidler	1	second_reading	candidate_list	30			
+New Jersey	total	1	second_reading	recapitulation	31			
+New Mexico	carter	1	second_reading	candidate_list	32			
+New Mexico	ford	1	second_reading	candidate_list	32			
+New Mexico	macbride	1	second_reading	candidate_list	32			
+New Mexico	camejo	1	second_reading	candidate_list	32			
+New Mexico	bubar	1	second_reading	candidate_list	32			
+New Mexico	zeidler	1	second_reading	candidate_list	32			
+New Mexico	total	1	second_reading	recapitulation	32			
+New York	carter	1	second_reading	candidate_list	32	Democratic 3244165 + Liberal 145393		the candidate list prints Democratic and Liberal lines with no candidate; the 1976 national table's Carter column includes both (research-pv-source.md §11.3; D150 (1))
+New York	ford	1	second_reading	candidate_list	32	Republican 2825913 + Conservative 274878		the candidate list prints Republican and Conservative lines with no candidate; the 1976 national table's Ford column includes both (research-pv-source.md §11.3; D150 (1))
+New York	macbride	1	second_reading	candidate_list	32			
+New York	camejo	1	second_reading	candidate_list	32			
+New York	larouche	1	second_reading	candidate_list	32			
+New York	hall	1	second_reading	candidate_list	32			
+New York	other	1	second_reading	candidate_list	32			
+New York	total	1	second_reading	recapitulation	36			
+North Carolina	carter	1	second_reading	candidate_list	36			
+North Carolina	ford	1	second_reading	candidate_list	36			
+North Carolina	macbride	1	second_reading	candidate_list	36			
+North Carolina	larouche	1	second_reading	candidate_list	36			
+North Carolina	anderson	1	second_reading	candidate_list	36			
+North Carolina	total	1	second_reading	recapitulation	37			
+North Dakota	carter	1	second_reading	candidate_list	37			
+North Dakota	ford	1	second_reading	candidate_list	37			
+North Dakota	macbride	1	second_reading	candidate_list	37			
+North Dakota	mccarthy	1	second_reading	candidate_list	37			
+North Dakota	camejo	1	second_reading	candidate_list	37			
+North Dakota	larouche	1	second_reading	candidate_list	37			
+North Dakota	hall	1	second_reading	candidate_list	37			
+North Dakota	anderson	1	second_reading	candidate_list	37			
+North Dakota	maddox	1	second_reading	candidate_list	37			
+North Dakota	bubar	1	second_reading	candidate_list	37			
+North Dakota	zeidler	1	second_reading	candidate_list	37			
+North Dakota	total	1	second_reading	recapitulation	38			
+Ohio	carter	1	second_reading	candidate_list	38			
+Ohio	ford	1	second_reading	candidate_list	38			
+Ohio	macbride	1	second_reading	candidate_list	38			
+Ohio	mccarthy	1	second_reading	candidate_list	38			
+Ohio	camejo	1	second_reading	candidate_list	38			
+Ohio	larouche	1	second_reading	candidate_list	38			
+Ohio	hall	1	second_reading	candidate_list	38			
+Ohio	maddox	1	second_reading	candidate_list	38			
+Ohio	levin	1	second_reading	candidate_list	38			
+Ohio	bubar	1	second_reading	candidate_list	38			
+Ohio	total	1	second_reading	recapitulation	40			
+Oklahoma	carter	1	second_reading	candidate_list	40			
+Oklahoma	ford	1	second_reading	candidate_list	40			
+Oklahoma	mccarthy	1	second_reading	candidate_list	40			
+Oklahoma	total	1	second_reading	recapitulation	41			
+Oregon	carter	1	second_reading	candidate_list	41			
+Oregon	ford	1	second_reading	candidate_list	41			
+Oregon	mccarthy	1	second_reading	candidate_list	41			
+Oregon	anderson	1	second_reading	candidate_list	41			
+Oregon	other	1	second_reading	candidate_list	41			
+Oregon	total	1	second_reading	recapitulation	41			
+Pennsylvania	carter	1	second_reading	candidate_list	41			
+Pennsylvania	ford	1	second_reading	candidate_list	41			
+Pennsylvania	mccarthy	1	second_reading	candidate_list	41			
+Pennsylvania	camejo	1	second_reading	candidate_list	41			
+Pennsylvania	larouche	1	second_reading	candidate_list	41			
+Pennsylvania	hall	1	second_reading	candidate_list	41			
+Pennsylvania	maddox	1	second_reading	candidate_list	41			
+Pennsylvania	other	1	second_reading	candidate_list	41			
+Pennsylvania	total	1	second_reading	recapitulation	44			
+Rhode Island	carter	1	second_reading	candidate_list	45			
+Rhode Island	ford	1	second_reading	candidate_list	45			
+Rhode Island	macbride	1	second_reading	candidate_list	45			
+Rhode Island	camejo	1	second_reading	candidate_list	45			
+Rhode Island	hall	1	second_reading	candidate_list	45			
+Rhode Island	levin	1	second_reading	candidate_list	45			
+Rhode Island	total	1	second_reading	recapitulation	45			
+South Carolina	carter	1	second_reading	candidate_list	45			
+South Carolina	ford	1	second_reading	candidate_list	45			
+South Carolina	anderson	1	second_reading	candidate_list	45			
+South Carolina	maddox	1	second_reading	candidate_list	45			
+South Carolina	other	1	second_reading	candidate_list	45			
+South Carolina	total	1	second_reading	recapitulation	46			
+South Dakota	carter	1	second_reading	candidate_list	46			
+South Dakota	ford	1	second_reading	candidate_list	46			
+South Dakota	macbride	1	second_reading	candidate_list	46			
+South Dakota	camejo	1	second_reading	candidate_list	46			
+South Dakota	hall	1	second_reading	candidate_list	46			
+South Dakota	total	1	second_reading	recapitulation	46			
+Tennessee	carter	1	second_reading	candidate_list	46			
+Tennessee	ford	1	second_reading	candidate_list	46			
+Tennessee	macbride	1	second_reading	candidate_list	46			
+Tennessee	mccarthy	1	second_reading	candidate_list	46			
+Tennessee	larouche	1	second_reading	candidate_list	46			
+Tennessee	hall	1	second_reading	candidate_list	46			
+Tennessee	anderson	1	second_reading	candidate_list	46			
+Tennessee	maddox	1	second_reading	candidate_list	46			
+Tennessee	bubar	1	second_reading	candidate_list	46			
+Tennessee	other	1	second_reading	candidate_list	46	Independent (Miller) 316 + Write-in 230		
+Tennessee	total	1	second_reading	recapitulation	47			
+Texas	carter	1	second_reading	candidate_list	47			
+Texas	ford	1	second_reading	candidate_list	47			
+Texas	mccarthy	1	second_reading	candidate_list	47			
+Texas	camejo	1	second_reading	candidate_list	47			
+Texas	anderson	1	second_reading	candidate_list	47			
+Texas	other	1	second_reading	candidate_list	47			
+Texas	total	1	second_reading	recapitulation	49			
+Utah	carter	1	second_reading	candidate_list	49			
+Utah	ford	1	second_reading	candidate_list	49			
+Utah	macbride	1	second_reading	candidate_list	49			the candidate list prints this line as Liberal
+Utah	mccarthy	1	second_reading	candidate_list	49			
+Utah	camejo	1	second_reading	candidate_list	49			
+Utah	hall	1	second_reading	candidate_list	49			
+Utah	anderson	1	second_reading	candidate_list	49			
+Utah	maddox	1	second_reading	candidate_list	49			the candidate list prints this line as Concerned Citizens
+Utah	total	1	second_reading	recapitulation	50			
+Vermont	carter	1	second_reading	candidate_list	50			
+Vermont	ford	1	second_reading	candidate_list	50			
+Vermont	mccarthy	1	second_reading	candidate_list	50			
+Vermont	camejo	1	second_reading	candidate_list	50			
+Vermont	larouche	1	second_reading	candidate_list	50			
+Vermont	other	1	second_reading	candidate_list	50			
+Vermont	total	1	second_reading	recapitulation	50			
+Virginia	carter	1	second_reading	candidate_list	50			
+Virginia	ford	1	second_reading	candidate_list	50			
+Virginia	macbride	1	second_reading	candidate_list	50			
+Virginia	camejo	1	second_reading	candidate_list	50			
+Virginia	larouche	1	second_reading	candidate_list	50			
+Virginia	anderson	1	second_reading	candidate_list	50			
+Virginia	total	1	second_reading	recapitulation	51			
+Washington	carter	1	second_reading	candidate_list	51			
+Washington	ford	1	second_reading	candidate_list	51			
+Washington	macbride	1	second_reading	candidate_list	52			
+Washington	mccarthy	1	second_reading	candidate_list	52			
+Washington	camejo	1	second_reading	candidate_list	51			
+Washington	larouche	1	second_reading	candidate_list	52			
+Washington	hall	1	second_reading	candidate_list	52			
+Washington	anderson	1	second_reading	recapitulation	52			printed in the recapitulation's note 3, as 5,046 votes for American Constitution
+Washington	maddox	1	second_reading	candidate_list	51			
+Washington	levin	1	second_reading	candidate_list	51			
+Washington	wright	1	eye_check					the candidate list prints it only within Others (p. 52) and the recapitulation within Others 44,227 (p. 52); re-read blind on the national table
+Washington	zeidler	1	eye_check					the candidate list prints it only within Others (p. 52) and the recapitulation within Others 44,227 (p. 52); re-read blind on the national table
+Washington	total	1	second_reading	recapitulation	52			
+West Virginia	carter	1	second_reading	candidate_list	53			
+West Virginia	ford	1	second_reading	candidate_list	53			
+West Virginia	total	1	second_reading	recapitulation	53			
+Wisconsin	carter	1	second_reading	candidate_list	53			
+Wisconsin	ford	1	second_reading	candidate_list	53			
+Wisconsin	macbride	1	second_reading	candidate_list	53			
+Wisconsin	mccarthy	1	second_reading	candidate_list	53			
+Wisconsin	camejo	1	second_reading	candidate_list	53			
+Wisconsin	larouche	1	second_reading	recapitulation	54			printed in the recapitulation's note 4, as 738 votes for U.S. Labor
+Wisconsin	hall	1	second_reading	recapitulation	54			printed in the recapitulation's note 4, as 749 votes for Communist
+Wisconsin	maddox	1	second_reading	candidate_list	53			
+Wisconsin	levin	1	second_reading	candidate_list	53			
+Wisconsin	wright	1	eye_check					the candidate list prints it only within Others 2,430 (p. 53) and the recapitulation within Independent 35,886 (p. 54); re-read blind on the national table
+Wisconsin	zeidler	1	second_reading	candidate_list	53			
+Wisconsin	total	1	second_reading	recapitulation	54			
+Wyoming	carter	1	second_reading	candidate_list	54			
+Wyoming	ford	1	second_reading	candidate_list	54			
+Wyoming	macbride	1	second_reading	recapitulation	55			printed in the recapitulation's note 1 on Write-in, as 89 votes for Libertarian
+Wyoming	mccarthy	1	second_reading	recapitulation	55			printed in the recapitulation's note 1 on Write-in, as 624 votes for Independent
+Wyoming	anderson	1	second_reading	recapitulation	55			printed in the recapitulation's note 1 on Write-in, as 290 votes for American
+Wyoming	maddox	1	second_reading	recapitulation	55			printed in the recapitulation's note 1 on Write-in, as 30 votes for American Independent
+Wyoming	other	1	eye_check					the candidate list (p. 54) and recapitulation (p. 55) print it only within Write-in 1,387, whose note itemizes 1,033 of it to four other candidates; re-read blind on the national table
+Wyoming	total	1	second_reading	recapitulation	55			
+District of Columbia	carter	1	second_reading	candidate_list	55			
+District of Columbia	ford	1	second_reading	candidate_list	55			
+District of Columbia	macbride	1	second_reading	candidate_list	55			printed in the candidate list's note 1 on Independent, as 274 votes for MacBride
+District of Columbia	camejo	1	second_reading	candidate_list	55			printed in the candidate list's note 1 on Independent, as 545 votes for Camejo
+District of Columbia	larouche	1	second_reading	candidate_list	55			printed in the candidate list's note 1 on Independent, as 157 votes for LaRouche
+District of Columbia	hall	1	second_reading	candidate_list	55			printed in the candidate list's note 1 on Independent, as 219 votes for Hall
+District of Columbia	other	1	second_reading	candidate_list	55	Write-in 288 + Other 1656		
+District of Columbia	total	1	second_reading	candidate_list	55	Democratic 137818 + Republican 27873 + Independent 1195 + Write-in 288 + Other 1656		the District prints no recapitulation; its candidate list's five lines sum to the total

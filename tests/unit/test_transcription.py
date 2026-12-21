@@ -185,6 +185,12 @@ def test_the_1932_states_and_candidates_are_spelled_as_the_spine_spells_them() -
 #: nominees' nominating parties: (year, popular column) → (candidate, electoral column).
 #: Never derived from ``columns.tsv``, which it checks.
 PAIRED_NOMINEES: dict[tuple[int, str], tuple[str, str]] = {
+    # 1976 prints candidate columns: the column names its candidate, with no
+    # electoral-column pairing (D141 (1), D150).
+    (1976, "carter"): ("Jimmy Carter", ""),
+    (1976, "ford"): ("Gerald R. Ford", ""),
+    (1980, "dem"): ("Jimmy Carter", "ev_carter"),
+    (1980, "rep"): ("Ronald Reagan", "ev_reagan"),
     (2000, "dem"): ("Albert Gore Jr.", "ev_gore"),
     (2000, "rep"): ("George W. Bush", "ev_bush"),
     (2004, "dem"): ("John F. Kerry", "ev_kerry"),
@@ -204,8 +210,9 @@ PAIRED_NOMINEES: dict[tuple[int, str], tuple[str, str]] = {
 
 def test_every_committed_party_column_names_the_nominee_d148_pairs_it_with() -> None:
     """Both ways: each committed edition's candidate-naming columns are exactly the
-    pinned Democratic and Republican columns, each with its pinned nominee and
-    electoral column, so a swapped or added pairing fails."""
+    pinned ones (a party-column edition's Democratic and Republican columns, each with
+    the electoral column D148 (1) pairs it with; 1976's Carter and Ford candidate
+    columns, D139 (4), with none), so a swapped or added pairing fails."""
     committed = {
         (year, c.column_id): (c.candidate, c.ev_column_id)
         for year in tr.TRANSCRIBED_YEARS

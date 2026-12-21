@@ -169,7 +169,7 @@ QUALIFIERS: tuple[str, ...] = get_args(Qualifier)
 #: or a year listed with no edition, fails.
 #: Each transcription story (E17-S9 to S13) adds its years in the same change.
 TRANSCRIBED_YEARS: frozenset[int] = frozenset(
-    {2000, 2004, 2008, 2012, 2016, 2020, 2024}
+    {1976, 1980, 2000, 2004, 2008, 2012, 2016, 2020, 2024}
 )
 
 _COLUMN_ID = re.compile(r"[a-z][a-z0-9_]*")
@@ -805,6 +805,20 @@ def _check_notes(t: Transcription) -> list[str]:
             elif n.part is not None and not 1 <= n.part <= len(parts):
                 problems.append(f"{label}: the cell has no part {n.part}")
     return problems
+
+
+def reading_lines(lines: str) -> tuple[list[str], int | None]:
+    """A reading's ``lines`` split on `` + ``, and their sum where every term ends in a
+    figure (``<label> <figure>``), else ``None`` (a free-text ``lines``, such as "all 7
+    presidential-elector lines", names lines without summing them)."""
+    terms = [x.strip() for x in lines.split(" + ")] if lines.strip() else []
+    total = 0
+    for term in terms:
+        _, _, figure = term.rpartition(" ")
+        if not figure.isdigit():
+            return terms, None
+        total += int(figure)
+    return terms, total
 
 
 def _check_readings(t: Transcription, pins: Mapping[int, Pin]) -> list[str]:

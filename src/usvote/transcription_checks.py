@@ -70,6 +70,7 @@ from usvote.transcription import (
     TranscriptionError,
     grid_problems,
     read_transcription,
+    reading_lines,
     structural_problems,
 )
 
@@ -299,6 +300,377 @@ CLERK_CORRECTIONS: tuple[ClerkCorrection, ...] = (
             "list and the recapitulation (p. 52) print a Write-in line of 12,494."
         ),
         ruling="D148",
+    ),
+    # 1976 (#766, D150): Colorado's printed total is one under its cells, and the
+    # Anderson and Maddox column totals carry Arkansas's 389 in the other column.
+    ClerkCorrection(
+        address=CellAddress(1976, "Colorado", "total"),
+        kind="printed_mismatch",
+        disagrees_with="national_cells",
+        printed=1081439,
+        difference=-1,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Colorado's printed total, 1,081,439, is one under the sum of its "
+            "cells, 1,081,440. The candidate list (p. 7) prints the same eight "
+            "lines, and the recapitulation (p. 8) prints the same total, 1,081,439. "
+            "The −1 counts in the Total column too, where the TOTAL row's total "
+            "constant cancels it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, TOTAL_ROW, "total"),
+        kind="printed_mismatch",
+        disagrees_with="national_cells",
+        printed=81603346,
+        difference=-1,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 57"
+        ),
+        explanation=(
+            "The grand total, 81,603,346, is the sum of the state totals as "
+            "printed, so it carries Colorado's printed total; the TOTAL row's "
+            "popular-vote cells sum to 81,603,347. This constant carries Colorado's "
+            "−1 into the national sum and cancels it in the Total column."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, TOTAL_ROW, "anderson"),
+        kind="printed_mismatch",
+        disagrees_with="national_cells",
+        printed=152513,
+        difference=389,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 57"
+        ),
+        explanation=(
+            "The Anderson column's printed total, 152,513, is 389 more than the sum "
+            "of its cells, 152,124. Arkansas's 389 is printed in the Maddox column "
+            "(p. 56), and Arkansas's candidate list (p. 4) and recapitulation (p. "
+            "4) print it as American Independent, Maddox's line; the Anderson and "
+            "Maddox column totals count it under Anderson. The figure stands where "
+            "it is printed."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, TOTAL_ROW, "maddox"),
+        kind="printed_mismatch",
+        disagrees_with="national_cells",
+        printed=168264,
+        difference=-389,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 57"
+        ),
+        explanation=(
+            "The Maddox column's printed total, 168,264, is 389 less than the sum "
+            "of its cells, 168,653, which include Arkansas's 389 (see the Anderson "
+            "column's constant)."
+        ),
+        ruling="D150",
+    ),
+    # 1976 (#766, D150): other printings of the same edition that differ from the
+    # national table, whose figures stand.
+    ClerkCorrection(
+        address=CellAddress(1976, "Indiana", "ford"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=1185958,
+        other_figure=1183958,
+        other_page=15,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Indiana's candidate list prints the Republican line as 1,183,958; the "
+            "recapitulation (p. 16) and the national table print 1,185,958, and the "
+            "national table's row ties with its printed total."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Iowa", "carter"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=619931,
+        other_figure=619937,
+        other_page=16,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Iowa's candidate list prints the Democratic line as 619,937; the "
+            "recapitulation (p. 17) and the national table print 619,931. The "
+            "candidate list's lines sum to 1,279,309; the recapitulation and the "
+            "national table print a total of 1,279,306, and the national table's "
+            "row ties with it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Iowa", "ford"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=632863,
+        other_figure=632864,
+        other_page=16,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Iowa's candidate list prints the Republican line as 632,864; the "
+            "recapitulation (p. 17) and the national table print 632,863. The "
+            "candidate list's lines sum to 1,279,309; the recapitulation and the "
+            "national table print a total of 1,279,306, and the national table's "
+            "row ties with it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Iowa", "macbride"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=1452,
+        other_figure=1454,
+        other_page=16,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Iowa's candidate list prints the Libertarian line as 1,454; the "
+            "recapitulation (p. 17) and the national table print 1,452. The "
+            "candidate list's lines sum to 1,279,309; the recapitulation and the "
+            "national table print a total of 1,279,306, and the national table's "
+            "row ties with it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Iowa", "mccarthy"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=20051,
+        other_figure=20057,
+        other_page=16,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Iowa's candidate list prints the Independent line as 20,057; the "
+            "recapitulation (p. 17) and the national table print 20,051. The "
+            "candidate list's lines sum to 1,279,309; the recapitulation and the "
+            "national table print a total of 1,279,306, and the national table's "
+            "row ties with it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Iowa", "camejo"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=267,
+        other_figure=262,
+        other_page=16,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Iowa's candidate list prints the Socialist Workers line as 262; the "
+            "recapitulation (p. 17) and the national table print 267. The candidate "
+            "list's lines sum to 1,279,309; the recapitulation and the national "
+            "table print a total of 1,279,306, and the national table's row ties "
+            "with it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Iowa", "hall"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=554,
+        other_figure=551,
+        other_page=16,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Iowa's candidate list prints the Communist line as 551; the "
+            "recapitulation (p. 17) and the national table print 554. The candidate "
+            "list's lines sum to 1,279,309; the recapitulation and the national "
+            "table print a total of 1,279,306, and the national table's row ties "
+            "with it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Iowa", "anderson"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=3040,
+        other_figure=3041,
+        other_page=16,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Iowa's candidate list prints the American Party of Iowa line as 3,041; "
+            "the recapitulation (p. 17) and the national table print 3,040. The "
+            "candidate list's lines sum to 1,279,309; the recapitulation and the "
+            "national table print a total of 1,279,306, and the national table's "
+            "row ties with it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Iowa", "levin"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=167,
+        other_figure=160,
+        other_page=16,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Iowa's candidate list prints the Socialist Labor line as 160; the "
+            "recapitulation (p. 17) and the national table print 167. The candidate "
+            "list's lines sum to 1,279,309; the recapitulation and the national "
+            "table print a total of 1,279,306, and the national table's row ties "
+            "with it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Iowa", "zeidler"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=234,
+        other_figure=233,
+        other_page=16,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Iowa's candidate list prints the Socialist U.S.A. line as 233; the "
+            "recapitulation (p. 17) and the national table print 234. The candidate "
+            "list's lines sum to 1,279,309; the recapitulation and the national "
+            "table print a total of 1,279,306, and the national table's row ties "
+            "with it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Iowa", "other"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=506,
+        other_figure=509,
+        other_page=16,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Iowa's candidate list prints the Scattering line as 509; the "
+            "recapitulation (p. 17) and the national table print 506. The candidate "
+            "list's lines sum to 1,279,309; the recapitulation and the national "
+            "table print a total of 1,279,306, and the national table's row ties "
+            "with it."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Mississippi", "macbride"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=2609,
+        other_figure=2606,
+        other_page=26,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Mississippi's candidate list prints the Libertarian line as 2,606; the "
+            "recapitulation (p. 26) and the national table print 2,609, and the "
+            "national table's row ties with its printed total."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Nebraska", "ford"),
+        kind="differs",
+        disagrees_with="recapitulation",
+        printed=359219,
+        other_figure=359217,
+        other_page=28,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Nebraska's recapitulation prints the Republican line as 359,217 and "
+            "the Libertarian line as 1,146, and its printed total, 606,749, is the "
+            "sum of the candidate list's lines (p. 28), which print 359,219 and "
+            "1,476, as the national table does."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Nebraska", "macbride"),
+        kind="differs",
+        disagrees_with="recapitulation",
+        printed=1476,
+        other_figure=1146,
+        other_page=28,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 56"
+        ),
+        explanation=(
+            "Nebraska's recapitulation prints the Libertarian line as 1,146; the "
+            "candidate list (p. 28) and the national table print 1,476 (see the "
+            "Republican constant)."
+        ),
+        ruling="D150",
+    ),
+    ClerkCorrection(
+        address=CellAddress(1976, "Washington", "anderson"),
+        kind="differs",
+        disagrees_with="candidate_list",
+        printed=5046,
+        other_figure=1046,
+        other_page=52,
+        source=(
+            "Statistics of the Presidential and Congressional Election of "
+            "November 2, 1976, national table, p. 57"
+        ),
+        explanation=(
+            "Washington's candidate list prints the American Constitution line as "
+            "1,046 and an Others line of 5,482; the recapitulation's note on its "
+            "Others cell (p. 52) gives the American Constitution party 5,046, as "
+            "the national table does. The list's two lines and the table's "
+            "Anderson, Wright and Zeidler cells both sum to 6,528."
+        ),
+        ruling="D150",
     ),
 )
 
@@ -698,14 +1070,44 @@ def sum_problems(t: Transcription, corrections: Iterable[ClerkCorrection]) -> li
 # ---------------------------------------------------------------- entry points
 
 
+def lines_problems(
+    t: Transcription, corrections: Iterable[ClerkCorrection]
+) -> list[str]:
+    """Every second reading whose ``lines`` all carry a figure and do not add up to
+    the cell they read, its ``set`` corrections applied (D150 (1)). A free-text
+    ``lines`` ("all 7 presidential-elector lines") names lines without summing them
+    and is not checked."""
+    mine = [c for c in corrections if c.address.year == t.edition.year]
+    corrected = _apply_sets(t, [c for c in mine if c.kind == "set"])
+    figures = {
+        (r.state, column_id, i): figure
+        for r in corrected.rows
+        for column_id, parts in r.cells.items()
+        for i, figure in enumerate(parts, start=1)
+    }
+    problems: list[str] = []
+    for g in corrected.readings:
+        if g.status != "second_reading" or not g.lines.strip():
+            continue
+        _, total = reading_lines(g.lines)
+        figure = figures.get((g.state, g.column_id, g.part))
+        if total is not None and figure is not None and total != figure:
+            problems.append(
+                f"reading {g.state!r} {g.column_id!r} part {g.part}: its lines add up "
+                f"to {total}, not the cell's {figure} (D150 (1))"
+            )
+    return problems
+
+
 def validate_edition(
     path: Path,
     *,
     pins: Mapping[int, Pin],
     corrections: Iterable[ClerkCorrection],
 ) -> list[str]:
-    """Every problem with the edition at ``path``: structure, sums and corrections;
-    empty when it is well formed and adds up.
+    """Every problem with the edition at ``path``: structure, sums, corrections and
+    second readings whose lines do not add up to their cell; empty when it is well
+    formed and adds up.
 
     The sums run once ``columns.tsv`` and ``table.tsv`` are structurally clean, so a
     transcriber sees the arithmetic before the rest is finished; then only the
@@ -723,7 +1125,11 @@ def validate_edition(
     valid = [c for c in mine if not _correction_problems(t, c)]
     if structural:
         return [*structural, *sum_problems(t, valid)]
-    return [*correction_problems(t, mine), *sum_problems(t, valid)]
+    return [
+        *correction_problems(t, mine),
+        *sum_problems(t, valid),
+        *lines_problems(t, valid),
+    ]
 
 
 def load_checked_edition(

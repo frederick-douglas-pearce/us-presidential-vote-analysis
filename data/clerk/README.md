@@ -8,8 +8,9 @@ and kept outside the repository (`python -m usvote.clerk corpus`).
 On what footing this material is here, see [`LICENSE`](../../LICENSE) ("On quoted
 material") and D144.
 
-The editions committed here are 2000, 2004, 2008, 2012, 2016, 2020 and 2024 (E17-S9,
-D148). Each transcription story (E17-S9 to S13) adds its editions, and adds each year to
+The editions committed here are 1976 and 1980 (E17-S10a, D150), read by eye from the
+scans by D150 (1)'s procedure, and 2000, 2004, 2008, 2012, 2016, 2020 and 2024 (E17-S9,
+D148), from their text layers. Each transcription story (E17-S9 to S13) adds its editions, and adds each year to
 `TRANSCRIBED_YEARS` in `src/usvote/transcription.py` in the same change.
 `tests/unit/test_transcription.py::test_the_transcribed_years_match_the_committed_editions`
 checks that the two agree, and
@@ -100,7 +101,10 @@ transcribed as printed.
   the page where no second printing exists) or `single`.
 - `eye_check` and `single` must say why in `reading_note`; the publication gate treats
   both as a named single reading.
-- `lines` names the printed lines summed where the second reading is a sum.
+- `lines` names the printed lines summed where the second reading is a sum. Where every
+  ` + `-separated term ends in a figure, the terms must add up to the cell, after its `set`
+  corrections (D150 (1); `usvote.transcription_checks.lines_problems`, run by `check`). A
+  free-text `lines` ("all 7 presidential-elector lines") is not summed.
 - `qualifier` is `digit_unclear` where a digit is not fully legible, and `reading_note`
   names the digit.
 - A disagreement between printings that the owner rules on is recorded by its correction
@@ -131,7 +135,7 @@ state whose recipients differ on the cast measure fails the run until the owner 
 
 Two hand-written literals say what a printed heading and a noted figure mean (D141 (9), (10);
 D147). A transcription story adds its year's entries in the change that commits the edition
-(E17-S9's are 2000–2024, D148), and
+(E17-S9's are 2000–2024, D148; E17-S10a's are 1976 and 1980, D150), and
 `tests/unit/test_transcription.py::test_every_ruling_literal_year_is_a_transcribed_year`
 refuses an entry for a year not committed here. On an edition whose rulings are not yet
 written (the 1932 test fixture until E17-S13), `check` lists the headings and noted figures
@@ -172,7 +176,8 @@ to rule.
 - `CLERK_MIT_DECIDED_DROPS` (same module): each line the Election Lab's 1976–2024 figures
   credit to a candidate that the Clerk's figures leave out, with the line's figure and the
   decision (D149 (5), (8)). `check` fails on a drop whose `<line> <figure>` no second
-  reading in its state's row lists. E17-S14 (#770) will check each nominee figure in D149
+  reading in its state's row lists, whose listing reading's lines do not all carry a figure,
+  or whose cell's note does not print the figure and the line's party (D150 (1)). E17-S14 (#770) will check each nominee figure in D149
   (8)'s key set against the credited lines and this literal.
 
 ## Checksums and corrections

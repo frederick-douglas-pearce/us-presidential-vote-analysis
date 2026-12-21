@@ -81,7 +81,7 @@ from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Literal, NamedTuple, get_args
 
-from usvote.transcription import TOTAL_COLUMN, Transcription
+from usvote.transcription import TOTAL_COLUMN, Transcription, reading_lines
 from usvote.transcription_headings import HeadingEntry, heading_map_problems
 
 LocusKind = Literal["cell", "state_name", "no_figure_candidate"]
@@ -138,6 +138,35 @@ class RuledCase:
 #: pair; a district split takes an entry on each recipient's own cell, with no note.
 # fmt: off
 CLERK_RULED_CASES: tuple[RuledCase, ...] = (
+    # 1976 (#766, D150): the Other cells' notes (Scattering, Write-in, Other, and
+    # Tennessee's Miller and other) stay in the state's total; Washington's Reagan
+    # elector has no popular figure (D141 (7)).
+    RuledCase(1976, "Alabama", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Alaska", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Arizona", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Connecticut", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 1 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Florida", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Illinois", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Iowa", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 1 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Minnesota", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Missouri", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 1 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "New Hampshire", "cell", "Other", "state_total", "none", "1976 edition, p. 56, note 1 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Oregon", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "South Carolina", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Tennessee", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 3 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Texas", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Vermont", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 4 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Wyoming", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "District of Columbia", "cell", "Other", "state_total", "none", "1976 edition, p. 57, note 2 (p. 57)"),  # noqa: E501
+    RuledCase(1976, "Washington", "cell", "Ford", "candidate", "figure_note", "1976 edition, p. 57; electoral vote for Reagan (D141 (7))", "Gerald R. Ford"),  # noqa: E501
+    RuledCase(1976, "Washington", "no_figure_candidate", "Ronald Reagan", "no_figure", "none", "1976 edition, p. 57; electoral vote for Reagan (D141 (7))"),  # noqa: E501
+    # 1980 (#766, D150): the five Other cells' notes name minor parties; New York's
+    # lines stay in the state's total, with a served note (D149 (4), (5)).
+    RuledCase(1980, "California", "cell", "Other", "state_total", "none", "1980 edition, p. 73, note 1 (p. 74)"),  # noqa: E501
+    RuledCase(1980, "Kentucky", "cell", "Other", "state_total", "none", "1980 edition, p. 73, note 2 (p. 74)"),  # noqa: E501
+    RuledCase(1980, "New Jersey", "cell", "Other", "state_total", "none", "1980 edition, p. 73, note 3 (p. 74)"),  # noqa: E501
+    RuledCase(1980, "New York", "cell", "Other", "state_total", "state_total_note", "1980 edition, p. 73, note 4 (p. 74); a line printed apart (D149 (4))"),  # noqa: E501
+    RuledCase(1980, "North Dakota", "cell", "Other", "state_total", "none", "1980 edition, p. 73, note 5 (p. 74)"),  # noqa: E501
     RuledCase(2000, "Alabama", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 1"),  # noqa: E501
     RuledCase(2000, "Arizona", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 2"),  # noqa: E501
     RuledCase(2000, "California", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 3"),  # noqa: E501
@@ -405,7 +434,7 @@ CLERK_CREDITED_LINES: tuple[CreditedLine, ...] = (
 @dataclass(frozen=True)
 class DecidedDrop:
     """One line MIT credits to a candidate that the Clerk's figures do not, with the
-    decision that leaves it out (D149 (5), (8)). ``line`` is the line's label and
+    decision that leaves it out (D149 (4), (5), (8)). ``line`` is the line's label and
     ``figure`` its figure as a second reading in the state's row lists them
     (:func:`decided_drop_problems` checks both); a key's drops add up to the amount by
     which MIT's figure for the candidate exceeds the Clerk's. E17-S14 (#770) will check
@@ -423,9 +452,10 @@ class DecidedDrop:
         return (self.year, self.state, self.candidate, self.line)
 
 
-#: Every decided drop (D149). 1980 New York's Conservative line joins in E17-S10.
+#: Every decided drop (D149 (4), (5), (8)).
 # fmt: off
 CLERK_MIT_DECIDED_DROPS: tuple[DecidedDrop, ...] = (
+    DecidedDrop(1980, "New York", "Ronald Reagan", "Conservative", 256131, "D149 (4): no official record found names a candidate on the line"),  # noqa: E501
     DecidedDrop(2016, "Maryland", "Donald J. Trump", "Write-in (Republican)", 259, "D149 (5): the Maryland State Board of Elections names other filed write-in candidates"),  # noqa: E501
     DecidedDrop(2016, "Maryland", "Hillary Clinton", "Write-in (Democratic)", 78, "D149 (5): the Maryland State Board of Elections names other filed write-in candidates"),  # noqa: E501
 )
@@ -565,19 +595,6 @@ def decided_drop_shape_problems(drops: Iterable[DecidedDrop]) -> list[str]:
     return problems
 
 
-def _terms(lines: str) -> tuple[list[str], int | None]:
-    """A reading's ``lines`` split on `` + ``, and their sum where every term ends in a
-    figure (``<label> <figure>``), else ``None``."""
-    terms = [x.strip() for x in lines.split(" + ")] if lines.strip() else []
-    total = 0
-    for term in terms:
-        _, _, figure = term.rpartition(" ")
-        if not figure.isdigit():
-            return terms, None
-        total += int(figure)
-    return terms, total
-
-
 def credited_line_problems(
     t: Transcription,
     *,
@@ -644,7 +661,7 @@ def credited_line_problems(
         if reading is None or reading.status != "second_reading":
             problems.append(f"{label}: the cell's reading is not a second reading")
         else:
-            terms, total = _terms(reading.lines)
+            terms, total = reading_lines(reading.lines)
             if f"{c.line} {c.figure}" not in terms:
                 problems.append(
                     f"{label}: the cell's reading lists no line {c.line!r} of "
@@ -733,27 +750,50 @@ def credited_line_problems(
 def decided_drop_problems(
     t: Transcription, *, drops: Iterable[DecidedDrop]
 ) -> list[str]:
-    """Every decided drop of ``t``'s year that ``t`` does not bear out (D149 (5)): a
-    second reading in the state's row must list ``<line> <figure>`` as one of its
-    `` + ``-separated lines, so the drop names a line the edition prints."""
+    """Every decided drop of ``t``'s year that ``t`` does not bear out (D149 (4),
+    (8); D150): a second reading in the state's row must list ``<line> <figure>`` as
+    one of its `` + ``-separated lines, every one of those lines must carry a figure
+    (so :func:`usvote.transcription.reading_lines` sums them against the cell, D150
+    (1)), and every note on that cell must print the figure and the line's party, as
+    a credited line's must."""
     year = t.edition.year
     problems: list[str] = []
     for d in drops:
         if d.year != year:
             continue
+        label = f"decided drop ({d.year}, {d.state!r}, {d.candidate!r}, {d.line!r})"
         term = f"{d.line} {d.figure}"
-        listed = any(
-            r.state == d.state
-            and r.status == "second_reading"
-            and term in _terms(r.lines)[0]
+        listing = [
+            r
             for r in t.readings
-        )
-        if not listed:
+            if r.state == d.state
+            and r.status == "second_reading"
+            and term in reading_lines(r.lines)[0]
+        ]
+        if not listing:
             problems.append(
-                f"decided drop ({d.year}, {d.state!r}, {d.candidate!r}, {d.line!r}): "
-                f"no second reading in the {year} edition's {d.state!r} row lists the "
-                f"line {term!r}"
+                f"{label}: no second reading in the {year} edition's {d.state!r} row "
+                f"lists the line {term!r}"
             )
+            continue
+        party = d.line.split(" (", 1)[0]
+        for r in listing:
+            if reading_lines(r.lines)[1] is None:
+                problems.append(
+                    f"{label}: the {r.column_id!r} reading's lines do not all carry a "
+                    "figure, so they cannot be added up against the cell"
+                )
+            for n in t.notes:
+                if (n.state, n.locus, n.column_id) != (d.state, "cell", r.column_id):
+                    continue
+                printed = re.search(
+                    rf"(?<![0-9]){d.figure}(?![0-9])", n.text.replace(",", "")
+                )
+                if not printed or party not in n.text:
+                    problems.append(
+                        f"{label}: note {n.marker} on the cell does not print "
+                        f"{d.figure} for {party!r}"
+                    )
     return problems
 
 
