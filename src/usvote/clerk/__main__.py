@@ -1,6 +1,6 @@
 """Runnable entry point: ``python -m usvote.clerk``.
 
-Four subcommands (D027):
+Its subcommands (D027):
 
 - ``python -m usvote.clerk corpus``: bring ``USVOTE_CLERK_CORPUS_DIR`` to the pins in
   the Clerk edition catalog, downloading from clerk.house.gov each ``fetch`` edition
@@ -33,6 +33,23 @@ Four subcommands (D027):
   the prompt: no terminal, or end of input). Exit 1 on any problem or a failed
   connection or read, 2 on a year with no committed transcription or no password.
 
+- ``python -m usvote.clerk match <edition_dir> --readers <dir> [--aliases FILE]
+  [--fusion]``: match blind readers' state-section readings (every ``*.tsv`` in
+  ``--readers``) to a scanned edition's national table and add the ``second_reading``
+  rows its ``readings.tsv`` lacks (#796, D151;
+  :func:`usvote.clerk.match.match_edition`).
+  It reads the edition through the sums-only entry point
+  (:func:`usvote.transcription_checks.load_summed_edition`), changes no existing row,
+  and prints for human judgment every figure it could not match and every printing
+  that disagrees with the table. ``--aliases`` names a per-edition alias file kept
+  outside the repository; ``--fusion`` declares that ``research-pv-source.md`` §11.3
+  records fusion lines for a candidate-column edition. It writes ``readings.tsv``
+  only when it adds a row. Exit 0 on a completed run (review items are not
+  failures); 1 when it refuses its inputs (it writes nothing), a failing sum
+  included; 2 on a missing edition or reader directory, a reader directory with no
+  ``*.tsv`` file, a missing alias file, or ``--fusion`` on a party-column edition
+  that loads (an edition whose sums fail is refused first, with 1).
+
 **There is no bare default yet.** D027 gives each package a named default subcommand;
 MIT's is ``load`` (D027), and Census took the same (D059 (10)). The Clerk has no
 ``load`` until E17-S14, which is expected to add it as the bare default, a pure
@@ -57,6 +74,7 @@ from pandas.errors import DatabaseError
 
 from usvote import config
 from usvote.clerk.config import clerk_corpus_dir_from_env
+from usvote.clerk.match import format_report, match_edition, write_readings
 from usvote.clerk.rulings import PRINTS_NO_FIGURE, RulingsRun, load_edition, run_rulings
 from usvote.clerk.scrape import (
     ClerkCorpusError,
@@ -74,6 +92,7 @@ from usvote.transcription import (
     edition_dir,
     pins_from_catalog,
 )
+from usvote.transcription_checks import CLERK_CORRECTIONS
 from usvote.transcription_headings import CLERK_HEADING_MAP
 from usvote.transcription_rulings import (
     CLERK_CREDITED_LINES,
@@ -157,6 +176,54 @@ def _run_check(targets: Sequence[str]) -> int:
     return 1 if failed else 0
 
 
+def _run_match(edition: str, readers: str, aliases: str | None, fusion: bool) -> int:
+    edition_path = Path(edition)
+    reader_dir = Path(readers)
+    alias_path = Path(aliases) if aliases else None
+    reader_files = (
+        sorted(p for p in reader_dir.glob("*.tsv") if p.is_file())
+        if reader_dir.is_dir()
+        else []
+    )
+    usage = [
+        problem
+        for problem, bad in (
+            (f"no edition directory at {edition_path}", not edition_path.is_dir()),
+            (f"no reader directory at {reader_dir}", not reader_dir.is_dir()),
+            (
+                f"no reader file (*.tsv) in {reader_dir}",
+                reader_dir.is_dir() and not reader_files,
+            ),
+            (
+                f"no alias file at {alias_path}",
+                alias_path is not None and not alias_path.is_file(),
+            ),
+        )
+        if bad
+    ]
+    if usage:
+        print(f"Configuration error: {usage[0]}", file=sys.stderr)
+        return 2
+    result = match_edition(
+        edition_path,
+        reader_files,
+        pins=pins_from_catalog(CLERK_EDITIONS),
+        corrections=CLERK_CORRECTIONS,
+        credited=CLERK_CREDITED_LINES,
+        drops=CLERK_MIT_DECIDED_DROPS,
+        aliases=alias_path,
+        fusion=fusion,
+    )
+    report = format_report(result)
+    if result.refusal:
+        print("\n".join(report), file=sys.stderr)
+        return 2 if result.usage else 1
+    if result.new_rows:
+        write_readings(edition_path, result.output)
+    print("\n".join(report))
+    return 0
+
+
 def _connect() -> DBC:
     """Connect to the warehouse from the libpq ``PG*`` settings (each defaulted by
     :func:`usvote.config.db_config_from_env` but the password), prompting for the
@@ -232,7 +299,8 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m usvote.clerk",
         description="The House Clerk's Statistics: fetch and verify the PDF corpus, "
-        "and check committed transcriptions.",
+        "check committed transcriptions, and match blind readers' readings to a "
+        "scanned edition.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser(
@@ -250,6 +318,23 @@ def _parser() -> argparse.ArgumentParser:
         "edition (a year reads data/clerk/<year>/; a path reads that directory)",
     )
     check.add_argument("editions", nargs="+", metavar="YEAR_OR_PATH")
+    match = sub.add_parser(
+        "match",
+        help="match blind readers' state-section readings to a scanned edition and "
+        "add the second readings its readings.tsv lacks; prints what it could not "
+        "match for human judgment",
+    )
+    match.add_argument("edition", metavar="EDITION_DIR")
+    match.add_argument(
+        "--readers", required=True, metavar="DIR", help="every *.tsv in DIR is read"
+    )
+    match.add_argument("--aliases", metavar="FILE", help="the edition's alias file")
+    match.add_argument(
+        "--fusion",
+        action="store_true",
+        help="research-pv-source.md section 11.3 records fusion lines for this "
+        "candidate-column edition",
+    )
     rulings = sub.add_parser(
         "rulings",
         help="run the full ruling check on each committed edition with each state's "
@@ -269,6 +354,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_check(args.editions)
     if args.command == "rulings":
         return _run_rulings(args.years)
+    if args.command == "match":
+        return _run_match(args.edition, args.readers, args.aliases, args.fusion)
     return _run_verify()
 
 

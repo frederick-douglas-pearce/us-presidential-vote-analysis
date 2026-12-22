@@ -37,10 +37,15 @@ a sum that did not tie. A sum whose printed cell is empty while a summed cell pr
 figure is reported as printing no total, and no correction clears it; a sum with both
 sides empty ties.
 
-**One entry point** for a reader that uses the figures: :func:`load_checked_edition`
-validates the structure, the sums and the corrections, and returns the transcription
-with its ``set`` corrections applied. ``corrections`` is a required argument, as
-``pins`` is: the synthetic test editions carry real years.
+**One entry point** for every reader that uses the figures but ``match``:
+:func:`load_checked_edition` validates the structure, the sums and the corrections,
+and returns the transcription with its ``set`` corrections applied. ``corrections`` is
+a required argument, as ``pins`` is: the synthetic test editions carry real years.
+**A second, sums-only entry point**, :func:`load_summed_edition`, is for ``python -m
+usvote.clerk match`` alone within the package (#796, D151 (1)): it checks the grid and
+the sums but not the readings, which ``match`` is there to complete.
+``test_only_the_matcher_calls_the_sums_only_loader`` (``tests/unit/test_layering.py``)
+pins its one caller.
 
 **Top-level and stdlib-only** (D146 (1)): E17-S17's gate in the snapshot build re-runs
 the sums with the corrections, and no top-level module but the composition roots may
@@ -1099,6 +1104,18 @@ def lines_problems(
     return problems
 
 
+def _valid_corrections(
+    t: Transcription, corrections: Iterable[ClerkCorrection]
+) -> list[ClerkCorrection]:
+    """The corrections for ``t``'s year that are themselves valid against ``t``: the
+    ones :func:`validate_edition` applies to the sums."""
+    return [
+        c
+        for c in corrections
+        if c.address.year == t.edition.year and not _correction_problems(t, c)
+    ]
+
+
 def validate_edition(
     path: Path,
     *,
@@ -1122,7 +1139,7 @@ def validate_edition(
     if grid_problems(t):
         return structural
     mine = [c for c in corrections if c.address.year == t.edition.year]
-    valid = [c for c in mine if not _correction_problems(t, c)]
+    valid = _valid_corrections(t, mine)
     if structural:
         return [*structural, *sum_problems(t, valid)]
     return [
@@ -1153,3 +1170,44 @@ def load_checked_edition(
         c for c in corrections if c.address.year == t.edition.year and c.kind == "set"
     ]
     return _apply_sets(t, sets)
+
+
+class SummedEdition(NamedTuple):
+    """What :func:`load_summed_edition` returns: the transcription with its ``set``
+    corrections applied, and those corrections, so a caller can name each corrected cell
+    without filtering the constants again."""
+
+    transcription: Transcription
+    applied_sets: tuple[ClerkCorrection, ...]
+
+
+def load_summed_edition(
+    path: Path, *, corrections: Iterable[ClerkCorrection]
+) -> SummedEdition:
+    """Read the edition at ``path`` and check only its grid and its sums: the sums-only
+    entry point for ``python -m usvote.clerk match`` (#796, D151), the one caller
+    ``tests/unit/test_layering.py`` allows.
+
+    :func:`load_checked_edition` refuses an edition whose readings are incomplete, which
+    is the state ``match`` is run on. This one refuses a structural problem in
+    ``columns.tsv`` or ``table.tsv`` (:func:`~usvote.transcription.grid_problems`) and a
+    sum that fails once the valid corrections are applied (:func:`sum_problems`, with
+    :func:`validate_edition`'s filter), and returns the transcription with its ``set``
+    corrections applied and its readings as they stand. Every file must still read:
+    :func:`~usvote.transcription.read_transcription` refuses a missing file, a wrong
+    header or a non-numeric field, raising on the first. The structural checks of the
+    edition's metadata, notes and readings are not run. A grid or sum problem raises
+    :class:`~usvote.transcription.TranscriptionError` listing every such problem.
+    """
+    t = read_transcription(path)
+    problems = grid_problems(t)
+    if not problems:
+        valid = _valid_corrections(t, corrections)
+        problems = sum_problems(t, valid)
+    if problems:
+        raise TranscriptionError(
+            f"{path}: {len(problems)} problems:\n"
+            + "\n".join(f"- {p}" for p in problems)
+        )
+    sets = tuple(c for c in valid if c.kind == "set")
+    return SummedEdition(_apply_sets(t, sets), sets)

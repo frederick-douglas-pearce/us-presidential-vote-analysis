@@ -10192,3 +10192,119 @@ set out how such a reading is recorded and how a scanned edition is read.
 reading in another printing catches a misread total or a figure on the wrong row. Neither
 reader sees the other's figure, so their agreement is evidence; where printings disagree, the
 constant records it and the table's figure stands (D141 (1)).
+
+## D151: Scanned editions' second readings are matched by `python -m usvote.clerk match`, through a second, sums-only entry point (settles #796)
+
+**Date:** 2026-12-21
+**Status:** Accepted by the owner on 2026-12-21, on #796's plan with the architect's review
+(approve with changes; Q1 the alias file carries 1976's whole party map; Q6 a note's
+printing by page only). (1), (2) and (4) corrected on 2026-12-21 by the owner's ruling on
+the first code review (the architect's fix set), and (4) on 2026-12-22 by the ruling on the
+second; the Rationale rechecked against the replay rerun after the first, unchanged.
+**Amends:** D146 (8) (by (1)). **Clarifies:** D138 (e) (by (3)). **Builds:** D145 (7);
+D146 (5); D149 (2), (4); D150 (1).
+**Evidence:** #796's plan and the architect's review of it; #766's blind readers'
+transcriptions of 1976 and 1980 (kept outside the repository, D150 (6)) and the replay of
+them recorded in #796's PR.
+
+**Context.** D150 (1) set how a scanned edition gets its second readings, and #766 matched
+its blind readers' output to the 1976 and 1980 tables with a one-off comparator. Eighteen
+more scanned editions follow (#807, #808, #767–#769). #796 makes the matching package code,
+so every `second_reading` and every candidate `differs` rests on one tested set of rules. Its
+part (b), the imaging and reader skill, is #819.
+
+**Decision.**
+- **(1) A second, sums-only entry point.** `usvote.transcription_checks.load_summed_edition(
+  path, *, corrections)` checks the grid (`grid_problems`) and the sums (`sum_problems`, with
+  `validate_edition`'s corrections filter, `_valid_corrections`), and returns the
+  transcription with its `set` corrections applied and its readings as they stand, together
+  with the `set` constants it applied. Every file must still read; the structural checks of
+  the metadata, notes and readings are not run. Its one caller in the package is
+  `usvote/clerk/match.py`: `test_layering.py::test_only_the_matcher_calls_the_sums_only_loader`
+  pins that caller within `usvote/`, as the D146 (8) guard scans `usvote/`, and
+  `test_only_the_clerk_command_imports_the_matcher` keeps the matcher one hop from
+  `python -m usvote.clerk`. `load_checked_edition` stays the one entry point for every
+  other reader that uses the figures;
+  `test_only_the_transcription_modules_read_an_edition_unchecked` is unchanged. `match`
+  returns no transcription.
+- **(2) The reader-file format, the contract with #819.** Tab-separated, header
+  `state printing page label figure unclear` (`match.READER_HEADER`). `printing` is
+  `candidate_list`, `recapitulation` or `footnote`. A figure row carries the label as printed
+  and its figure, digits only; a blank figure is a heading the printing prints with no
+  figure, reported and unused (1980 Virginia's recapitulation Write-in); a non-blank
+  `unclear` flags a doubtful digit, so a reader's remark that is not about a digit belongs
+  elsewhere. A `footnote` row carries the marker as its label, a blank figure, and the note's
+  text in `unclear`, at most 2,000 characters. Pages and figures are ASCII digits, at most
+  nine. A problem in any file refuses the whole run, every problem listed and nothing
+  written; `match.read_reader_files`' docstring is the complete list of what is refused.
+- **(3) The reading aid and the corpus (D138 (e)).** D138 (e) governs the build, CI and the
+  package's import graph. A local transcription aid (#819) may read a PDF whose sha256
+  matches its catalog pin, by a path given as an argument; it never reads
+  `USVOTE_CLERK_CORPUS_DIR` and runs in no CI job. `match` reads no PDF.
+- **(4) The matching rules beyond D150 (1).**
+  - *Labels.* Compared after `norm_label`: NFKC, curly quotes straightened, every hyphen
+    between two letters removed with one following space if present (line-break hyphens and
+    "Right-to-Life" alike), a trailing note marker (after a space or a closing parenthesis)
+    and full stop removed, whitespace collapsed, case folded. A label resolves by its whole
+    text, then by the one parenthetical that ends it, never by the text before it; two
+    answers that differ leave the line unresolved: it supports no cell and is listed. A
+    figure nothing supports goes to review as "unresolved label" where its state has such a
+    line, else "no line". A label is refused, or a note made unparseable, if in the form
+    written into `lines` it holds " + " or any character of Unicode category C (control,
+    format, surrogate, private use, unassigned).
+  - *The label map.* Each popular-vote column's heading and printed party, then the alias
+    file. A candidate-column edition whose headings print no party (1976, D150 (4)) has no
+    party label in `columns.tsv`, so its alias file carries the whole party map (owner
+    ruling Q1). An alias file is TSV `state label column_id`, kept outside
+    the repository: a blank state is edition-wide, a state row overrides it for that state, a
+    `column_id` may be `total`, and two rows of one scope and label, or an alias colliding
+    with a column's own label, are refused. An alias agrees for a match, the `total` cell's
+    included, only where its figure is printed once in that printing. The report gives the file's sha256 and every row used.
+  - *Catch-alls.* A popular-vote column with no printed party and no candidate whose heading
+    is in `CATCH_ALL_HEADINGS` (Other, Others, Other Parties, Scattering, All Others,
+    Write-in, Write-ins). The edition's one catch-all not headed Write-in is the residual: a
+    line no label resolves agrees with it, and the report lists every such label. With no
+    residual, or two, the line is unresolved.
+  - *Notes.* A note's figures are read by one grammar: a figure (`1,234` or `1234`) not
+    preceded by a digit and a comma or full stop, then " vote" or " votes" (a note can
+    record one vote), an optional " for" and
+    " the", then a label ending at " party", a comma, a semicolon, " and ", a full stop
+    before "(", or the end. A broken thousands group ("35, 490", "1.619") makes the whole
+    note unparseable and none of its figures is used. A note's printing is the one printing
+    of its state with lines on its page; otherwise its figures are unused and reported (owner
+    ruling Q6: this costs 1976 Washington Anderson; #819's prompt is to record a note's
+    printing).
+  - *Supports.* In the first printing that offers any support, exactly one: one agreeing
+    line, or two or more agreeing lines that sum to the figure, or a note figure; more than
+    one is ambiguous and goes to review, its reason showing the count and the first five. A
+    line supports one popular-vote cell only: a support
+    sharing a line with another cell's candidate supports goes to review with that cell, the
+    `total` cell excepted. A `total` cell agrees with a printing's total line, or, where the
+    state prints no recapitulation, the sum of every line of the candidate list. Fusion
+    (`--fusion`, candidate-column editions only) lets lines that resolve to a catch-all sum
+    with the candidate's own line.
+  - *Ruling literals.* A `CreditedLine` applies to its heading's column, a `DecidedDrop` to
+    any cell of its state-year. A line whose figure is the literal's is written in `lines` as
+    the literal spells it, alone or in a sum; a label that differs sends the cell to review;
+    a literal that no written row and no existing row's `lines` carries is reported.
+  - *Differs.* Every line whose label names a cell's column (an alias whether or not
+    printed once, never by the residual) and whose figure differs is listed, the `total`
+    cell's included and the cell's own support excepted; lines naming a column whose cell is
+    empty are listed apart. A two-part cell is excepted: both its parts go to review, and
+    its lines are not listed.
+  - *Writes.* `lines` terms are ordered by page, then figure (largest first), then label, and
+    `printing_page` is the lowest page among them. Only figures with no row are written; an
+    existing row is never changed, and one that differs from what `match` would write
+    (status, printing, page, the figures in `lines`) is reported. An edition whose
+    `readings.tsv` `match` would not write back byte for byte (a repeated key, rows out of
+    table order, CRLF, a leading zero) is refused. The file is written only when a row is
+    added, through a temporary file given the target's permissions and renamed over it. No
+    `eye_check`, `single` or correction constant is written. The same inputs give the same
+    bytes.
+
+**Rationale.** Matching scoped by state, label and printing, with every doubt sent to a
+person, keeps a second reading what D150 (1) says it is: a reader who never saw the table's
+figure printing the same figure for the same line. On #766's readers, with the alias files
+#796's PR records, the rules reproduce
+every 1980 reading and 381 of 1976's 384 `second_reading`s, contradict none, and list every
+1976 `differs` constant; the three they miss go to review.

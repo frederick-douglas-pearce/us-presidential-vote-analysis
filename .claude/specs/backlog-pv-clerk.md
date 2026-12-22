@@ -145,6 +145,8 @@ filed from the backlog.
 **Phase 2: transcription**
 - [x] #765 E17-S9: 2000–2024
 - [ ] #766 E17-S10a: 1976, 1980
+- [ ] #796 scanned-edition matcher (`python -m usvote.clerk match`) and the sums-only loader
+- [ ] #819 scanned-edition reading skill (imaging, batching, blind-reader prompts)
 - [ ] #807 E17-S10b: 1984, 1988
 - [ ] #808 E17-S10c: 1992, 1996
 - [ ] #767 E17-S11: 1956–1972
@@ -186,7 +188,9 @@ filed from the backlog.
 | 2.4 | E17-S8c (#787) | Heading map, ruled cases, note detector | high | code | **yes** | S8a |
 | 3 | E17-S9 (#765) | Transcribe 2000–2024 | high | code | yes (corrections) | S8a–S8d |
 | 4.1 | E17-S10a (#766) | Transcribe 1976, 1980 | high | code | yes (corrections) | S8a–S8d, #730, #732, #806, #803 |
-| 4.2 | E17-S10b (#807) | Transcribe 1984, 1988 | high | code | yes (corrections) | S10a, S8a–S8d, #732, #806, #803 |
+| 4.1a | #796 | Scanned-edition matcher + sums-only loader | high | code | yes (D151) | S10a, S8a, S8b |
+| 4.1b | #819 | Scanned-edition reading skill | high | code | no | #796 |
+| 4.2 | E17-S10b (#807) | Transcribe 1984, 1988 | high | code | yes (corrections) | S10a, S8a–S8d, #732, #806, #803, #796, #819 |
 | 4.3 | E17-S10c (#808) | Transcribe 1992, 1996 | high | code | yes (corrections) | S10b, S8a–S8d, #730, #732, #806, #803 |
 | 5 | E17-S14 (#770) | Load + pv_source + per-state-year views | high | code | **yes** | S2, S8a–S8c, S9, S10a–S10c |
 | 6 | E17-S15 (#771) | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14, S9, S10a–S10c |
@@ -928,7 +932,7 @@ Dependencies: E17-S8, #730, #732, #806, #803; D139, D140, D141, D143, D149.
 
 **Body:** Summary: two scanned editions with party columns (§11.3); #732 hand-transcribed the D,
 R and Total columns, so this completes every column and adds the row-wise check. Follows S10a,
-which settles the reading procedure. Its no-figure entry (D141 (7)): 1988 West Virginia Bentsen,
+which settles the reading procedure, and #796 and #819, which build it. Its no-figure entry (D141 (7)): 1988 West Virginia Bentsen,
 added to the pinned no-figure literal and the ruled-cases literal, with the companion figure-note
 entry on Dukakis. New York's lines printed apart, credited as owner exceptions (D149 (4)), citing
 FEC *Federal Elections*: 1984 Conservative 288,244 (Reagan) and Liberal 118,324 (Mondale),
@@ -942,7 +946,7 @@ piece that first meets one (none expected in 1984 or 1988, D143 (1)). Each credi
 pinned in the rulings tests. 1988 Right-to-Life (20,497) is Marra's (FEC), not a spine candidate:
 it stays in the state's total. Also (D141 (11)) the candidate-list-tied lines for 1984 and 1988,
 put to the owner before merge; and the D147 (7) rulings run on both editions. Shared ACs above.
-Dependencies: S10a (#766), E17-S8, #732, #806, #803; D139, D140, D141, D143, D149.
+Dependencies: S10a (#766), E17-S8, #732, #806, #803, #796, #819; D139, D140, D141, D143, D149.
 
 ### E17-S10c: Transcribe the 1992 and 1996 editions (scanned)
 
