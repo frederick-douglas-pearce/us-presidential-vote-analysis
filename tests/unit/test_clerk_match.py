@@ -1367,3 +1367,52 @@ def test_write_readings_renames_a_temporary_file_and_keeps_the_mode(
     assert target.read_text() == "new text\n"
     assert stat.S_IMODE(target.stat().st_mode) == 0o640
 
+
+
+# ------------------------------------------- acceptance gate: Class B survivors
+
+
+def test_a_write_in_label_with_no_write_in_column_is_a_residual_label(
+    tmp_path: Path,
+) -> None:
+    """With no Write-in column, a "Write-ins" line reaches Other only by the residual
+    fallback, so it is listed among the labels sent there; the write-in headings never
+    become a direct key for the residual."""
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"doe": "100", "other": "6"})],
+        columns=CANDIDATE,
+        column_type="candidate",
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Doe", 100),
+                _line("Alabama", CL, 2, "Write-ins", 6),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert _rows(result)[("Alabama", "other")][0] == "second_reading"
+    assert result.residual_labels == {"Write-ins": ["Alabama"]}
+
+
+def test_a_literal_matched_into_a_cell_with_an_existing_row_stays_uncarried(
+    tmp_path: Path,
+) -> None:
+    """``match`` writes nothing over an existing row, so a literal its support would
+    have carried is still uncarried when that row's ``lines`` does not carry it. Both
+    cells have rows, so no total-by-sum row can carry it either."""
+    existing = [
+        "Ohio\tother\t1\teye_check\t\t\t\t\tre-read on the table",
+        "Ohio\ttotal\t1\teye_check\t\t\t\t\tre-read on the table",
+    ]
+    ed = _edition(tmp_path, [("Ohio", {"other": "50"})], readings=existing)
+    drops = [DecidedDrop(YEAR, "Ohio", "Richard Roe", "Conservative", 50, "test")]
+    readers = _readers(tmp_path, {"a.tsv": [_line("Ohio", CL, 9, "Conservative", 50)]})
+    result = _match(ed, readers, drops=drops)
+    assert result.new_rows == 0
+    assert result.literals_uncarried == [
+        "Ohio: Conservative 50 is carried by no reading's lines"
+    ]
