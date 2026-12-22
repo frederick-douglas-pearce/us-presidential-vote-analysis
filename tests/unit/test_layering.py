@@ -1323,11 +1323,14 @@ def test_the_corpus_variable_is_named_in_code_only_by_the_clerk_config() -> None
     assert naming == ["clerk/config.py"], naming
 
 
-#: What a CI workflow would have to name to reach the Clerk PDF corpus.
+#: What a CI workflow would have to name to reach the Clerk PDF corpus. The scanned-
+#: edition reading aid (#819) reads a pinned PDF by path, and D151 (3) keeps it out of
+#: every CI job.
 _CI_CORPUS_NEEDLES = (
     CLERK_CORPUS_DIR_VAR,
     "usvote.clerk corpus",
     "usvote.clerk verify",
+    "clerk_scan_read",
 )
 
 
@@ -1353,6 +1356,7 @@ def test_no_ci_workflow_reaches_the_clerk_corpus() -> None:
         "run: uv run python -m usvote.clerk corpus",
         "env:\n  USVOTE_CLERK_CORPUS_DIR: /x",
         "run: uv run python -m usvote.clerk verify",
+        "run: uv run python scripts/clerk_scan_read.py render --year 1980",
     ],
 )
 def test_the_ci_corpus_scan_sees_each_way_in(text: str) -> None:

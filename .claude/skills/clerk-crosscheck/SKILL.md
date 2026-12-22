@@ -57,7 +57,10 @@ on a partial grid for a research year.
    package's format, every cell of the table, as `data/clerk/README.md` documents it:
    `edition.tsv`, `columns.tsv`, `table.tsv`, `notes.tsv` and `readings.tsv`. Each state's
    candidate-list page goes in `readings.tsv` as the `printing_page` of its `second_reading`
-   rows; the overlap file cites those pages, then the national table's page.
+   rows; the overlap file cites those pages, then the national table's page. For a scanned
+   edition, those second readings come from the `clerk-scan-reading` skill
+   (`.claude/skills/clerk-scan-reading/`, #819): blind readers of each state's section,
+   matched to the table by `python -m usvote.clerk match` (#796, D150 (1), D151).
 
 3. **Check the transcription against the table's own totals:**
 
@@ -194,3 +197,6 @@ the tool's unit tests are the only regression check.
   `credited` and `drops` arguments (D149).
 - `edition_file` reads each edition's file name from the Clerk edition catalog (`usvote/clerk/sources.py`, E17-S7, D138), which replaced its file-name rule.
 - #750 tracks the OCR and second-reading aids (`second_read`, `band`, `ocr_halves`) left out here.
+  For scanned editions, the `clerk-scan-reading` skill (#819) and `python -m usvote.clerk match`
+  (#796) supersede `second_read.py` and `band.py`: `scripts/clerk_scan_read.py`'s `tile`
+  replaces `band.py`, and blind readers matched by `match` replace `second_read.py`.
