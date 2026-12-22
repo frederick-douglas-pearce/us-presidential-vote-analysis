@@ -10198,8 +10198,9 @@ constant records it and the table's figure stands (D141 (1)).
 **Date:** 2026-12-21
 **Status:** Accepted by the owner on 2026-12-21, on #796's plan with the architect's review
 (approve with changes; Q1 the alias file carries 1976's whole party map; Q6 a note's
-printing by page only). (1), (2), (4) and the Rationale corrected on 2026-12-21 by the
-owner's ruling on the first code review (the architect's fix set).
+printing by page only). (1), (2) and (4) corrected on 2026-12-21 by the owner's ruling on
+the first code review (the architect's fix set), and (4) on 2026-12-22 by the ruling on the
+second; the Rationale rechecked against the replay rerun after the first, unchanged.
 **Amends:** D146 (8) (by (1)). **Clarifies:** D138 (e) (by (3)). **Builds:** D145 (7);
 D146 (5); D149 (2), (4); D150 (1).
 **Evidence:** #796's plan and the architect's review of it; #766's blind readers'
@@ -10249,7 +10250,8 @@ part (b), the imaging and reader skill, is #819.
     answers that differ leave the line unresolved: it supports no cell and is listed. A
     figure nothing supports goes to review as "unresolved label" where its state has such a
     line, else "no line". A label is refused, or a note made unparseable, if in the form
-    written into `lines` it holds " + " or any control or format character.
+    written into `lines` it holds " + " or any character of Unicode category C (control,
+    format, surrogate, private use, unassigned).
   - *The label map.* Each popular-vote column's heading and printed party, then the alias
     file. A candidate-column edition whose headings print no party (1976, D150 (4)) has no
     party label in `columns.tsv`, so its alias file carries the whole party map (owner
@@ -10288,7 +10290,8 @@ part (b), the imaging and reader skill, is #819.
   - *Differs.* Every line whose label names a cell's column (an alias whether or not
     printed once, never by the residual) and whose figure differs is listed, the `total`
     cell's included and the cell's own support excepted; lines naming a column whose cell is
-    empty are listed apart.
+    empty are listed apart. A two-part cell is excepted: both its parts go to review, and
+    its lines are not listed.
   - *Writes.* `lines` terms are ordered by page, then figure (largest first), then label, and
     `printing_page` is the lowest page among them. Only figures with no row are written; an
     existing row is never changed, and one that differs from what `match` would write

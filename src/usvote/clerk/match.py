@@ -144,7 +144,7 @@ _NOTE_VOTES = re.compile(
     r"(?P<label>.+?)(?=\s+party\b|,|;|\s+and\s|\.\s*\(|\.?\s*$)",
     re.IGNORECASE,
 )
-_GROUPED = re.compile(r"[0-9]{1,3}(?:,[0-9]{3}){1,3}|[0-9]{1,9}")
+_GROUPED = re.compile(r"[0-9]{1,3}(?:,[0-9]{3}){1,2}|[0-9]{1,9}")
 _BROKEN_BEFORE = re.compile(r"[0-9][.,]\s*$")
 
 
@@ -175,12 +175,13 @@ def unsafe_label(label: str) -> str:
     """Why a label cannot go into a ``lines`` term, or "" when it can: checked in the
     form the term is written in (:func:`display_label`), so a non-breaking space or a
     fullwidth plus that NFKC turns into " + " is caught. It may not hold " + ", which
-    separates terms, or any Unicode control or format character (category C)."""
+    separates terms, or any character of Unicode category C (control, format,
+    surrogate, private use or unassigned), none of which a printed label holds."""
     shown = display_label(label)
     if " + " in shown:
         return "holds ' + '"
     if any(unicodedata.category(ch).startswith("C") for ch in label + shown):
-        return "holds a control or format character"
+        return "holds a Unicode category C character"
     return ""
 
 
@@ -230,7 +231,8 @@ def read_reader_files(
     :data:`MAX_NOTE_LENGTH` characters; a page outside ``1..pages``; a page or figure
     not written in ASCII digits (at most nine); a blank label (or marker); a label
     :func:`unsafe_label` refuses (it would corrupt ``lines``); a row whose field count
-    differs from the header's; a file that is not UTF-8; an exact duplicate row within
+    differs from the header's; a file that is not UTF-8, or that cannot be read (an OS
+    error, or a field over the csv module's size limit); an exact duplicate row within
     one file; and a state covered by two files. Any problem in any file refuses the
     whole run.
     """

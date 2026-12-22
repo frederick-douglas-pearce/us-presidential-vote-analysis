@@ -42,7 +42,8 @@ figures take one outcome, D145 (3); :mod:`usvote.transcription_rulings`).
 **What this module does not do.** It checks structure only. The arithmetic (column,
 row and national totals) and the correction constants are
 :mod:`usvote.transcription_checks` (E17-S8b, #786, D146), whose
-``load_checked_edition`` is the one entry point for a reader that uses the figures;
+``load_checked_edition`` is the entry point for every reader that uses the figures
+except the matcher, which has the sums-only ``load_summed_edition`` (D151 (1));
 the heading map, the ruled cases and the note detector are E17-S8c's (#787).
 
 **Electoral-vote cells are a record of the print, never a fact** (D145 (5), as clarified

@@ -848,7 +848,7 @@ def test_a_committed_readings_file_round_trips_byte_for_byte(
         ({"a.tsv": [_line("Alabama", CL, 11, "Democrat", 5)]}, "not a page"),
         ({"a.tsv": [_line("Alabama", CL, 2, " ", 5)]}, "blank"),
         ({"a.tsv": [_line("Alabama", CL, 2, "A + B", 5)]}, "' + '"),
-        ({"a.tsv": [_line("Alabama", CL, 2, "A\x07", 5)]}, "control or format character"),
+        ({"a.tsv": [_line("Alabama", CL, 2, "A\x07", 5)]}, "category C character"),
         ({"a.tsv": [("Alabama", FN, 2, "1", "5", "note")]}, "carries a figure"),
         (
             {"a.tsv": [_line("Alabama", CL, 2, "Democrat", 500)] * 2},
@@ -1250,13 +1250,15 @@ def test_the_doubtful_line_named_is_the_first_in_canonical_order(
         tmp_path,
         {
             "a.tsv": [
-                ("Alabama", CL, 3, "Scattering", "20", "second"),
                 ("Alabama", CL, 2, "Prohibition", "10", "first"),
+                ("Alabama", CL, 2, "Scattering", "20", "second"),
             ]
         },
     )
+    # One page, so only _order's figure (largest first) decides: file order, label
+    # order and Line's own ordering would all name Prohibition.
     assert _review(_match(ed, readers))[("Alabama", "other")] == (
-        "doubtful digit Prohibition 10: first"
+        "doubtful digit Scattering 20: second"
     )
 
 
@@ -1272,8 +1274,9 @@ def test_the_doubtful_line_named_is_the_first_in_canonical_order(
         (("Alabama", CL, 2, "Democrat", "1" * 10, ""), "whole number"),
         (("Alabama", CL, 2, "Peace\u00a0+\u00a0Freedom", "5", ""), "' + '"),
         (("Alabama", CL, 2, "Peace \uff0b Freedom", "5", ""), "' + '"),
-        (("Alabama", CL, 2, "Peace\u200eFreedom", "5", ""), "format character"),
-        (("Alabama", CL, 2, "Peace\x85Freedom", "5", ""), "format character"),
+        (("Alabama", CL, 2, "Peace\u200eFreedom", "5", ""), "category C character"),
+        (("Alabama", CL, 2, "Peace\x85Freedom", "5", ""), "category C character"),
+        (("Alabama", CL, 2, "Peace\ue000Freedom", "5", ""), "category C character"),
         (("Alabama", FN, 2, "1", "", "x" * (m.MAX_NOTE_LENGTH + 1)), "note text"),
     ],
 )
@@ -1291,6 +1294,7 @@ def test_reader_text_is_checked_in_the_form_it_is_used(
         "Includes 500 votes for Peace + Freedom, and 3 votes Scattering.",
         "Includes 500 votes for Peace\x01Freedom.",
         "Includes 1234567890 votes for Libertarian.",
+        "Includes 1,234,567,890 votes for Libertarian.",
     ],
 )
 def test_a_note_with_an_unsafe_label_or_figure_is_unparseable(text: str) -> None:
