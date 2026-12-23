@@ -57,8 +57,8 @@ directory ``match`` reads in D151 (2)'s six-field form. Given several reader dir
 in order, a state read again in a later one replaces its rows from the earlier ones, so
 a re-read never writes over a reader's file. A re-read that reads a state differently in
 any way (a different figure, even where the first read doubted it, or an added or
-dropped line) is reported for the owner; one that gives the same figures reads the same,
-whatever either read doubted.
+dropped line) is reported for the owner; one that differs only in what either read
+doubted reads the same.
 
 **Upright and deskew (D150 (1), (3)).** ``render`` refuses a blank page outright. It
 finds a page's quarter turn by comparing the line-scale periodicity of its row and
