@@ -12,50 +12,65 @@ Subcommands::
 
     render --year Y --pdf PATH --pages SPEC --out DIR [--rotate {0,90,180,270}]
            [--max-skew DEGREES]
-    tile   --image PNG --label X0:X1 --header Y0:Y1 --body Y0:Y1 --figures X0:X1
+    tile   --image p-NN.png --label X0:X1 --header Y0:Y1 --body Y0:Y1 --figures X0:X1
            --out DIR [--max-side PX] [--max-tokens N]
     batch  --year Y --map FILE --pages-dir DIR (--table-pages SPEC | --edition-tsv FILE)
            --out DIR [--per-batch N]
-    pad    --readers DIR --out DIR
-    reread --year Y --cells FILE --images PNG [PNG ...] --out DIR
+    pad    --readers DIR [--readers DIR ...] --out DIR
+    reread --year Y --cells FILE --images p-NN-t-KK.png [...] --out DIR
 
 Exit status: 0 OK; 1 refused (a guard fired, or a page could not be set upright); 2 an
-input or usage error.
+input or usage error, a file that cannot be read, or ``pdftoppm`` failing.
 
 **The corpus (D138 (e), D151 (3)).** ``render`` reads a PDF only from ``--pdf``, and
 only after its sha256 matches the Clerk edition catalog's pin for ``--year``
-(:mod:`usvote.clerk.sources`, this script's one import from the package). It never reads
-the corpus directory's environment variable, reads no environment at all, and runs in no
-CI job.
+(:mod:`usvote.clerk.sources`, this script's one import from the package). It never names
+the corpus directory's environment variable and reads no environment variable itself
+(only the lookup of ``pdftoppm`` on ``PATH`` consults the environment), and it runs in
+no CI job.
 
 **Nothing is written into a git checkout.** Every output directory, and every file
 written, is resolved and refused if it lies in this repository or under any directory
-holding a ``.git`` entry (another checkout, an agent's worktree). So no page image,
-tile, manifest or reader output can land in the repo.
+holding a ``.git`` entry (another checkout, an agent's worktree); ``pdftoppm`` writes
+into a temporary directory under ``render``'s ``--out``. So no page image, tile,
+manifest or reader file written through this script can land in the repo. (Readers write
+their own files, into the ``readers`` directory ``batch`` creates; the alias file is the
+orchestrator's to keep outside the repo.)
 
-**Blindness, by construction.** ``batch`` and ``reread`` read no transcription: they
-take no edition directory and no table, import nothing that reads one, and fill the
-prompt templates only through typed placeholders (state names and headings, which may
-carry no digit; page numbers; paths the script builds under ``--out``). A template that
-carries a digit is refused. Each batch gets copies of only its own states' page images,
-and the national-table pages are refused in a section reader's batch. The one channel
-left, an orchestrator who has seen the table adding text to a reader's prompt, is closed
-by spawning a reader with its batch's ``spawn.txt`` line and nothing else (SKILL.md).
+**Blindness.** ``batch`` and ``reread`` read nothing of a transcription but
+``edition.tsv``'s ``table_pages`` (``--edition-tsv``): they take no edition directory
+and no table, import nothing that reads one, and fill the prompt templates only through
+placeholders whose values the script checks: state names and headings carry no digit,
+pages and tiles are named by integers, and no value carries a control character. A
+template that carries a digit is refused. Each batch gets copies of only its own states'
+page images, and the national-table pages are refused in a section reader's batch.
+**What remains is closed only by instruction** (SKILL.md): an orchestrator who has seen
+the table must not add text to a reader's prompt (a reader is spawned with its
+``spawn.txt`` line and nothing else), nor spell a figure in words in a state name or
+heading, nor put one in an ``--out`` path; and a reader can still open a path it
+guesses, which its prompt and its agent's instructions forbid.
 
-**Reader files.** ``pad`` copies the readers' files with only their missing trailing
-blank fields restored (a reader's file can lose each line's trailing tabs), so ``match``
-reads them in D151 (2)'s strict six-field form.
+**Reader files.** ``pad`` copies the readers' files, with only their missing trailing
+blank fields restored (a reader's file can lose each line's trailing tabs), into one
+directory ``match`` reads in D151 (2)'s six-field form. Given several reader directories
+in order, a state read again in a later one replaces its rows from the earlier ones, so
+a re-read never writes over a reader's file.
 
-**Upright and deskew (D150 (1), (3)).** ``render`` finds a page's quarter turn by
-comparing the line-scale periodicity of its row and column ink profiles (text lines give
-the row profile a strong period between about a twelfth and two fifths of an inch), and
-tells upright from upside down by the text-line ascender step: in an upright word the
-sparse band of ascenders and capitals sits above the dense x-height band. Lining digits
-carry no such step, so a page of figures alone gives no answer, and a page whose margin
-is below the threshold is refused unless ``--rotate`` gives the turn. The skew is the
-angle within plus or minus 1.5 degrees that maximizes the row profile's squared
-gradient, found at 0.05 degrees and refined at 0.01; a best angle on the search's edge
-is refused.
+**Upright and deskew (D150 (1), (3)).** ``render`` refuses a blank page outright. It
+finds a page's quarter turn by comparing the line-scale periodicity of its row and
+column ink profiles (text lines give the row profile a strong period between about a
+twelfth and two fifths of an inch). It tells upright from upside down by the text-line
+ascender step (in an upright word the sparse band of ascenders and capitals sits above
+the dense x-height band), and cross-checks it with the figures' comma tails (a comma
+hangs below the baseline), which may only refuse. Lining digits carry no ascender step,
+so a page of figures alone gives no answer; a page whose cues are weak or disagree is
+refused unless ``--rotate`` gives the counter-clockwise turn, which nothing then checks.
+The skew is the angle within ``--max-skew`` (default 1.5 degrees, #766's range, at most
+5) that maximizes the row profile's squared gradient, found at 0.05 degrees and refined
+at 0.01, ties going to level. A page whose skew may lie beyond the range is refused: a
+wider, coarser search finds its best outside it, or the best angle lies on its edge.
+``render`` adds pages to an existing render output of the same edition, so a refused
+page is rendered again into the same directory and ``render.json``.
 """
 
 from __future__ import annotations
@@ -100,14 +115,19 @@ FINE_STEP = 0.01
 #: and the least ascender-step score, for ``render`` to set a page upright unaided.
 MIN_TURN_RATIO = 1.5
 MIN_UPRIGHT_SCORE = 0.3
-#: The least evidence (pixel columns of words carrying an ascender step, about three
-#: and a third inches of words at 300 dpi) the upright test needs before it answers.
-MIN_UPRIGHT_WEIGHT = 1000
+#: The least evidence (pixel columns of words carrying an ascender step, about six and
+#: two thirds inches of words at 300 dpi) the upright test needs before it answers. Of
+#: the 105 pages of 1976 and 1980 the first version set upright, only 1980 p. 52 (set
+#: upside down, 1,198) and p. 68 (1,295) fall below it.
+MIN_UPRIGHT_WEIGHT = 2000
 #: The figures' comma tails are a second, independent upright cue (a comma hangs below
 #: the baseline). With at least this much evidence, a tail score that contradicts the
 #: ascender cue by more than MAX_TAIL_CONTRADICTION refuses the page (1980 p. 52, an
 #: upside-down recapitulation whose ascender score read +0.39, tail -0.94).
 MIN_TAIL_WEIGHT = 1000
+#: A page with less mean ink than this, or no text line, is blank: refused as such
+#: rather than sent through the turn and skew searches, which have nothing to measure.
+MIN_PAGE_INK = 0.002
 MAX_TAIL_CONTRADICTION = 0.5
 
 #: A tile's target: at least this many dots per inch once the reader's image limits
@@ -122,6 +142,14 @@ MAX_TOKENS = 4784
 PATCH_PX = 28
 #: The white rule between a tile's label strip and its band, and its header and body.
 TILE_GAP = 10
+#: A band is cut only at a column that is blank over the header and body rows: one
+#: whose dark pixels form no vertical run taller than MAX_DOT_RUN (a leader dot, a speck
+#: of scanner noise, a horizontal rule; a stroke of a figure or a letter is taller),
+#: inside a blank run at least MIN_BLANK_RUN pixels wide (a gutter, not the gap inside
+#: or between digits). 1976's national table prints dot leaders through its empty
+#: cells, so no gutter of it is free of ink.
+MAX_DOT_RUN = 9
+MIN_BLANK_RUN = 12
 
 #: D150 (10): a reader is given about nine states.
 PER_BATCH = 9
@@ -138,8 +166,10 @@ ANSWER_HEADER = ("state", "heading", "figure", "unclear")
 
 _PLACEHOLDER = re.compile(r"\{\{([a-z_]+)\}\}")
 _PAGE_SPEC_PART = re.compile(r"([0-9]+)(?:-([0-9]+))?")
-_TABLE_PAGES = re.compile(r"([0-9]+)(?:-([0-9]+))?")
 _SPAN = re.compile(r"([0-9]+):([0-9]+)")
+#: A rendered page image, and a tile cut from one: the PDF page, then the tile number.
+_PAGE_IMAGE = re.compile(r"p-([0-9]+)\.png")
+_TILE_IMAGE = re.compile(r"p-([0-9]+)-t-([0-9]+)\.png")
 #: A state name in a batch map: letters, spaces and full stops.
 _STATE_CHARS = frozenset(" .")
 #: A column heading in a re-read cell file: letters and these.
@@ -184,9 +214,22 @@ def refuse_inside_checkout(path: Path, what: str) -> None:
         )
 
 
+def control_characters(text: str) -> list[str]:
+    """The Unicode category C characters (controls, line breaks, tabs) in ``text``."""
+    return sorted({repr(ch) for ch in text if unicodedata.category(ch).startswith("C")})
+
+
+def _check_path_text(path: Path, what: str) -> None:
+    """Refuse a path whose text carries a control character: paths reach prompts."""
+    bad = control_characters(str(path.resolve()))
+    if bad:
+        raise InputError(f"{what} {path!r} holds control characters {bad}")
+
+
 def _out_dir(path: Path, what: str) -> Path:
     """Check an output directory and create it, empty."""
     refuse_inside_checkout(path, what)
+    _check_path_text(path, what)
     if path.exists() and (not path.is_dir() or any(path.iterdir())):
         raise InputError(f"{what} {path} exists and is not an empty directory")
     path.mkdir(parents=True, exist_ok=True)
@@ -270,7 +313,8 @@ def read_state_map(path: Path) -> list[tuple[str, list[int]]]:
     """The transcriber's state-to-pages map: ``<state>\\t<page>[,<page>...]`` per line.
 
     Exactly two fields; the state letters, spaces and full stops only; pages ASCII
-    whole numbers. Nothing else is accepted, so the map can carry no figure.
+    whole numbers. Nothing else is accepted, so the map carries no digit but its page
+    numbers. (A figure spelled out in words would pass: SKILL.md forbids writing one.)
     """
     rows: list[tuple[str, list[int]]] = []
     seen: set[str] = set()
@@ -308,31 +352,36 @@ def read_state_map(path: Path) -> list[tuple[str, list[int]]]:
 def read_table_pages_from_edition_tsv(path: Path, year: int) -> list[int]:
     """``table_pages`` from an ``edition.tsv``, and nothing else from it.
 
-    The file must be named ``edition.tsv``, start with the ``key value`` header, and
-    give ``year`` as ``year``. Only ``table_pages`` is returned; no other value of the
-    file (``denominator_none`` quotes figures) is read into anything this script
+    The file must be named ``edition.tsv``, start with the ``key value`` header, give
+    ``year`` as ``year``, and name neither key twice; ``table_pages`` must be ``N`` or
+    ``N-M`` within the edition's pages. Only ``table_pages`` is returned; no other value
+    of the file (``denominator_none`` quotes figures) is read into anything this script
     writes.
     """
     if path.name != "edition.tsv":
         raise InputError(f"{path} is not an edition.tsv")
     lines = path.read_text(encoding="utf-8").splitlines()
     if not lines or lines[0] != "key\tvalue":
-        raise InputError(f"{path}: the first line is not the 'key<TAB>value' header")
+        raise InputError(
+            f"{path}: the first line is not the 'key<TAB>value' header (check for a "
+            "BOM or CRLF line ends)"
+        )
     values: dict[str, str] = {}
     for line in lines[1:]:
         key, _, value = line.partition("\t")
         if key in ("year", "table_pages"):
+            if key in values:
+                raise InputError(f"{path}: {key} is given twice")
             values[key] = value
     if values.get("year") != str(year):
         raise InputError(f"{path}: year {values.get('year')!r} is not --year {year}")
-    m = _TABLE_PAGES.fullmatch(values.get("table_pages", ""))
-    if not m:
-        raise InputError(f"{path}: table_pages is not N or N-M")
-    first = int(m.group(1))
-    last = int(m.group(2)) if m.group(2) else first
-    if first > last:
-        raise InputError(f"{path}: table_pages {first}-{last} runs backwards")
-    return list(range(first, last + 1))
+    spec = values.get("table_pages", "")
+    if "," in spec:
+        raise InputError(f"{path}: table_pages {spec!r} is not N or N-M")
+    try:
+        return parse_pages(spec, edition_for(year).pages)
+    except InputError as exc:
+        raise InputError(f"{path}: table_pages: {exc}") from None
 
 
 # --- templates ------------------------------------------------------------------------
@@ -344,11 +393,29 @@ def template_problems(text: str) -> list[str]:
     return [f"the template holds digits {found}"] if found else []
 
 
+#: The placeholders whose values may hold a line break (lists the script builds, one
+#: checked item to a line) and a tab (the reader-file header).
+_MULTILINE_VALUES = frozenset({"states", "images"})
+_TABBED_VALUES = frozenset({"header"})
+
+
 def fill_template(template: str, values: dict[str, str]) -> str:
-    """Fill ``{{name}}`` placeholders; every placeholder filled, every value used."""
+    """Fill ``{{name}}`` placeholders; every placeholder filled, every value used.
+
+    The one chokepoint for what reaches a reader's prompt: a template holding a digit
+    is refused, and so is a value holding a control character, except the line breaks
+    of a list and the tabs of the header.
+    """
     problems = template_problems(template)
     if problems:
         raise Refused("reader prompt template refused: " + "; ".join(problems))
+    for name, value in values.items():
+        allowed = ("\n" if name in _MULTILINE_VALUES else "") + (
+            "\t" if name in _TABBED_VALUES else ""
+        )
+        bad = control_characters("".join(ch for ch in value if ch not in allowed))
+        if bad:
+            raise Refused(f"the value of {{{{{name}}}}} holds control characters {bad}")
     names = set(_PLACEHOLDER.findall(template))
     if names != set(values):
         raise InputError(
@@ -407,11 +474,12 @@ def _angles(lo: float, hi: float, step: float) -> list[float]:
 
 
 def _best_angle(image: Image.Image, angles: Iterable[float]) -> float:
+    """The angle whose rotation scores best; a tie goes to the angle nearest level."""
     best_angle, best_score = 0.0, -1.0
     for angle in angles:
         turned = image.rotate(angle, resample=Image.Resampling.BILINEAR, fillcolor=255)
         score = gradient_score(ink(turned))
-        if score > best_score:
+        if score > best_score or (score == best_score and abs(angle) < abs(best_angle)):
             best_angle, best_score = angle, score
     return best_angle
 
@@ -429,7 +497,7 @@ def measure_skew(image: Image.Image, limit: float = SKEW_LIMIT) -> float:
     wide = _best_angle(image.reduce(4), _angles(-2 * limit, 2 * limit, 0.1))
     if abs(wide) > limit:
         raise Refused(
-            f"the page reads as skewed {wide:+.1f} degrees, beyond the search's edge "
+            f"the page reads as skewed {wide:+.1f} degrees, beyond the search range "
             f"(+/-{limit}); check the page by eye and give a wider --max-skew"
         )
     half = image.reduce(2)
@@ -601,6 +669,9 @@ def set_upright(
     ascender cue decides upright from upside down; the comma-tail cue may only refuse,
     where it has the evidence and contradicts it.
     """
+    page_ink = ink(image.reduce(2))
+    if float(page_ink.mean()) < MIN_PAGE_INK or not text_lines(page_ink):
+        raise Refused("a blank page: leave it out of --pages")
     if given_turns is not None:
         turned = image.rotate(90 * given_turns, expand=True)
         skew = measure_skew(turned, max_skew)
@@ -636,16 +707,26 @@ def set_upright(
     return level.rotate(180), replace(how, quarter_turns=(quarter + 2) % 4)
 
 
-Rasterizer = Callable[[Path, int, int], Image.Image]
+#: Render one PDF page: (pdf, page, dpi, a scratch directory under ``--out``).
+Rasterizer = Callable[[Path, int, int, Path], Image.Image]
+
+#: The prefix of ``pdftoppm``'s scratch directories inside ``render``'s ``--out``.
+_SCRATCH_PREFIX = ".pdftoppm-"
 
 
-def pdftoppm(pdf: Path, page: int, dpi: int) -> Image.Image:
-    """Render one PDF page to grayscale with poppler's ``pdftoppm``."""
+def pdftoppm(pdf: Path, page: int, dpi: int, workdir: Path) -> Image.Image:
+    """Render one PDF page to grayscale with poppler's ``pdftoppm``.
+
+    The PDF is passed as an absolute path, so no file name is read as an option, and
+    the page is written into a scratch directory under ``workdir`` (``render``'s
+    checked ``--out``), never the system temporary directory.
+    """
     if shutil.which("pdftoppm") is None:
         raise InputError("pdftoppm (poppler-utils) is not installed")
-    with tempfile.TemporaryDirectory() as tmp:
+    refuse_inside_checkout(workdir, "pdftoppm's scratch directory")
+    with tempfile.TemporaryDirectory(dir=workdir, prefix=_SCRATCH_PREFIX) as tmp:
         prefix = Path(tmp) / "page"
-        subprocess.run(
+        result = subprocess.run(
             [
                 "pdftoppm",
                 "-r",
@@ -656,12 +737,17 @@ def pdftoppm(pdf: Path, page: int, dpi: int) -> Image.Image:
                 "-l",
                 str(page),
                 "-singlefile",
-                str(pdf),
+                str(pdf.resolve()),
                 str(prefix),
             ],
-            check=True,
             capture_output=True,
+            check=False,
         )
+        if result.returncode != 0:
+            raise InputError(
+                f"pdftoppm failed on p. {page} (exit {result.returncode}): "
+                + result.stderr.decode("utf-8", "replace").strip()
+            )
         with Image.open(prefix.with_suffix(".pgm")) as im:
             return im.convert("L").copy()
 
@@ -674,6 +760,62 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+RENDER_RECORD = "render.json"
+RENDER_CONVENTION = (
+    "quarter_turns: 90-degree counter-clockwise turns applied to set the page upright; "
+    "skew_degrees: the counter-clockwise rotation then applied to level it (a page "
+    "printed tilted clockwise by x degrees reads +x)"
+)
+
+
+def _render_out(out: Path, year: int, sha256: str) -> dict[str, Any]:
+    """Open ``render``'s ``--out``: a new or empty directory, or an earlier render of
+    the same edition holding nothing but render's own files. Return its record."""
+    refuse_inside_checkout(out, "--out")
+    _check_path_text(out, "--out")
+    fresh: dict[str, Any] = {
+        "year": year,
+        "sha256": sha256,
+        "dpi": DPI,
+        "convention": RENDER_CONVENTION,
+        "pages": [],
+        "refused": [],
+    }
+    if not out.exists() or (out.is_dir() and not any(out.iterdir())):
+        out.mkdir(parents=True, exist_ok=True)
+        return fresh
+    if not out.is_dir():
+        raise InputError(f"--out {out} is not a directory")
+    foreign = sorted(
+        e.name
+        for e in out.iterdir()
+        if e.name != RENDER_RECORD
+        and not _PAGE_IMAGE.fullmatch(e.name)
+        and not e.name.startswith(_SCRATCH_PREFIX)
+    )
+    if foreign:
+        raise InputError(
+            f"--out {out} holds files render did not write: {foreign}; give a fresh "
+            "--out"
+        )
+    try:
+        record = json.loads((out / RENDER_RECORD).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise InputError(
+            f"--out {out} has no readable {RENDER_RECORD}: {exc}"
+        ) from None
+    if record.get("year") != year or record.get("sha256") != sha256:
+        raise InputError(
+            f"--out {out} holds a render of year {record.get('year')!r} with sha256 "
+            f"{record.get('sha256')!r}, not this edition; give a fresh --out"
+        )
+    if not isinstance(record.get("pages"), list) or not isinstance(
+        record.get("refused"), list
+    ):
+        raise InputError(f"--out {out}: {RENDER_RECORD} is not render's record")
+    return dict(record)
+
+
 def cmd_render(
     year: int,
     pdf: Path,
@@ -683,10 +825,18 @@ def cmd_render(
     rasterize: Rasterizer = pdftoppm,
     max_skew: float = SKEW_LIMIT,
 ) -> int:
-    """Render, turn upright and deskew pages of a pinned edition."""
+    """Render, turn upright and deskew pages of a pinned edition.
+
+    ``--out`` may be an earlier render of the same edition: the pages given are added
+    to it and to its ``render.json``. A page it already holds is refused (one set wrong
+    is a tool failure: stop for the owner, and render into a fresh ``--out``); a page
+    it lists as refused is rendered again, and its record replaced.
+    """
     refuse_inside_checkout(out, "--out")
     edition = edition_for(year)
     pages = parse_pages(pages_spec, edition.pages)
+    if not 0 < max_skew <= MAX_SKEW_LIMIT:
+        raise InputError(f"--max-skew {max_skew} is outside (0, {MAX_SKEW_LIMIT}]")
     if not pdf.is_file():
         raise InputError(f"--pdf {pdf} is not a file")
     actual = sha256_of(pdf)
@@ -695,52 +845,55 @@ def cmd_render(
             f"--pdf {pdf} has sha256 {actual}, not the catalog's pin for {year} "
             f"({edition.sha256}); nothing rendered"
         )
-    if not 0 < max_skew <= MAX_SKEW_LIMIT:
-        raise InputError(f"--max-skew {max_skew} is outside (0, {MAX_SKEW_LIMIT}]")
+    record = _render_out(out, year, actual)
+    done = {p["page"] for p in record["pages"]}
+    again = sorted(set(pages) & done)
+    if again:
+        raise Refused(
+            f"--out {out} already holds p. {again} set upright; nothing rendered. If "
+            "one is set wrong, stop for the owner and render into a fresh --out"
+        )
     given = None if rotate_degrees is None else rotate_degrees // 90
-    out = _out_dir(out, "--out")
-    record: dict[str, Any] = {
-        "year": year,
-        "sha256": actual,
-        "dpi": DPI,
-        "max_skew_degrees": max_skew,
-        "convention": (
-            "quarter_turns: 90-degree counter-clockwise turns applied to set the page "
-            "upright; skew_degrees: the counter-clockwise rotation then applied to "
-            "level it (a page printed tilted clockwise by x degrees reads +x)"
-        ),
-        "pages": [],
-        "refused": [],
-    }
+    refused_now: list[dict[str, Any]] = []
+    set_now: list[dict[str, Any]] = []
     for page in pages:
-        image = rasterize(pdf, page, DPI)
+        image = rasterize(pdf, page, DPI, out)
         try:
             upright, how = set_upright(image, given, max_skew)
         except Refused as exc:
-            record["refused"].append({"page": page, "reason": str(exc)})
+            refused_now.append(
+                {"page": page, "reason": str(exc), "max_skew_degrees": max_skew}
+            )
             continue
         name = page_image_name(year, page)
         _save_png(upright, out / name)
-        record["pages"].append(
+        set_now.append(
             {
                 "page": page,
                 "file": name,
                 "quarter_turns": how.quarter_turns,
                 "skew_degrees": how.skew,
+                "max_skew_degrees": max_skew,
                 "turn_margin": how.turn_margin,
                 "upright_score": how.upright_score,
                 "tail_score": how.tail_score,
                 "rotate_given": how.given,
             }
         )
-    _write_text(out / "render.json", json.dumps(record, indent=1) + "\n")
-    for p in record["pages"]:
+    touched = set(pages)
+    record["refused"] = sorted(
+        [r for r in record["refused"] if r.get("page") not in touched] + refused_now,
+        key=lambda r: r["page"],
+    )
+    record["pages"] = sorted(record["pages"] + set_now, key=lambda p: p["page"])
+    _write_text(out / RENDER_RECORD, json.dumps(record, indent=1) + "\n")
+    for p in set_now:
         print(
             f"p. {p['page']}: {p['quarter_turns'] * 90} deg, "
             f"skew {p['skew_degrees']:+.2f}"
         )
-    if record["refused"]:
-        for r in record["refused"]:
+    if refused_now:
+        for r in refused_now:
             print(f"p. {r['page']}: refused: {r['reason']}", file=sys.stderr)
         return 1
     return 0
@@ -770,21 +923,39 @@ def _max_band(label_w: int, height: int, max_side: int, max_tokens: int) -> int:
     return best
 
 
+def tallest_dark_run_per_column(
+    image: Image.Image, rows: Sequence[tuple[int, int]]
+) -> NDArray[np.int64]:
+    """Each column's tallest vertical run of dark pixels in the given row spans."""
+    w = image.width
+    tallest = np.zeros(w, dtype=np.int64)
+    for top, bottom in rows:
+        dark = ink(image.crop((0, top, w, bottom))) > 0.5
+        run = np.zeros(w, dtype=np.int64)
+        for row in dark:
+            run = np.where(row, run + 1, 0)
+            np.maximum(tallest, run, out=tallest)
+    return tallest
+
+
 def split_bands(
-    column_ink: NDArray[Any], x0: int, x1: int, max_band: int
+    column_run: NDArray[Any], x0: int, x1: int, max_band: int
 ) -> list[tuple[int, int]]:
     """Cut ``[x0, x1)`` into bands no wider than ``max_band``, only at blank columns.
 
-    A cut goes at the middle of the widest blank run in the right half of each band's
-    allowance. A span with no blank column there is refused rather than cut through a
-    figure.
+    ``column_run`` is each column's tallest vertical run of dark pixels; a column is
+    blank when that run is no taller than :data:`MAX_DOT_RUN`. A cut goes at the middle
+    of the widest blank run, at least :data:`MIN_BLANK_RUN` wide, in the right half of
+    each band's allowance. A span with no such run there (a heading or a rule as tall
+    as text, drawn across the columns) is refused rather than cut through a figure or a
+    heading.
     """
     bands: list[tuple[int, int]] = []
     start = x0
     while x1 - start > max_band:
         lo, hi = start + max_band // 2, start + max_band
-        blank = column_ink[lo:hi] <= 0
-        runs = _runs(blank)
+        blank = column_run[lo:hi] <= MAX_DOT_RUN
+        runs = [r for r in _runs(blank) if r[1] - r[0] >= MIN_BLANK_RUN]
         if not runs:
             raise Refused(
                 f"no blank column between x={lo} and x={hi} to cut a band at; narrow "
@@ -808,8 +979,17 @@ def cmd_tile(
     max_side: int,
     max_tokens: int,
 ) -> int:
-    """Set the state-label strip beside each band of figure columns."""
+    """Set the state-label strip beside each band of figure columns.
+
+    The image must be one ``render`` wrote (``p-NN.png``); its tiles are named
+    ``p-NN-t-KK.png``, so tiles of two pages never share a name.
+    """
     refuse_inside_checkout(out, "--out")
+    m = _PAGE_IMAGE.fullmatch(image_path.name)
+    if not m:
+        raise InputError(f"--image {image_path} is not a page image named p-NN.png")
+    if max_side < 1 or max_tokens < 1:
+        raise InputError("--max-side and --max-tokens must be positive")
     with Image.open(image_path) as im:
         image = im.convert("L").copy()
     w, h = image.size
@@ -829,8 +1009,8 @@ def cmd_tile(
             f"a tile {tile_h} px tall with a {label_w} px label strip cannot read at "
             f"{TARGET_DPI} dpi under the image limits; tile a shorter --body"
         )
-    column_ink = ink(image.crop((0, body[0], w, body[1]))).sum(axis=0)
-    bands = split_bands(column_ink, figures[0], figures[1], max_band)
+    column_run = tallest_dark_run_per_column(image, (header, body))
+    bands = split_bands(column_run, figures[0], figures[1], max_band)
     out = _out_dir(out, "--out")
     tiles = []
     for k, (b0, b1) in enumerate(bands, 1):
@@ -844,7 +1024,7 @@ def cmd_tile(
                 (x, header[1] - header[0] + TILE_GAP),
             )
             x += b - a + TILE_GAP
-        name = f"t-{k:02d}.png"
+        name = f"p-{m.group(1)}-t-{k:02d}.png"
         _save_png(tile, out / name)
         scale = tile_scale(tile_w, tile_h, max_side, max_tokens)
         tiles.append(
@@ -900,6 +1080,10 @@ def _copy_page(year: int, page: int, src_dir: Path, dst_dir: Path) -> list[str]:
 
 
 def _spawn_line(prompt: Path) -> str:
+    """The one line a reader is spawned with (SKILL.md: nothing is added to it)."""
+    bad = control_characters(str(prompt))
+    if bad:
+        raise Refused(f"the prompt path {prompt!r} holds control characters {bad}")
     return f"Read {prompt} and follow it.\n"
 
 
@@ -1022,8 +1206,14 @@ def cmd_reread(year: int, cells_path: Path, images: Sequence[Path], out: Path) -
     edition_for(year)
     cells = read_cells(cells_path)
     for image in images:
-        if not image.is_file() or image.suffix != ".png":
-            raise InputError(f"--images {image} is not a PNG file")
+        if not _TILE_IMAGE.fullmatch(image.name) or not image.is_file():
+            raise InputError(
+                f"--images {image} is not a tile file named p-NN-t-KK.png (from tile)"
+            )
+    names_given = [image.name for image in images]
+    twice = sorted({n for n in names_given if names_given.count(n) > 1})
+    if twice:
+        raise InputError(f"--images names a tile twice: {twice}")
     template = _read_template(TABLE_TEMPLATE)
     template_check = template_problems(template)
     if template_check:
@@ -1077,7 +1267,10 @@ def pad_reader_file(text: str) -> tuple[str, int]:
     if lines and lines[-1] == "":
         lines.pop()
     if not lines or lines[0] != "\t".join(READER_HEADER):
-        raise InputError("the first line is not the reader-file header")
+        raise InputError(
+            "the first line is not the reader-file header (check for a BOM or CRLF "
+            "line ends)"
+        )
     width = len(READER_HEADER)
     out = [lines[0]]
     padded = 0
@@ -1096,25 +1289,74 @@ def pad_reader_file(text: str) -> tuple[str, int]:
     return "\n".join(out) + "\n", padded
 
 
-def cmd_pad(readers: Path, out: Path) -> int:
-    """Copy each reader file in ``readers`` to ``out``, its trailing blanks restored."""
+def _reader_rows(text: str) -> list[list[str]]:
+    """A padded reader file's rows, header excluded."""
+    return [line.split("\t") for line in text.split("\n")[1:] if line]
+
+
+def _reading(rows: Sequence[list[str]]) -> list[tuple[str, ...]]:
+    """What a state's rows read: printing, page, label and figure, and a note's text;
+    a figure row's ``unclear`` (a doubt about a digit) is left aside."""
+    return sorted((*r[1:5], r[5] if r[1] == "footnote" else "") for r in rows)
+
+
+def cmd_pad(reader_dirs: Sequence[Path], out: Path) -> int:
+    """Assemble ``match``'s reader input from one or more readers directories.
+
+    Each file is copied with its missing trailing blank fields restored, as
+    ``r<i>-<name>`` for the ``i``-th directory, so two batch runs' ``batch-01.tsv``
+    never collide. A state read in a later directory (a re-read) replaces its rows from
+    every earlier one; each such state is printed with whether the re-read reads its
+    lines the same (labels, figures and notes; a doubt about a digit aside). A state in
+    two files of one directory is refused, as ``match`` would refuse it.
+    """
     refuse_inside_checkout(out, "--out")
-    files = sorted(readers.glob("*.tsv"))
-    if not files:
-        raise InputError(f"--readers {readers} holds no *.tsv file")
-    results = []
+    padded: list[tuple[int, str, list[list[str]], int]] = []
     problems = []
-    for f in files:
-        try:
-            results.append((f.name, *pad_reader_file(f.read_text(encoding="utf-8"))))
-        except InputError as exc:
-            problems.append(f"{f.name}: {exc}")
+    for i, d in enumerate(reader_dirs, 1):
+        found = sorted(d.glob("*.tsv"))
+        if not found:
+            raise InputError(f"--readers {d} holds no *.tsv file")
+        for f in found:
+            try:
+                text, count = pad_reader_file(f.read_text(encoding="utf-8"))
+            except InputError as exc:
+                problems.append(f"{f}: {exc}")
+                continue
+            padded.append((i, f.name, _reader_rows(text), count))
     if problems:
         raise InputError("reader files refused: " + "; ".join(problems))
+    file_of: dict[tuple[int, str], str] = {}
+    rows_of: dict[tuple[int, str], list[list[str]]] = {}
+    for i, name, rows, _ in padded:
+        for row in rows:
+            key = (i, row[0])
+            if file_of.setdefault(key, name) != name:
+                raise InputError(
+                    f"{row[0]} is in two files of --readers {reader_dirs[i - 1]}: "
+                    f"{file_of[key]} and {name}"
+                )
+            rows_of.setdefault(key, []).append(row)
+    latest: dict[str, int] = {}
+    for i, state in rows_of:
+        latest[state] = max(i, latest.get(state, 0))
     out = _out_dir(out, "--out")
-    for name, text, padded in results:
-        _write_text(out / name, text)
-        print(f"{name}: {padded} rows padded")
+    for i, name, rows, count in padded:
+        kept = [r for r in rows if latest[r[0]] == i]
+        if not kept:
+            print(f"r{i}-{name}: every state read again later; not copied")
+            continue
+        body = "".join("\t".join(r) + "\n" for r in kept)
+        _write_text(out / f"r{i}-{name}", "\t".join(READER_HEADER) + "\n" + body)
+        print(f"r{i}-{name}: {count} rows padded")
+    for i, state in sorted(rows_of, key=lambda k: (k[1], k[0])):
+        if i == latest[state]:
+            continue
+        same = _reading(rows_of[(i, state)]) == _reading(
+            rows_of[(latest[state], state)]
+        )
+        verdict = "reads the same" if same else "READS DIFFERENTLY: stop for the owner"
+        print(f"{state}: read again in --readers #{latest[state]}; {verdict}")
     return 0
 
 
@@ -1150,8 +1392,10 @@ def _parser() -> argparse.ArgumentParser:
     src.add_argument("--edition-tsv", type=Path)
     b.add_argument("--out", type=Path, required=True)
     b.add_argument("--per-batch", type=int, default=PER_BATCH)
-    pd = sub.add_parser("pad", help="restore reader files' trailing blank fields")
-    pd.add_argument("--readers", type=Path, required=True)
+    pd = sub.add_parser(
+        "pad", help="assemble match's reader input, trailing blank fields restored"
+    )
+    pd.add_argument("--readers", type=Path, required=True, action="append")
     pd.add_argument("--out", type=Path, required=True)
     rr = sub.add_parser("reread", help="jobs for blind table re-readers")
     rr.add_argument("--year", type=int, required=True)
@@ -1206,6 +1450,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     except InputError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except (
+        OSError,
+        ValueError,
+        subprocess.SubprocessError,
+        Image.DecompressionBombError,
+    ) as exc:
+        # A file that cannot be read, decoded or opened as an image (OSError covers
+        # PIL's UnidentifiedImageError, ValueError a UnicodeDecodeError): an input
+        # error, never exit 1, which means a guard refused.
+        print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
 
 

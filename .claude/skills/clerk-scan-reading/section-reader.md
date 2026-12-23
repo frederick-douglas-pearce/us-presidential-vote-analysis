@@ -8,7 +8,7 @@ For each state below (its pages are listed; a state's section can run onto its n
 
 - Its "For Presidential Electors" block, the first block in the state's section, before the blocks for Senator and Representative: every line, in print order, with its label exactly as printed (a party, such as "Democratic" or "American Independent"; "Write-in"; "Scattering"; or a candidate's name with a party) and its figure.
 - The "Presidential electors" row of its "Recapitulation of votes cast in <state>" table: every figure in that row, left to right, each with the column heading it sits under, as printed (for example "Democrat", "Republican", "Total"). The recapitulation usually follows the state's lists within a few pages. If the state has no recapitulation, or the recapitulation has no presidential electors row, say so.
-- Any note attached to a figure or a heading in either place: its marker, and its text exactly as printed.
+- Any note attached to a figure or a heading in either place: its marker, and its text exactly as printed. Leave out a note whose marker sits on another block or row (Senator, Representatives). A note printed under the recapitulation whose marker you cannot find goes in the file only if its text speaks of the presidential electors' lines (the parties or candidates of the block); say in your final answer that you could not find its marker.
 
 States and their page images:
 {{states}}
@@ -22,7 +22,7 @@ One row per line you read, its six fields separated by tab characters. Every row
 - page: the PDF page number of the image the line is on (from the file name).
 - label: the label exactly as printed; for a recapitulation figure, the column heading it sits under; for a note, its marker.
 - figure: the figure as printed, digits only, with no commas, spaces or other separators, and never more than nine digits. Leave it blank where a heading prints no figure, and for a note.
-- unclear: blank, unless a digit of this figure is in doubt; then name that digit and what it might be (for example "third digit six or eight"). Use this column for nothing else. For a note, put the note's text here, as printed, in one line.
+- unclear: for a figure, blank unless a digit of it is in doubt; then name that digit and what it might be (for example "third digit six or eight"). For a note, the note's text, as printed, in one line. Nothing else goes in this column: put any other remark in your final answer.
 
 Write the file once, when you have read every state. Then return, as your final answer:
 - the same rows, as written;

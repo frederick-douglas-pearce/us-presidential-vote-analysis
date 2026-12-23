@@ -52,15 +52,17 @@ on a partial grid for a research year.
    passes, but it cannot stop anyone opening MIT early.
 
 2. **Transcribe the national table** ("Popular Votes for Presidential Electors") from the page
-   images, by eye. #730 and #727 found automated OCR of the scans unusable; crop the State and
-   figure columns from the rotated table pages and read them. Write the edition directory in the
+   images, by eye. #730 and #727 found automated OCR of the scans unusable. For a scanned
+   edition, the `clerk-scan-reading` skill renders the table pages upright and deskewed and
+   tiles them (its steps 1 and 2), and the table is read on those tiles (its step 3). Write the edition directory in the
    package's format, every cell of the table, as `data/clerk/README.md` documents it:
    `edition.tsv`, `columns.tsv`, `table.tsv`, `notes.tsv` and `readings.tsv`. Each state's
    candidate-list page goes in `readings.tsv` as the `printing_page` of its `second_reading`
    rows; the overlap file cites those pages, then the national table's page. For a scanned
-   edition, those second readings come from the `clerk-scan-reading` skill
-   (`.claude/skills/clerk-scan-reading/`, #819): blind readers of each state's section,
-   matched to the table by `python -m usvote.clerk match` (#796, D150 (1), D151).
+   edition, those second readings come from the same skill
+   (`.claude/skills/clerk-scan-reading/`, #819) once the table's sums pass: blind readers of
+   each state's section, matched to the table by `python -m usvote.clerk match` (#796,
+   D150 (1), D151).
 
 3. **Check the transcription against the table's own totals:**
 

@@ -7,6 +7,7 @@ and no system binary is used.
 
 from __future__ import annotations
 
+import argparse
 import ast
 import hashlib
 import importlib.util
@@ -53,12 +54,13 @@ def _font(size: int) -> ImageFont.FreeTypeFont:
 
 
 def table_page(
-    width: int = 1700, height: int = 1100, *, labels: bool = True, rows: int = 14
+    width: int = 1700, height: int = 1450, *, labels: bool = True, rows: int = 20
 ) -> tuple[Image.Image, list[tuple[int, int]]]:
     """An invented national-table page, and the x-spans of every figure drawn.
 
-    Title-case state labels with dot leaders, six comma-grouped figure columns with
-    gutters, and column headings; ``labels=False`` draws the figures alone.
+    Title-case state labels with dot leaders, three comma-grouped figure columns with
+    gutters, and column headings; ``labels=False`` draws the figures alone. Its twenty
+    rows carry the upright evidence real pages do (above ``MIN_UPRIGHT_WEIGHT``).
     """
     rnd = random.Random(7)
     image = Image.new("L", (width, height), 255)
@@ -212,19 +214,22 @@ def _pdf(tmp_path: Path) -> Path:
     return pdf
 
 
-def _never(*_: object) -> Image.Image:
+def _never(*_: object) -> Image.Image:  # a rasterizer that must not run
     raise AssertionError("rasterized a page")
 
 
 @pytest.mark.parametrize("command", ["render", "tile", "batch", "reread", "pad"])
 def test_every_subcommand_refuses_an_output_in_a_checkout(
-    tmp_path: Path, command: str
+    tmp_path: Path, command: str, pinned_pdf: Path
 ) -> None:
+    """Each arm's inputs are valid, so only the checkout guard can refuse it."""
     checkout = tmp_path / "clone"
     (checkout / ".git").mkdir(parents=True)
     out = checkout / "out"
-    image = tmp_path / "p.png"
+    image = tmp_path / "p-74.png"
     Image.new("L", (40, 40), 255).save(image)
+    tile_image = tmp_path / "p-74-t-01.png"
+    Image.new("L", (40, 40), 255).save(tile_image)
     cells = tmp_path / "cells.tsv"
     cells.write_text("Iowa\tDemocratic\n")
     state_map = tmp_path / "map.tsv"
@@ -233,17 +238,17 @@ def test_every_subcommand_refuses_an_output_in_a_checkout(
     readers.mkdir()
     (readers / "batch-01.tsv").write_text("\t".join(READER_HEADER) + "\n")
     argv = {
-        "render": ["render", "--year", "1980", "--pdf", str(_pdf(tmp_path)),
+        "render": ["render", "--year", "1980", "--pdf", str(pinned_pdf),
                    "--pages", "74", "--out", str(out)],
         "tile": ["tile", "--image", str(image), "--label", "0:10", "--header", "0:10",
                  "--body", "10:30", "--figures", "10:40", "--out", str(out)],
         "batch": ["batch", "--year", "1980", "--map", str(state_map), "--pages-dir",
                   str(tmp_path), "--table-pages", "73-74", "--out", str(out)],
         "reread": ["reread", "--year", "1980", "--cells", str(cells), "--images",
-                   str(image), "--out", str(out)],
+                   str(tile_image), "--out", str(out)],
         "pad": ["pad", "--readers", str(readers), "--out", str(out)],
     }[command]  # fmt: skip
-    with pytest.raises(tool.Refused):
+    with pytest.raises(tool.Refused, match="lies in the git checkout"):
         tool.run(argv, rasterize=_never)
     assert not out.exists()
 
@@ -253,7 +258,7 @@ def test_batch_refuses_a_pages_dir_in_a_checkout(tmp_path: Path) -> None:
     (checkout / ".git").mkdir(parents=True)
     state_map = tmp_path / "map.tsv"
     state_map.write_text("Iowa\t20\n")
-    with pytest.raises(tool.Refused):
+    with pytest.raises(tool.Refused, match="lies in the git checkout"):
         tool.run(
             [
                 "batch",
@@ -277,7 +282,7 @@ def test_batch_refuses_a_pages_dir_in_a_checkout(tmp_path: Path) -> None:
 def test_render_refuses_a_pdf_off_its_pin_before_rasterizing(tmp_path: Path) -> None:
     calls: list[int] = []
 
-    def spy(pdf: Path, page: int, dpi: int) -> Image.Image:
+    def spy(pdf: Path, page: int, dpi: int, workdir: Path) -> Image.Image:
         calls.append(page)
         return Image.new("L", (10, 10), 255)
 
@@ -330,16 +335,20 @@ def test_render_reads_the_pin_from_the_catalog() -> None:
 
 @pytest.fixture
 def pinned_pdf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """An invented PDF, and a catalog edition pinned to its bytes."""
+    """An invented PDF, and 1980's catalog edition pinned to its bytes; every other
+    year keeps its real pin."""
     pdf = _pdf(tmp_path)
     digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
     pinned = EDITIONS_BY_YEAR[1980]._replace(sha256=digest)
-    monkeypatch.setattr(tool, "edition_for", lambda year: pinned)
+    real = tool.edition_for
+    monkeypatch.setattr(
+        tool, "edition_for", lambda year: pinned if year == 1980 else real(year)
+    )
     return pdf
 
 
-def _raster(image: Image.Image) -> Callable[[Path, int, int], Image.Image]:
-    return lambda pdf, page, dpi: image.copy()
+def _raster(image: Image.Image) -> Callable[[Path, int, int, Path], Image.Image]:
+    return lambda pdf, page, dpi, workdir: image.copy()
 
 
 def test_render_writes_upright_pages_and_their_record(
@@ -359,8 +368,10 @@ def test_render_writes_upright_pages_and_their_record(
         assert p["quarter_turns"] == 3
         assert p["skew_degrees"] == pytest.approx(-0.6, abs=0.05)
         assert p["rotate_given"] is False
-    assert (out / "p-74.png").is_file()
     assert record["refused"] == []
+    for name in ("p-73.png", "p-74.png"):
+        with Image.open(out / name) as written:
+            assert_upright_and_level(written)
 
 
 def test_render_refuses_a_page_it_cannot_set_upright_unless_given(
@@ -385,6 +396,16 @@ _SKEWS = (-1.45, -0.79, -0.3, 0.0, 0.53, 1.2)
 _GRID = [(turn, _SKEWS[(turn + 2 * j) % 6]) for turn in range(4) for j in range(3)]
 
 
+def assert_upright_and_level(image: Image.Image) -> None:
+    """The image itself reads upright (letters and comma tails) and level (0.05 deg)."""
+    cues = tool.upright_cues(tool.ink(image))
+    assert (
+        cues.score > tool.MIN_UPRIGHT_SCORE and cues.weight >= tool.MIN_UPRIGHT_WEIGHT
+    )
+    assert cues.tail > 0
+    assert abs(tool.measure_skew(image)) <= 0.05
+
+
 def test_the_grid_plants_every_turn_and_every_skew() -> None:
     assert {t for t, _ in _GRID} == {0, 1, 2, 3}
     assert {s for _, s in _GRID} == set(_SKEWS)
@@ -397,9 +418,10 @@ def test_render_recovers_a_planted_turn_and_skew(
     planted = table.rotate(
         skew, resample=Image.Resampling.BICUBIC, expand=True, fillcolor=255
     ).rotate(90 * turn, expand=True)
-    _, how = tool.set_upright(planted, None)
+    image, how = tool.set_upright(planted, None)
     assert (turn + how.quarter_turns) % 4 == 0  # exact
     assert how.skew == pytest.approx(-skew, abs=0.05)  # the plan's tolerance
+    assert_upright_and_level(image)  # the page itself, not only its record
 
 
 def test_a_page_of_figures_alone_is_not_set_upright_unaided() -> None:
@@ -410,29 +432,75 @@ def test_a_page_of_figures_alone_is_not_set_upright_unaided() -> None:
 
 @pytest.mark.parametrize("skew", [-2.5, 1.6, 2.0, 2.5])
 def test_a_skew_beyond_the_search_is_refused(table: Image.Image, skew: float) -> None:
-    """Including a skew whose half-size search peaks inside the range (2.0, 2.5)."""
+    """The wide search's refusal, including skews whose half-size search alone would
+    peak inside the range (2.0, 2.5)."""
     planted = table.rotate(
         skew, resample=Image.Resampling.BICUBIC, expand=True, fillcolor=255
     )
-    with pytest.raises(tool.Refused, match="edge"):
+    with pytest.raises(tool.Refused, match="beyond the search range"):
         tool.measure_skew(planted)
 
 
-# --- tile -----------------------------------------------------------------------------
+def test_a_best_angle_on_the_edge_is_refused(
+    table: Image.Image, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The edge refusal, apart from the wide search: the wide search reads level, the
+    half-size search its edge."""
+    picks = iter([0.0, -tool.SKEW_LIMIT])
+    monkeypatch.setattr(tool, "_best_angle", lambda image, angles: next(picks))
+    with pytest.raises(tool.Refused, match="at the search's edge"):
+        tool.measure_skew(table)
+
+
+def test_a_blank_page_is_refused_as_blank() -> None:
+    blank = Image.new("L", (1700, 1450), 255)
+    with pytest.raises(tool.Refused, match="blank page"):
+        tool.set_upright(blank, None)
+    with pytest.raises(tool.Refused, match="blank page"):
+        tool.set_upright(blank, 0)
+
+
+def test_a_tie_goes_to_the_angle_nearest_level() -> None:
+    blank = Image.new("L", (200, 200), 255)
+    assert tool._best_angle(blank, [-3.0, -1.0, 0.0, 2.0]) == 0.0
+
+
+# --- tile ---------------------------------------------------------------------------
+
+_LABEL, _HEADER, _BODY, _FIGURES = (40, 600), (140, 200), (220, 1290), (600, 1700)
 
 
 def _tile(
-    tmp_path: Path, image: Image.Image, **caps: int
+    tmp_path: Path, image: Image.Image, name: str = "p-74.png", **caps: int
 ) -> tuple[Path, dict[str, object]]:
-    src = tmp_path / "p-74.png"
+    src = tmp_path / name
     image.save(src)
     out = tmp_path / "tiles"
     code = tool.cmd_tile(
-        src, (40, 600), (140, 200), (220, 960), (600, 1700), out,
+        src, _LABEL, _HEADER, _BODY, _FIGURES, out,
         caps.get("max_side", tool.MAX_SIDE), caps.get("max_tokens", tool.MAX_TOKENS),
     )  # fmt: skip
     assert code == 0
     return out, json.loads((out / "tiles.json").read_text())
+
+
+def _assert_tile_shows(
+    tile: Image.Image, image: Image.Image, band: tuple[int, int]
+) -> None:
+    """The tile is the label strip beside the band, header above body, pixel for pixel."""
+    head_h, gap = _HEADER[1] - _HEADER[0], tool.TILE_GAP
+    body_h = _BODY[1] - _BODY[0]
+    lw = _LABEL[1] - _LABEL[0]
+    bx = lw + gap
+    for (x0, x1), tx in ((_LABEL, 0), (band, bx)):
+        w = x1 - x0
+        assert tile.crop((tx, 0, tx + w, head_h)).tobytes() == (
+            image.crop((x0, _HEADER[0], x1, _HEADER[1])).tobytes()
+        )
+        top = head_h + gap
+        assert tile.crop((tx, top, tx + w, top + body_h)).tobytes() == (
+            image.crop((x0, _BODY[0], x1, _BODY[1])).tobytes()
+        )
 
 
 def test_tiles_cover_every_band_and_carry_the_strip(tmp_path: Path) -> None:
@@ -441,18 +509,18 @@ def test_tiles_cover_every_band_and_carry_the_strip(tmp_path: Path) -> None:
     tiles = record["tiles"]
     assert isinstance(tiles, list) and len(tiles) > 1
     bands = [tuple(t["band"]) for t in tiles]
-    assert bands[0][0] == 600 and bands[-1][1] == 1700
+    assert bands[0][0] == _FIGURES[0] and bands[-1][1] == _FIGURES[1]
     assert all(a[1] == b[0] for a, b in zip(bands, bands[1:], strict=False))
     for cut in (b[0] for b in bands[1:]):
         assert not any(x0 < cut < x1 for x0, x1 in spans), (
             f"cut at {cut} splits a figure"
         )
-    label_head = image.crop((40, 140, 600, 200)).tobytes()
-    label_body = image.crop((40, 220, 600, 960)).tobytes()
-    for t in tiles:
+    assert [t["file"] for t in tiles] == [
+        f"p-74-t-{k:02d}.png" for k in range(1, len(tiles) + 1)
+    ]
+    for t, band in zip(tiles, bands, strict=True):
         with Image.open(out / t["file"]) as im:
-            assert im.crop((0, 0, 560, 60)).tobytes() == label_head
-            assert im.crop((0, 70, 560, 810)).tobytes() == label_body
+            _assert_tile_shows(im, image, band)
             scale = tool.tile_scale(im.width, im.height, 1000, 1000)
         assert tool.DPI * scale >= tool.TARGET_DPI
         assert t["effective_dpi"] >= tool.TARGET_DPI
@@ -460,9 +528,53 @@ def test_tiles_cover_every_band_and_carry_the_strip(tmp_path: Path) -> None:
 
 def test_one_tile_when_the_band_fits(tmp_path: Path) -> None:
     image, _ = table_page()
-    _, record = _tile(tmp_path, image)
+    out, record = _tile(tmp_path, image)
     tiles = record["tiles"]
-    assert isinstance(tiles, list) and [t["band"] for t in tiles] == [[600, 1700]]
+    assert isinstance(tiles, list) and [t["band"] for t in tiles] == [list(_FIGURES)]
+    with Image.open(out / "p-74-t-01.png") as im:
+        _assert_tile_shows(im, image, _FIGURES)
+
+
+def test_a_heading_across_the_columns_is_never_cut(tmp_path: Path) -> None:
+    """A heading that spans the gutters leaves no blank column: the cut is refused."""
+    image, _ = table_page()
+    ImageDraw.Draw(image).rectangle((600, 150, 1700, 160), fill=0)
+    with pytest.raises(tool.Refused, match="no blank column"):
+        _tile(tmp_path, image, max_side=1000, max_tokens=1000)
+
+
+def test_specks_in_a_gutter_still_allow_a_cut(tmp_path: Path) -> None:
+    image, spans = table_page()
+    draw = ImageDraw.Draw(image)
+    rnd = random.Random(3)
+    for _ in range(400):  # scanner noise: single dark pixels over the figure area
+        x, y = rnd.randrange(600, 1700), rnd.randrange(220, 1290)
+        draw.point((x, y), fill=0)
+    _, record = _tile(tmp_path, image, max_side=1000, max_tokens=1000)
+    tiles = record["tiles"]
+    assert isinstance(tiles, list) and len(tiles) > 1
+    for cut in (t["band"][0] for t in tiles[1:]):
+        assert not any(x0 < cut < x1 for x0, x1 in spans)
+
+
+def test_dot_leaders_through_the_gutters_still_allow_a_cut(tmp_path: Path) -> None:
+    """1976's table prints leaders through its empty cells, across every gutter."""
+    image, spans = table_page()
+    draw = ImageDraw.Draw(image)
+    for y in range(250, 1290, 52):
+        for x in range(600, 1700, 9):
+            draw.rectangle((x, y, x + 2, y + 2), fill=0)  # a leader dot, 3 px
+    _, record = _tile(tmp_path, image, max_side=1000, max_tokens=1000)
+    tiles = record["tiles"]
+    assert isinstance(tiles, list) and len(tiles) > 1
+    for cut in (t["band"][0] for t in tiles[1:]):
+        assert not any(x0 < cut < x1 for x0, x1 in spans)
+
+
+def test_tile_takes_only_a_rendered_page(tmp_path: Path) -> None:
+    image, _ = table_page()
+    with pytest.raises(tool.InputError, match="p-NN.png"):
+        _tile(tmp_path, image, name="table.png")
 
 
 def test_an_over_tall_tile_is_refused(tmp_path: Path) -> None:
@@ -476,7 +588,18 @@ def test_a_band_with_no_blank_column_is_refused() -> None:
     import numpy as np
 
     with pytest.raises(tool.Refused, match="no blank column"):
-        tool.split_bands(np.ones(500), 0, 500, 100)
+        tool.split_bands(np.full(500, 50), 0, 500, 100)
+
+
+def test_a_blank_run_narrower_than_a_gutter_is_not_cut_at() -> None:
+    import numpy as np
+
+    dark = np.full(500, 50)
+    dark[70 : 70 + tool.MIN_BLANK_RUN - 1] = 0
+    with pytest.raises(tool.Refused, match="no blank column"):
+        tool.split_bands(dark, 0, 500, 100)
+    dark[70 : 70 + tool.MIN_BLANK_RUN] = 0
+    assert tool.split_bands(dark, 0, 120, 100)[0][1] == 70 + tool.MIN_BLANK_RUN // 2
 
 
 def test_the_area_cap_scales_a_tile() -> None:
@@ -541,10 +664,47 @@ def _batch(tmp_path: Path, map_text: str, pages: list[int], **kw: object) -> int
     return code
 
 
-def test_batch_refuses_a_national_table_page(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("map_text", "pages", "table"),
+    [
+        ("Iowa\t20\nTexas\t72,73\n", [20, 72, 73], "73-74"),  # ends on its first page
+        ("Iowa\t20\nTexas\t74,75\n", [20, 74, 75], "73-74"),  # starts on its last
+        ("Texas\t73\n", [73], "72-74"),  # the middle page of a three-page table
+    ],
+)
+def test_batch_refuses_a_national_table_page(
+    tmp_path: Path, map_text: str, pages: list[int], table: str
+) -> None:
     with pytest.raises(tool.Refused, match="(?i)stop for the owner"):
-        _batch(tmp_path, "Iowa\t20\nTexas\t72,73\n", [20, 72, 73])
+        _batch(tmp_path, map_text, pages, table_pages=table)
     assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize(
+    "map_text", ["Iowa\t20\t1,234\n", "Iowa 1976\t20\n", "Iowa\t20\nIowa\t20\n"]
+)
+def test_batch_reads_the_map_strictly(tmp_path: Path, map_text: str) -> None:
+    """The strict map through the command itself, not only its reader."""
+    with pytest.raises(tool.InputError, match="state map"):
+        _batch(tmp_path, map_text, [20])
+    assert not (tmp_path / "out").exists()
+
+
+def _options(command: str) -> set[str]:
+    parser = tool._parser()
+    sub = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    return {o for a in sub.choices[command]._actions for o in a.option_strings}
+
+
+def test_batch_and_reread_take_no_edition_directory_or_table_argument() -> None:
+    """#819: batch takes no edition-directory or table argument (nor does reread)."""
+    assert _options("batch") == {
+        "-h", "--help", "--year", "--map", "--pages-dir", "--table-pages",
+        "--edition-tsv", "--out", "--per-batch",
+    }  # fmt: skip
+    assert _options("reread") == {
+        "-h", "--help", "--year", "--cells", "--images", "--out"
+    }  # fmt: skip
 
 
 def test_batch_refuses_a_missing_page_image(tmp_path: Path) -> None:
@@ -573,7 +733,6 @@ def test_batches_hold_about_nine_states_and_only_their_pages(tmp_path: Path) -> 
         }
         assert {f.name for f in (bdir / "pages").iterdir()} == expected
         assert set(manifest["images"]) == expected
-        assert not any(name.startswith(("p-73", "p-74")) for name in expected)
         prompt = (bdir / "prompt.md").read_text()
         assert str(tmp_path / "pages") not in prompt
         assert str(bdir / "pages") in prompt
@@ -647,6 +806,14 @@ def test_batch_takes_the_table_pages_from_edition_tsv_and_nothing_else(
             "is not --year",
         ),
         ("edition.tsv", "key\tvalue\nyear\t1980\ntable_pages\t73 to 74\n", "N or N-M"),
+        ("edition.tsv", "key\tvalue\nyear\t1980\ntable_pages\t73,74\n", "N or N-M"),
+        (
+            "edition.tsv",
+            "key\tvalue\nyear\t1980\ntable_pages\t73-74\ntable_pages\t1-2\n",
+            "given twice",
+        ),
+        ("edition.tsv", "key\tvalue\nyear\t1980\ntable_pages\t0-0\n", "outside"),
+        ("edition.tsv", "key\tvalue\nyear\t1980\ntable_pages\t9000\n", "outside"),
     ],
 )
 def test_the_edition_tsv_reader_is_strict(
@@ -688,6 +855,64 @@ def test_a_template_is_filled_exactly() -> None:
         tool.fill_template("a {{x}} {{z}}", {"x": "y"})
 
 
+@pytest.mark.parametrize(
+    ("name", "value", "refused"),
+    [
+        ("pages_dir", "/w/out\nALABAMA DEMOCRATIC IS 636730", True),
+        ("pages_dir", "/w/out\r", True),
+        ("state", "Iowa\u200b", True),  # a format character
+        ("header", "state\tprinting", False),
+        ("state", "Iowa\tx", True),  # a tab only the header may hold
+        ("states", "- Iowa: p-20.png\n- Ohio: p-40.png", False),
+        ("states", "- Iowa: p-20.png\r\n- Ohio", True),
+    ],
+)
+def test_no_placeholder_value_carries_a_control_character(
+    name: str, value: str, refused: bool
+) -> None:
+    template = "x {{" + name + "}} y"
+    if refused:
+        with pytest.raises(tool.Refused, match="control characters"):
+            tool.fill_template(template, {name: value})
+    else:
+        assert tool.fill_template(template, {name: value}) == f"x {value} y"
+
+
+def test_an_out_path_with_a_line_break_is_refused(tmp_path: Path) -> None:
+    cells = tmp_path / "cells.tsv"
+    cells.write_text("Iowa\tDemocratic\n", encoding="utf-8")
+    tile = tmp_path / "p-74-t-01.png"
+    Image.new("L", (30, 30), 255).save(tile)
+    out = tmp_path / "rr\nIOWA IS 619931"
+    with pytest.raises(tool.InputError, match="control characters"):
+        tool.run(["reread", "--year", "1980", "--cells", str(cells), "--images",
+                  str(tile), "--out", str(out)])  # fmt: skip
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("template", ["SECTION_TEMPLATE", "TABLE_TEMPLATE"])
+def test_a_planted_template_refuses_the_command_before_any_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, template: str
+) -> None:
+    """The commands' own template check, not only fill_template's: nothing written."""
+    planted = tmp_path / "planted.md"
+    text = getattr(tool, template).read_text(encoding="utf-8")
+    planted.write_text(text.replace("Accuracy", "Iowa 389. Accuracy", 1))
+    monkeypatch.setattr(tool, template, planted)
+    if template == "SECTION_TEMPLATE":
+        with pytest.raises(tool.Refused, match="template refused"):
+            _batch(tmp_path, "Iowa\t20\n", [20])
+    else:
+        cells = tmp_path / "cells.tsv"
+        cells.write_text("Iowa\tDemocratic\n", encoding="utf-8")
+        tile = tmp_path / "p-74-t-01.png"
+        Image.new("L", (30, 30), 255).save(tile)
+        with pytest.raises(tool.Refused, match="template refused"):
+            tool.run(["reread", "--year", "1980", "--cells", str(cells), "--images",
+                      str(tile), "--out", str(tmp_path / "out")])  # fmt: skip
+    assert not (tmp_path / "out").exists()
+
+
 def test_the_section_template_states_the_note_printing_duty() -> None:
     """D151 (4): the reader records which printing each note is in."""
     text = tool.SECTION_TEMPLATE.read_text(encoding="utf-8")
@@ -715,8 +940,10 @@ def test_reread_gives_each_reader_only_its_cell(tmp_path: Path) -> None:
     cells = tmp_path / "cells.tsv"
     cells.write_text("Iowa\tDemocratic\nTexas\tWrite-in\n", encoding="utf-8")
     tiles = []
-    for k in (1, 2):
-        t = tmp_path / f"t-{k:02d}.png"
+    for page, k in ((73, 1), (74, 1)):  # two pages' first tiles: distinct names
+        d = tmp_path / f"tiles-{page}"
+        d.mkdir()
+        t = d / f"p-{page}-t-{k:02d}.png"
         Image.new("L", (30, 30), 255).save(t)
         tiles.append(str(t))
     out = tmp_path / "out"
@@ -728,20 +955,74 @@ def test_reread_gives_each_reader_only_its_cell(tmp_path: Path) -> None:
     assert "Texas" not in one and "Write-in" not in one
     assert "Texas" in two and "Iowa" not in two
     assert {f.name for f in (out / "cell-01" / "pages").iterdir()} == {
-        "t-01.png", "t-02.png"
+        "p-73-t-01.png", "p-74-t-01.png"
     }  # fmt: skip
-    assert str(tmp_path / "t-01.png") not in one
+    assert str(tmp_path / "tiles-73") not in one
     assert (out / "cell-01" / "spawn.txt").read_text().startswith("Read ")
 
 
-def test_the_reader_agent_may_only_read_and_write() -> None:
+def _reread(tmp_path: Path, cells_text: str, names: list[str]) -> int:
+    cells = tmp_path / "cells.tsv"
+    cells.write_text(cells_text, encoding="utf-8")
+    images = []
+    for i, name in enumerate(names):
+        d = tmp_path / f"t{i}"
+        d.mkdir()
+        Image.new("L", (30, 30), 255).save(d / name)
+        images.append(str(d / name))
+    code: int = tool.run(["reread", "--year", "1980", "--cells", str(cells),
+                          "--images", *images, "--out", str(tmp_path / "out")])  # fmt: skip
+    return code
+
+
+@pytest.mark.parametrize(
+    ("names", "match"),
+    [
+        (["p-74-t-01.png", "p-74-t-01.png"], "twice"),  # two copies would overwrite
+        (["t-01.png"], "p-NN-t-KK"),
+        (["Alabama-636730.png"], "p-NN-t-KK"),  # a figure in a file name
+    ],
+)
+def test_reread_takes_only_distinct_tile_names(
+    tmp_path: Path, names: list[str], match: str
+) -> None:
+    with pytest.raises(tool.InputError, match=match):
+        _reread(tmp_path, "Iowa\tDemocratic\n", names)
+    assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("cells_text", ["Iowa\tColumn 4\n", "Iowa\tDemocratic\t1\n"])
+def test_reread_reads_the_cell_file_strictly(tmp_path: Path, cells_text: str) -> None:
+    with pytest.raises(tool.InputError, match="cell file"):
+        _reread(tmp_path, cells_text, ["p-74-t-01.png"])
+    assert not (tmp_path / "out").exists()
+
+
+def _agent() -> tuple[dict[str, str], str]:
     text = (REPO / ".claude" / "agents" / "clerk-scan-reader.md").read_text()
-    front = text.split("---")[1]
-    tools_line = next(line for line in front.splitlines() if line.startswith("tools:"))
-    assert [t.strip() for t in tools_line.split(":", 1)[1].split(",")] == [
-        "Read",
-        "Write",
-    ]
+    _, front, body = text.split("---", 2)
+    fields = {
+        k.strip(): v.strip()
+        for k, _, v in (line.partition(":") for line in front.strip().splitlines())
+    }
+    return fields, body
+
+
+def test_the_reader_agent_may_only_read_and_write() -> None:
+    fields, _ = _agent()
+    assert [t.strip() for t in fields["tools"].split(",")] == ["Read", "Write"]
+
+
+def test_the_reader_agent_pins_its_model() -> None:
+    """The tile caps assume the reader's model (owner ruling on #819 round 1)."""
+    fields, _ = _agent()
+    assert fields["model"] == "claude-sonnet-5-5"
+
+
+def test_the_reader_agent_instructions_carry_no_figure() -> None:
+    """The agent's instructions reach every reader, so they too hold no digit."""
+    _, body = _agent()
+    assert tool.template_problems(body) == []
 
 
 def test_the_comma_tail_cue_reads_the_generated_page_upright(
@@ -767,12 +1048,13 @@ def test_contradicting_comma_tails_refuse_a_page(
 ) -> None:
     """The figures' cue may only refuse: with the evidence, contradicting by > 0.5.
 
-    The first case is 1980 p. 52's pair of scores (upside down, ascender cue +0.39).
+    The first case is 1980 p. 52's pair of scores (upside down, ascender cue +0.39),
+    with its ascender evidence (1,198) raised over the floor the page now fails anyway.
     """
     monkeypatch.setattr(
         tool,
         "upright_cues",
-        lambda a: tool.UprightCues(0.39, 1198.0, tail, tail_weight),
+        lambda a: tool.UprightCues(0.39, 2500.0, tail, tail_weight),
     )
     if refused:
         with pytest.raises(tool.Refused, match="cues disagree"):
@@ -854,7 +1136,165 @@ def test_pad_writes_a_padded_copy_that_match_reads(tmp_path: Path) -> None:
     out = tmp_path / "padded"
     assert tool.run(["pad", "--readers", str(readers), "--out", str(out)]) == 0
     assert (readers / "batch-01.tsv").read_text().endswith("619931\n")  # untouched
-    _, problems = read_reader_files([out / "batch-01.tsv"], states=["Iowa"], pages=62)
+    _, problems = read_reader_files(
+        [out / "r1-batch-01.tsv"], states=["Iowa"], pages=62
+    )
     assert problems == []
     _, before = read_reader_files([readers / "batch-01.tsv"], states=["Iowa"], pages=62)
     assert before  # the unpadded file is refused, which is why pad exists
+
+
+def _readers(root: Path, name: str, files: dict[str, str]) -> Path:
+    d = root / name
+    d.mkdir()
+    for fname, body in files.items():
+        (d / fname).write_text(f"{_HEAD}\n{body}", encoding="utf-8")
+    return d
+
+
+def test_pad_lets_a_later_read_replace_a_state(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A re-read is a fresh batch run; pad keeps the latest read of each state."""
+    first = _readers(tmp_path, "first", {
+        "batch-01.tsv": "Iowa\tcandidate_list\t20\tDemocratic\t619931\n"
+                        "Ohio\tcandidate_list\t40\tDemocratic\t2011621\n",
+    })  # fmt: skip
+    again = _readers(tmp_path, "again", {
+        "batch-01.tsv": "Ohio\tcandidate_list\t40\tDemocratic\t2011621\tthird digit\n",
+    })  # fmt: skip
+    third = _readers(tmp_path, "third", {
+        "batch-01.tsv": "Iowa\tcandidate_list\t20\tDemocratic\t619981\n",
+    })  # fmt: skip
+    out = tmp_path / "padded"
+    argv = ["pad", "--readers", str(first), "--readers", str(again),
+            "--readers", str(third), "--out", str(out)]  # fmt: skip
+    assert tool.run(argv) == 0
+    assert sorted(f.name for f in out.iterdir()) == [
+        "r2-batch-01.tsv", "r3-batch-01.tsv"
+    ]  # fmt: skip
+    assert "Ohio" in (out / "r2-batch-01.tsv").read_text()
+    assert "619981" in (out / "r3-batch-01.tsv").read_text()
+    printed = capsys.readouterr().out
+    assert "Ohio: read again in --readers #2; reads the same" in printed
+    assert "Iowa: read again in --readers #3; READS DIFFERENTLY" in printed
+    assert "r1-batch-01.tsv: every state read again later" in printed
+    for d in (first, again, third):  # the readers' files are never changed
+        assert (d / "batch-01.tsv").read_text().startswith(_HEAD)
+
+
+def test_pad_refuses_a_state_in_two_files_of_one_directory(tmp_path: Path) -> None:
+    d = _readers(tmp_path, "r", {
+        "batch-01.tsv": "Iowa\tcandidate_list\t20\tDemocratic\t619931\n",
+        "batch-02.tsv": "Iowa\tcandidate_list\t20\tDemocratic\t619931\n",
+    })  # fmt: skip
+    with pytest.raises(tool.InputError, match="two files"):
+        tool.run(["pad", "--readers", str(d), "--out", str(tmp_path / "out")])
+    assert not (tmp_path / "out").exists()
+
+
+# --- render into an existing output ----------------------------------------------------
+
+
+def _render(
+    out: Path, pdf: Path, pages: str, image: Image.Image, rotate: int | None = None
+) -> int:
+    code: int = tool.cmd_render(1980, pdf, pages, out, rotate, _raster(image))
+    return code
+
+
+def test_render_adds_a_refused_page_to_its_output(
+    tmp_path: Path, pinned_pdf: Path, table: Image.Image
+) -> None:
+    digits, _ = table_page(labels=False)
+    out = tmp_path / "pages"
+    assert _render(out, pinned_pdf, "73", table) == 0
+    assert _render(out, pinned_pdf, "74", digits) == 1  # refused: figures alone
+    record = json.loads((out / "render.json").read_text())
+    assert [r["page"] for r in record["refused"]] == [74]
+    assert _render(out, pinned_pdf, "74", digits, rotate=0) == 0
+    record = json.loads((out / "render.json").read_text())
+    assert [p["page"] for p in record["pages"]] == [73, 74]
+    assert record["refused"] == []
+    assert record["pages"][1]["rotate_given"] is True
+    assert sorted(f.name for f in out.iterdir()) == [
+        "p-73.png",
+        "p-74.png",
+        "render.json",
+    ]
+
+
+def test_render_refuses_a_page_its_output_already_holds(
+    tmp_path: Path, pinned_pdf: Path, table: Image.Image
+) -> None:
+    out = tmp_path / "pages"
+    assert _render(out, pinned_pdf, "73", table) == 0
+    before = (out / "render.json").read_text()
+    with pytest.raises(tool.Refused, match="already holds"):
+        tool.cmd_render(1980, pinned_pdf, "73-74", out, None, _never)
+    assert (out / "render.json").read_text() == before
+
+
+def test_render_refuses_another_editions_output(
+    tmp_path: Path, pinned_pdf: Path, table: Image.Image
+) -> None:
+    out = tmp_path / "pages"
+    assert _render(out, pinned_pdf, "73", table) == 0
+    record = json.loads((out / "render.json").read_text())
+    record["sha256"] = "0" * 64
+    (out / "render.json").write_text(json.dumps(record))
+    with pytest.raises(tool.InputError, match="not this edition"):
+        tool.cmd_render(1980, pinned_pdf, "74", out, None, _never)
+
+
+def test_render_refuses_an_output_holding_other_files(
+    tmp_path: Path, pinned_pdf: Path, table: Image.Image
+) -> None:
+    out = tmp_path / "pages"
+    assert _render(out, pinned_pdf, "73", table) == 0
+    (out / "notes.txt").write_text("x")
+    with pytest.raises(tool.InputError, match="did not write"):
+        tool.cmd_render(1980, pinned_pdf, "74", out, None, _never)
+
+
+# --- the pin and the exit codes --------------------------------------------------------
+
+
+def test_the_sha256_covers_every_byte_of_a_large_file(tmp_path: Path) -> None:
+    big = tmp_path / "big.pdf"
+    data = bytes(range(256)) * (3 * 4096 + 7)  # a little over 3 MiB
+    big.write_bytes(data)
+    assert tool.sha256_of(big) == hashlib.sha256(data).hexdigest()
+    big.write_bytes(data[:-1] + b"x")  # differs only in its last byte
+    assert tool.sha256_of(big) != hashlib.sha256(data).hexdigest()
+
+
+def test_a_pdf_pinned_for_one_year_is_refused_for_another(
+    tmp_path: Path, pinned_pdf: Path
+) -> None:
+    with pytest.raises(tool.Refused, match="not the catalog's pin for 1976"):
+        tool.cmd_render(1976, pinned_pdf, "56", tmp_path / "out", None, _never)
+
+
+def _main(argv: list[str]) -> int:
+    code: int = tool.main(argv)
+    return code
+
+
+def test_unreadable_inputs_exit_two_not_one(tmp_path: Path) -> None:
+    """Exit 1 means a guard refused; a file that cannot be read is an input error."""
+    missing = tmp_path / "missing.tsv"
+    pages = _pages_dir(tmp_path, [20])
+    batch = ["batch", "--year", "1980", "--pages-dir", str(pages),
+             "--table-pages", "73-74"]  # fmt: skip
+    assert _main([*batch, "--map", str(missing), "--out", str(tmp_path / "o1")]) == 2
+    latin = tmp_path / "latin.tsv"
+    latin.write_bytes(b"Iowa\t20\n\xe9\n")
+    assert _main([*batch, "--map", str(latin), "--out", str(tmp_path / "o2")]) == 2
+    corrupt = tmp_path / "p-74.png"
+    corrupt.write_bytes(b"not a png")
+    tile = ["tile", "--image", str(corrupt), "--label", "0:10", "--header", "0:10",
+            "--body", "10:30", "--figures", "10:40"]  # fmt: skip
+    assert _main([*tile, "--out", str(tmp_path / "o3")]) == 2
+    Image.new("L", (60, 60), 255).save(corrupt)
+    assert _main([*tile, "--out", str(tmp_path / "o4"), "--max-tokens", "-5"]) == 2
