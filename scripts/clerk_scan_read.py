@@ -42,9 +42,9 @@ orchestrator's to keep outside the repo.)
 and no table, import nothing that reads one, and fill the prompt templates only through
 placeholders whose values the script checks: state names and headings carry no digit,
 pages are within the edition and tile numbers two digits, and no value carries a
-control character. A
-template that carries a digit is refused. Each batch gets copies of only its own states'
-page images, and the national-table pages are refused in a section reader's batch.
+control character. A template that carries a digit is refused. Each batch gets copies
+of only its own states' page images, and the national-table pages are refused in a
+section reader's batch.
 **What remains is closed only by instruction** (SKILL.md): an orchestrator who has seen
 the table must not add text to a reader's prompt (a reader is spawned with its
 ``spawn.txt`` line and nothing else), nor spell a figure in words in a state name or
@@ -56,8 +56,9 @@ blank fields restored (a reader's file can lose each line's trailing tabs), into
 directory ``match`` reads in D151 (2)'s six-field form. Given several reader directories
 in order, a state read again in a later one replaces its rows from the earlier ones, so
 a re-read never writes over a reader's file. A re-read that reads a state differently in
-any way (a changed figure, even a doubted one, or an added or dropped line; only the
-text of a doubt is set aside) is reported for the owner.
+any way (a different figure, even where the first read doubted it, or an added or
+dropped line) is reported for the owner; one that gives the same figures reads the same,
+whatever either read doubted.
 
 **Upright and deskew (D150 (1), (3)).** ``render`` refuses a blank page outright. It
 finds a page's quarter turn by comparing the line-scale periodicity of its row and
@@ -1336,8 +1337,9 @@ def _reader_rows(text: str) -> list[list[str]]:
 
 def _reading(rows: Sequence[list[str]]) -> list[tuple[str, ...]]:
     """What a state's rows read: every row's printing, page, label and figure, and a
-    note's text; only the text of a figure row's ``unclear`` (a doubt about a digit)
-    is set aside, so a re-read that settles a doubted digit still reads differently."""
+    note's text. A figure row's ``unclear`` (a doubt about a digit) is set aside: a
+    re-read that gives the same figure without the doubt reads the same, and one that
+    gives a different figure reads differently."""
     return sorted((*r[1:5], r[5] if r[1] == "footnote" else "") for r in rows)
 
 
@@ -1349,8 +1351,9 @@ def cmd_pad(reader_dirs: Sequence[Path], out: Path) -> int:
     never collide. A state read in a later directory (a re-read) replaces its rows from
     every earlier one; each such state is printed with whether the re-read reads its
     lines the same. Any change reads differently, and stops for the owner (owner ruling
-    on #819 round 2): a changed figure, even one the earlier read doubted, a line added
-    or dropped, a changed label or note; only the text of a figure's doubt is set aside.
+    on #819 round 2): a different figure, even where the earlier read doubted it, a line
+    added or dropped, a changed label or note. Only the text of a figure's doubt is set
+    aside, so the same figures read the same whatever either read doubted.
     A state in two files of one directory is refused, as ``match`` would refuse it.
     """
     refuse_inside_checkout(out, "--out")

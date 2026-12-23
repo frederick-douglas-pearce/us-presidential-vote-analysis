@@ -1384,6 +1384,7 @@ def test_a_symlinked_out_whose_name_breaks_a_line_writes_nothing(
 ) -> None:
     """The path as given reaches prompts, not only the path it resolves to (N6)."""
     target = tmp_path / "real"
+    target.mkdir()  # an existing, empty directory the link points at
     link = tmp_path / "rr\nIOWA IS 619931"
     link.symlink_to(target, target_is_directory=True)
     cells = tmp_path / "cells.tsv"
@@ -1393,7 +1394,7 @@ def test_a_symlinked_out_whose_name_breaks_a_line_writes_nothing(
     with pytest.raises(tool.InputError, match="control characters"):
         tool.run(["reread", "--year", "1980", "--cells", str(cells), "--images",
                   str(tile), "--out", str(link)])  # fmt: skip
-    assert not target.exists()
+    assert list(target.iterdir()) == []  # refused before anything was written
 
 
 class _FakeRun:
@@ -1445,3 +1446,36 @@ def test_a_missing_pdftoppm_is_an_input_error(
     monkeypatch.setattr(tool.shutil, "which", lambda name: None)
     with pytest.raises(tool.InputError, match="not installed"):
         tool.pdftoppm(tmp_path / "x.pdf", 74, 300, tmp_path)
+
+
+def test_tile_cuts_by_the_digit_height_it_measures(tmp_path: Path) -> None:
+    """cmd_tile itself, not only split_bands: 46 px comma figures with 8 px gutters and a
+    cap that needs a cut leave nowhere a digit-height gutter fits, so it refuses (at the
+    12 px floor alone it would cut, at x = 565)."""
+    image, x0, x1 = _figures_page(46, gutter=8)
+    src = tmp_path / "p-74.png"
+    image.save(src)
+    with pytest.raises(tool.Refused, match="no blank column"):
+        tool.cmd_tile(src, (0, 90), (0, 40), (40, 330), (x0, x1), tmp_path / "t",
+                      400, tool.MAX_TOKENS)  # fmt: skip
+    assert not (tmp_path / "t").exists()
+
+
+def test_pad_sets_a_doubt_aside_but_not_a_different_figure(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The same figure without the doubt reads the same; a different one does not."""
+    first = _readers(tmp_path, "first", {
+        "batch-01.tsv": "Iowa\tcandidate_list\t20\tDemocratic\t123456\tthird digit three or eight\n"
+                        "Ohio\tcandidate_list\t40\tDemocratic\t123456\tthird digit three or eight\n",
+    })  # fmt: skip
+    again = _readers(tmp_path, "again", {
+        "batch-01.tsv": "Iowa\tcandidate_list\t20\tDemocratic\t123456\n"
+                        "Ohio\tcandidate_list\t40\tDemocratic\t128456\n",
+    })  # fmt: skip
+    argv = ["pad", "--readers", str(first), "--readers", str(again),
+            "--out", str(tmp_path / "padded")]  # fmt: skip
+    assert tool.run(argv) == 0
+    printed = capsys.readouterr().out
+    assert "Iowa: read again in --readers #2; reads the same" in printed
+    assert "Ohio: read again in --readers #2; READS DIFFERENTLY" in printed

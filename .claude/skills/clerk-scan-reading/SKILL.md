@@ -136,10 +136,11 @@ templates beside this file (`section-reader.md`, `table-reader.md`), filled only
    ```
 
    `pad` prints each state read again, and whether the new read gives the same labels,
-   figures, lines and notes. Any change reads differently (a figure the first reader
-   doubted, a line the first reader missed), so most re-reads end here: **stop for the
-   owner** where it prints `READS DIFFERENTLY`, with both readers' files. Taking the later
-   read without a ruling would be choosing between two readers.
+   figures, lines and notes. A different figure reads differently, even where the first
+   reader doubted it, and so does a line one read has and the other lacks; the same
+   figures read the same, whatever either reader doubted. **Stop for the owner** where it
+   prints `READS DIFFERENTLY`, with both readers' files: taking the later read without a
+   ruling would be choosing between two readers.
 
 6. **Match:**
 
