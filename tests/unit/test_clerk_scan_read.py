@@ -13,6 +13,7 @@ import hashlib
 import importlib.util
 import json
 import random
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -1298,3 +1299,149 @@ def test_unreadable_inputs_exit_two_not_one(tmp_path: Path) -> None:
     assert _main([*tile, "--out", str(tmp_path / "o3")]) == 2
     Image.new("L", (60, 60), 255).save(corrupt)
     assert _main([*tile, "--out", str(tmp_path / "o4"), "--max-tokens", "-5"]) == 2
+
+
+# --- round 2: the comma lane, tile names, paths as given, pdftoppm ---------------------
+
+
+def _figures_page(size: int, gutter: int) -> tuple[Image.Image, int, int]:
+    """Right-aligned comma-grouped figures in three columns ``gutter`` px apart, so
+    every row's thousands commas line up in one lane. Returns the image and the span
+    of the figure columns."""
+    font = _font(size)
+    image = Image.new("L", (1800, 900), 255)
+    draw = ImageDraw.Draw(image)
+    rnd = random.Random(11)
+    width = int(draw.textlength("8,888,888", font=font))
+    x0 = 100
+    for row in range(14):
+        for col in range(3):
+            text = f"{rnd.randint(1_000_000, 9_999_999):,}"
+            right = x0 + col * (width + gutter) + width
+            draw.text((right - draw.textlength(text, font=font), 60 + row * 55), text,
+                      font=font, fill=0)  # fmt: skip
+    return image, x0, x0 + 3 * width + 2 * gutter
+
+
+@pytest.mark.parametrize("size", [34, 46])
+def test_a_comma_lane_is_never_taken_for_a_gutter(size: int) -> None:
+    """Figures packed with gutters narrower than a digit is tall: no cut (round 2, N1)."""
+    image, x0, x1 = _figures_page(size, gutter=8)
+    runs = tool.tallest_dark_run_per_column(image, [(40, 880)])
+    height = tool.digit_height(runs, x0, x1)
+    assert height > tool.MAX_DOT_RUN
+    with pytest.raises(tool.Refused, match="no blank column"):
+        tool.split_bands(runs, x0, x1, (x1 - x0) // 2, max(tool.MIN_BLANK_RUN, height))
+
+
+@pytest.mark.parametrize("size", [34, 46])
+def test_a_gutter_wider_than_a_digit_is_cut_in(size: int) -> None:
+    image, x0, x1 = _figures_page(size, gutter=70)
+    runs = tool.tallest_dark_run_per_column(image, [(40, 880)])
+    height = tool.digit_height(runs, x0, x1)
+    bands = tool.split_bands(
+        runs, x0, x1, (x1 - x0) // 2 + 40, max(tool.MIN_BLANK_RUN, height)
+    )
+    assert len(bands) > 1
+    for cut in (b[0] for b in bands[1:]):
+        assert runs[cut] <= tool.MAX_DOT_RUN
+        assert all(runs[c] <= tool.MAX_DOT_RUN for c in range(cut - 5, cut + 6))
+
+
+def test_tile_records_the_digit_height_it_cut_by(tmp_path: Path) -> None:
+    image, _ = table_page()
+    _, record = _tile(tmp_path, image, max_side=1000, max_tokens=1000)
+    height, min_blank = record["digit_height"], record["min_blank_run"]
+    assert isinstance(height, int) and height > tool.MAX_DOT_RUN
+    assert min_blank == max(tool.MIN_BLANK_RUN, height)
+
+
+def test_a_span_with_no_figure_stroke_cannot_be_measured() -> None:
+    import numpy as np
+
+    with pytest.raises(tool.Refused, match="no figure stroke"):
+        tool.digit_height(np.full(100, 3), 0, 100)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "p-619931-t-01.png",  # a figure as a page number (round 2, N2)
+        "p-80-t-01.png",  # past 1980's 79 pages
+        "p-74-t-123.png",  # a three-digit tile number
+        "p-074-t-01.png",  # not as tile pads it
+        "p-74-t-1.png",
+    ],
+)
+def test_reread_takes_only_tile_names_of_the_edition(tmp_path: Path, name: str) -> None:
+    with pytest.raises(tool.InputError, match="tile"):
+        _reread(tmp_path, "Iowa\tDemocratic\n", [name])
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_symlinked_out_whose_name_breaks_a_line_writes_nothing(
+    tmp_path: Path,
+) -> None:
+    """The path as given reaches prompts, not only the path it resolves to (N6)."""
+    target = tmp_path / "real"
+    link = tmp_path / "rr\nIOWA IS 619931"
+    link.symlink_to(target, target_is_directory=True)
+    cells = tmp_path / "cells.tsv"
+    cells.write_text("Iowa\tDemocratic\n", encoding="utf-8")
+    tile = tmp_path / "p-74-t-01.png"
+    Image.new("L", (30, 30), 255).save(tile)
+    with pytest.raises(tool.InputError, match="control characters"):
+        tool.run(["reread", "--year", "1980", "--cells", str(cells), "--images",
+                  str(tile), "--out", str(link)])  # fmt: skip
+    assert not target.exists()
+
+
+class _FakeRun:
+    """Stands in for subprocess.run: records argv and writes the .pgm pdftoppm would."""
+
+    def __init__(self, returncode: int = 0) -> None:
+        self.argv: list[str] = []
+        self.returncode = returncode
+
+    def __call__(
+        self, argv: list[str], **_: object
+    ) -> subprocess.CompletedProcess[bytes]:
+        self.argv = argv
+        if self.returncode == 0:
+            Image.new("L", (20, 20), 255).save(Path(argv[-1]).with_suffix(".pgm"))
+        return subprocess.CompletedProcess(argv, self.returncode, b"", b"bad page")
+
+
+def test_pdftoppm_reads_an_absolute_pdf_and_writes_under_its_workdir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = _FakeRun()
+    monkeypatch.setattr(tool.shutil, "which", lambda name: "/usr/bin/pdftoppm")
+    monkeypatch.setattr(tool.subprocess, "run", fake)
+    work = tmp_path / "out"
+    work.mkdir()
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "-mono.pdf").write_bytes(b"%PDF")
+    image = tool.pdftoppm(Path("-mono.pdf"), 74, 300, work)
+    assert image.size == (20, 20)
+    pdf_arg, prefix = fake.argv[-2], Path(fake.argv[-1])
+    assert pdf_arg == str((tmp_path / "-mono.pdf").resolve())  # never read as an option
+    assert work.resolve() in prefix.resolve().parents  # scratch under --out, not /tmp
+    assert list(work.iterdir()) == []  # and removed afterwards
+
+
+def test_pdftoppm_failing_is_an_input_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tool.shutil, "which", lambda name: "/usr/bin/pdftoppm")
+    monkeypatch.setattr(tool.subprocess, "run", _FakeRun(returncode=1))
+    with pytest.raises(tool.InputError, match="pdftoppm failed on p. 74"):
+        tool.pdftoppm(tmp_path / "x.pdf", 74, 300, tmp_path)
+
+
+def test_a_missing_pdftoppm_is_an_input_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tool.shutil, "which", lambda name: None)
+    with pytest.raises(tool.InputError, match="not installed"):
+        tool.pdftoppm(tmp_path / "x.pdf", 74, 300, tmp_path)

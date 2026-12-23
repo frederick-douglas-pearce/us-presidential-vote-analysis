@@ -76,10 +76,13 @@ templates beside this file (`section-reader.md`, `table-reader.md`), filled only
    read at 200 dpi or better under the image limits of the reader's model,
    `claude-sonnet-5-5`, as #819 took them (a long edge of 2,576 px and 4,784 visual tokens);
    for a model with the standard limits, pass `--max-side 1568 --max-tokens 1568`. The same
-   limits apply to you when you read the tiles. A heading that spans the gutters leaves
-   nowhere to cut, and `tile` refuses: narrow `--figures` to the columns under one heading
-   group and tile the rest separately. **Stop for the owner** if the table cannot be tiled
-   without cutting a heading or a figure.
+   limits apply to you when you read the tiles. A gutter must be at least as wide as the
+   page's digits are tall (`tiles.json` records both), so the lane the thousands commas
+   leave is never cut at. A heading that spans the gutters leaves nowhere to cut, and
+   `tile` refuses: narrow `--figures` to the columns under one heading group, and tile
+   the rest in a second run into its own directory (`<work>/tiles-NN-2`): each run names
+   its tiles from `t-01`. **Stop for the owner** if the table cannot be tiled without
+   cutting a heading or a figure.
 
 3. **Transcribe the national table from the tiles, and pass its sums.** Write the edition
    directory in the package's format, every cell of the table (`data/clerk/README.md`;
@@ -133,8 +136,10 @@ templates beside this file (`section-reader.md`, `table-reader.md`), filled only
    ```
 
    `pad` prints each state read again, and whether the new read gives the same labels,
-   figures and notes. **Stop for the owner** where it prints `READS DIFFERENTLY`: taking the
-   later read without a ruling would be choosing between two readers.
+   figures, lines and notes. Any change reads differently (a figure the first reader
+   doubted, a line the first reader missed), so most re-reads end here: **stop for the
+   owner** where it prints `READS DIFFERENTLY`, with both readers' files. Taking the later
+   read without a ruling would be choosing between two readers.
 
 6. **Match:**
 
@@ -155,8 +160,8 @@ templates beside this file (`section-reader.md`, `table-reader.md`), filled only
 7. **Resolve the report**, section by section. Never guess a figure, and never edit a reader's
    file or write a reading into one.
    - **review**, by reason:
-     - *doubtful digit*: look at the page image; if it does not settle the digit beyond
-       doubt, read the state again (step 5).
+     - *doubtful digit*: read the state again (step 5). Never settle a digit by your own
+       eye: you have seen the table. If the re-read still doubts it, **stop for the owner**.
      - *ambiguous* (several supports), *two-part cell*, *line shared with* another column,
        *too many lines to search*: look at the images and **stop for the owner** with what
        they show.
@@ -181,8 +186,10 @@ templates beside this file (`section-reader.md`, `table-reader.md`), filled only
 8. **Re-read before any `eye_check`.** A figure printed nowhere in the edition but the
    national table takes `eye_check` only after a second blind reader re-reads it on the table
    (D150 (1)). Write the cells, one `<state><TAB><heading>` per line, and pass the tiles of
-   the page that holds those rows (tiles of several pages may be passed together: their names
-   differ by page):
+   one tile run of the page that holds those rows (tiles of several pages may be passed
+   together: their names differ by page). Where a page was tiled in two runs, cells under
+   the second run's columns go in a separate `reread` with its own `--out`: the two runs'
+   tiles share names, and `reread` refuses a name given twice.
 
    ```
    uv run python scripts/clerk_scan_read.py reread --year <Y> --cells <work>/cells.tsv \

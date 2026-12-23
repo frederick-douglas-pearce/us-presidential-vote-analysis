@@ -41,7 +41,8 @@ orchestrator's to keep outside the repo.)
 ``edition.tsv``'s ``table_pages`` (``--edition-tsv``): they take no edition directory
 and no table, import nothing that reads one, and fill the prompt templates only through
 placeholders whose values the script checks: state names and headings carry no digit,
-pages and tiles are named by integers, and no value carries a control character. A
+pages are within the edition and tile numbers two digits, and no value carries a
+control character. A
 template that carries a digit is refused. Each batch gets copies of only its own states'
 page images, and the national-table pages are refused in a section reader's batch.
 **What remains is closed only by instruction** (SKILL.md): an orchestrator who has seen
@@ -54,7 +55,9 @@ guesses, which its prompt and its agent's instructions forbid.
 blank fields restored (a reader's file can lose each line's trailing tabs), into one
 directory ``match`` reads in D151 (2)'s six-field form. Given several reader directories
 in order, a state read again in a later one replaces its rows from the earlier ones, so
-a re-read never writes over a reader's file.
+a re-read never writes over a reader's file. A re-read that reads a state differently in
+any way (a changed figure, even a doubted one, or an added or dropped line; only the
+text of a doubt is set aside) is reported for the owner.
 
 **Upright and deskew (D150 (1), (3)).** ``render`` refuses a blank page outright. It
 finds a page's quarter turn by comparing the line-scale periodicity of its row and
@@ -145,9 +148,11 @@ TILE_GAP = 10
 #: A band is cut only at a column that is blank over the header and body rows: one
 #: whose dark pixels form no vertical run taller than MAX_DOT_RUN (a leader dot, a speck
 #: of scanner noise, a horizontal rule; a stroke of a figure or a letter is taller),
-#: inside a blank run at least MIN_BLANK_RUN pixels wide (a gutter, not the gap inside
-#: or between digits). 1976's national table prints dot leaders through its empty
-#: cells, so no gutter of it is free of ink.
+#: inside a blank run at least as wide as the page's digits are tall, and never under
+#: MIN_BLANK_RUN pixels (a gutter, not the gap inside or between digits, nor the lane
+#: the thousands commas of right-aligned figures leave, which is narrower than a
+#: digit is tall). 1976's national table prints dot leaders through its empty cells,
+#: so no gutter of it is free of ink.
 MAX_DOT_RUN = 9
 MIN_BLANK_RUN = 12
 
@@ -220,8 +225,9 @@ def control_characters(text: str) -> list[str]:
 
 
 def _check_path_text(path: Path, what: str) -> None:
-    """Refuse a path whose text carries a control character: paths reach prompts."""
-    bad = control_characters(str(path.resolve()))
+    """Refuse a path whose text carries a control character: paths reach prompts.
+    Both the path as given and the path it resolves to are checked."""
+    bad = control_characters(str(path) + str(path.resolve()))
     if bad:
         raise InputError(f"{what} {path!r} holds control characters {bad}")
 
@@ -938,24 +944,43 @@ def tallest_dark_run_per_column(
     return tallest
 
 
+def digit_height(column_run: NDArray[Any], x0: int, x1: int) -> int:
+    """The page's digit stroke height: the median tallest dark run, over the figure
+    columns ``[x0, x1)``, of the columns whose run is taller than a leader dot.
+    Refused where no column is: nothing there to measure a gutter against."""
+    runs = column_run[x0:x1]
+    tall = runs[runs > MAX_DOT_RUN]
+    if tall.size == 0:
+        raise Refused(
+            f"no figure stroke between x={x0} and x={x1} to measure a gutter against; "
+            "check --figures"
+        )
+    return int(np.median(tall))
+
+
 def split_bands(
-    column_run: NDArray[Any], x0: int, x1: int, max_band: int
+    column_run: NDArray[Any],
+    x0: int,
+    x1: int,
+    max_band: int,
+    min_blank: int = MIN_BLANK_RUN,
 ) -> list[tuple[int, int]]:
     """Cut ``[x0, x1)`` into bands no wider than ``max_band``, only at blank columns.
 
     ``column_run`` is each column's tallest vertical run of dark pixels; a column is
     blank when that run is no taller than :data:`MAX_DOT_RUN`. A cut goes at the middle
-    of the widest blank run, at least :data:`MIN_BLANK_RUN` wide, in the right half of
-    each band's allowance. A span with no such run there (a heading or a rule as tall
-    as text, drawn across the columns) is refused rather than cut through a figure or a
-    heading.
+    of the widest blank run, at least ``min_blank`` wide (``tile`` passes the page's
+    digit height, at least :data:`MIN_BLANK_RUN`), in the right half of each band's
+    allowance. A span with no such run there (a heading or a rule as tall as text,
+    drawn across the columns, or figures packed with no gutter wider than a comma lane)
+    is refused rather than cut through a figure or a heading.
     """
     bands: list[tuple[int, int]] = []
     start = x0
     while x1 - start > max_band:
         lo, hi = start + max_band // 2, start + max_band
         blank = column_run[lo:hi] <= MAX_DOT_RUN
-        runs = [r for r in _runs(blank) if r[1] - r[0] >= MIN_BLANK_RUN]
+        runs = [r for r in _runs(blank) if r[1] - r[0] >= min_blank]
         if not runs:
             raise Refused(
                 f"no blank column between x={lo} and x={hi} to cut a band at; narrow "
@@ -1010,7 +1035,9 @@ def cmd_tile(
             f"{TARGET_DPI} dpi under the image limits; tile a shorter --body"
         )
     column_run = tallest_dark_run_per_column(image, (header, body))
-    bands = split_bands(column_run, figures[0], figures[1], max_band)
+    height = digit_height(column_run, figures[0], figures[1])
+    min_blank = max(MIN_BLANK_RUN, height)
+    bands = split_bands(column_run, figures[0], figures[1], max_band, min_blank)
     out = _out_dir(out, "--out")
     tiles = []
     for k, (b0, b1) in enumerate(bands, 1):
@@ -1044,6 +1071,8 @@ def cmd_tile(
         "figures": list(figures),
         "max_side": max_side,
         "max_tokens": max_tokens,
+        "digit_height": height,
+        "min_blank_run": min_blank,
         "tiles": tiles,
     }
     _write_text(out / "tiles.json", json.dumps(record, indent=1) + "\n")
@@ -1203,12 +1232,23 @@ def read_cells(path: Path) -> list[tuple[str, str]]:
 def cmd_reread(year: int, cells_path: Path, images: Sequence[Path], out: Path) -> int:
     """One table re-reader job per cell, before an ``eye_check`` (D150 (1))."""
     refuse_inside_checkout(out, "--out")
-    edition_for(year)
+    edition = edition_for(year)
     cells = read_cells(cells_path)
     for image in images:
-        if not _TILE_IMAGE.fullmatch(image.name) or not image.is_file():
+        m = _TILE_IMAGE.fullmatch(image.name)
+        if not m or not image.is_file():
             raise InputError(
                 f"--images {image} is not a tile file named p-NN-t-KK.png (from tile)"
+            )
+        page, tile_no = int(m.group(1)), int(m.group(2))
+        canonical = page_image_name(year, page, f"-t-{tile_no:02d}")
+        if not (1 <= page <= edition.pages and 1 <= tile_no <= 99) or (
+            image.name != canonical
+        ):
+            raise InputError(
+                f"--images {image.name}: a tile's page must be within the edition's "
+                f"pages 1-{edition.pages} and its tile number two digits, named as "
+                "tile names them"
             )
     names_given = [image.name for image in images]
     twice = sorted({n for n in names_given if names_given.count(n) > 1})
@@ -1295,8 +1335,9 @@ def _reader_rows(text: str) -> list[list[str]]:
 
 
 def _reading(rows: Sequence[list[str]]) -> list[tuple[str, ...]]:
-    """What a state's rows read: printing, page, label and figure, and a note's text;
-    a figure row's ``unclear`` (a doubt about a digit) is left aside."""
+    """What a state's rows read: every row's printing, page, label and figure, and a
+    note's text; only the text of a figure row's ``unclear`` (a doubt about a digit)
+    is set aside, so a re-read that settles a doubted digit still reads differently."""
     return sorted((*r[1:5], r[5] if r[1] == "footnote" else "") for r in rows)
 
 
@@ -1307,8 +1348,10 @@ def cmd_pad(reader_dirs: Sequence[Path], out: Path) -> int:
     ``r<i>-<name>`` for the ``i``-th directory, so two batch runs' ``batch-01.tsv``
     never collide. A state read in a later directory (a re-read) replaces its rows from
     every earlier one; each such state is printed with whether the re-read reads its
-    lines the same (labels, figures and notes; a doubt about a digit aside). A state in
-    two files of one directory is refused, as ``match`` would refuse it.
+    lines the same. Any change reads differently, and stops for the owner (owner ruling
+    on #819 round 2): a changed figure, even one the earlier read doubted, a line added
+    or dropped, a changed label or note; only the text of a figure's doubt is set aside.
+    A state in two files of one directory is refused, as ``match`` would refuse it.
     """
     refuse_inside_checkout(out, "--out")
     padded: list[tuple[int, str, list[list[str]], int]] = []
