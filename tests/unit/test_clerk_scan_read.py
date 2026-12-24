@@ -200,13 +200,59 @@ def test_a_symlinked_directory_into_the_repo_is_refused(tmp_path: Path) -> None:
         tool.refuse_inside_checkout(link / "out", "--out")
 
 
-def test_a_symlinked_file_into_the_repo_is_not_written(tmp_path: Path) -> None:
-    target = REPO / "scan-file-never-created.txt"
+@pytest.mark.parametrize("writer", ["text", "png", "copy"])
+def test_a_symlinked_file_into_the_repo_is_not_written(
+    tmp_path: Path, writer: str
+) -> None:
+    """Each per-file writer guards the file it writes, not only its directory."""
+    target = REPO / "scan-file-never-created.png"
     link = tmp_path / "p-07.png"
     link.symlink_to(target)
-    with pytest.raises(tool.Refused):
-        tool._write_text(link, "x")
-    assert not target.exists()
+    src = tmp_path / "src.png"
+    Image.new("L", (4, 4), 255).save(src)
+    try:
+        with pytest.raises(tool.Refused):
+            if writer == "text":
+                tool._write_text(link, "x")
+            elif writer == "png":
+                tool._save_png(Image.new("L", (4, 4), 255), link)
+            else:
+                tool._copy(src, link)
+        assert not target.exists()
+    finally:
+        # A broken guard writes into the repository: never leave that behind, or
+        # every later run of the suite fails here.
+        target.unlink(missing_ok=True)
+
+
+def test_the_repository_is_a_checkout_without_any_git_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The script's own root is refused by its own branch, even in an export with no
+    .git (an sdist, a tarball), where the ancestor walk finds nothing."""
+    export = tmp_path / "export"
+    export.mkdir()
+    monkeypatch.setattr(tool, "REPO_ROOT", export.resolve())
+    assert tool.checkout_holding(export / "out") == export.resolve()
+
+
+def test_a_clean_link_to_a_name_with_a_line_break_writes_nothing(
+    tmp_path: Path,
+) -> None:
+    """The path a link resolves to reaches nothing the reader sees today, but it is
+    checked too: a clean-looking --out that resolves to a name with a line break."""
+    target = tmp_path / "rr\nIOWA IS 619931"
+    target.mkdir()
+    link = tmp_path / "plain"
+    link.symlink_to(target, target_is_directory=True)
+    cells = tmp_path / "cells.tsv"
+    cells.write_text("Iowa\tDemocratic\n", encoding="utf-8")
+    tile = tmp_path / "p-74-t-01.png"
+    Image.new("L", (30, 30), 255).save(tile)
+    with pytest.raises(tool.InputError, match="control characters"):
+        tool.run(["reread", "--year", "1980", "--cells", str(cells), "--images",
+                  str(tile), "--out", str(link)])  # fmt: skip
+    assert list(target.iterdir()) == []
 
 
 def _pdf(tmp_path: Path) -> Path:
@@ -1479,3 +1525,60 @@ def test_pad_sets_a_doubt_aside_but_not_a_different_figure(
     printed = capsys.readouterr().out
     assert "Iowa: read again in --readers #2; reads the same" in printed
     assert "Ohio: read again in --readers #2; READS DIFFERENTLY" in printed
+
+
+# --- the acceptance gate's survivors ---------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("later", "why"),
+    [
+        (
+            "Iowa\tfootnote\t21\t4\t\tIncludes 749 votes for Communist Party.\n",
+            "a note's text changed",
+        ),
+        (
+            "Iowa\tcandidate_list\t20\tDemocratic\t619931\t\n" * 2,
+            "a line read twice",
+        ),
+    ],
+)
+def test_pad_reads_a_changed_note_or_a_repeated_line_differently(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], later: str, why: str
+) -> None:
+    first_body = "Iowa\tcandidate_list\t20\tDemocratic\t619931\t\n"
+    if "footnote" in later:
+        first_body += (
+            "Iowa\tfootnote\t21\t4\t\tIncludes 738 votes for Communist Party.\n"
+        )
+        later = "Iowa\tcandidate_list\t20\tDemocratic\t619931\t\n" + later
+    first = _readers(tmp_path, "first", {"batch-01.tsv": first_body})
+    again = _readers(tmp_path, "again", {"batch-01.tsv": later})
+    argv = ["pad", "--readers", str(first), "--readers", str(again),
+            "--out", str(tmp_path / "padded")]  # fmt: skip
+    assert tool.run(argv) == 0
+    assert "Iowa: read again in --readers #2; READS DIFFERENTLY" in (
+        capsys.readouterr().out
+    ), why
+
+
+def test_pdftoppm_refuses_a_workdir_in_a_checkout_before_running(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clone = tmp_path / "clone"
+    (clone / ".git").mkdir(parents=True)
+    fake = _FakeRun()
+    monkeypatch.setattr(tool.shutil, "which", lambda name: "/usr/bin/pdftoppm")
+    monkeypatch.setattr(tool.subprocess, "run", fake)
+    with pytest.raises(tool.Refused, match="lies in the git checkout"):
+        tool.pdftoppm(tmp_path / "x.pdf", 1, 300, clone / "out")
+    assert fake.argv == []  # pdftoppm never ran
+
+
+def test_a_page_whose_turn_is_unclear_is_refused(
+    table: Image.Image, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The turn gate itself, apart from the later upright and skew gates."""
+    monkeypatch.setattr(tool, "turn_class", lambda image, limit: (0, 1.2))
+    with pytest.raises(tool.Refused, match="across or down"):
+        tool.set_upright(table, None)
