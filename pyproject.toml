@@ -67,6 +67,13 @@ dev = [
     # and no run fetches one. Pinned exactly: the axe-core version is part of what a
     # baseline (#516) records.
     "axe-playwright-python==0.1.9",
+    # The scanned-edition reading aid (scripts/clerk_scan_read.py, #819) images pages
+    # with Pillow and numpy. Both already arrive through the base dependencies
+    # (matplotlib, pandas); declared here, as pyyaml is, rather than relied on
+    # transitively. Pillow 10.1 is the first whose default font is FreeType, which the
+    # tests draw their invented pages with.
+    "pillow>=10.1",
+    "numpy>=1.26",
 ]
 
 # The API container's serve-time closure (D033). `usvote/api/` imports ONLY
@@ -162,6 +169,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
 # and that tool's AT-SPI helper joined in #678, for the same reason (D131).
 # `scripts/clerk_crosscheck.py` joined in #733: its tests load it by path, and it
 # computes the Clerk-vs-MIT figures written into the overlap research file.
+# `scripts/clerk_scan_read.py` joined in #819 for the same reason: its tests load it by
+# path, and it decides which page images a blind reader is given.
 files = [
     "src",
     "tests",
@@ -173,6 +182,7 @@ files = [
     "scripts/a11y_manual.py",
     "scripts/a11y_atspi_dump.py",
     "scripts/clerk_crosscheck.py",
+    "scripts/clerk_scan_read.py",
 ]
 # Pragmatic strictness (issue #19): require annotations and surface the common
 # unsoundness (implicit Optional, unreachable code, silently-Any returns, stale
