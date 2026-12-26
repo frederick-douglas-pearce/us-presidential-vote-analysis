@@ -30,7 +30,8 @@ is checked before any figure is used (:func:`read_reader_files`).
   label resolves agrees with the edition's residual catch-all, its one non-write-in
   catch-all column, and is listed in the report. A listing catch-all, "Other
   (<list>)" whose list names catch-all headings (:func:`listed_catch_alls`, D152), is
-  never the residual, and the headings its list names resolve to it.
+  never the residual, and the headings its list names, and a bare "Other", resolve
+  to it.
 - An alias agrees for a match, the ``total`` cell's included, only where the figure is
   printed once in that printing.
 - A figure is a ``second_reading`` where, in the first printing of
@@ -118,8 +119,13 @@ WRITE_IN_HEADINGS: frozenset[str] = frozenset({"writein", "writeins"})
 #: A listing catch-all heading, normalized: "Other (<list>)", whose comma-separated
 #: list names catch-all headings and may end in "etc" (1984 and 1988's "Other
 #: (Scattering, Write-ins, etc.)", D152). It is write-in-class: never the residual,
-#: and each catch-all heading its list names maps to it ahead of the residual.
+#: and each catch-all heading its list names, and its head word
+#: (:data:`LISTING_HEAD_WORD`), map to it ahead of the residual.
 LISTING_CATCH_ALL = re.compile(r"other \((?P<list>[^()]+)\)")
+#: The heading a listing catch-all prints before its list: a state section's bare
+#: "Other" line is its line (1984's 20 of 20, D152). "Others" and "All others" stay
+#: with the residual.
+LISTING_HEAD_WORD = "other"
 
 
 def listed_catch_alls(heading: str) -> frozenset[str]:
@@ -526,7 +532,7 @@ class _Edition:
                 if text:
                     self._key(norm_label(text), c.column_id)
         for column_id, words in listing.items():
-            for word in sorted(words):
+            for word in sorted(words | {LISTING_HEAD_WORD}):
                 self._key(word, column_id)
         for heading in sorted(CATCH_ALL_HEADINGS):
             target = (
