@@ -28,7 +28,9 @@ is checked before any figure is used (:func:`read_reader_files`).
   the catch-all headings (:data:`CATCH_ALL_HEADINGS`), and a per-edition alias file
   passed by argument and kept outside the repository (:func:`read_aliases`). A line no
   label resolves agrees with the edition's residual catch-all, its one non-write-in
-  catch-all column, and is listed in the report.
+  catch-all column, and is listed in the report. A listing catch-all, "Other
+  (<list>)" whose list names catch-all headings (:func:`listed_catch_alls`, D152), is
+  never the residual, and the headings its list names resolve to it.
 - An alias agrees for a match, the ``total`` cell's included, only where the figure is
   printed once in that printing.
 - A figure is a ``second_reading`` where, in the first printing of
@@ -113,6 +115,29 @@ CATCH_ALL_HEADINGS: frozenset[str] = frozenset(
     }
 )
 WRITE_IN_HEADINGS: frozenset[str] = frozenset({"writein", "writeins"})
+#: A listing catch-all heading, normalized: "Other (<list>)", whose comma-separated
+#: list names catch-all headings and may end in "etc" (1984 and 1988's "Other
+#: (Scattering, Write-ins, etc.)", D152). It is write-in-class: never the residual,
+#: and each catch-all heading its list names maps to it ahead of the residual.
+LISTING_CATCH_ALL = re.compile(r"other \((?P<list>[^()]+)\)")
+
+
+def listed_catch_alls(heading: str) -> frozenset[str]:
+    """The catch-all headings a normalized listing catch-all heading names, or the
+    empty set where ``heading`` is not one: every item of its list must be a
+    :data:`CATCH_ALL_HEADINGS` entry, except a last "etc". A list naming either
+    write-in heading names both."""
+    m = LISTING_CATCH_ALL.fullmatch(heading)
+    if not m:
+        return frozenset()
+    items = [x.strip() for x in m["list"].split(",")]
+    if items and items[-1] in ("etc", "etc."):
+        items.pop()
+    if not items or any(x not in CATCH_ALL_HEADINGS for x in items):
+        return frozenset()
+    words = frozenset(items)
+    return words | WRITE_IN_HEADINGS if words & WRITE_IN_HEADINGS else words
+
 #: The alias file's header (D151).
 ALIAS_HEADER: tuple[str, ...] = ("state", "label", "column_id")
 #: The normalized label of a printing's total line.
@@ -476,24 +501,33 @@ class _Edition:
         self.headings = {c.column_id: c.heading for c in popular}
         self.keys: dict[str, str] = {}
         self.problems: list[str] = []
+        plain = [c for c in popular if not c.party_printed and not c.candidate]
+        listing = {
+            c.column_id: words
+            for c in plain
+            if (words := listed_catch_alls(norm_label(c.heading)))
+        }
         self.catch_alls = [
             c.column_id
-            for c in popular
-            if norm_label(c.heading) in CATCH_ALL_HEADINGS
-            and not c.party_printed
-            and not c.candidate
+            for c in plain
+            if norm_label(c.heading) in CATCH_ALL_HEADINGS or c.column_id in listing
         ]
         write_ins = [
             c
             for c in self.catch_alls
             if norm_label(self.headings[c]) in WRITE_IN_HEADINGS
         ]
-        residuals = [c for c in self.catch_alls if c not in write_ins]
+        residuals = [
+            c for c in self.catch_alls if c not in write_ins and c not in listing
+        ]
         self.residual = residuals[0] if len(residuals) == 1 else None
         for c in popular:
             for text in (c.heading, c.party_printed):
                 if text:
                     self._key(norm_label(text), c.column_id)
+        for column_id, words in listing.items():
+            for word in sorted(words):
+                self._key(word, column_id)
         for heading in sorted(CATCH_ALL_HEADINGS):
             target = (
                 (write_ins[0] if len(write_ins) == 1 else None)
