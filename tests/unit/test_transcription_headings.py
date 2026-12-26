@@ -243,7 +243,7 @@ D150_HEADING_CODES: dict[str, frozenset[str]] = {
 def test_the_1976_1996_heading_codes_follow_d150() -> None:
     entries = {k: v for k, v in CLERK_HEADING_MAP.items() if 1976 <= k[0] <= 1996}
     assert entries, "no 1976–1996 heading-map entry"
-    assert {k[0] for k in entries} >= {1980}
+    assert {k[0] for k in entries} >= {1980, 1984}
     assert not {k for k in entries if k[0] == 1976}
     assert {
         (year, heading): entry.codes for (year, heading), entry in entries.items()
@@ -253,3 +253,6 @@ def test_the_1976_1996_heading_codes_follow_d150() -> None:
     }
     assert entries[(1980, "American")].codes == frozenset()
     assert entries[(1980, "American Independent")].codes == frozenset()
+    for heading in ("Populist", "American", "Other Parties",
+                    "Other (Scattering, Write-ins, etc.)"):
+        assert entries[(1984, heading)].codes == frozenset(), heading

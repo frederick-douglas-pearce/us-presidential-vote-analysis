@@ -167,6 +167,14 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(1980, "New Jersey", "cell", "Other", "state_total", "none", "1980 edition, p. 73, note 3 (p. 74)"),  # noqa: E501
     RuledCase(1980, "New York", "cell", "Other", "state_total", "state_total_note", "1980 edition, p. 73, note 4 (p. 74); a line printed apart (D149 (4))"),  # noqa: E501
     RuledCase(1980, "North Dakota", "cell", "Other", "state_total", "none", "1980 edition, p. 73, note 5 (p. 74)"),  # noqa: E501
+    # 1984 (#807, D152): the four Other Parties notes name minor parties; New York's
+    # Conservative and Liberal lines are credited by citation (D149 (4)).
+    RuledCase(1984, "Arkansas", "cell", "Other Parties", "state_total", "none", "1984 edition, p. 69, note 1 (p. 70)"),  # noqa: E501
+    RuledCase(1984, "Iowa", "cell", "Other Parties", "state_total", "none", "1984 edition, p. 69, note 2 (p. 70)"),  # noqa: E501
+    RuledCase(1984, "Kentucky", "cell", "Other Parties", "state_total", "none", "1984 edition, p. 69, note 3 (p. 70)"),  # noqa: E501
+    RuledCase(1984, "New York", "cell", "Democratic", "candidate", "figure_note", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; credited lines (D149 (4))", "Walter F. Mondale"),  # noqa: E501
+    RuledCase(1984, "New York", "cell", "Other Parties", "state_total", "none", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; its nominees' lines credited (D149 (4))"),  # noqa: E501
+    RuledCase(1984, "New York", "cell", "Republican", "candidate", "figure_note", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; credited lines (D149 (4))", "Ronald Reagan"),  # noqa: E501
     RuledCase(2000, "Alabama", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 1"),  # noqa: E501
     RuledCase(2000, "Arizona", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 2"),  # noqa: E501
     RuledCase(2000, "California", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 3"),  # noqa: E501
@@ -412,10 +420,12 @@ class CreditedLine:
 #: Every credited line (D149). Each New York 2004–2024 line the edition's candidate
 #: list labels as a nominee's party candidate, credited whole to that nominee with
 #: the figure the edition prints for it, as an owner exception approved line by line
-#: (D141 (5), D143 (5)). 1984–1992 New York's lines join in E17-S10 (#766), tied by
-#: citation.
+#: (D141 (5), D143 (5)). 1984 and 1988 New York's lines (#807) and 1992's (#808) are
+#: owner exceptions tied by citation to FEC's *Federal Elections* (D149 (4), D152).
 # fmt: off
 CLERK_CREDITED_LINES: tuple[CreditedLine, ...] = (
+    CreditedLine(1984, "New York", "Other Parties", "Conservative", 288244, "Ronald Reagan", "cited", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; FEC, Federal Elections 84, p. 15 (D149 (4))"),  # noqa: E501
+    CreditedLine(1984, "New York", "Other Parties", "Liberal", 118324, "Walter F. Mondale", "cited", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; FEC, Federal Elections 84, p. 15 (D149 (4))"),  # noqa: E501
     CreditedLine(2004, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 155574, "George W. Bush", "candidate_list", "2004 edition, p. 64, note 24; candidate list p. 38 (D149)"),  # noqa: E501
     CreditedLine(2004, "New York", "Other Parties", "Working Families (Democratic Party Candidate)", 133525, "John F. Kerry", "candidate_list", "2004 edition, p. 64, note 24; candidate list p. 38 (D149)"),  # noqa: E501
     CreditedLine(2012, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 262035, "Mitt Romney", "candidate_list", "2012 edition, p. 72, note 28; candidate list p. 43 (D149)"),  # noqa: E501
