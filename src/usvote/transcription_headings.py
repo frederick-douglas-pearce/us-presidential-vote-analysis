@@ -72,8 +72,9 @@ class HeadingEntry:
 #: (year, printed heading) → its party codes (D147). E17-S9 (#765) adds 2000–2024:
 #: the Democratic, Republican and Libertarian headings to their codes, and every other
 #: heading to the empty set, since no other code in the vocabulary names a party these
-#: editions print (D148). E17-S10a (#766) adds 1980 and E17-S10b (#807) 1984 by the
-#: same rule; 1976 prints candidate columns with no party and takes no key (D150 (4)).
+#: editions print (D148). E17-S10a (#766) adds 1980 and E17-S10b (#807) 1984 and
+#: 1988 by the same rule; 1976 prints candidate columns with no party and takes no key
+#: (D150 (4)).
 # fmt: off
 CLERK_HEADING_MAP: Mapping[tuple[int, str], HeadingEntry] = {
     # 1980 (#766, D150): as 2000–2024; American and American Independent take no code

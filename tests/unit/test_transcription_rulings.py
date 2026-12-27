@@ -721,8 +721,8 @@ def test_recipients_for_a_state_with_no_row_fail_unless_skipped() -> None:
 # ------------------------------------------------------------ credited lines (D149)
 
 #: The credited lines (D149), pinned by a hand-written literal, never read from the
-#: literal it pins: (year, state, candidate, figure). 1984 and 1988 are #807's, 1992
-#: is #808's.
+#: literal it pins: (year, state, candidate, figure). 1984 and 1988 are #807's; 1992's
+#: join when #808 adds them.
 PINNED_CREDITED: frozenset[tuple[int, str, str, int]] = frozenset(
     {
         (1984, "New York", "Ronald Reagan", 288244),

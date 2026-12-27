@@ -152,8 +152,8 @@ templates beside this file (`section-reader.md`, `table-reader.md`), filled only
    An edition that prints both "Other Parties" and "Other (Scattering, Write-ins, etc.)"
    (1984, 1988, 2000–2012) needs no alias for its scattering lines: a heading "Other
    (<list>)" takes the catch-alls it lists and a bare "Other", and Other Parties stays the
-   residual (D152). An alias file (D151 (4)) is needed where the readers' labels do not name a column the way
-   `columns.tsv` does: a candidate-column edition whose headings print no party carries its
+   residual (D152). An alias file (D151 (4)) is needed where the readers' labels do not
+   name a column the way `columns.tsv` does: a candidate-column edition whose headings print no party carries its
    whole party map there (1976), and a party-column edition may need none. **Stop for the
    owner** before an alias row maps a label to a column the label does not itself name (a
    party to its candidate, a state's own label for a line) unless the owner has already ruled

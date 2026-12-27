@@ -472,8 +472,9 @@ the national table (§11.3).
 - Page citations are PDF page numbers, not printed folios.
 - The scanned-edition transcriptions (1976–1996) were checked by column totals, the state sections
   and MIT, not by a row-wise check; a row shift that MIT reproduced would go unseen (§11.5). The
-  committed 1976–1988 editions (#766, #807) are checked row-wise as well: every row adds up to its
-  printed total (`python -m usvote.clerk check`).
+  committed 1976–1988 editions (#766, #807) are checked row-wise as well: every row is added up
+  against its printed total (`python -m usvote.clerk check`), and the one that does not add up,
+  1976 Colorado's, one under its cells, is a `printed_mismatch` constant (D150 (5)).
 - The recapitulation tables were read only where cited; they were not compared for every state.
 - The plan's spot-check that an edition held on both hosts is the same file was not done. No
   edition was fetched from both. (Closed by §13.2, 2026-12-07: all 27 editions on clerk.house.gov are

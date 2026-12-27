@@ -10316,8 +10316,9 @@ every 1980 reading and 381 of 1976's 384 `second_reading`s, contradict none, and
 listing catch-all rule, O2 New York's grain, O3 an owner spot-check), and on the rulings taken
 during the reading: the bare "Other" head word (on the architect's follow-up), Pennsylvania's and
 South Carolina's later reads, New Jersey's two recapitulation readings. The spot-check confirmed
-all 12 figures (2026-12-27). The lines printed apart (7) and the D147 (7) run are put to the owner
-on #807's PR.
+all 12 figures (2026-12-27). The lines printed apart (7) and the D147 (7) run were put to the
+owner on #807's PR and answered there (2026-12-27): the four New York lines approved as credited;
+the run found no problem in either year.
 **Amends:** D151 (4) (by (1)). **Builds:** D141 (5), (7), (11); D143 (1), (5); D148 (5); D149 (3),
 (4), (8); D150 (1), (2), (4).
 **Evidence:** #807's plan and the architect's reviews of it; the 1984 national table (PDF
@@ -10338,8 +10339,8 @@ residual and gave it every catch-all word.
   edition that also prints a plain "Other" column is refused (`match.listed_catch_alls`,
   `LISTING_HEAD_WORD`). Every 1984 state section prints its scattering line as a bare "Other",
   equal to that state's scattering cell (20 of 20 states). D151 (4)'s wording is also corrected
-  to the code's: an alias is refused where its label is already in the label map, a catch-all
-  default included, not only where it collides with a column's own label.
+  to the code's: an alias is refused where its label is already in the label map for another
+  column, a catch-all default included, not only where it collides with a column's own label.
 - **(2) Columns and headings.** Both editions print party columns (§11.3). Democratic and
   Republican are paired with Mondale and Reagan (1984), Dukakis and Bush (1988), by D148 (1).
   The heading map follows D150 (4): Democratic, Republican and Libertarian to their codes, every
@@ -10376,9 +10377,9 @@ residual and gave it every catch-all word.
   the four lines of (5), and D149 (8)'s equation holds for each: the Clerk's cell plus the
   credited line equals MIT's figure. The cross-check rerun reproduces §11.4 (1984 50 of 51,
   1988 49 of 51; New Mexico's Libertarian 3,268 against MIT's 3,368).
-- **(8) Calibration for S10c.** 691 figures (373 and 318), 24 notes.tsv rows (4 and 20); six blind readers an edition
-  of about nine states each. Re-reads: 1984, five states read again after a user-side secrets
-  hook blocked the readers' page reads (a pattern match in the image's base64, since fixed
+- **(8) Calibration for S10c.** 691 figures (373 and 318), 24 notes.tsv rows (4 and 20); six
+  blind readers per edition, of about nine states each. Re-reads: 1984, five states read again
+  after a user-side secrets hook blocked the readers' page reads (a pattern match in the image's base64, since fixed
   outside the repository), Pennsylvania and South Carolina taking the later read by owner
   ruling; 1988, New Jersey read again for two doubted digits. No re-read followed a reader's
   miss, which bears on #826. Rendering: 1984 needed the turn set by eye on 34 of 67 pages and

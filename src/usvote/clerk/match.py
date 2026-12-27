@@ -27,8 +27,9 @@ is checked before any figure is used (:func:`read_reader_files`).
   the edition's ``columns.tsv`` (each popular-vote column's heading and printed party),
   the catch-all headings (:data:`CATCH_ALL_HEADINGS`), and a per-edition alias file
   passed by argument and kept outside the repository (:func:`read_aliases`). A line no
-  label resolves agrees with the edition's residual catch-all, its one non-write-in
-  catch-all column, and is listed in the report. A listing catch-all, "Other
+  label resolves agrees with the edition's residual catch-all, its one catch-all
+  column that is neither a write-in nor a listing catch-all, and is listed in the
+  report. A listing catch-all, "Other
   (<list>)" whose list names catch-all headings (:func:`listed_catch_alls`, D152), is
   never the residual, and the headings its list names, and a bare "Other", resolve
   to it.
@@ -103,7 +104,8 @@ FOOTNOTE = "footnote"
 READER_PRINTINGS: tuple[str, ...] = (*MATCH_PRINTINGS, FOOTNOTE)
 #: Headings that make a popular-vote column with no printed party and no candidate a
 #: catch-all, normalized (:func:`norm_label`). The write-in ones take only labels that
-#: resolve to them; the edition's one other catch-all is the residual.
+#: resolve to them; the edition's one other catch-all that is not a listing catch-all
+#: (:func:`listed_catch_alls`) is the residual.
 CATCH_ALL_HEADINGS: frozenset[str] = frozenset(
     {
         "other",

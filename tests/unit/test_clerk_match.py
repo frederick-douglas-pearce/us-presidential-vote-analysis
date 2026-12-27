@@ -438,6 +438,11 @@ def test_a_listing_catch_all_names_only_catch_all_headings() -> None:
         "writeins",
     }
     assert m.listed_catch_alls("other (scattering)") == {"scattering"}
+    assert m.listed_catch_alls("other (scattering, writein)") == {
+        "scattering",
+        "writein",
+        "writeins",
+    }
     assert m.listed_catch_alls("other (all others, etc)") == {"all others"}
     for heading in (
         "other parties",
@@ -604,6 +609,62 @@ def test_others_in_a_listing_edition_still_goes_to_the_residual(
         "second_reading",
         CL,
     )
+
+
+def test_all_others_in_a_listing_edition_still_goes_to_the_residual(
+    tmp_path: Path,
+) -> None:
+    ed = _edition(
+        tmp_path,
+        [("Iowa", {"dem": "500", "other_parties": "30", "other": "7"})],
+        columns=TWO_CATCH_ALLS,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Democrat", 500),
+                _line("Iowa", CL, 2, "All Others", 30),
+                _line("Iowa", CL, 2, "Scattering", 7),
+            ]
+        },
+    )
+    rows = _rows(_match(ed, readers))
+    assert rows[("Iowa", "other_parties")][:2] == ("second_reading", CL)
+    assert rows[("Iowa", "other")][:2] == ("second_reading", CL)
+
+
+def test_a_party_printed_column_with_a_listing_heading_is_no_catch_all(
+    tmp_path: Path,
+) -> None:
+    """Only a column that prints no party and names no candidate can be a listing
+    catch-all: here "Scattering" stays with the residual, and the column takes only
+    its own heading and party."""
+    columns = (
+        *PARTY[:2],
+        ("other_parties", "Other Parties", "", ""),
+        ("scat", "Other (Scattering)", "Scattering Party", ""),
+    )
+    ed = _edition(
+        tmp_path,
+        [("Iowa", {"dem": "500", "other_parties": "7", "scat": "9"})],
+        columns=columns,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Democrat", 500),
+                _line("Iowa", CL, 2, "Scattering", 7),
+                _line("Iowa", CL, 2, "Scattering Party", 9),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    rows = _rows(result)
+    assert rows[("Iowa", "other_parties")][:2] == ("second_reading", CL)
+    assert rows[("Iowa", "scat")][:2] == ("second_reading", CL)
+    assert result.differs == []
 
 
 def test_a_listing_catch_all_beside_a_plain_other_column_is_refused(
