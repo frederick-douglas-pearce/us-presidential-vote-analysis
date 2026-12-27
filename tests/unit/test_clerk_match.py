@@ -698,6 +698,37 @@ def test_a_candidate_column_with_a_listing_heading_is_no_catch_all(
     assert result.differs_empty == []
 
 
+def test_a_listing_catch_all_line_fuses_into_a_candidate_column(
+    tmp_path: Path,
+) -> None:
+    """A listing catch-all is a catch-all for fusion too: in a candidate-column
+    edition, a line that resolves to it may sum with a candidate's own line, as a line
+    resolving to the residual does (D150 (1), D152)."""
+    columns = (
+        CANDIDATE[0],
+        ("other_parties", "Other Parties", "", ""),
+        ("other", "Other (Scattering, Write-ins, etc.)", "", ""),
+    )
+    ed = _edition(
+        tmp_path,
+        [("Iowa", {"doe": "510"})],
+        columns=columns,
+        column_type="candidate",
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Doe", 500),
+                _line("Iowa", CL, 2, "Write-in", 10),
+            ]
+        },
+    )
+    rows = _rows(_match(ed, readers, fusion=True))
+    assert rows[("Iowa", "doe")][0] == "second_reading"
+    assert rows[("Iowa", "doe")][3] == "Doe 500 + Write-in 10"
+
+
 def test_a_listing_catch_all_beside_a_plain_other_column_is_refused(
     tmp_path: Path,
 ) -> None:
