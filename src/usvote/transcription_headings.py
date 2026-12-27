@@ -72,9 +72,9 @@ class HeadingEntry:
 #: (year, printed heading) → its party codes (D147). E17-S9 (#765) adds 2000–2024:
 #: the Democratic, Republican and Libertarian headings to their codes, and every other
 #: heading to the empty set, since no other code in the vocabulary names a party these
-#: editions print (D148). E17-S10a (#766) adds 1980 and E17-S10b (#807) 1984 and
-#: 1988 by the same rule; 1976 prints candidate columns with no party and takes no key
-#: (D150 (4)).
+#: editions print (D148). E17-S10a (#766) adds 1980, E17-S10b (#807) 1984 and
+#: 1988, and E17-S10c (#808) 1992 by the same rule; 1976 prints candidate columns
+#: with no party and takes no key (D150 (4)).
 # fmt: off
 CLERK_HEADING_MAP: Mapping[tuple[int, str], HeadingEntry] = {
     # 1980 (#766, D150): as 2000–2024; American and American Independent take no code
@@ -121,6 +121,25 @@ CLERK_HEADING_MAP: Mapping[tuple[int, str], HeadingEntry] = {
     (1988, "Socialist Workers"): HeadingEntry(frozenset(), "1988 edition, p. 57"),  # noqa: E501
     (1988, "Other Parties"): HeadingEntry(frozenset(), "1988 edition, p. 57"),  # noqa: E501
     (1988, "Other (Scattering, Write-ins, etc.)"): HeadingEntry(frozenset(), "1988 edition, p. 57"),  # noqa: E501
+    # 1992 (#808, D153): as 1988; "Perot (Independent)" names a person, not a party in
+    # the vocabulary, and takes no code, as "Independent" takes none.
+    (1992, "Democratic"): HeadingEntry(frozenset({"democratic"}), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Republican"): HeadingEntry(frozenset({"republican"}), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Perot (Independent)"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Independent"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Libertarian"): HeadingEntry(frozenset({"libertarian"}), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "New Alliance"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Populist"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Natural Law"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Socialist Workers"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "America First"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Taxpayers"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Grass Roots"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "American"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Independents for Economic Recovery"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Workers World"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Other Parties"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
+    (1992, "Other (Scattering, Write-ins, etc.)"): HeadingEntry(frozenset(), "1992 edition, p. 83"),  # noqa: E501
     (2000, "Democratic"): HeadingEntry(frozenset({"democratic"}), "2000 edition, p. 74"),  # noqa: E501
     (2000, "Republican"): HeadingEntry(frozenset({"republican"}), "2000 edition, p. 74"),  # noqa: E501
     (2000, "Independent"): HeadingEntry(frozenset(), "2000 edition, p. 74"),

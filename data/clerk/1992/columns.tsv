@@ -1,0 +1,20 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_clinton	Bill Clinton	83	electoral			
+ev_bush	George Bush	83	electoral			
+dem	Democratic	83	popular	Democratic	William J. Clinton	ev_clinton
+rep	Republican	83	popular	Republican	George Bush	ev_bush
+perot	Perot (Independent)	83	popular			
+ind	Independent	83	popular	Independent		
+lib	Libertarian	83	popular	Libertarian		
+na	New Alliance	83	popular	New Alliance		
+populist	Populist	83	popular	Populist		
+natural_law	Natural Law	83	popular	Natural Law		
+swp	Socialist Workers	83	popular	Socialist Workers		
+america_first	America First	83	popular	America First		
+taxpayers	Taxpayers	83	popular	Taxpayers		
+grass_roots	Grass Roots	83	popular	Grass Roots		
+american	American	83	popular	American		
+ier	Independents for Economic Recovery	83	popular	Independents for Economic Recovery		
+ww	Workers World	83	popular	Workers World		
+other_parties	Other Parties	83	popular			
+other	Other (Scattering, Write-ins, etc.)	83	popular			

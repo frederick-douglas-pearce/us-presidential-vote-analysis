@@ -195,6 +195,8 @@ PAIRED_NOMINEES: dict[tuple[int, str], tuple[str, str]] = {
     (1984, "rep"): ("Ronald Reagan", "ev_reagan"),
     (1988, "dem"): ("Michael S. Dukakis", "ev_dukakis"),
     (1988, "rep"): ("George Bush", "ev_bush"),
+    (1992, "dem"): ("William J. Clinton", "ev_clinton"),
+    (1992, "rep"): ("George Bush", "ev_bush"),
     (2000, "dem"): ("Albert Gore Jr.", "ev_gore"),
     (2000, "rep"): ("George W. Bush", "ev_bush"),
     (2004, "dem"): ("John F. Kerry", "ev_kerry"),

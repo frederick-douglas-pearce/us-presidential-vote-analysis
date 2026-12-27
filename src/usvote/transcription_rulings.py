@@ -201,6 +201,28 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(1988, "New York", "cell", "Republican", "candidate", "figure_note", "1988 edition, p. 57, note 10 (p. 58); candidate list p. 34; credited lines (D149 (4))", "George Bush"),  # noqa: E501
     RuledCase(1988, "West Virginia", "cell", "Democratic", "candidate", "figure_note", "1988 edition, p. 58, note 1; electoral vote for Bentsen (D141 (7))", "Michael S. Dukakis"),  # noqa: E501
     RuledCase(1988, "West Virginia", "no_figure_candidate", "Lloyd Bentsen", "no_figure", "none", "1988 edition, p. 58, note 1; electoral vote for Bentsen (D141 (7))"),  # noqa: E501
+    # 1992 (#808, D153): the Other Parties notes name minor parties; New York's
+    # Conservative, Right-To-Life and Liberal lines are credited by citation (D149 (4)),
+    # which leaves none of its Other Parties cell uncredited.
+    RuledCase(1992, "California", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 1 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "Colorado", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 2 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "Iowa", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 3 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "Louisiana", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 4 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "Massachusetts", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 5 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "Michigan", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 6 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "Minnesota", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 7 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "Nevada", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 8 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "New Jersey", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 9 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "New Mexico", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 10 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "New York", "cell", "Democratic", "candidate", "figure_note", "1992 edition, p. 83, note 11 (p. 84); candidate list p. 52; credited lines (D149 (4))", "William J. Clinton"),  # noqa: E501
+    RuledCase(1992, "New York", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 83, note 11 (p. 84); candidate list p. 52; its nominees' lines credited (D149 (4))"),  # noqa: E501
+    RuledCase(1992, "New York", "cell", "Republican", "candidate", "figure_note", "1992 edition, p. 83, note 11 (p. 84); candidate list p. 52; credited lines (D149 (4))", "George Bush"),  # noqa: E501
+    RuledCase(1992, "Rhode Island", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 84, note 12 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "South Carolina", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 84, note 13 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "Utah", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 84, note 14 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "Vermont", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 84, note 15 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "Wisconsin", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 84, note 16 (p. 84)"),  # noqa: E501
+    RuledCase(1992, "District of Columbia", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 84, note 17 (p. 84)"),  # noqa: E501
     RuledCase(2000, "Alabama", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 1"),  # noqa: E501
     RuledCase(2000, "Arizona", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 2"),  # noqa: E501
     RuledCase(2000, "California", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 3"),  # noqa: E501
@@ -446,15 +468,18 @@ class CreditedLine:
 #: Every credited line (D149). Each New York 2004–2024 line the edition's candidate
 #: list labels as a nominee's party candidate, credited whole to that nominee with
 #: the figure the edition prints for it, as an owner exception approved line by line
-#: (D141 (5), D143 (5)). 1984 and 1988 New York's lines (#807), and 1992's when #808
-#: adds them, are owner exceptions tied by citation to FEC's *Federal Elections*
-#: (D149 (4), D152).
+#: (D141 (5), D143 (5)). 1984 and 1988 New York's lines (#807) and 1992's (#808) are
+#: owner exceptions tied by citation to FEC's *Federal Elections* (D149 (4), D152,
+#: D153).
 # fmt: off
 CLERK_CREDITED_LINES: tuple[CreditedLine, ...] = (
     CreditedLine(1984, "New York", "Other Parties", "Conservative", 288244, "Ronald Reagan", "cited", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; FEC, Federal Elections 84, p. 15 (D149 (4))"),  # noqa: E501
     CreditedLine(1984, "New York", "Other Parties", "Liberal", 118324, "Walter F. Mondale", "cited", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; FEC, Federal Elections 84, p. 15 (D149 (4))"),  # noqa: E501
     CreditedLine(1988, "New York", "Other Parties", "Conservative", 243457, "George Bush", "cited", "1988 edition, p. 57, note 10 (p. 58); candidate list p. 34; FEC, Federal Elections 88, p. 17 (D149 (4))"),  # noqa: E501
     CreditedLine(1988, "New York", "Other Parties", "Liberal", 92395, "Michael S. Dukakis", "cited", "1988 edition, p. 57, note 10 (p. 58); candidate list p. 34; FEC, Federal Elections 88, p. 17 (D149 (4))"),  # noqa: E501
+    CreditedLine(1992, "New York", "Other Parties", "Conservative", 177000, "George Bush", "cited", "1992 edition, p. 83, note 11 (p. 84); candidate list p. 52; FEC, Federal Elections 92, p. 29 (D149 (4))"),  # noqa: E501
+    CreditedLine(1992, "New York", "Other Parties", "Right-To-Life", 127959, "George Bush", "cited", "1992 edition, p. 83, note 11 (p. 84); candidate list p. 52; FEC, Federal Elections 92, p. 29 (D149 (4))"),  # noqa: E501
+    CreditedLine(1992, "New York", "Other Parties", "Liberal", 97556, "William J. Clinton", "cited", "1992 edition, p. 83, note 11 (p. 84); candidate list p. 52; FEC, Federal Elections 92, p. 29 (D149 (4))"),  # noqa: E501
     CreditedLine(2004, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 155574, "George W. Bush", "candidate_list", "2004 edition, p. 64, note 24; candidate list p. 38 (D149)"),  # noqa: E501
     CreditedLine(2004, "New York", "Other Parties", "Working Families (Democratic Party Candidate)", 133525, "John F. Kerry", "candidate_list", "2004 edition, p. 64, note 24; candidate list p. 38 (D149)"),  # noqa: E501
     CreditedLine(2012, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 262035, "Mitt Romney", "candidate_list", "2012 edition, p. 72, note 28; candidate list p. 43 (D149)"),  # noqa: E501
