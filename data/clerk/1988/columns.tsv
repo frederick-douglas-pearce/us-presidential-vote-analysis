@@ -1,0 +1,14 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_dukakis	Michael Dukakis	57	electoral			
+ev_bentsen	Lloyd Bentsen	57	electoral			
+ev_bush	George Bush	57	electoral			
+dem	Democratic	57	popular	Democratic	Michael S. Dukakis	ev_dukakis
+rep	Republican	57	popular	Republican	George Bush	ev_bush
+lib	Libertarian	57	popular	Libertarian		
+ind	Independent	57	popular	Independent		
+na	New Alliance	57	popular	New Alliance		
+populist	Populist	57	popular	Populist		
+wl	Workers League	57	popular	Workers League		
+swp	Socialist Workers	57	popular	Socialist Workers		
+other_parties	Other Parties	57	popular			
+other	Other (Scattering, Write-ins, etc.)	57	popular			

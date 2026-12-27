@@ -1,0 +1,18 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_mondale	Walter Mondale	69	electoral			
+ev_reagan	Ronald Reagan	69	electoral			
+dem	Democratic	69	popular	Democratic	Walter F. Mondale	ev_mondale
+rep	Republican	69	popular	Republican	Ronald Reagan	ev_reagan
+lib	Libertarian	69	popular	Libertarian		
+ind	Independent	69	popular	Independent		
+citizens	Citizens	69	popular	Citizens		
+populist	Populist	69	popular	Populist		
+alliance	Alliance	69	popular	Alliance		
+comm	Communist	69	popular	Communist		
+swp	Socialist Workers	69	popular	Socialist Workers		
+ww	Workers World	69	popular	Workers World		
+wl	Workers League	69	popular	Workers League		
+american	American	69	popular	American		
+prohibition	Prohibition	69	popular	Prohibition		
+other_parties	Other Parties	69	popular			
+other	Other (Scattering, Write-ins, etc.)	69	popular			

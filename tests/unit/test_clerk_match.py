@@ -423,6 +423,332 @@ def test_with_no_residual_catch_all_an_unknown_label_is_unresolved(
     ]
 
 
+#: 1984 and 1988's two catch-alls (D152): a residual and a listing catch-all.
+TWO_CATCH_ALLS = (
+    *PARTY[:2],
+    ("other_parties", "Other Parties", "", ""),
+    ("other", "Other (Scattering, Write-ins, etc.)", "", ""),
+)
+
+
+def test_a_listing_catch_all_names_only_catch_all_headings() -> None:
+    assert m.listed_catch_alls("other (scattering, writeins, etc.)") == {
+        "scattering",
+        "writein",
+        "writeins",
+    }
+    assert m.listed_catch_alls("other (scattering)") == {"scattering"}
+    assert m.listed_catch_alls("other (scattering, writein)") == {
+        "scattering",
+        "writein",
+        "writeins",
+    }
+    assert m.listed_catch_alls("other (all others, etc)") == {"all others"}
+    for heading in (
+        "other parties",
+        "other",
+        "other (independent)",
+        "other (scattering, independent)",
+        "other (etc.)",
+        "others (scattering)",
+        "other (scattering) (writeins)",
+    ):
+        assert m.listed_catch_alls(heading) == frozenset(), heading
+
+
+def test_a_listing_catch_all_takes_its_listed_labels_and_leaves_the_residual(
+    tmp_path: Path,
+) -> None:
+    """With "Other Parties" and "Other (Scattering, Write-ins, etc.)" both printed, a
+    scattering or write-in line supports the second, an unnamed party's line the
+    first (the residual), and neither is a ``differs`` against the other."""
+    ed = _edition(
+        tmp_path,
+        [
+            ("Alabama", {"dem": "500", "other_parties": "30", "other": "7"}),
+            ("Alaska", {"dem": "200", "other_parties": "40", "other": "9"}),
+        ],
+        columns=TWO_CATCH_ALLS,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Prohibition", 30),
+                _line("Alabama", CL, 2, "Scattering", 7),
+                _line("Alaska", CL, 3, "Democrat", 200),
+                _line("Alaska", CL, 3, "Big Deal", 40),
+                _line("Alaska", CL, 3, "Write-in", 9),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    rows = _rows(result)
+    for state in ("Alabama", "Alaska"):
+        for column in ("other_parties", "other"):
+            assert rows[(state, column)][:2] == ("second_reading", CL), (state, column)
+    assert result.residual_labels == {"Prohibition": ["Alabama"], "Big Deal": ["Alaska"]}
+    assert result.differs == []
+    assert result.differs_empty == []
+
+
+def test_a_listing_catch_all_scattering_line_that_differs_is_its_own_differs(
+    tmp_path: Path,
+) -> None:
+    """A scattering line naming the listing catch-all is listed against that column,
+    never against the residual."""
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"dem": "500", "other_parties": "30", "other": "7"})],
+        columns=TWO_CATCH_ALLS,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Prohibition", 30),
+                _line("Alabama", CL, 2, "Scattering", 8),
+                _line("Alabama", RC, 4, "Scattering", 7),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert _rows(result)[("Alabama", "other")][:2] == ("second_reading", RC)
+    assert [(d.column_id, d.other_figure) for d in result.differs] == [("other", 8)]
+
+
+def test_a_bare_other_line_names_the_listing_catch_all(tmp_path: Path) -> None:
+    """1984's shape (D152): every state prints its scattering line as a bare "Other".
+    It supports the listing catch-all in both printings, beside an Other Parties cell
+    whose named-party lines go to the residual, and is never a ``differs`` there."""
+    ed = _edition(
+        tmp_path,
+        [
+            ("Iowa", {"dem": "500", "other_parties": "892", "other": "1051"}),
+            ("Ohio", {"dem": "200", "other": "9"}),
+        ],
+        columns=TWO_CATCH_ALLS,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Democrat", 500),
+                _line("Iowa", CL, 2, "Big Deal", 892),
+                _line("Iowa", CL, 2, "Other", 1051),
+                _line("Iowa", RC, 4, "Other", 1051),
+                _line("Ohio", RC, 5, "Democrat", 200),
+                _line("Ohio", RC, 5, "Other", 9),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    rows = _rows(result)
+    assert rows[("Iowa", "other")][:2] == ("second_reading", CL)
+    assert rows[("Iowa", "other_parties")][:2] == ("second_reading", CL)
+    assert rows[("Ohio", "other")][:2] == ("second_reading", RC)
+    assert result.residual_labels == {"Big Deal": ["Iowa"]}
+    assert result.differs == []
+    assert result.differs_empty == []
+    assert {r.column_id for r in result.review} == {"total"}
+
+
+def test_a_differing_bare_other_line_is_listed_against_the_listing_catch_all(
+    tmp_path: Path,
+) -> None:
+    ed = _edition(
+        tmp_path,
+        [
+            ("Iowa", {"dem": "500", "other_parties": "30", "other": "7"}),
+            ("Ohio", {"dem": "200"}),
+        ],
+        columns=TWO_CATCH_ALLS,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Democrat", 500),
+                _line("Iowa", CL, 2, "Prohibition", 30),
+                _line("Iowa", CL, 2, "Other", 8),
+                _line("Iowa", RC, 4, "Other", 7),
+                _line("Ohio", CL, 3, "Democrat", 200),
+                _line("Ohio", CL, 3, "Other", 4),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert [(d.state, d.column_id, d.other_figure) for d in result.differs] == [
+        ("Iowa", "other", 8)
+    ]
+    assert [(d.state, d.column_id, d.other_figure) for d in result.differs_empty] == [
+        ("Ohio", "other", 4)
+    ]
+
+
+def test_others_in_a_listing_edition_still_goes_to_the_residual(
+    tmp_path: Path,
+) -> None:
+    ed = _edition(
+        tmp_path,
+        [("Iowa", {"dem": "500", "other_parties": "30"})],
+        columns=TWO_CATCH_ALLS,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Democrat", 500),
+                _line("Iowa", CL, 2, "Others", 30),
+            ]
+        },
+    )
+    assert _rows(_match(ed, readers))[("Iowa", "other_parties")][:2] == (
+        "second_reading",
+        CL,
+    )
+
+
+def test_all_others_in_a_listing_edition_still_goes_to_the_residual(
+    tmp_path: Path,
+) -> None:
+    ed = _edition(
+        tmp_path,
+        [("Iowa", {"dem": "500", "other_parties": "30", "other": "7"})],
+        columns=TWO_CATCH_ALLS,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Democrat", 500),
+                _line("Iowa", CL, 2, "All Others", 30),
+                _line("Iowa", CL, 2, "Scattering", 7),
+            ]
+        },
+    )
+    rows = _rows(_match(ed, readers))
+    assert rows[("Iowa", "other_parties")][:2] == ("second_reading", CL)
+    assert rows[("Iowa", "other")][:2] == ("second_reading", CL)
+
+
+def test_a_party_printed_column_with_a_listing_heading_is_no_catch_all(
+    tmp_path: Path,
+) -> None:
+    """A column that prints a party is no listing catch-all, whatever its heading:
+    "Scattering" stays with the residual, and the column takes only its own heading
+    and party."""
+    columns = (
+        *PARTY[:2],
+        ("other_parties", "Other Parties", "", ""),
+        ("scat", "Other (Scattering)", "Scattering Party", ""),
+    )
+    ed = _edition(
+        tmp_path,
+        [("Iowa", {"dem": "500", "other_parties": "7", "scat": "9"})],
+        columns=columns,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Democrat", 500),
+                _line("Iowa", CL, 2, "Scattering", 7),
+                _line("Iowa", CL, 2, "Scattering Party", 9),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    rows = _rows(result)
+    assert rows[("Iowa", "other_parties")][:2] == ("second_reading", CL)
+    assert rows[("Iowa", "scat")][:2] == ("second_reading", CL)
+    assert result.differs == []
+
+
+def test_a_candidate_column_with_a_listing_heading_is_no_catch_all(
+    tmp_path: Path,
+) -> None:
+    """A column that names a candidate is no listing catch-all, whatever its heading:
+    "Scattering" stays with the residual."""
+    columns = (
+        CANDIDATE[0],
+        ("other_parties", "Other Parties", "", ""),
+        ("scat", "Other (Scattering)", "", "Jane Roe"),
+    )
+    ed = _edition(
+        tmp_path,
+        [("Iowa", {"doe": "500", "other_parties": "7", "scat": "9"})],
+        columns=columns,
+        column_type="candidate",
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Doe", 500),
+                _line("Iowa", CL, 2, "Scattering", 7),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert _rows(result)[("Iowa", "other_parties")][:2] == ("second_reading", CL)
+    assert result.differs == []
+    assert result.differs_empty == []
+
+
+def test_a_listing_catch_all_line_fuses_into_a_candidate_column(
+    tmp_path: Path,
+) -> None:
+    """A listing catch-all is a catch-all for fusion too: in a candidate-column
+    edition, a line that resolves to it may sum with a candidate's own line, as a line
+    resolving to the residual does (D150 (1), D152)."""
+    columns = (
+        CANDIDATE[0],
+        ("other_parties", "Other Parties", "", ""),
+        ("other", "Other (Scattering, Write-ins, etc.)", "", ""),
+    )
+    ed = _edition(
+        tmp_path,
+        [("Iowa", {"doe": "510"})],
+        columns=columns,
+        column_type="candidate",
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Doe", 500),
+                _line("Iowa", CL, 2, "Write-in", 10),
+            ]
+        },
+    )
+    rows = _rows(_match(ed, readers, fusion=True))
+    assert rows[("Iowa", "doe")][0] == "second_reading"
+    assert rows[("Iowa", "doe")][3] == "Doe 500 + Write-in 10"
+
+
+def test_a_listing_catch_all_beside_a_plain_other_column_is_refused(
+    tmp_path: Path,
+) -> None:
+    columns = (*PARTY[:2], ("plain", "Other", "", ""), TWO_CATCH_ALLS[-1])
+    ed = _edition(tmp_path, [("Iowa", {"dem": "500"})], columns=columns)
+    readers = _readers(tmp_path, {"a.tsv": [_line("Iowa", CL, 2, "Democrat", 500)]})
+    result = _match(ed, readers)
+    assert any("share the label 'other'" in p for p in result.refusal), result.refusal
+
+
+def test_a_listing_catch_all_beside_a_write_in_column_is_refused(
+    tmp_path: Path,
+) -> None:
+    columns = (*TWO_CATCH_ALLS, ("writein", "Write-in", "", ""))
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500"})], columns=columns)
+    readers = _readers(tmp_path, {"a.tsv": [_line("Alabama", CL, 2, "Democrat", 500)]})
+    result = _match(ed, readers)
+    assert any("share the label" in p for p in result.refusal), result.refusal
+
+
 def test_a_write_in_column_takes_only_its_own_label(tmp_path: Path) -> None:
     ed = _edition(tmp_path, [("Alabama", {"writein": "6", "other": "4"})])
     readers = _readers(

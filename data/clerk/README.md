@@ -8,8 +8,8 @@ and kept outside the repository (`python -m usvote.clerk corpus`).
 On what footing this material is here, see [`LICENSE`](../../LICENSE) ("On quoted
 material") and D144.
 
-The editions committed here are 1976 and 1980 (E17-S10a, D150), read by eye from the
-scans by D150 (1)'s procedure, and 2000, 2004, 2008, 2012, 2016, 2020 and 2024 (E17-S9,
+The editions committed here are 1976 and 1980 (E17-S10a, D150) and 1984 and 1988
+(E17-S10b, D152), read by eye from the scans by D150 (1)'s procedure, and 2000, 2004, 2008, 2012, 2016, 2020 and 2024 (E17-S9,
 D148), from their text layers. Each transcription story (E17-S9 to S13) adds its editions, and adds each year to
 `TRANSCRIBED_YEARS` in `src/usvote/transcription.py` in the same change.
 `tests/unit/test_transcription.py::test_the_transcribed_years_match_the_committed_editions`
@@ -135,7 +135,8 @@ state whose recipients differ on the cast measure fails the run until the owner 
 
 Two hand-written literals say what a printed heading and a noted figure mean (D141 (9), (10);
 D147). A transcription story adds its year's entries in the change that commits the edition
-(E17-S9's are 2000–2024, D148; E17-S10a's are 1976 and 1980, D150), and
+(E17-S9's are 2000–2024, D148; E17-S10a's are 1976 and 1980, D150; E17-S10b's are 1984
+and 1988, D152), and
 `tests/unit/test_transcription.py::test_every_ruling_literal_year_is_a_transcribed_year`
 refuses an entry for a year not committed here. On an edition whose rulings are not yet
 written (the 1932 test fixture until E17-S13), `check` lists the headings and noted figures

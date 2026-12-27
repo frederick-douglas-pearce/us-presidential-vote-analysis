@@ -10308,3 +10308,83 @@ figure printing the same figure for the same line. On #766's readers, with the a
 #796's PR records, the rules reproduce
 every 1980 reading and 381 of 1976's 384 `second_reading`s, contradict none, and list every
 1976 `differs` constant; the three they miss go to review.
+
+## D152: The Clerk's 1984 and 1988 national tables are transcribed, and `match` learns a listing catch-all (settles E17-S10b)
+
+**Date:** 2026-12-27
+**Status:** Accepted by the owner on 2026-12-26, on #807's plan with the architect's review (O1 the
+listing catch-all rule, O2 New York's grain, O3 an owner spot-check), and on the rulings taken
+during the reading: the bare "Other" head word (on the architect's follow-up), Pennsylvania's and
+South Carolina's later reads, New Jersey's two recapitulation readings. The spot-check confirmed
+all 12 figures (2026-12-27). The lines printed apart (7) were put to the owner and approved
+(2026-12-27), the four New York lines as credited, and the owner's D147 (7) run found no problem
+in either year; both are recorded on #807's PR (#830).
+**Amends:** D151 (4) (by (1)). **Builds:** D141 (5), (7), (11); D143 (1), (5); D148 (5); D149 (3),
+(4), (8); D150 (1), (2), (4).
+**Evidence:** #807's plan and the architect's reviews of it; the 1984 national table (PDF
+pp. 69–70) and state sections (pp. 2–67); the 1988 national table (pp. 57–58) and state sections
+(pp. 2–56); FEC, *Federal Elections 84*, p. 15, and *Federal Elections 88*, p. 17.
+
+**Context.** E17-S10b commits the second pair of scanned editions, the first read end to end with
+#819's skill and #796's `match`. Both editions head an "Other Parties" column and an "Other
+(Scattering, Write-ins, etc.)" column, as 2000–2012 do, and `match` took Other Parties as the
+residual and gave it every catch-all word.
+
+**Decision.**
+- **(1) A listing catch-all (amends D151 (4)).** A popular-vote column with no printed party and
+  no candidate whose heading is "Other (<list>)", every item of the list a catch-all heading
+  (a last "etc." aside), is a listing catch-all: never the residual. The catch-all headings its
+  list names, both write-in spellings where it names either, and its head word, a bare "Other",
+  resolve to it ahead of the residual; "Others" and "All others" stay with the residual, and an
+  edition that also prints a plain "Other" column is refused (`match.listed_catch_alls`,
+  `LISTING_HEAD_WORD`). Every 1984 state section prints its scattering line as a bare "Other",
+  equal to that state's scattering cell (20 of 20 states). D151 (4)'s wording is also corrected
+  to the code's: an alias is refused where its label is already in the label map for another
+  column, a catch-all default included, not only where it collides with a column's own label.
+- **(2) Columns and headings.** Both editions print party columns (§11.3). Democratic and
+  Republican are paired with Mondale and Reagan (1984), Dukakis and Bush (1988), by D148 (1).
+  The heading map follows D150 (4): Democratic, Republican and Libertarian to their codes, every
+  other heading to the empty set, Populist (the vocabulary's is the 1890s party) and American
+  (1856) included; the two catch-alls take an entry to the empty set.
+- **(3) Readings.** 1984: 373 figures, 323 `second_reading` from the candidate list, 50 from the
+  recapitulation. 1988: 318 figures, 266 and 52. No `eye_check`, `single` or `digit_unclear`, no
+  correction constant and no `differs` in either edition; every row and column adds up on the
+  first pass. #732's hand readings of the Democratic, Republican and Total columns
+  (`clerk_work/732/hand_1984.tsv`, `hand_1988.tsv`, outside the repository) are reading 1 for
+  those cells, as D150 (2) set, and agree with this story's reading, 306 of 306. New Jersey 1988's
+  Libertarian (8,421) and New Alliance (5,139) are read from the recapitulation, p. 33 (owner
+  ruling): on the page image the candidate list's figure (p. 31) has a smudged digit, and two
+  blind readers read the recapitulation clearly. The blind readers' files are kept outside the
+  repository in the story's work directory.
+- **(4) Ruled cases.** Every noted Other Parties cell is ruled `state_total` with grain `none`
+  (D148 (5)): 1984 Arkansas, Iowa, Kentucky and New York; 1988's nineteen. 1988 West Virginia's
+  elector for Bentsen is a no-figure entry, paired with a `figure_note` entry on Dukakis's
+  Democratic cell (D141 (7)); its note (p. 58, note 1) sits on Dukakis's electoral-vote cell, the
+  2004 Minnesota shape.
+- **(5) New York's credited lines (D149 (3), (4)).** The national table counts New York's
+  Conservative and Liberal lines in Other Parties (1984 note 4, 1988 note 10); the candidate
+  lists print them under party labels only. *Federal Elections* gives them to the nominees:
+  1984 Conservative 288,244 to Reagan and Liberal 118,324 to Mondale (p. 15); 1988 Conservative
+  243,457 to Bush and Liberal 92,395 to Dukakis (p. 17). Each is a `CreditedLine` with tie
+  `cited`, an owner exception (D141 (5)); the Other Parties cell keeps grain `none`, as
+  2004–2024 New York's do, and each nominee's cell takes a `figure_note`. 1988's Right-to-Life
+  20,497 (Marra) and Workers World 4,179 stay in the state's total as the national table prints
+  them.
+- **(6) Measure and denominator (D140 (1), (2)).** Both title pages print "Showing the highest
+  vote for Presidential electors", D137 (3)'s wording; neither edition defines its totals.
+- **(7) Lines printed apart (D141 (11), D143 (5)).** No candidate-list label ties a line to a
+  nominee in either edition. MIT credits a nominee with a line printed apart only in New York,
+  the four lines of (5), and D149 (8)'s equation holds for each: the Clerk's cell plus the
+  credited line equals MIT's figure. The cross-check rerun reproduces §11.4 (1984 50 of 51,
+  1988 49 of 51; New Mexico's Libertarian 3,268 against MIT's 3,368).
+- **(8) Calibration for S10c.** 691 figures (373 and 318), 24 notes.tsv rows (4 and 20); six
+  blind readers per edition, of about nine states each. Re-reads: 1984, five states read again
+  after a user-side secrets hook blocked the readers' page reads (a pattern match in the
+  image's base64, since fixed outside the repository), Pennsylvania and South Carolina taking
+  the later read by owner ruling; 1988, New Jersey read again for two doubted digits. No re-read followed a reader's
+  miss, which bears on #826. Rendering: 1984 needed the turn set by eye on 34 of 67 pages and
+  1988 on 4 of 56; 1984's p. 47 (House races only, not read) was set upside down unflagged.
+
+**Rationale.** The listing rule puts in one tested place a fact the print repeats across at least
+six editions, where an alias would sit, unchecked, outside the repository once per edition.
+Everything else follows D150 and D151 unchanged.
