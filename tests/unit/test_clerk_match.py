@@ -401,6 +401,79 @@ def test_a_parenthetical_resolves_and_a_conflict_is_unresolved(tmp_path: Path) -
     assert any("whole label and parenthetical disagree" in u for u in result.unresolved)
 
 
+#: 1992's shape (D153): a heading naming a person beside a plain "Independent".
+PEROT = (
+    *PARTY[:2],
+    ("perot", "Perot (Independent)", "", ""),
+    ("ind", "Independent", "Independent", ""),
+    PARTY[3],
+)
+
+
+def test_an_edition_s_own_whole_label_wins_over_its_parenthetical(
+    tmp_path: Path,
+) -> None:
+    """D153: "Perot (Independent)" is a column's own heading, so its parenthetical,
+    which names another column, is not read."""
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"dem": "500", "perot": "183", "ind": "4"})],
+        columns=PEROT,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Perot (Independent)", 183),
+                _line("Alabama", CL, 2, "Independent", 4),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    rows = _rows(result)
+    assert rows[("Alabama", "perot")] == ("second_reading", CL, "2", "")
+    assert rows[("Alabama", "ind")] == ("second_reading", CL, "2", "")
+    assert result.unresolved == []
+    assert result.residual_labels == {}
+
+
+def test_two_columns_printing_the_same_party_are_refused(tmp_path: Path) -> None:
+    """Why 1992's Perot column prints no party (D153): with "Independent" on both
+    columns, the label is shared and the run is refused."""
+    columns = (*PEROT[:2], ("perot", "Perot (Independent)", "Independent", ""), *PEROT[3:])
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500"})], columns=columns)
+    readers = _readers(tmp_path, {"a.tsv": [_line("Alabama", CL, 2, "Democrat", 500)]})
+    result = _match(ed, readers)
+    assert any("share the label 'independent'" in p for p in result.refusal), (
+        result.refusal
+    )
+
+
+def test_a_state_aliased_whole_label_still_conflicts_with_its_parenthetical(
+    tmp_path: Path,
+) -> None:
+    """The whole-label rule (D153) is for the edition's own labels only: a whole
+    label resolved through a state alias still meets its parenthetical."""
+    ed = _edition(tmp_path, [("Alabama", {"dem": "500", "lib": "20", "rep": "9"})])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Republican (Libertarian)", 9),
+                _line("Alabama", CL, 2, "Libertarian", 20),
+            ]
+        },
+    )
+    aliases = _aliases(tmp_path, [("Alabama", "Republican (Libertarian)", "rep")])
+    result = _match(ed, readers, aliases=aliases)
+    assert _review(result)[("Alabama", "rep")] == (
+        "unresolved label Republican (Libertarian)"
+    )
+    assert any("whole label and parenthetical disagree" in u for u in result.unresolved)
+
+
 def test_with_no_residual_catch_all_an_unknown_label_is_unresolved(
     tmp_path: Path,
 ) -> None:
