@@ -57,6 +57,7 @@ DOE, ROE, BYRD = "John Doe", "Richard Roe", "Harry Byrd"
 PINNED_NO_FIGURE: frozenset[tuple[int, str, str]] = frozenset(
     {
         (1976, "Washington", "Ronald Reagan"),
+        (1988, "West Virginia", "Lloyd Bentsen"),
         (2004, "Minnesota", "John Edwards"),
         (2016, "Hawaii", "Bernie Sanders"),
         (2016, "Texas", "Ron Paul"),
@@ -726,6 +727,8 @@ PINNED_CREDITED: frozenset[tuple[int, str, str, int]] = frozenset(
     {
         (1984, "New York", "Ronald Reagan", 288244),
         (1984, "New York", "Walter F. Mondale", 118324),
+        (1988, "New York", "George Bush", 243457),
+        (1988, "New York", "Michael S. Dukakis", 92395),
         (2004, "New York", "George W. Bush", 155574),
         (2004, "New York", "John F. Kerry", 133525),
         (2012, "New York", "Mitt Romney", 262035),
@@ -809,6 +812,8 @@ def test_the_credited_lines_are_pinned_both_ways() -> None:
 PINNED_CITED: dict[tuple[int, str, str], str] = {
     (1984, "New York", "Conservative"): "FEC, Federal Elections 84, p. 15",
     (1984, "New York", "Liberal"): "FEC, Federal Elections 84, p. 15",
+    (1988, "New York", "Conservative"): "FEC, Federal Elections 88, p. 17",
+    (1988, "New York", "Liberal"): "FEC, Federal Elections 88, p. 17",
 }
 
 
@@ -1452,6 +1457,23 @@ PINNED_RULED_1984_1988: frozenset[tuple[int, str, str, str, str, str, str]] = fr
          "figure_note"),
         (1984, "New York", "cell", "Republican", "candidate", "Ronald Reagan",
          "figure_note"),
+        *(
+            (1988, state, "cell", "Other Parties", "state_total", "", "none")
+            for state in (
+                "Alaska", "Arkansas", "Colorado", "Hawaii", "Illinois", "Iowa",
+                "Louisiana", "Minnesota", "New Jersey", "New Mexico", "New York",
+                "North Dakota", "Pennsylvania", "Rhode Island", "South Carolina",
+                "Utah", "Vermont", "Washington", "District of Columbia",
+            )
+        ),
+        (1988, "New York", "cell", "Democratic", "candidate", "Michael S. Dukakis",
+         "figure_note"),
+        (1988, "New York", "cell", "Republican", "candidate", "George Bush",
+         "figure_note"),
+        (1988, "West Virginia", "cell", "Democratic", "candidate",
+         "Michael S. Dukakis", "figure_note"),
+        (1988, "West Virginia", "no_figure_candidate", "Lloyd Bentsen", "no_figure",
+         "", "none"),
     }
 )
 

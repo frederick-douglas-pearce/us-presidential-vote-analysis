@@ -175,6 +175,32 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(1984, "New York", "cell", "Democratic", "candidate", "figure_note", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; credited lines (D149 (4))", "Walter F. Mondale"),  # noqa: E501
     RuledCase(1984, "New York", "cell", "Other Parties", "state_total", "none", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; its nominees' lines credited (D149 (4))"),  # noqa: E501
     RuledCase(1984, "New York", "cell", "Republican", "candidate", "figure_note", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; credited lines (D149 (4))", "Ronald Reagan"),  # noqa: E501
+    # 1988 (#807, D152): the Other Parties notes name minor parties; New York's
+    # Conservative and Liberal lines are credited by citation (D149 (4)); West
+    # Virginia's elector for Bentsen is a no-figure entry (D141 (7)).
+    RuledCase(1988, "Alaska", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 2 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Arkansas", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 3 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Colorado", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 3 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "District of Columbia", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 17 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Hawaii", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 4 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Illinois", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 5 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Iowa", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 6 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Louisiana", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 2 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Minnesota", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 7 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "New Jersey", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 8 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "New Mexico", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 9 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "North Dakota", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 2 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Pennsylvania", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 11 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Rhode Island", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 12 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "South Carolina", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 13 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Utah", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 14 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Vermont", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 15 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "Washington", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 16 (p. 58)"),  # noqa: E501
+    RuledCase(1988, "New York", "cell", "Democratic", "candidate", "figure_note", "1988 edition, p. 57, note 10 (p. 58); candidate list p. 34; credited lines (D149 (4))", "Michael S. Dukakis"),  # noqa: E501
+    RuledCase(1988, "New York", "cell", "Other Parties", "state_total", "none", "1988 edition, p. 57, note 10 (p. 58); candidate list p. 34; its nominees' lines credited (D149 (4))"),  # noqa: E501
+    RuledCase(1988, "New York", "cell", "Republican", "candidate", "figure_note", "1988 edition, p. 57, note 10 (p. 58); candidate list p. 34; credited lines (D149 (4))", "George Bush"),  # noqa: E501
+    RuledCase(1988, "West Virginia", "cell", "Democratic", "candidate", "figure_note", "1988 edition, p. 58, note 1; electoral vote for Bentsen (D141 (7))", "Michael S. Dukakis"),  # noqa: E501
+    RuledCase(1988, "West Virginia", "no_figure_candidate", "Lloyd Bentsen", "no_figure", "none", "1988 edition, p. 58, note 1; electoral vote for Bentsen (D141 (7))"),  # noqa: E501
     RuledCase(2000, "Alabama", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 1"),  # noqa: E501
     RuledCase(2000, "Arizona", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 2"),  # noqa: E501
     RuledCase(2000, "California", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 3"),  # noqa: E501
@@ -426,6 +452,8 @@ class CreditedLine:
 CLERK_CREDITED_LINES: tuple[CreditedLine, ...] = (
     CreditedLine(1984, "New York", "Other Parties", "Conservative", 288244, "Ronald Reagan", "cited", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; FEC, Federal Elections 84, p. 15 (D149 (4))"),  # noqa: E501
     CreditedLine(1984, "New York", "Other Parties", "Liberal", 118324, "Walter F. Mondale", "cited", "1984 edition, p. 69, note 4 (p. 70); candidate list p. 38; FEC, Federal Elections 84, p. 15 (D149 (4))"),  # noqa: E501
+    CreditedLine(1988, "New York", "Other Parties", "Conservative", 243457, "George Bush", "cited", "1988 edition, p. 57, note 10 (p. 58); candidate list p. 34; FEC, Federal Elections 88, p. 17 (D149 (4))"),  # noqa: E501
+    CreditedLine(1988, "New York", "Other Parties", "Liberal", 92395, "Michael S. Dukakis", "cited", "1988 edition, p. 57, note 10 (p. 58); candidate list p. 34; FEC, Federal Elections 88, p. 17 (D149 (4))"),  # noqa: E501
     CreditedLine(2004, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 155574, "George W. Bush", "candidate_list", "2004 edition, p. 64, note 24; candidate list p. 38 (D149)"),  # noqa: E501
     CreditedLine(2004, "New York", "Other Parties", "Working Families (Democratic Party Candidate)", 133525, "John F. Kerry", "candidate_list", "2004 edition, p. 64, note 24; candidate list p. 38 (D149)"),  # noqa: E501
     CreditedLine(2012, "New York", "Other Parties", "Conservative (Republican Party Candidate)", 262035, "Mitt Romney", "candidate_list", "2012 edition, p. 72, note 28; candidate list p. 43 (D149)"),  # noqa: E501

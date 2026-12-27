@@ -109,6 +109,17 @@ CLERK_HEADING_MAP: Mapping[tuple[int, str], HeadingEntry] = {
     (1984, "Prohibition"): HeadingEntry(frozenset(), "1984 edition, p. 69"),  # noqa: E501
     (1984, "Other Parties"): HeadingEntry(frozenset(), "1984 edition, p. 69"),  # noqa: E501
     (1984, "Other (Scattering, Write-ins, etc.)"): HeadingEntry(frozenset(), "1984 edition, p. 69"),  # noqa: E501
+    # 1988 (#807, D152): as 1984.
+    (1988, "Democratic"): HeadingEntry(frozenset({"democratic"}), "1988 edition, p. 57"),  # noqa: E501
+    (1988, "Republican"): HeadingEntry(frozenset({"republican"}), "1988 edition, p. 57"),  # noqa: E501
+    (1988, "Libertarian"): HeadingEntry(frozenset({"libertarian"}), "1988 edition, p. 57"),  # noqa: E501
+    (1988, "Independent"): HeadingEntry(frozenset(), "1988 edition, p. 57"),  # noqa: E501
+    (1988, "New Alliance"): HeadingEntry(frozenset(), "1988 edition, p. 57"),  # noqa: E501
+    (1988, "Populist"): HeadingEntry(frozenset(), "1988 edition, p. 57"),  # noqa: E501
+    (1988, "Workers League"): HeadingEntry(frozenset(), "1988 edition, p. 57"),  # noqa: E501
+    (1988, "Socialist Workers"): HeadingEntry(frozenset(), "1988 edition, p. 57"),  # noqa: E501
+    (1988, "Other Parties"): HeadingEntry(frozenset(), "1988 edition, p. 57"),  # noqa: E501
+    (1988, "Other (Scattering, Write-ins, etc.)"): HeadingEntry(frozenset(), "1988 edition, p. 57"),  # noqa: E501
     (2000, "Democratic"): HeadingEntry(frozenset({"democratic"}), "2000 edition, p. 74"),  # noqa: E501
     (2000, "Republican"): HeadingEntry(frozenset({"republican"}), "2000 edition, p. 74"),  # noqa: E501
     (2000, "Independent"): HeadingEntry(frozenset(), "2000 edition, p. 74"),
