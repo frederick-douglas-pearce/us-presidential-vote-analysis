@@ -29,10 +29,9 @@ is checked before any figure is used (:func:`read_reader_files`).
   passed by argument and kept outside the repository (:func:`read_aliases`). A line no
   label resolves agrees with the edition's residual catch-all, its one catch-all
   column that is neither a write-in nor a listing catch-all, and is listed in the
-  report. A listing catch-all, "Other
-  (<list>)" whose list names catch-all headings (:func:`listed_catch_alls`, D152), is
-  never the residual, and the headings its list names, and a bare "Other", resolve
-  to it.
+  report. A listing catch-all, "Other (<list>)" whose list names catch-all headings
+  (:func:`listed_catch_alls`, D152), is never the residual, and the headings its list
+  names, and a bare "Other", resolve to it.
 - An alias agrees for a match, the ``total`` cell's included, only where the figure is
   printed once in that printing.
 - A figure is a ``second_reading`` where, in the first printing of

@@ -10316,9 +10316,9 @@ every 1980 reading and 381 of 1976's 384 `second_reading`s, contradict none, and
 listing catch-all rule, O2 New York's grain, O3 an owner spot-check), and on the rulings taken
 during the reading: the bare "Other" head word (on the architect's follow-up), Pennsylvania's and
 South Carolina's later reads, New Jersey's two recapitulation readings. The spot-check confirmed
-all 12 figures (2026-12-27). The lines printed apart (7) and the D147 (7) run were put to the
-owner on #807's PR and answered there (2026-12-27): the four New York lines approved as credited;
-the run found no problem in either year.
+all 12 figures (2026-12-27). The lines printed apart (7) were put to the owner and approved
+(2026-12-27), the four New York lines as credited, and the owner's D147 (7) run found no problem
+in either year; both are recorded on #807's PR (#830).
 **Amends:** D151 (4) (by (1)). **Builds:** D141 (5), (7), (11); D143 (1), (5); D148 (5); D149 (3),
 (4), (8); D150 (1), (2), (4).
 **Evidence:** #807's plan and the architect's reviews of it; the 1984 national table (PDF
@@ -10379,9 +10379,9 @@ residual and gave it every catch-all word.
   1988 49 of 51; New Mexico's Libertarian 3,268 against MIT's 3,368).
 - **(8) Calibration for S10c.** 691 figures (373 and 318), 24 notes.tsv rows (4 and 20); six
   blind readers per edition, of about nine states each. Re-reads: 1984, five states read again
-  after a user-side secrets hook blocked the readers' page reads (a pattern match in the image's base64, since fixed
-  outside the repository), Pennsylvania and South Carolina taking the later read by owner
-  ruling; 1988, New Jersey read again for two doubted digits. No re-read followed a reader's
+  after a user-side secrets hook blocked the readers' page reads (a pattern match in the
+  image's base64, since fixed outside the repository), Pennsylvania and South Carolina taking
+  the later read by owner ruling; 1988, New Jersey read again for two doubted digits. No re-read followed a reader's
   miss, which bears on #826. Rendering: 1984 needed the turn set by eye on 34 of 67 pages and
   1988 on 4 of 56; 1984's p. 47 (House races only, not read) was set upside down unflagged.
 

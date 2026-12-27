@@ -637,9 +637,9 @@ def test_all_others_in_a_listing_edition_still_goes_to_the_residual(
 def test_a_party_printed_column_with_a_listing_heading_is_no_catch_all(
     tmp_path: Path,
 ) -> None:
-    """Only a column that prints no party and names no candidate can be a listing
-    catch-all: here "Scattering" stays with the residual, and the column takes only
-    its own heading and party."""
+    """A column that prints a party is no listing catch-all, whatever its heading:
+    "Scattering" stays with the residual, and the column takes only its own heading
+    and party."""
     columns = (
         *PARTY[:2],
         ("other_parties", "Other Parties", "", ""),
@@ -665,6 +665,37 @@ def test_a_party_printed_column_with_a_listing_heading_is_no_catch_all(
     assert rows[("Iowa", "other_parties")][:2] == ("second_reading", CL)
     assert rows[("Iowa", "scat")][:2] == ("second_reading", CL)
     assert result.differs == []
+
+
+def test_a_candidate_column_with_a_listing_heading_is_no_catch_all(
+    tmp_path: Path,
+) -> None:
+    """A column that names a candidate is no listing catch-all, whatever its heading:
+    "Scattering" stays with the residual."""
+    columns = (
+        CANDIDATE[0],
+        ("other_parties", "Other Parties", "", ""),
+        ("scat", "Other (Scattering)", "", "Jane Roe"),
+    )
+    ed = _edition(
+        tmp_path,
+        [("Iowa", {"doe": "500", "other_parties": "7", "scat": "9"})],
+        columns=columns,
+        column_type="candidate",
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Iowa", CL, 2, "Doe", 500),
+                _line("Iowa", CL, 2, "Scattering", 7),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert _rows(result)[("Iowa", "other_parties")][:2] == ("second_reading", CL)
+    assert result.differs == []
+    assert result.differs_empty == []
 
 
 def test_a_listing_catch_all_beside_a_plain_other_column_is_refused(
