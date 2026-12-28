@@ -10395,7 +10395,8 @@ Everything else follows D150 and D151 unchanged.
 **Status:** Accepted by the owner on 2026-12-27, on #808's plan with the architect's review (O1
 the split, O2 the `match` rule, O3 an owner spot-check), and on the three state aliases taken
 during the reading (4). The spot-check confirmed all 12 figures (2026-12-27). The lines printed
-apart (7) and the owner's D147 (7) run are put to the owner on #808's PR (#834).
+apart (7) were put to the owner and approved (2026-12-27), New York's three lines as credited,
+and the owner's D147 (7) run found no problem; both are recorded on #808's PR (#834).
 **Amends:** D151 (4) (by (1)). **Builds:** D141 (5), (11); D143 (1), (5); D148 (5); D149 (3),
 (4), (8); D150 (1), (2), (4); D152.
 **Evidence:** #808's plan and the architect's review of it; the 1992 national table (PDF
