@@ -501,6 +501,34 @@ def test_an_edition_s_own_whole_label_does_not_read_an_aliased_parenthetical(
     assert result.alias_rows_used == []
 
 
+def test_an_edition_s_own_catch_all_label_wins_over_its_parenthetical(
+    tmp_path: Path,
+) -> None:
+    """D153: a listing catch-all's heading is the edition's own label too, so an alias
+    that would resolve its parenthetical elsewhere is never used."""
+    columns = (*PARTY[:3], ("other", "Other (Scattering, Write-ins)", "", ""))
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"dem": "500", "lib": "20", "other": "7"})],
+        columns=columns,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Libertarian", 20),
+                _line("Alabama", CL, 2, "Other (Scattering, Write-ins)", 7),
+            ]
+        },
+    )
+    aliases = _aliases(tmp_path, [("", "Scattering, Write-ins", "lib")])
+    result = _match(ed, readers, aliases=aliases)
+    assert _rows(result)[("Alabama", "other")] == ("second_reading", CL, "2", "")
+    assert result.unresolved == []
+    assert result.alias_rows_used == []
+
+
 def test_two_columns_printing_the_same_party_are_refused(tmp_path: Path) -> None:
     """Why 1992's Perot column prints no party (D153): with "Independent" on both
     columns, the label is shared and the run is refused."""
