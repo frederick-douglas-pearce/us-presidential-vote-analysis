@@ -1,0 +1,17 @@
+key	value
+year	1992
+source_url	https://clerk.house.gov/member_info/electionInfo/1992election.pdf
+sha256	0a4e0ec4eb3ca9d8a900fbcea86eddd5b3b403df5df02f17cae99306ce430648
+citation	Statistics of the Presidential and Congressional Election of November 3, 1992. Office of the Clerk, U.S. House of Representatives; clerk.house.gov, https://clerk.house.gov/member_info/electionInfo/1992election.pdf
+table_title	Electoral Votes for President and Vice President, and Popular Votes for Presidential and Vice-Presidential Electors, Election of Nov. 3, 1992
+table_title_page	83
+table_pages	83-84
+column_type	party
+measure_heading	SHOWING THE HIGHEST VOTE FOR PRESIDENTIAL ELECTORS, AND THE VOTE CAST FOR EACH NOMINEE FOR UNITED STATES SENATOR, REPRESENTATIVE, RESIDENT COMMISSIONER, AND DELEGATE TO THE ONE HUNDRED THIRD CONGRESS, TOGETHER WITH A RECAPITULATION THEREOF, INCLUDING THE ELECTORAL VOTE
+measure_heading_page	1
+denominator_wording	
+denominator_page	
+denominator_note	
+denominator_none	The 1992 edition prints no wording on what its state totals count. The notes on Other Parties cells, which name the parties each cell holds, are quoted in notes.tsv.
+denominator_kind	printed
+denominator_rule	

@@ -22,8 +22,12 @@ is checked before any figure is used (:func:`read_reader_files`).
 
 - A label agrees with a column by exact match after :func:`norm_label`: first the whole
   label, then the text in the one parenthetical that ends it ("Independent
-  (MacBride)"), never the text before it; two answers that differ leave the line
-  unresolved: it is listed in the report and supports no cell. The label map is
+  (MacBride)"), never the text before it. A whole label the edition's own labels hold
+  (the label map below without the alias file, a listing catch-all's words, and the
+  total label) resolves there, and its parenthetical is not read: "Perot
+  (Independent)" is 1992's heading for one column even though "Independent" heads
+  another (D153). Otherwise two answers that differ leave the
+  line unresolved: it is listed in the report and supports no cell. The label map is
   the edition's ``columns.tsv`` (each popular-vote column's heading and printed party),
   the catch-all headings (:data:`CATCH_ALL_HEADINGS`), and a per-edition alias file
   passed by argument and kept outside the repository (:func:`read_aliases`). A line no
@@ -578,6 +582,9 @@ class _Edition:
     def resolve(self, label: str, state: str) -> _Resolved:
         key = norm_label(label)
         whole, whole_alias = self._lookup(key, state)
+        if whole and whole_alias is None:
+            # The edition's own label (D153): its parenthetical is not consulted.
+            return _Resolved(whole, None, False, False)
         inside = _parenthetical(key)
         part, part_alias = self._lookup(inside, state) if inside else (None, None)
         if whole and part and whole != part:

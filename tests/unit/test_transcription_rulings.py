@@ -721,14 +721,17 @@ def test_recipients_for_a_state_with_no_row_fail_unless_skipped() -> None:
 # ------------------------------------------------------------ credited lines (D149)
 
 #: The credited lines (D149), pinned by a hand-written literal, never read from the
-#: literal it pins: (year, state, candidate, figure). 1984 and 1988 are #807's; 1992's
-#: join when #808 adds them.
+#: literal it pins: (year, state, candidate, figure). 1984 and 1988 are #807's, 1992's
+#: #808's.
 PINNED_CREDITED: frozenset[tuple[int, str, str, int]] = frozenset(
     {
         (1984, "New York", "Ronald Reagan", 288244),
         (1984, "New York", "Walter F. Mondale", 118324),
         (1988, "New York", "George Bush", 243457),
         (1988, "New York", "Michael S. Dukakis", 92395),
+        (1992, "New York", "George Bush", 177000),
+        (1992, "New York", "George Bush", 127959),
+        (1992, "New York", "William J. Clinton", 97556),
         (2004, "New York", "George W. Bush", 155574),
         (2004, "New York", "John F. Kerry", 133525),
         (2012, "New York", "Mitt Romney", 262035),
@@ -814,6 +817,9 @@ PINNED_CITED: dict[tuple[int, str, str], str] = {
     (1984, "New York", "Liberal"): "FEC, Federal Elections 84, p. 15",
     (1988, "New York", "Conservative"): "FEC, Federal Elections 88, p. 17",
     (1988, "New York", "Liberal"): "FEC, Federal Elections 88, p. 17",
+    (1992, "New York", "Conservative"): "FEC, Federal Elections 92, p. 29",
+    (1992, "New York", "Right-To-Life"): "FEC, Federal Elections 92, p. 29",
+    (1992, "New York", "Liberal"): "FEC, Federal Elections 92, p. 29",
 }
 
 
@@ -825,7 +831,9 @@ def test_every_cited_credited_line_is_pinned_and_names_its_record() -> None:
     }
     assert cited.keys() == PINNED_CITED.keys()
     for key, record in PINNED_CITED.items():
-        assert record in cited[key], key
+        # The citation's last part names the record exactly: "p. 29" never passes as
+        # "p. 290".
+        assert cited[key].split("; ")[-1] == f"{record} (D149 (4))", key
     assert {c.tie for c in CLERK_CREDITED_LINES if c.year >= 2000} == {
         "candidate_list"
     }
@@ -1484,6 +1492,34 @@ def test_the_1984_1988_ruled_cases_are_pinned_both_ways() -> None:
         for c in CLERK_RULED_CASES
         if c.year in (1984, 1988)
     } == PINNED_RULED_1984_1988
+
+
+#: The 1992 ruled cases (D153), hand-written.
+PINNED_RULED_1992: frozenset[tuple[int, str, str, str, str, str, str]] = frozenset(
+    {
+        *(
+            (1992, state, "cell", "Other Parties", "state_total", "", "none")
+            for state in (
+                "California", "Colorado", "Iowa", "Louisiana", "Massachusetts",
+                "Michigan", "Minnesota", "Nevada", "New Jersey", "New Mexico",
+                "New York", "Rhode Island", "South Carolina", "Utah", "Vermont",
+                "Wisconsin", "District of Columbia",
+            )
+        ),
+        (1992, "New York", "cell", "Democratic", "candidate", "William J. Clinton",
+         "figure_note"),
+        (1992, "New York", "cell", "Republican", "candidate", "George Bush",
+         "figure_note"),
+    }
+)
+
+
+def test_the_1992_ruled_cases_are_pinned_both_ways() -> None:
+    assert {
+        (c.year, c.state, c.locus_kind, c.locus, c.outcome, c.candidate, c.note_grain)
+        for c in CLERK_RULED_CASES
+        if c.year == 1992
+    } == PINNED_RULED_1992
 
 
 def test_the_1976_1980_ruled_cases_are_pinned_both_ways() -> None:

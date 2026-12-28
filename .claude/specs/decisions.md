@@ -10388,3 +10388,87 @@ residual and gave it every catch-all word.
 **Rationale.** The listing rule puts in one tested place a fact the print repeats across at least
 six editions, where an alias would sit, unchecked, outside the repository once per edition.
 Everything else follows D150 and D151 unchanged.
+
+## D153: The Clerk's 1992 national table is transcribed, and an edition's own label wins over its parenthetical in `match` (settles E17-S10c's 1992 edition; 1996 moves to #833)
+
+**Date:** 2026-12-27
+**Status:** Accepted by the owner on 2026-12-27, on #808's plan with the architect's review (O1
+the split, O2 the `match` rule, O3 an owner spot-check), and on the three state aliases taken
+during the reading (4). The spot-check confirmed all 12 figures (2026-12-27). The lines printed
+apart (7) were put to the owner and approved (2026-12-27), New York's three lines as credited,
+and the owner's D147 (7) run found no problem; both are recorded on #808's PR (#834).
+**Amends:** D151 (4) (by (1)). **Builds:** D007; D137 (3); D140 (1), (2); D141 (5), (11);
+D143 (1), (5); D148 (1), (5); D149 (3), (4), (6), (8); D150 (1), (2), (4), (5); D152.
+**Evidence:** #808's plan and the architect's review of it; the 1992 national table (PDF
+pp. 83–84) and state sections (pp. 2–81); FEC, *Federal Elections 92*, p. 29.
+
+**Context.** E17-S10c was to commit the last pair of scanned editions in the 1976–1996 run. The
+owner's 2026-12-17 ruling let it split at plan without a further ruling, and #808's plan took the
+split: 1992 and 1996 together are about 860 figures and 51 notes, and 1996 prints note kinds no
+scanned edition has had (Independent cells holding several candidates' votes, as the 2000, 2004
+and 2012 text editions print; New York's fusion lines inside the nominees' own cells, as 2000 and
+2008 print). 1996 is #833 (E17-S10d). The owner's #806 question on a New York line in a column of
+its own does not arise in 1992 (its lines sit inside Other Parties) and moves to #833, re-framed
+there: 1996's lines sit inside the nominees' own cells.
+
+**Decision.**
+- **(1) An edition's own label wins over its parenthetical (amends D151 (4)).** A reader's whole
+  label, normalized, that the edition's own labels hold (a column's heading or printed party,
+  a listing catch-all's words and head word, the catch-all headings, or the total label), and not
+  through an alias, resolves to
+  that column, and the text in its closing parenthetical is not read. A whole label resolved
+  through an alias still meets its parenthetical, and two answers that differ still leave the
+  line unresolved. 1992 heads one column "Perot (Independent)" beside a plain "Independent";
+  without the rule every state's "Perot (Independent)" line named two columns and supported none.
+  No committed edition's readings change.
+- **(2) Columns and headings.** The edition prints party columns (§11.3). Democratic and
+  Republican are paired with Clinton and Bush by D148 (1). The column the 1992 edition heads
+  "Perot (Independent)" (p. 83) is recorded with no candidate and no printed party: Perot
+  received no electoral votes in 1992 and is not a spine candidate (D007; D149 (6)), so its
+  figures stay in each state's total, and a printed party "Independent" would give two columns
+  one label, which `match` refuses. The heading map follows D150 (4): Democratic, Republican and
+  Libertarian to their codes, every other heading to the empty set, "Perot (Independent)",
+  Populist (the vocabulary's is the 1890s party) and American (1856) included; the two
+  catch-alls take an entry to the empty set.
+- **(3) Readings.** 403 figures: 353 `second_reading` from the candidate list, 50 from the
+  recapitulation. No `eye_check`, `single` or `digit_unclear`, no correction constant and no
+  `differs`; every row and column adds up on the first pass. #730's hand reading of the
+  Democratic, Republican and Total columns (`clerk_work/hand_1992.tsv`, outside the repository)
+  is reading 1 for those cells, as D150 (2) set, and agrees with this story's reading, 153 of
+  153. The blind readers' files are kept outside the repository in the story's work directory.
+- **(4) Three state aliases (owner ruling, 2026-12-27).** Three states print all or part of
+  their Other (Scattering, Write-ins, etc.) cell under a label of their own, and the lines add up
+  to the cell in both printings: Colorado "Unaffiliated" 20; Iowa "Nominated by Petition" 1,753
+  and "Scattering" 741 (2,494); Oregon "Miscellaneous" 2,609 and "Write-in" 1,565 (4,174). Each
+  state's own label (Unaffiliated, Nominated by Petition, Miscellaneous) is aliased to that column
+  for its state; Iowa's "Scattering" and Oregon's "Write-in" resolve to it as D152 (1) sets. The
+  recapitulation's separate lines for Iowa and Oregon are a grouping the table prints as one cell
+  (D150 (5)), not a `differs`.
+- **(5) Ruled cases.** The sixteen noted Other Parties cells other than New York's are ruled
+  `state_total` with grain `none` (D148 (5)).
+- **(6) New York's credited lines (D149 (3), (4)).** The national table counts New York's
+  Conservative, Right-To-Life and Liberal lines in Other Parties (note 11); the candidate list
+  (p. 52) prints them under party labels only. *Federal Elections 92* (p. 29) gives Conservative
+  177,000 and Right-To-Life 127,959 to Bush and Liberal 97,556 to Clinton. Each is a
+  `CreditedLine` with tie `cited`, an owner exception (D141 (5)); the Other Parties cell keeps
+  grain `none` and each nominee's cell takes a `figure_note`. The three lines are the whole
+  cell, 402,515, so nothing of it is left uncredited: E17-S14 (#770) must not assume a credited
+  cell keeps a positive remainder.
+- **(7) Lines printed apart (D141 (11), D143 (5)).** No candidate-list label ties a line to a
+  nominee. MIT credits a nominee with a line printed apart only in New York, the three lines of
+  (6), and D149 (8)'s equation holds for each nominee: the Clerk's cell plus its credited lines
+  equals MIT's figure (Bush 2,041,690 + 304,959 = 2,346,649; Clinton 3,346,894 + 97,556 =
+  3,444,450). The cross-check rerun reproduces §11.4, 47 of 51 (Florida, New York, Virginia and
+  Wisconsin differ).
+- **(8) Measure and denominator (D140 (1), (2)).** The title page prints "Showing the highest
+  vote for Presidential electors", D137 (3)'s wording; the edition does not define its totals.
+- **(9) Calibration for #833.** 403 figures, 17 notes.tsv rows; six blind readers of about nine
+  states each, with no re-read (none for a reader's miss, a doubted digit or a tool failure),
+  which bears on #826. Rendering: 34 of the 84 pages rendered (pp. 1–84 of 88) set upright
+  unaided, p. 84 the one page turned by the script on its own (270°, upright); 50 set by eye, 29
+  at 0° and 21 at 270° (p. 83, the national table, and 20 sideways recapitulations), and 14 of
+  the 50 also tilted 1.5° to 2.4°.
+
+**Rationale.** The whole-label rule reads a label the way the edition prints it: a heading is a
+column's name, and its parenthetical is part of that name, not a second label. Everything else
+follows D150, D151 and D152 unchanged.
