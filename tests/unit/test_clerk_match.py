@@ -438,6 +438,69 @@ def test_an_edition_s_own_whole_label_wins_over_its_parenthetical(
     assert result.residual_labels == {}
 
 
+def test_an_edition_s_own_printed_party_wins_over_its_parenthetical(
+    tmp_path: Path,
+) -> None:
+    """D153: the rule holds for a column's printed party as for its heading."""
+    columns = (
+        *PARTY[:2],
+        ("perot", "Perot", "Perot (Independent)", ""),
+        ("ind", "Independent", "Independent", ""),
+        PARTY[3],
+    )
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"dem": "500", "perot": "183", "ind": "4"})],
+        columns=columns,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Perot (Independent)", 183),
+                _line("Alabama", CL, 2, "Independent", 4),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert _rows(result)[("Alabama", "perot")] == ("second_reading", CL, "2", "")
+    assert result.unresolved == []
+
+
+def test_an_edition_s_own_whole_label_does_not_read_an_aliased_parenthetical(
+    tmp_path: Path,
+) -> None:
+    """D153: an own label's parenthetical is not read at all, so an alias that would
+    resolve it is never used."""
+    columns = (
+        *PARTY[:2],
+        ("perot", "Perot (Ind)", "", ""),
+        ("ind", "Independent", "Independent", ""),
+        PARTY[3],
+    )
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"dem": "500", "perot": "183", "ind": "4"})],
+        columns=columns,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Democrat", 500),
+                _line("Alabama", CL, 2, "Perot (Ind)", 183),
+                _line("Alabama", CL, 2, "Independent", 4),
+            ]
+        },
+    )
+    aliases = _aliases(tmp_path, [("Alabama", "Ind", "ind")])
+    result = _match(ed, readers, aliases=aliases)
+    assert _rows(result)[("Alabama", "perot")] == ("second_reading", CL, "2", "")
+    assert result.unresolved == []
+    assert result.alias_rows_used == []
+
+
 def test_two_columns_printing_the_same_party_are_refused(tmp_path: Path) -> None:
     """Why 1992's Perot column prints no party (D153): with "Independent" on both
     columns, the label is shared and the run is refused."""

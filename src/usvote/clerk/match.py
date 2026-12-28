@@ -22,10 +22,11 @@ is checked before any figure is used (:func:`read_reader_files`).
 
 - A label agrees with a column by exact match after :func:`norm_label`: first the whole
   label, then the text in the one parenthetical that ends it ("Independent
-  (MacBride)"), never the text before it. A whole label the edition's own label map
-  holds (below, the alias file aside) resolves there, and its parenthetical is not
-  read: "Perot (Independent)" is 1992's heading for one column even though
-  "Independent" heads another (D153). Otherwise two answers that differ leave the
+  (MacBride)"), never the text before it. A whole label the edition's own labels hold
+  (the label map below without the alias file, a listing catch-all's words, and the
+  total label) resolves there, and its parenthetical is not read: "Perot
+  (Independent)" is 1992's heading for one column even though "Independent" heads
+  another (D153). Otherwise two answers that differ leave the
   line unresolved: it is listed in the report and supports no cell. The label map is
   the edition's ``columns.tsv`` (each popular-vote column's heading and printed party),
   the catch-all headings (:data:`CATCH_ALL_HEADINGS`), and a per-edition alias file

@@ -831,7 +831,9 @@ def test_every_cited_credited_line_is_pinned_and_names_its_record() -> None:
     }
     assert cited.keys() == PINNED_CITED.keys()
     for key, record in PINNED_CITED.items():
-        assert record in cited[key], key
+        # The citation's last part names the record exactly: "p. 29" never passes as
+        # "p. 290".
+        assert cited[key].split("; ")[-1] == f"{record} (D149 (4))", key
     assert {c.tie for c in CLERK_CREDITED_LINES if c.year >= 2000} == {
         "candidate_list"
     }

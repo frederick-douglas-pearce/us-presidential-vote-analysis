@@ -10397,23 +10397,24 @@ the split, O2 the `match` rule, O3 an owner spot-check), and on the three state 
 during the reading (4). The spot-check confirmed all 12 figures (2026-12-27). The lines printed
 apart (7) were put to the owner and approved (2026-12-27), New York's three lines as credited,
 and the owner's D147 (7) run found no problem; both are recorded on #808's PR (#834).
-**Amends:** D151 (4) (by (1)). **Builds:** D141 (5), (11); D143 (1), (5); D148 (5); D149 (3),
-(4), (8); D150 (1), (2), (4); D152.
+**Amends:** D151 (4) (by (1)). **Builds:** D007; D137 (3); D140 (1), (2); D141 (5), (11);
+D143 (1), (5); D148 (1), (5); D149 (3), (4), (6), (8); D150 (1), (2), (4), (5); D152.
 **Evidence:** #808's plan and the architect's review of it; the 1992 national table (PDF
 pp. 83–84) and state sections (pp. 2–81); FEC, *Federal Elections 92*, p. 29.
 
 **Context.** E17-S10c was to commit the last pair of scanned editions in the 1976–1996 run. The
 owner's 2026-12-17 ruling let it split at plan without a further ruling, and #808's plan took the
 split: 1992 and 1996 together are about 860 figures and 51 notes, and 1996 prints note kinds no
-edition has had (Independent cells holding several candidates' votes; New York's fusion lines
-inside the nominees' own cells). 1996 is #833 (E17-S10d). The owner's #806 question on a New York
+scanned edition has had (Independent cells holding several candidates' votes, as 2000–2012's text
+editions print; New York's fusion lines inside the nominees' own cells, as 2000 and 2008 print). 1996 is #833 (E17-S10d). The owner's #806 question on a New York
 line in a column of its own does not arise in 1992 (its lines sit inside Other Parties) and moves
 to #833, re-framed there: 1996's lines sit inside the nominees' own cells.
 
 **Decision.**
 - **(1) An edition's own label wins over its parenthetical (amends D151 (4)).** A reader's whole
-  label, normalized, that the edition's own label map holds (a column's heading or printed party,
-  a listing catch-all's words, the catch-all headings), and not through an alias, resolves to
+  label, normalized, that the edition's own labels hold (a column's heading or printed party,
+  a listing catch-all's words and head word, the catch-all headings, or the total label), and not
+  through an alias, resolves to
   that column, and the text in its closing parenthetical is not read. A whole label resolved
   through an alias still meets its parenthetical, and two answers that differ still leave the
   line unresolved. 1992 heads one column "Perot (Independent)" beside a plain "Independent";
@@ -10434,11 +10435,12 @@ to #833, re-framed there: 1996's lines sit inside the nominees' own cells.
   Democratic, Republican and Total columns (`clerk_work/hand_1992.tsv`, outside the repository)
   is reading 1 for those cells, as D150 (2) set, and agrees with this story's reading, 153 of
   153. The blind readers' files are kept outside the repository in the story's work directory.
-- **(4) Three state aliases (owner ruling, 2026-12-27).** Three states print part of their
-  Other (Scattering, Write-ins, etc.) cell under a label of their own, and the lines add up to
-  the cell in both printings: Colorado "Unaffiliated" 20; Iowa "Nominated by Petition" 1,753 and
-  "Scattering" 741 (2,494); Oregon "Miscellaneous" 2,609 and "Write-in" 1,565 (4,174). Each label
-  is aliased to that column for its state. The recapitulation's separate lines for Iowa and
+- **(4) Three state aliases (owner ruling, 2026-12-27).** Three states print all or part of
+  their Other (Scattering, Write-ins, etc.) cell under a label of their own, and the lines add up
+  to the cell in both printings: Colorado "Unaffiliated" 20; Iowa "Nominated by Petition" 1,753
+  and "Scattering" 741 (2,494); Oregon "Miscellaneous" 2,609 and "Write-in" 1,565 (4,174). Each
+  state's own label (Unaffiliated, Nominated by Petition, Miscellaneous) is aliased to that column
+  for its state; Iowa's "Scattering" and Oregon's "Write-in" resolve to it as D152 (1) sets. The recapitulation's separate lines for Iowa and
   Oregon are a grouping the table prints as one cell (D150 (5)), not a `differs`.
 - **(5) Ruled cases.** The sixteen noted Other Parties cells other than New York's are ruled
   `state_total` with grain `none` (D148 (5)).
@@ -10460,9 +10462,10 @@ to #833, re-framed there: 1996's lines sit inside the nominees' own cells.
   vote for Presidential electors", D137 (3)'s wording; the edition does not define its totals.
 - **(9) Calibration for #833.** 403 figures, 17 notes.tsv rows; six blind readers of about nine
   states each, with no re-read (none for a reader's miss, a doubted digit or a tool failure),
-  which bears on #826. Rendering: 34 of 84 pages set upright unaided, p. 84 the one page turned
-  by the script on its own (270°, upright); 50 set by eye, 29 at 0°, 21 sideways
-  recapitulations at 270°, 14 of them also tilted 1.5° to 2.4°.
+  which bears on #826. Rendering: 34 of the 84 pages rendered (pp. 1–84 of 88) set upright
+  unaided, p. 84 the one page turned by the script on its own (270°, upright); 50 set by eye, 29
+  at 0° and 21 at 270° (p. 83, the national table, and 20 sideways recapitulations), and 14 of
+  the 50 also tilted 1.5° to 2.4°.
 
 **Rationale.** The whole-label rule reads a label the way the edition prints it: a heading is a
 column's name, and its parenthetical is part of that name, not a second label. Everything else
