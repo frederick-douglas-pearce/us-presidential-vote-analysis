@@ -10405,10 +10405,11 @@ pp. 83–84) and state sections (pp. 2–81); FEC, *Federal Elections 92*, p. 29
 **Context.** E17-S10c was to commit the last pair of scanned editions in the 1976–1996 run. The
 owner's 2026-12-17 ruling let it split at plan without a further ruling, and #808's plan took the
 split: 1992 and 1996 together are about 860 figures and 51 notes, and 1996 prints note kinds no
-scanned edition has had (Independent cells holding several candidates' votes, as 2000–2012's text
-editions print; New York's fusion lines inside the nominees' own cells, as 2000 and 2008 print). 1996 is #833 (E17-S10d). The owner's #806 question on a New York
-line in a column of its own does not arise in 1992 (its lines sit inside Other Parties) and moves
-to #833, re-framed there: 1996's lines sit inside the nominees' own cells.
+scanned edition has had (Independent cells holding several candidates' votes, as the 2000, 2004
+and 2012 text editions print; New York's fusion lines inside the nominees' own cells, as 2000 and
+2008 print). 1996 is #833 (E17-S10d). The owner's #806 question on a New York line in a column of
+its own does not arise in 1992 (its lines sit inside Other Parties) and moves to #833, re-framed
+there: 1996's lines sit inside the nominees' own cells.
 
 **Decision.**
 - **(1) An edition's own label wins over its parenthetical (amends D151 (4)).** A reader's whole
@@ -10440,8 +10441,9 @@ to #833, re-framed there: 1996's lines sit inside the nominees' own cells.
   to the cell in both printings: Colorado "Unaffiliated" 20; Iowa "Nominated by Petition" 1,753
   and "Scattering" 741 (2,494); Oregon "Miscellaneous" 2,609 and "Write-in" 1,565 (4,174). Each
   state's own label (Unaffiliated, Nominated by Petition, Miscellaneous) is aliased to that column
-  for its state; Iowa's "Scattering" and Oregon's "Write-in" resolve to it as D152 (1) sets. The recapitulation's separate lines for Iowa and
-  Oregon are a grouping the table prints as one cell (D150 (5)), not a `differs`.
+  for its state; Iowa's "Scattering" and Oregon's "Write-in" resolve to it as D152 (1) sets. The
+  recapitulation's separate lines for Iowa and Oregon are a grouping the table prints as one cell
+  (D150 (5)), not a `differs`.
 - **(5) Ruled cases.** The sixteen noted Other Parties cells other than New York's are ruled
   `state_total` with grain `none` (D148 (5)).
 - **(6) New York's credited lines (D149 (3), (4)).** The national table counts New York's
