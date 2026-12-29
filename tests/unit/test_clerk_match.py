@@ -1516,6 +1516,208 @@ def test_the_text_before_a_parenthetical_never_resolves_a_label(tmp_path: Path) 
     assert result.residual_labels == {"Democrat (Smith)": ["Alabama"]}
 
 
+#: 1996's shape (D154): party columns beside Independent and the two catch-alls; the
+#: state sections print a line as "<state label> (<party> candidate)".
+CANDIDATE_LABELS = (
+    ("dem", "Democratic", "Democratic", ""),
+    ("rep", "Republican", "Republican", ""),
+    ("ind", "Independent", "Independent", ""),
+    ("reform", "Reform", "Reform", ""),
+    ("tax", "U.S. Taxpayers/Taxpayers", "U.S. Taxpayers/Taxpayers", ""),
+    ("cpf", "Constitution Party of Florida", "Constitution Party of Florida", ""),
+    ("other_parties", "Other Parties", "", ""),
+    ("other", "Other (Scattering, Write-ins, etc.)", "", ""),
+)
+
+
+def _one_line(
+    tmp_path: Path,
+    label: str,
+    cells: Mapping[str, str],
+    figure: int,
+    *,
+    aliases: Sequence[tuple[str, str, str]] = (),
+) -> m.MatchResult:
+    ed = _edition(tmp_path, [("Alabama", cells)], columns=CANDIDATE_LABELS)
+    readers = _readers(tmp_path, {"a.tsv": [_line("Alabama", CL, 2, label, figure)]})
+    return _match(
+        ed, readers, aliases=_aliases(tmp_path, aliases) if aliases else None
+    )
+
+
+@pytest.mark.parametrize(
+    ("label", "column"),
+    [
+        # (a) and (b): the parenthetical's text before " candidate", one trailing
+        # " party" removed (D154).
+        ("Liberal (Democratic candidate)", "dem"),
+        ("Freedom (Reform Party candidate)", "reform"),
+        ("Pacific (reform  CANDIDATE)", "reform"),
+        # (c2) the text before the parenthetical is still never read.
+        ("Democratic (Republican candidate)", "rep"),
+        # Only the one " party" before " candidate" is removed, never one inside the
+        # name (a wrong variant would strip it anywhere and miss the column).
+        ("Florida (Constitution Party of Florida candidate)", "cpf"),
+        # (e3) a text that is a catch-all key resolves there, as the bare label would.
+        ("Scattering (Other candidate)", "other"),
+        ("Write-in (Other Parties candidate)", "other_parties"),
+    ],
+)
+def test_a_parenthetical_s_text_before_candidate_names_its_column(
+    tmp_path: Path, label: str, column: str
+) -> None:
+    result = _one_line(tmp_path, label, {column: "70"}, 70)
+    assert _rows(result)[("Alabama", column)] == ("second_reading", CL, "2", "")
+    assert result.unresolved == []
+    assert result.residual_labels == {}
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        # (e) the text names no column, or does not end in " candidate", or leaves
+        # nothing once " candidate" and " party" are removed: the residual takes it.
+        "Grass Roots (Grass Roots candidate)",
+        "Robert A. Underwood, Democrat (only candidate on ballot)",
+        "Write-in (candidate)",
+        "Write-in (party candidate)",
+        "Liberal (Democratic candidates)",
+    ],
+)
+def test_a_parenthetical_that_names_no_column_goes_to_the_residual(
+    tmp_path: Path, label: str
+) -> None:
+    result = _one_line(tmp_path, label, {"other_parties": "70"}, 70)
+    assert _rows(result)[("Alabama", "other_parties")][0] == "second_reading"
+    assert result.residual_labels == {label: ["Alabama"]}
+
+
+def test_an_own_heading_ending_in_candidate_keeps_its_lines(tmp_path: Path) -> None:
+    """(c1) D153 still comes first: a column whose own heading is "Perot (Independent
+    candidate)" takes that line, not Independent."""
+    columns = (
+        *CANDIDATE_LABELS[:3],
+        ("perot", "Perot (Independent candidate)", "", ""),
+        CANDIDATE_LABELS[6],
+    )
+    ed = _edition(
+        tmp_path, [("Alabama", {"ind": "4", "perot": "183"})], columns=columns
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Perot (Independent candidate)", 183),
+                _line("Alabama", CL, 2, "Independent", 4),
+            ]
+        },
+    )
+    rows = _rows(_match(ed, readers))
+    assert rows[("Alabama", "perot")] == ("second_reading", CL, "2", "")
+    assert rows[("Alabama", "ind")] == ("second_reading", CL, "2", "")
+
+
+def test_new_york_s_lines_inside_a_nominee_s_cell_sum_to_it(tmp_path: Path) -> None:
+    """(f) 1996 New York's shape: the Democratic cell includes the Liberal line (note
+    17), printed apart in the state section."""
+    ed = _edition(
+        tmp_path, [("New York", {"dem": "3756177"})], columns=CANDIDATE_LABELS
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("New York", CL, 4, "Democratic", 3649630),
+                _line("New York", CL, 4, "Liberal (Democratic candidate)", 106547),
+            ]
+        },
+    )
+    result = _match(ed, readers)
+    assert _rows(result)[("New York", "dem")] == (
+        "second_reading",
+        CL,
+        "4",
+        "Democratic 3649630 + Liberal (Democratic candidate) 106547",
+    )
+    assert result.residual_labels == {}
+
+
+def test_a_state_alias_on_the_whole_label_conflicts_with_a_candidate_parenthetical(
+    tmp_path: Path,
+) -> None:
+    """(d) An alias on the whole label meets its parenthetical, which now resolves:
+    the line is unresolved. Hence the remedy in (g)."""
+    result = _one_line(
+        tmp_path,
+        "Independent (Reform candidate)",
+        {"ind": "70"},
+        70,
+        aliases=[("Alabama", "Independent (Reform candidate)", "ind")],
+    )
+    assert _review(result)[("Alabama", "ind")] == (
+        "unresolved label Independent (Reform candidate)"
+    )
+    assert any("whole label and parenthetical disagree" in u for u in result.unresolved)
+
+
+def test_an_alias_on_the_whole_parenthetical_is_read_before_its_text(
+    tmp_path: Path,
+) -> None:
+    """(g) The table prints a "(Reform candidate)" line under Independent in Alabama:
+    a state alias on the parenthetical's whole text sends it there, while the same
+    line in a state with no alias goes to Reform. A rule that read the text before
+    " candidate" first, instead of falling back to it, would send both to Reform."""
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"ind": "70"}), ("Alaska", {"reform": "80"})],
+        columns=CANDIDATE_LABELS,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Independent (Reform candidate)", 70),
+                _line("Alaska", CL, 3, "Independent (Reform candidate)", 80),
+            ]
+        },
+    )
+    aliases = _aliases(tmp_path, [("Alabama", "Reform candidate", "ind")])
+    result = _match(ed, readers, aliases=aliases)
+    rows = _rows(result)
+    assert rows[("Alabama", "ind")][0] == "second_reading"
+    assert rows[("Alaska", "reform")][0] == "second_reading"
+    assert result.unresolved == []
+    assert result.alias_rows_used == [("Alabama", "Reform candidate", "ind")]
+
+
+def test_a_candidate_parenthetical_resolved_by_alias_agrees_where_printed_once(
+    tmp_path: Path,
+) -> None:
+    """(e2) The text before " candidate" is looked up through the aliases too, and an
+    alias agrees only where its figure is printed once in that printing. A rule that
+    looked up the label map alone would leave both lines to the residual."""
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"tax": "20"}), ("Alaska", {"tax": "30"})],
+        columns=CANDIDATE_LABELS,
+    )
+    aliases = _aliases(tmp_path, [("", "U.S. Taxpayers", "tax")])
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Right To Life (U.S. Taxpayers candidate)", 20),
+                _line("Alaska", CL, 3, "Right To Life (U.S. Taxpayers candidate)", 30),
+                _line("Alaska", CL, 3, "Prohibition", 30),
+            ]
+        },
+    )
+    result = _match(ed, readers, aliases=aliases)
+    assert _rows(result)[("Alabama", "tax")][0] == "second_reading"
+    assert _review(result)[("Alaska", "tax")] == "no line"
+    assert result.alias_rows_used == [("", "U.S. Taxpayers", "tax")]
+
+
 def test_a_sum_across_pages_takes_the_lowest_page(tmp_path: Path) -> None:
     """1976 Washington's candidate list runs over pp. 51-52."""
     ed = _edition(tmp_path, [("Alabama", {"other": "30"})])

@@ -26,7 +26,13 @@ is checked before any figure is used (:func:`read_reader_files`).
   (the label map below without the alias file, a listing catch-all's words, and the
   total label) resolves there, and its parenthetical is not read: "Perot
   (Independent)" is 1992's heading for one column even though "Independent" heads
-  another (D153). Otherwise two answers that differ leave the
+  another (D153). A parenthetical is looked up whole first (the label map, then a
+  state alias, then an edition alias); only where that resolves nothing and it ends
+  in " candidate", the parenthetical's text before " candidate", with one trailing
+  " party" removed, is looked up the same way (D154): "Liberal (Democratic
+  candidate)", as 1996's state sections print it, and "Freedom (Reform Party
+  candidate)" agree with the Democratic and Reform columns. Otherwise two answers
+  that differ leave the
   line unresolved: it is listed in the report and supports no cell. The label map is
   the edition's ``columns.tsv`` (each popular-vote column's heading and printed party),
   the catch-all headings (:data:`CATCH_ALL_HEADINGS`), and a per-edition alias file
@@ -224,6 +230,25 @@ def unsafe_label(label: str) -> str:
 def _parenthetical(normalized: str) -> str | None:
     m = _PARENTHETICAL.fullmatch(normalized)
     return m.group("inside").strip() if m else None
+
+
+#: The words that end a "<X> candidate" or "<X> Party candidate" parenthetical, as
+#: :func:`norm_label` leaves them (D154).
+_CANDIDATE_SUFFIX = " candidate"
+_PARTY_SUFFIX = " party"
+
+
+def _candidate_party(inside: str) -> str | None:
+    """The parenthetical's text before " candidate", with one trailing " party"
+    removed, where a normalized parenthetical ends in " candidate" (D154): "democratic
+    candidate" and "reform party candidate" give "democratic" and "reform". None where
+    it does not end so, or nothing is left."""
+    if not inside.endswith(_CANDIDATE_SUFFIX):
+        return None
+    rest = inside.removesuffix(_CANDIDATE_SUFFIX).strip()
+    if rest.endswith(_PARTY_SUFFIX):
+        rest = rest.removesuffix(_PARTY_SUFFIX).strip()
+    return rest or None
 
 
 # ----------------------------------------------------------------------- inputs
@@ -587,6 +612,9 @@ class _Edition:
             return _Resolved(whole, None, False, False)
         inside = _parenthetical(key)
         part, part_alias = self._lookup(inside, state) if inside else (None, None)
+        if inside and part is None and (named := _candidate_party(inside)):
+            # D154: only where the whole parenthetical resolves nothing.
+            part, part_alias = self._lookup(named, state)
         if whole and part and whole != part:
             return _Resolved(None, None, False, True)
         if whole:
