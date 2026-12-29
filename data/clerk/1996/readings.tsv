@@ -1,0 +1,412 @@
+state	column_id	part	status	printing	printing_page	lines	qualifier	reading_note
+Alabama	dem	1	second_reading	candidate_list	2			
+Alabama	rep	1	second_reading	candidate_list	2			
+Alabama	ind	1	second_reading	candidate_list	2			
+Alabama	lib	1	second_reading	candidate_list	2			
+Alabama	natural_law	1	second_reading	candidate_list	2			
+Alabama	other	1	second_reading	candidate_list	2			
+Alabama	total	1	second_reading	recapitulation	3			
+Alaska	dem	1	second_reading	candidate_list	3			
+Alaska	rep	1	second_reading	candidate_list	3			
+Alaska	reform	1	second_reading	candidate_list	3			
+Alaska	green	1	second_reading	candidate_list	3			
+Alaska	lib	1	second_reading	candidate_list	3			
+Alaska	taxpayers	1	second_reading	candidate_list	3			the candidate list prints this line as U.S. Taxpayers
+Alaska	natural_law	1	second_reading	candidate_list	3			
+Alaska	other	1	second_reading	candidate_list	3			
+Alaska	total	1	second_reading	recapitulation	3			
+Arizona	dem	1	second_reading	candidate_list	3			
+Arizona	rep	1	second_reading	candidate_list	3			
+Arizona	reform	1	second_reading	candidate_list	3			
+Arizona	lib	1	second_reading	candidate_list	3			
+Arizona	other	1	second_reading	candidate_list	3	Write-in 2573 + Other 41		
+Arizona	total	1	second_reading	recapitulation	4			
+Arkansas	dem	1	second_reading	candidate_list	4			
+Arkansas	rep	1	second_reading	candidate_list	4			
+Arkansas	reform	1	second_reading	candidate_list	4			
+Arkansas	green	1	second_reading	candidate_list	4			
+Arkansas	lib	1	second_reading	candidate_list	4			
+Arkansas	taxpayers	1	second_reading	candidate_list	4			the candidate list prints this line as U.S. Taxpayers
+Arkansas	natural_law	1	second_reading	candidate_list	4			
+Arkansas	ww	1	second_reading	candidate_list	4			
+Arkansas	socialist	1	second_reading	candidate_list	4			
+Arkansas	other_parties	1	second_reading	candidate_list	4	America First 932 + Looking Back 749 + Prohibition 483		
+Arkansas	other	1	second_reading	candidate_list	4			the candidate list prints this line as Unaffiliated
+Arkansas	total	1	second_reading	recapitulation	6			
+California	dem	1	second_reading	candidate_list	7			
+California	rep	1	second_reading	candidate_list	7			
+California	reform	1	second_reading	candidate_list	7			
+California	green	1	second_reading	candidate_list	7			
+California	lib	1	second_reading	candidate_list	7			
+California	taxpayers	1	second_reading	candidate_list	7			the candidate list prints this line as American Independent (U.S. Taxpayers candidate)
+California	natural_law	1	second_reading	candidate_list	7			
+California	other_parties	1	second_reading	candidate_list	7			
+California	other	1	second_reading	candidate_list	7			
+California	total	1	second_reading	recapitulation	12			
+Colorado	dem	1	second_reading	candidate_list	13			
+Colorado	rep	1	second_reading	candidate_list	13			
+Colorado	ind	1	second_reading	candidate_list	13			
+Colorado	reform	1	second_reading	candidate_list	13			
+Colorado	green	1	second_reading	candidate_list	13			
+Colorado	lib	1	second_reading	candidate_list	13			
+Colorado	taxpayers	1	second_reading	candidate_list	13			the candidate list prints this line as American Constitution (U.S. Taxpayers candidate)
+Colorado	natural_law	1	second_reading	candidate_list	13			
+Colorado	ww	1	second_reading	candidate_list	13			
+Colorado	swp	1	second_reading	candidate_list	13			
+Colorado	socialist	1	second_reading	candidate_list	13			
+Colorado	american	1	second_reading	candidate_list	13			
+Colorado	other_parties	1	second_reading	candidate_list	13			
+Colorado	total	1	second_reading	recapitulation	14			
+Connecticut	dem	1	second_reading	candidate_list	15			
+Connecticut	rep	1	second_reading	candidate_list	15			
+Connecticut	reform	1	second_reading	candidate_list	15			
+Connecticut	green	1	second_reading	candidate_list	15			
+Connecticut	lib	1	second_reading	candidate_list	15			
+Connecticut	taxpayers	1	second_reading	candidate_list	15			the candidate list prints this line as Concerned Citizens (U.S. Taxpayers candidate)
+Connecticut	natural_law	1	second_reading	candidate_list	15			
+Connecticut	other	1	second_reading	candidate_list	15			
+Connecticut	total	1	second_reading	recapitulation	16			
+Delaware	dem	1	second_reading	candidate_list	17			
+Delaware	rep	1	second_reading	candidate_list	17			
+Delaware	reform	1	second_reading	candidate_list	17			
+Delaware	lib	1	second_reading	candidate_list	17			
+Delaware	taxpayers	1	second_reading	candidate_list	17			the candidate list prints this line as U.S. Taxpayers
+Delaware	natural_law	1	second_reading	candidate_list	17			
+Delaware	total	1	second_reading	recapitulation	17			
+Florida	dem	1	second_reading	candidate_list	17			
+Florida	rep	1	second_reading	candidate_list	17			
+Florida	reform	1	second_reading	candidate_list	17			
+Florida	lib	1	second_reading	candidate_list	17			
+Florida	other	1	second_reading	candidate_list	17			
+Florida	total	1	second_reading	recapitulation	19			
+Georgia	dem	1	second_reading	candidate_list	19			
+Georgia	rep	1	second_reading	candidate_list	19			
+Georgia	reform	1	second_reading	candidate_list	19			
+Georgia	lib	1	second_reading	candidate_list	19			
+Georgia	total	1	second_reading	recapitulation	20			
+Hawaii	dem	1	second_reading	candidate_list	20			
+Hawaii	rep	1	second_reading	candidate_list	20			
+Hawaii	reform	1	second_reading	candidate_list	20			
+Hawaii	green	1	second_reading	candidate_list	20			
+Hawaii	lib	1	second_reading	candidate_list	20			
+Hawaii	taxpayers	1	second_reading	candidate_list	20			the candidate list prints this line as Taxpayers
+Hawaii	natural_law	1	second_reading	candidate_list	20			
+Hawaii	total	1	second_reading	recapitulation	20			
+Idaho	dem	1	second_reading	candidate_list	20			
+Idaho	rep	1	second_reading	candidate_list	20			
+Idaho	reform	1	second_reading	candidate_list	20			
+Idaho	lib	1	second_reading	candidate_list	20			
+Idaho	taxpayers	1	second_reading	candidate_list	20			the candidate list prints this line as U.S. Taxpayers
+Idaho	natural_law	1	second_reading	candidate_list	20			
+Idaho	total	1	second_reading	recapitulation	21			
+Illinois	dem	1	second_reading	candidate_list	21			
+Illinois	rep	1	second_reading	candidate_list	21			
+Illinois	reform	1	second_reading	candidate_list	21			
+Illinois	lib	1	second_reading	candidate_list	21			
+Illinois	taxpayers	1	second_reading	candidate_list	21			the candidate list prints this line as U.S. Taxpayers
+Illinois	natural_law	1	second_reading	candidate_list	21			
+Illinois	other	1	second_reading	candidate_list	21			
+Illinois	total	1	second_reading	recapitulation	22			
+Indiana	dem	1	second_reading	candidate_list	22			
+Indiana	rep	1	second_reading	candidate_list	22			
+Indiana	reform	1	second_reading	candidate_list	22			
+Indiana	lib	1	second_reading	candidate_list	22			
+Indiana	other	1	second_reading	candidate_list	22			
+Indiana	total	1	second_reading	recapitulation	24			
+Iowa	dem	1	second_reading	candidate_list	24			
+Iowa	rep	1	second_reading	candidate_list	24			
+Iowa	reform	1	second_reading	candidate_list	24			
+Iowa	green	1	second_reading	candidate_list	24			
+Iowa	lib	1	second_reading	candidate_list	24			
+Iowa	taxpayers	1	second_reading	candidate_list	24			the candidate list prints this line as U.S. Taxpayers
+Iowa	natural_law	1	second_reading	candidate_list	24			
+Iowa	swp	1	second_reading	candidate_list	24			
+Iowa	other	1	second_reading	candidate_list	24			
+Iowa	total	1	second_reading	recapitulation	25			
+Kansas	dem	1	second_reading	candidate_list	26			
+Kansas	rep	1	second_reading	candidate_list	26			
+Kansas	ind	1	second_reading	candidate_list	26			
+Kansas	reform	1	second_reading	candidate_list	26			
+Kansas	lib	1	second_reading	candidate_list	26			
+Kansas	other	1	second_reading	candidate_list	26			
+Kansas	total	1	second_reading	recapitulation	26			
+Kentucky	dem	1	second_reading	candidate_list	26			
+Kentucky	rep	1	second_reading	candidate_list	26			
+Kentucky	reform	1	second_reading	candidate_list	26			
+Kentucky	lib	1	second_reading	candidate_list	26			
+Kentucky	taxpayers	1	second_reading	candidate_list	26			the candidate list prints this line as Taxpayers
+Kentucky	natural_law	1	second_reading	candidate_list	26			
+Kentucky	other	1	second_reading	candidate_list	26			
+Kentucky	total	1	second_reading	recapitulation	27			
+Louisiana	dem	1	second_reading	candidate_list	27			
+Louisiana	rep	1	second_reading	candidate_list	27			
+Louisiana	reform	1	second_reading	candidate_list	27			
+Louisiana	green	1	second_reading	candidate_list	27			
+Louisiana	lib	1	second_reading	candidate_list	27			
+Louisiana	taxpayers	1	second_reading	candidate_list	27			the candidate list prints this line as Taxpayers
+Louisiana	natural_law	1	second_reading	candidate_list	27			
+Louisiana	ww	1	second_reading	candidate_list	27			
+Louisiana	total	1	second_reading	recapitulation	28			
+Maine	dem	1	second_reading	candidate_list	28			
+Maine	rep	1	second_reading	candidate_list	28			
+Maine	reform	1	second_reading	candidate_list	28			
+Maine	green	1	second_reading	candidate_list	28			
+Maine	lib	1	second_reading	candidate_list	28			
+Maine	taxpayers	1	second_reading	candidate_list	28			the candidate list prints this line as Taxpayers
+Maine	natural_law	1	second_reading	candidate_list	28			
+Maine	other	1	second_reading	candidate_list	28			
+Maine	total	1	second_reading	recapitulation	29			
+Maryland	dem	1	second_reading	candidate_list	29			
+Maryland	rep	1	second_reading	candidate_list	29			
+Maryland	reform	1	second_reading	candidate_list	29			
+Maryland	lib	1	second_reading	candidate_list	29			
+Maryland	taxpayers	1	second_reading	candidate_list	29			the candidate list prints this line as Taxpayers
+Maryland	natural_law	1	second_reading	candidate_list	29			
+Maryland	other	1	second_reading	candidate_list	29			
+Maryland	total	1	second_reading	recapitulation	29			
+Massachusetts	dem	1	second_reading	candidate_list	30			
+Massachusetts	rep	1	second_reading	candidate_list	30			
+Massachusetts	reform	1	second_reading	candidate_list	30			
+Massachusetts	lib	1	second_reading	candidate_list	30			
+Massachusetts	natural_law	1	second_reading	candidate_list	30			
+Massachusetts	ww	1	second_reading	candidate_list	30			
+Massachusetts	other	1	second_reading	candidate_list	30	Other 6180 + Write-in 4623		
+Massachusetts	total	1	second_reading	recapitulation	31			
+Michigan	dem	1	second_reading	candidate_list	32			
+Michigan	rep	1	second_reading	candidate_list	32			
+Michigan	reform	1	second_reading	candidate_list	32			
+Michigan	lib	1	second_reading	candidate_list	32			
+Michigan	natural_law	1	second_reading	candidate_list	32			
+Michigan	ww	1	second_reading	candidate_list	32			
+Michigan	sep	1	second_reading	candidate_list	32			
+Michigan	other	1	second_reading	candidate_list	32			
+Michigan	total	1	second_reading	recapitulation	34			
+Minnesota	dem	1	second_reading	candidate_list	35			
+Minnesota	rep	1	second_reading	candidate_list	35			
+Minnesota	reform	1	second_reading	candidate_list	35			
+Minnesota	green	1	second_reading	candidate_list	35			
+Minnesota	lib	1	second_reading	candidate_list	35			
+Minnesota	taxpayers	1	second_reading	candidate_list	35			the candidate list prints this line as U.S. Taxpayers
+Minnesota	natural_law	1	second_reading	candidate_list	35			
+Minnesota	swp	1	second_reading	candidate_list	35			
+Minnesota	grass_roots	1	second_reading	candidate_list	35			
+Minnesota	sep	1	second_reading	candidate_list	35			
+Minnesota	other_parties	1	second_reading	candidate_list	35			
+Minnesota	other	1	second_reading	candidate_list	35			
+Minnesota	total	1	second_reading	recapitulation	36			
+Mississippi	dem	1	second_reading	candidate_list	37			
+Mississippi	rep	1	second_reading	candidate_list	37			
+Mississippi	ind	1	second_reading	candidate_list	37			
+Mississippi	lib	1	second_reading	candidate_list	37			
+Mississippi	taxpayers	1	second_reading	candidate_list	37			the candidate list prints this line as Taxpayers
+Mississippi	natural_law	1	second_reading	candidate_list	37			
+Mississippi	total	1	second_reading	recapitulation	37			
+Missouri	dem	1	second_reading	candidate_list	37			
+Missouri	rep	1	second_reading	candidate_list	37			
+Missouri	ind	1	second_reading	candidate_list	37			
+Missouri	reform	1	second_reading	candidate_list	37			
+Missouri	lib	1	second_reading	candidate_list	37			
+Missouri	taxpayers	1	second_reading	candidate_list	37			the candidate list prints this line as U.S. Taxpayers
+Missouri	natural_law	1	second_reading	candidate_list	37			
+Missouri	total	1	second_reading	recapitulation	38			
+Montana	dem	1	second_reading	candidate_list	38			
+Montana	rep	1	second_reading	candidate_list	38			
+Montana	reform	1	second_reading	candidate_list	38			
+Montana	lib	1	second_reading	candidate_list	38			
+Montana	natural_law	1	second_reading	candidate_list	38			
+Montana	total	1	second_reading	recapitulation	39			
+Nebraska	dem	1	second_reading	candidate_list	39			
+Nebraska	rep	1	second_reading	candidate_list	39			
+Nebraska	reform	1	second_reading	candidate_list	39			
+Nebraska	lib	1	second_reading	candidate_list	39			
+Nebraska	taxpayers	1	second_reading	candidate_list	39			the candidate list prints this line as U.S. Taxpayers
+Nebraska	natural_law	1	second_reading	candidate_list	39			
+Nebraska	total	1	second_reading	recapitulation	39			
+Nevada	dem	1	second_reading	candidate_list	40			
+Nevada	rep	1	second_reading	candidate_list	40			
+Nevada	reform	1	second_reading	candidate_list	40			
+Nevada	green	1	second_reading	candidate_list	40			
+Nevada	lib	1	second_reading	candidate_list	40			
+Nevada	taxpayers	1	second_reading	candidate_list	40			the candidate list prints this line as Independent American (U.S. Taxpayers candidate)
+Nevada	natural_law	1	second_reading	candidate_list	40			
+Nevada	other	1	second_reading	candidate_list	40			
+Nevada	total	1	second_reading	recapitulation	40			
+New Hampshire	dem	1	second_reading	candidate_list	40			
+New Hampshire	rep	1	second_reading	candidate_list	40			
+New Hampshire	reform	1	second_reading	candidate_list	40			
+New Hampshire	lib	1	second_reading	candidate_list	40			
+New Hampshire	taxpayers	1	second_reading	candidate_list	40			the candidate list prints this line as Taxpayers
+New Hampshire	total	1	second_reading	recapitulation	41			
+New Jersey	dem	1	second_reading	candidate_list	41			
+New Jersey	rep	1	second_reading	candidate_list	41			
+New Jersey	ind	1	second_reading	candidate_list	41			
+New Jersey	total	1	second_reading	recapitulation	42			
+New Mexico	dem	1	second_reading	candidate_list	43			
+New Mexico	rep	1	second_reading	candidate_list	43			
+New Mexico	reform	1	second_reading	candidate_list	43			
+New Mexico	green	1	second_reading	candidate_list	43			
+New Mexico	lib	1	second_reading	candidate_list	43			
+New Mexico	taxpayers	1	second_reading	candidate_list	43			the candidate list prints this line as Taxpayers
+New Mexico	natural_law	1	second_reading	candidate_list	43			
+New Mexico	total	1	second_reading	recapitulation	43			
+New York	dem	1	second_reading	candidate_list	43	Democratic 3649630 + Liberal (Democratic candidate) 106547		
+New York	rep	1	second_reading	candidate_list	43	Republican 1738707 + Conservative (Republican candidate) 183392 + Freedom (Republican candidate) 11393		
+New York	reform	1	second_reading	candidate_list	43			
+New York	green	1	second_reading	candidate_list	43			
+New York	lib	1	second_reading	candidate_list	43			
+New York	taxpayers	1	second_reading	candidate_list	43			the candidate list prints this line as Right To Life (U.S. Taxpayers candidate)
+New York	natural_law	1	second_reading	candidate_list	43			
+New York	ww	1	second_reading	candidate_list	43			
+New York	swp	1	second_reading	candidate_list	43			
+New York	other	1	second_reading	candidate_list	43			the candidate list prints this line as Blank/Scattering
+New York	total	1	second_reading	recapitulation	48			
+North Carolina	dem	1	second_reading	candidate_list	49			
+North Carolina	rep	1	second_reading	candidate_list	49			
+North Carolina	reform	1	second_reading	candidate_list	49			
+North Carolina	lib	1	second_reading	candidate_list	49			
+North Carolina	natural_law	1	second_reading	candidate_list	49			
+North Carolina	other	1	second_reading	candidate_list	49			
+North Carolina	total	1	second_reading	recapitulation	50			
+North Dakota	dem	1	second_reading	candidate_list	50			
+North Dakota	rep	1	second_reading	candidate_list	50			
+North Dakota	reform	1	second_reading	candidate_list	50			
+North Dakota	lib	1	second_reading	candidate_list	50			
+North Dakota	taxpayers	1	second_reading	candidate_list	50			the candidate list prints this line as Independent Nomination (U.S. Taxpayers candidate)
+North Dakota	natural_law	1	second_reading	candidate_list	50			
+North Dakota	total	1	second_reading	recapitulation	50			
+Ohio	dem	1	second_reading	candidate_list	50			
+Ohio	rep	1	second_reading	candidate_list	50			
+Ohio	reform	1	second_reading	candidate_list	50			
+Ohio	green	1	second_reading	candidate_list	50			
+Ohio	lib	1	second_reading	candidate_list	50			
+Ohio	taxpayers	1	second_reading	candidate_list	50			the candidate list prints this line as U.S. Taxpayers
+Ohio	natural_law	1	second_reading	candidate_list	50			
+Ohio	ww	1	second_reading	candidate_list	50			
+Ohio	other	1	second_reading	candidate_list	50			
+Ohio	total	1	second_reading	recapitulation	53			
+Oklahoma	dem	1	second_reading	candidate_list	54			
+Oklahoma	rep	1	second_reading	candidate_list	54			
+Oklahoma	reform	1	second_reading	candidate_list	54			
+Oklahoma	lib	1	second_reading	candidate_list	54			
+Oklahoma	total	1	second_reading	recapitulation	54			
+Oregon	dem	1	second_reading	candidate_list	54			
+Oregon	rep	1	second_reading	candidate_list	54			
+Oregon	reform	1	second_reading	candidate_list	54			
+Oregon	green	1	second_reading	candidate_list	54			
+Oregon	lib	1	second_reading	candidate_list	54			
+Oregon	taxpayers	1	second_reading	candidate_list	54			the candidate list prints this line as U.S. Taxpayers
+Oregon	natural_law	1	second_reading	candidate_list	54			
+Oregon	socialist	1	second_reading	candidate_list	54			
+Oregon	other	1	second_reading	candidate_list	54			the candidate list prints this line as Miscellaneous
+Oregon	total	1	second_reading	recapitulation	56			
+Pennsylvania	dem	1	second_reading	candidate_list	57			
+Pennsylvania	rep	1	second_reading	candidate_list	57			
+Pennsylvania	reform	1	second_reading	candidate_list	57			
+Pennsylvania	lib	1	second_reading	candidate_list	57			
+Pennsylvania	taxpayers	1	second_reading	candidate_list	57			the candidate list prints this line as Constitutional (U.S. Taxpayers candidate)
+Pennsylvania	natural_law	1	second_reading	candidate_list	57			
+Pennsylvania	total	1	second_reading	recapitulation	59			
+Rhode Island	dem	1	second_reading	candidate_list	60			
+Rhode Island	rep	1	second_reading	candidate_list	60			
+Rhode Island	reform	1	second_reading	candidate_list	60			
+Rhode Island	green	1	second_reading	candidate_list	60			
+Rhode Island	lib	1	second_reading	candidate_list	60			
+Rhode Island	taxpayers	1	second_reading	candidate_list	60			the candidate list prints this line as U.S. Taxpayers
+Rhode Island	natural_law	1	second_reading	candidate_list	60			
+Rhode Island	ww	1	second_reading	candidate_list	60			
+Rhode Island	total	1	second_reading	recapitulation	60			
+South Carolina	dem	1	second_reading	candidate_list	60			
+South Carolina	rep	1	second_reading	candidate_list	60			
+South Carolina	reform	1	second_reading	candidate_list	60	Patriot (Reform candidate) 36913 + Reform 27464		
+South Carolina	lib	1	second_reading	candidate_list	60			
+South Carolina	taxpayers	1	second_reading	candidate_list	60			the candidate list prints this line as U.S. Taxpayers
+South Carolina	total	1	second_reading	recapitulation	61			
+South Dakota	dem	1	second_reading	candidate_list	61			
+South Dakota	rep	1	second_reading	candidate_list	61			
+South Dakota	ind	1	second_reading	candidate_list	61			
+South Dakota	lib	1	second_reading	candidate_list	61			
+South Dakota	total	1	second_reading	recapitulation	61			
+Tennessee	dem	1	second_reading	candidate_list	62			
+Tennessee	rep	1	second_reading	candidate_list	62			
+Tennessee	ind	1	second_reading	candidate_list	62			
+Tennessee	other	1	second_reading	candidate_list	62			
+Tennessee	total	1	second_reading	recapitulation	63			
+Texas	dem	1	second_reading	candidate_list	64			
+Texas	rep	1	second_reading	candidate_list	64			
+Texas	ind	1	second_reading	candidate_list	64			
+Texas	lib	1	second_reading	candidate_list	64			
+Texas	taxpayers	1	second_reading	candidate_list	64			the candidate list prints this line as U.S. Taxpayers
+Texas	natural_law	1	second_reading	candidate_list	64			
+Texas	other	1	second_reading	candidate_list	64			
+Texas	total	1	second_reading	recapitulation	67			
+Utah	dem	1	second_reading	candidate_list	67			
+Utah	rep	1	second_reading	candidate_list	67			
+Utah	ind	1	second_reading	candidate_list	67			
+Utah	reform	1	second_reading	candidate_list	67			
+Utah	green	1	second_reading	candidate_list	67			
+Utah	lib	1	second_reading	candidate_list	67			
+Utah	taxpayers	1	second_reading	candidate_list	67			the candidate list prints this line as U.S. Taxpayers
+Utah	natural_law	1	second_reading	candidate_list	67			
+Utah	ww	1	second_reading	candidate_list	67			
+Utah	swp	1	second_reading	candidate_list	67			
+Utah	american	1	second_reading	candidate_list	67			
+Utah	other_parties	1	second_reading	candidate_list	67			
+Utah	other	1	second_reading	candidate_list	67			
+Utah	total	1	second_reading	recapitulation	68			
+Vermont	dem	1	second_reading	candidate_list	69			
+Vermont	rep	1	second_reading	candidate_list	69			
+Vermont	reform	1	second_reading	candidate_list	69			
+Vermont	green	1	second_reading	candidate_list	69			
+Vermont	lib	1	second_reading	candidate_list	69			
+Vermont	taxpayers	1	second_reading	candidate_list	69			the candidate list prints this line as U.S. Taxpayers
+Vermont	natural_law	1	second_reading	candidate_list	69			
+Vermont	swp	1	second_reading	candidate_list	69			
+Vermont	grass_roots	1	second_reading	candidate_list	69			
+Vermont	socialist	1	second_reading	candidate_list	69			
+Vermont	other	1	second_reading	candidate_list	69			
+Vermont	total	1	second_reading	recapitulation	70			
+Virginia	dem	1	second_reading	candidate_list	71			
+Virginia	rep	1	second_reading	candidate_list	71			
+Virginia	reform	1	second_reading	candidate_list	71			
+Virginia	lib	1	second_reading	candidate_list	71			
+Virginia	taxpayers	1	second_reading	candidate_list	71			the candidate list prints this line as Taxpayers
+Virginia	natural_law	1	second_reading	candidate_list	71			
+Virginia	total	1	second_reading	recapitulation	72			
+Washington	dem	1	second_reading	candidate_list	73			
+Washington	rep	1	second_reading	candidate_list	73			
+Washington	ind	1	second_reading	candidate_list	73			
+Washington	reform	1	second_reading	candidate_list	73			
+Washington	lib	1	second_reading	candidate_list	73			
+Washington	taxpayers	1	second_reading	candidate_list	73			the candidate list prints this line as U.S. Taxpayers
+Washington	natural_law	1	second_reading	candidate_list	73			
+Washington	ww	1	second_reading	candidate_list	73			
+Washington	swp	1	second_reading	candidate_list	73			
+Washington	total	1	second_reading	recapitulation	74			
+West Virginia	dem	1	second_reading	candidate_list	75			
+West Virginia	rep	1	second_reading	candidate_list	75			
+West Virginia	reform	1	second_reading	candidate_list	75			
+West Virginia	lib	1	second_reading	candidate_list	75			
+West Virginia	total	1	second_reading	recapitulation	75			
+Wisconsin	dem	1	second_reading	candidate_list	75			
+Wisconsin	rep	1	second_reading	candidate_list	75			
+Wisconsin	ind	1	second_reading	candidate_list	75			
+Wisconsin	reform	1	second_reading	candidate_list	75			
+Wisconsin	lib	1	second_reading	candidate_list	75			
+Wisconsin	taxpayers	1	second_reading	candidate_list	75			the candidate list prints this line as U.S. Taxpayers
+Wisconsin	other	1	second_reading	candidate_list	75			
+Wisconsin	total	1	second_reading	recapitulation	76			
+Wyoming	dem	1	second_reading	candidate_list	76			
+Wyoming	rep	1	second_reading	candidate_list	76			
+Wyoming	ind	1	second_reading	candidate_list	76			
+Wyoming	lib	1	second_reading	candidate_list	76			
+Wyoming	natural_law	1	second_reading	candidate_list	76			
+Wyoming	total	1	second_reading	recapitulation	77			
+District of Columbia	dem	1	second_reading	candidate_list	77			
+District of Columbia	rep	1	second_reading	candidate_list	77			
+District of Columbia	reform	1	second_reading	candidate_list	77			
+District of Columbia	green	1	second_reading	candidate_list	77			
+District of Columbia	lib	1	second_reading	candidate_list	77			
+District of Columbia	natural_law	1	second_reading	candidate_list	77			
+District of Columbia	swp	1	second_reading	candidate_list	77			
+District of Columbia	other	1	second_reading	candidate_list	77			
+District of Columbia	total	1	second_reading	candidate_list	77			
