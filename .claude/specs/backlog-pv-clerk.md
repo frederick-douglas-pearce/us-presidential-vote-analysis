@@ -2,7 +2,7 @@
 
 > **Status: Phase 0 DONE; D137 ACCEPTED (D143, 2026-12-11).** This file is the durable record
 > of every story (E17-S8 was split four ways on 2026-12-13, see Phase 1; E17-S10 three ways on
-> 2026-12-17, see Phase 2). E17-S6 (#742) recorded
+> 2026-12-17, and E17-S10c two ways on 2026-12-27, see Phase 2). E17-S6 (#742) recorded
 > D137's acceptance in D143 and updated the Phase 1–4 bodies below with the decisions Phase 0
 > produced (D138–D143); they are filed from this file as written. Issue numbers for filed
 > stories are in the Story map.
@@ -144,11 +144,12 @@ filed from the backlog.
 
 **Phase 2: transcription**
 - [x] #765 E17-S9: 2000–2024
-- [ ] #766 E17-S10a: 1976, 1980
-- [ ] #796 scanned-edition matcher (`python -m usvote.clerk match`) and the sums-only loader
-- [ ] #819 scanned-edition reading skill (imaging, batching, blind-reader prompts)
-- [ ] #807 E17-S10b: 1984, 1988
-- [ ] #808 E17-S10c: 1992, 1996
+- [x] #766 E17-S10a: 1976, 1980
+- [x] #796 scanned-edition matcher (`python -m usvote.clerk match`) and the sums-only loader
+- [x] #819 scanned-edition reading skill (imaging, batching, blind-reader prompts)
+- [x] #807 E17-S10b: 1984, 1988
+- [x] #808 E17-S10c: 1992
+- [x] #833 E17-S10d: 1996
 - [ ] #767 E17-S11: 1956–1972
 - [ ] #768 E17-S12: 1944–1952
 - [ ] #769 E17-S13: 1920–1940
@@ -191,14 +192,15 @@ filed from the backlog.
 | 4.1a | #796 | Scanned-edition matcher + sums-only loader | high | code | yes (D151) | S10a, S8a, S8b |
 | 4.1b | #819 | Scanned-edition reading skill | high | code | no | #796 |
 | 4.2 | E17-S10b (#807) | Transcribe 1984, 1988 | high | code | yes (corrections) | S10a, S8a–S8d, #732, #806, #803, #796, #819 |
-| 4.3 | E17-S10c (#808) | Transcribe 1992, 1996 | high | code | yes (corrections) | S10b, S8a–S8d, #730, #732, #806, #803 |
-| 5 | E17-S14 (#770) | Load + pv_source + per-state-year views | high | code | **yes** | S2, S8a–S8c, S9, S10a–S10c |
-| 6 | E17-S15 (#771) | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14, S9, S10a–S10c |
+| 4.3 | E17-S10c (#808) | Transcribe 1992 | high | code | yes (corrections) | S10b, S8a–S8d, #730, #732, #806, #803, #796, #819 |
+| 4.4 | E17-S10d (#833) | Transcribe 1996 | high | code | yes (corrections) | S10c, S10b, S8a–S8d, #730, #732, #806, #803, #796, #819 |
+| 5 | E17-S14 (#770) | Load + pv_source + per-state-year views | high | code | **yes** | S2, S8a–S8c, S9, S10a–S10d |
+| 6 | E17-S15 (#771) | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14, S9, S10a–S10d |
 | 7 | E17-S11 (#767) | Transcribe 1956–1972 | high | code | yes (corrections) | S8a–S8d, S5, S14 |
 | 8 | E17-S12 (#768) | Transcribe 1944–1952 | high | code | yes (corrections) | S8a–S8d, S5, S14 |
 | 9 | E17-S13 (#769) | Transcribe 1920–1940 | high | code | yes (corrections) | S8a–S8d, S3, S14 |
 | 10 | E17-S17 (#773) | Per-edition publication gate in the snapshot build | high | code | **yes** | S8a, S8b, S14 |
-| 11 | E17-S16 (#772) | Floor to 1920; split `assert_mit_year_floor` | high | code | **yes** | S2, S14, S15, S9, S10a–S10c, S11–S13 |
+| 11 | E17-S16 (#772) | Floor to 1920; split `assert_mit_year_floor` | high | code | **yes** | S2, S14, S15, S9, S10a–S10d, S11–S13 |
 | 12 | E17-S18 (#774) | Clerk as a D077 `USGOV` party source | medium | code | yes | S14 |
 | 13 | E17-S21 (#777) | Disclose Clerk-vs-MIT differences, 1976–2024 | high | docs (`ba`) | no | S15 |
 | 14 | E17-S19 (#775) | Snapshot + API: Clerk window and provenance | high | code | **yes** | S15, S16, S17, S21 |
@@ -209,10 +211,11 @@ filed from the backlog.
 - S8a–S8d all precede S9. S8d (#785) runs before any Clerk transcription is committed. Within
   Phase 1 the order is S8d → S8a → S8b → S8c: S8b and S8c depend on S8a only, and S8c follows
   S8b by the owner's order.
-- S10a → S10b → S10c, in date order, all after #806 and #803. S10a, the first scanned piece,
-  settles the reading procedure for scanned editions; S10c may split into 1992 and 1996 at its
-  plan without a further owner ruling.
-- The Clerk-vs-MIT gate (S15) can only go live once 1976–2024 is transcribed (S9, S10a–S10c): a year the
+- S10a → S10b → S10c → S10d, in date order, all after #806 and #803. S10a, the first scanned
+  piece, settles the reading procedure for scanned editions. S10c was allowed to split into 1992
+  and 1996 at its plan without a further owner ruling, and did so on 2026-12-27: S10c (#808) is
+  1992 and S10d (#833) is 1996.
+- The Clerk-vs-MIT gate (S15) can only go live once 1976–2024 is transcribed (S9, S10a–S10d): a year the
   Clerk lacks below the spine frontier reads 0% and fails gate 1 (D051). So 1976–2024 is transcribed
   **first**, and the pre-1976 eras are transcribed alongside S14/S15 (S11, S12 and S13 merge after
   S14, which creates the set S11 adds to, the transform that sums S12's 1952 South Carolina cells,
@@ -888,9 +891,12 @@ may cross D051 gate 2's fail line; this PR lists any it finds, and E17-S15's pla
 
 **E17-S10 was split three ways on 2026-12-17** (owner ruling on the dev loop's size guard: none
 of the six editions has a text layer, so every figure is read by eye from page images).
-A reference to E17-S10, wherever it appears, means E17-S10a–S10c together, so no append-only
+A reference to E17-S10, wherever it appears, means E17-S10a–S10d together, so no append-only
 decision entry or other file needs editing and no new D-entry is owed. #766 now tracks S10a only;
-an earlier reference to #766 means all of E17-S10. The three run S10a → S10b → S10c, each after
+an earlier reference to #766 means all of E17-S10. On 2026-12-27 S10c was split two ways at its
+plan, under the owner's 2026-12-17 ruling that it could split without a further one: S10c (#808)
+is 1992 and S10d (#833) is 1996, and an earlier reference to S10c or #808 for 1996 means S10d.
+The four run S10a → S10b → S10c → S10d, each after
 #806 and #803, and each carries every shared acceptance criterion above, scoped to its own
 editions. The original E17-S10 body is kept, collapsed, at the end of #766's body. By an owner
 ruling the same day, the hand readings of the D, R and Total columns from #730 (1976, 1992) and #732 (1980,
@@ -948,25 +954,40 @@ it stays in the state's total. Also (D141 (11)) the candidate-list-tied lines fo
 put to the owner before merge; and the D147 (7) rulings run on both editions. Shared ACs above.
 Dependencies: S10a (#766), E17-S8, #732, #806, #803, #796, #819; D139, D140, D141, D143, D149.
 
-### E17-S10c: Transcribe the 1992 and 1996 editions (scanned)
+### E17-S10c: Transcribe the 1992 edition (scanned)
 
-**Filed:** #808 (2026-12-17, split from E17-S10)
+**Filed:** #808 (2026-12-17, split from E17-S10; narrowed to 1992 2026-12-27)
 
-**Issue title:** Transcribe the Clerk's 1992 and 1996 national tables in full
+**Issue title:** Transcribe the Clerk's 1992 national table in full
 **Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
 
-**Body:** Summary: two scanned editions with party columns (§11.3), the widest of the six; #730
-(1992) and #732 (1996) hand-transcribed the D, R and Total columns, so this completes every column
-and adds the row-wise check. **May split into 1992 and 1996 at plan without a further owner
-ruling**, if S10a and S10b show two editions of this width do not fit one review. 1996's party
-columns already include New York's Liberal, Conservative and Freedom lines (its footnotes 17 and
-18, p. 80). New York 1992, credited as owner exceptions (D149 (4)), citing FEC *Federal Elections
-92* p. 29: Conservative 177,000 and Right-To-Life 127,959 (Bush), Liberal 97,556 (Clinton),
-recorded as in S10b. No no-figure entry is expected in 1992 or 1996; any the detector flags gets
-one, with its companion figure note (D141 (7)). Also (D141 (11)) the candidate-list-tied lines
-for 1992 and 1996, put to the owner before merge; and the D147 (7) rulings run on both editions.
-Shared ACs above. Dependencies: S10b (#807), E17-S8, #730, #732, #806, #803; D139, D140, D141, D143,
-D149.
+**Body:** Summary: a scanned edition with party columns (§11.3); #730 hand-transcribed its D, R and
+Total columns, so this completes every column and adds the row-wise check. As filed it covered 1992
+and 1996 and could split at plan without a further owner ruling; it split on 2026-12-27, and 1996 is
+E17-S10d (#833). New York 1992, credited as owner exceptions (D149 (4)), citing FEC *Federal
+Elections 92* p. 29: Conservative 177,000 and Right-To-Life 127,959 (Bush), Liberal 97,556
+(Clinton), recorded as in S10b. No no-figure entry is expected in 1992; any the detector flags gets
+one, with its companion figure note (D141 (7)). Also (D141 (11)) the candidate-list-tied lines for
+1992, put to the owner before merge; and the D147 (7) rulings run on the edition. Shared ACs above.
+Dependencies: S10b (#807), E17-S8, #730, #732, #806, #803, #796, #819; D139, D140, D141, D143, D149.
+
+### E17-S10d: Transcribe the 1996 edition (scanned)
+
+**Filed:** #833 (2026-12-27, split from E17-S10c)
+
+**Issue title:** Transcribe the Clerk's 1996 national table in full
+**Labels:** `epic:clerk-ingestion`, `enhancement`, `priority:high`
+
+**Body:** Summary: the 1996 half of E17-S10c, a scanned edition with party columns (§11.3); #732
+hand-transcribed its D, R and Total columns, so this completes every column and adds the
+row-wise check. Its party columns already include New York's Liberal, Conservative and Freedom
+lines (its footnotes 17 and 18, p. 80), inside the nominees' own Democratic and Republican cells.
+No no-figure entry is expected; any the detector flags gets one, with its companion figure note
+(D141 (7)). Also (D141 (11)) the candidate-list-tied lines for 1996, put to the owner before
+merge; and the D147 (7) rulings run on the edition. It carried the own-column question deferred
+from #806 (D-b); 1996's New York cells do not meet that path, and the owner kept D-b open (D154
+(9)). Shared ACs above. #833's body holds the full text. Dependencies: S10c (#808), S10b (#807),
+E17-S8, #730, #732, #806, #803, #796, #819; D139, D140, D141, D143, D149, D152, D153.
 
 ### E17-S11: Transcribe the 1956–1972 editions (party columns)
 
@@ -1212,7 +1233,7 @@ columns contribute to the state total), load them through `load_pv_records`, reg
 
 ### Dependencies
 
-- D139 (E17-S2), D140, D141, D143; E17-S8a–S8c, E17-S9, E17-S10a–S10c.
+- D139 (E17-S2), D140, D141, D143; E17-S8a–S8c, E17-S9, E17-S10a–S10d.
 
 _Story of epic E17. Phase 3._
 
@@ -1293,7 +1314,7 @@ a D052-like coverage guard.
 
 ### Dependencies
 
-- D142 (E17-S4), D139, D143; E17-S14. Its 1976–2024 gates need S9 and S10a–S10c; the coverage guard's
+- D142 (E17-S4), D139, D143; E17-S14. Its 1976–2024 gates need S9 and S10a–S10d; the coverage guard's
   1920 floor needs S11–S13 (wire it last, or default it off until E17-S16, at the architect's
   choice). It merges before E17-S19, which sets the Clerk's `redistributable` flag only once the
   gates read raw rows (D139 (8)).
@@ -1341,7 +1362,7 @@ floor; others stay on `MIT_PV_YEAR_MIN` (1976) as MIT-scoped. `assert_mit_year_f
 
 ### Dependencies
 
-- D139 (E17-S2), D143; E17-S14, E17-S15 (the Clerk floor constant), E17-S9, E17-S10a–S10c and
+- D139 (E17-S2), D143; E17-S14, E17-S15 (the Clerk floor constant), E17-S9, E17-S10a–S10d and
   E17-S11 to S13 (every edition transcribed).
 
 _Story of epic E17. Phase 3._
