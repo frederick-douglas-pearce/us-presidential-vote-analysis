@@ -10473,7 +10473,7 @@ there: 1996's lines sit inside the nominees' own cells.
 column's name, and its parenthetical is part of that name, not a second label. Everything else
 follows D150, D151 and D152 unchanged.
 
-## D154: The Clerk's 1996 national table is transcribed, and `match` reads a "(X candidate)" parenthetical's party (settles E17-S10d)
+## D154: The Clerk's 1996 national table is transcribed, and `match` reads the party name inside a "(X candidate)" parenthetical (settles E17-S10d)
 
 **Date:** 2026-12-29
 **Status:** Accepted by the owner on 2026-12-29 on #833's plan with the architect's review (O1
@@ -10482,7 +10482,7 @@ rulings taken during the reading: the three state aliases, no row for two note f
 `differs` for the recapitulation's part lines (4). The spot-check, the lines printed apart (7)
 and the owner's D147 (7) run are put to the owner on #833's PR and recorded there.
 **Amends:** D151 (4) (by (1)). **Builds:** D007; D137 (3); D140 (1), (2); D141 (1), (5),
-(11); D143 (5); D148 (1), (5), (7), (8); D149 (2), (6), (8); D150 (2), (5); D152; D153.
+(11); D143 (5); D148 (1), (5), (7), (8); D149 (2), (6), (8); D150 (2), (4), (5); D152; D153.
 **Evidence:** #833's plan and the architect's review of it; the 1996 national table (PDF
 pp. 79–80) and state sections (pp. 2–77).
 
@@ -10528,9 +10528,10 @@ editions print the same form, "(X Party candidate)", but were read from their te
 - **(4) Owner rulings during the reading (2026-12-29).** Three states print their Other
   (Scattering, Write-ins, etc.) figure in both printings under a label of their own: Arkansas
   "Unaffiliated" 823, New York "Blank/Scattering" 123,000 and Oregon "Miscellaneous" 2,329; each
-  label is aliased to that column for its state. Two notes printed under a recapitulation,
-  Mississippi's note 1 (52,222) and Washington's note 1 (60,322), give part of an Independent cell
-  that the candidate list already supports whole; no row is written for either. The
+  label is aliased to that column for its state. The note marked 1 under Mississippi's
+  recapitulation (52,222, the figure the table's note 14 gives) and the note marked 1 under
+  Washington's (60,322, note 32's) each give part of an Independent cell that the candidate list
+  already supports whole; no row is written for either. The
   recapitulation prints Arizona's and Massachusetts's Other (Scattering, Write-ins, etc.) cells,
   New York's Democratic and Republican cells and South Carolina's Reform cell as separate lines;
   each is a grouping the table prints as one cell (D150 (5)), not a `differs`.
@@ -10538,9 +10539,10 @@ editions print the same form, "(X Party candidate)", but were read from their te
   with grain `none` (D148 (5)): Independent cells that include votes for several candidates
   (notes 1, 10, 14, 16, 25, 26, 32, 33), relabeled lines (for example note 19, New York's
   Reform cell, "Candidate appeared in this State on the Independence Party ticket"), and Other
-  Parties cells naming minor parties. Two "Includes" notes list parts that add to less than their
-  cell (Kansas note 10, 4,974 of 5,174; Tennessee note 26, 119,819 of 121,239); neither says its
-  parts are the whole, so neither is a correction. Minnesota's relabeled Democratic cell (note
+  Parties cells naming minor parties. Four "Includes" notes give figures that add to less than
+  their cell (Kansas note 10, 4,974 of 5,174; Mississippi note 14, 52,222 of 53,427; Tennessee note
+  26, 119,819 of 121,239; Washington note 32, 60,322 of 62,696); none says its figures are the
+  whole, so none is a correction. Minnesota's relabeled Democratic cell (note
   12, Democratic-Farmer-Labor) is ruled `candidate` with a `figure_note`, as 2000's notes 20 and
   36.
 - **(6) New York.** The edition prints New York's fusion lines inside the nominees' own cells:
@@ -10552,8 +10554,8 @@ editions print the same form, "(X Party candidate)", but were read from their te
   106,547 = 3,756,177, and Dole 1,738,707 + 183,392 + 11,393 = 1,933,492, MIT's figures.
 - **(7) Lines printed apart (D141 (11), D143 (5)).** Every candidate-list line labeled as a
   nominee's ("(Democratic candidate)", "(Republican candidate)") sits in that nominee's cell:
-  Minnesota's Democratic-Farmer-Labor line and New York's three. MIT credits a nominee with
-  several lines only in New York, all inside the nominees' cells (6). No line is printed apart.
+  Minnesota's Democratic-Farmer-Labor line and New York's three. MIT lists more than one line
+  for a nominee only in New York, all inside the nominees' cells (6). No line is printed apart.
   The cross-check rerun reproduces §11.4, 51 of 51.
 - **(8) Measure and denominator (D140 (1), (2)).** The title page prints "Showing the highest
   vote for Presidential electors", D137 (3)'s wording; the edition does not define its totals.
@@ -10572,7 +10574,9 @@ editions print the same form, "(X Party candidate)", but were read from their te
   0.4°.
 
 **Rationale.** The edition says what its parentheses hold, the party name most commonly used for
-the same candidate, so reading the party out of "(X candidate)" reads the label as the edition
-prints it, in one tested place rather than in about twenty aliases kept outside the repository.
+the same candidate, so matching the name before " candidate" in "(X candidate)" to the column of
+that name reads the label as the edition prints it, in one place, `_candidate_party` in
+`usvote/clerk/match.py`, tested in `tests/unit/test_clerk_match.py`, rather than in about twenty
+aliases kept outside the repository.
 Falling back to it only where the whole parenthetical resolves nothing keeps every earlier rule
 and remedy as it was. Everything else follows D148, D150, D152 and D153 unchanged.

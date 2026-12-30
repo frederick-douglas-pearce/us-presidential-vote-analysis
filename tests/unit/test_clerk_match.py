@@ -1575,13 +1575,19 @@ def test_a_parenthetical_s_text_before_candidate_names_its_column(
 @pytest.mark.parametrize(
     "label",
     [
-        # (e) the text names no column, or does not end in " candidate", or leaves
-        # nothing once " candidate" and " party" are removed: the residual takes it.
+        # (e) the text names no column ("Grass Roots", "party"), or the parenthetical
+        # does not end in " candidate" with its leading space ("candidate", "only
+        # candidate on ballot", "democratic candidates"): the residual takes it.
         "Grass Roots (Grass Roots candidate)",
         "Robert A. Underwood, Democrat (only candidate on ballot)",
         "Write-in (candidate)",
         "Write-in (party candidate)",
         "Liberal (Democratic candidates)",
+        # A whole label ending in " candidate" is not read: only a parenthetical is.
+        "Democratic candidate",
+        # One trailing " party" is removed, not every one: "reform party" names no
+        # column.
+        "Freedom (Reform Party Party candidate)",
     ],
 )
 def test_a_parenthetical_that_names_no_column_goes_to_the_residual(
@@ -1688,6 +1694,35 @@ def test_an_alias_on_the_whole_parenthetical_is_read_before_its_text(
     assert rows[("Alaska", "reform")][0] == "second_reading"
     assert result.unresolved == []
     assert result.alias_rows_used == [("Alabama", "Reform candidate", "ind")]
+
+
+def test_the_text_before_candidate_is_looked_up_through_a_state_alias(
+    tmp_path: Path,
+) -> None:
+    """The text before " candidate" is looked up the same way as the whole
+    parenthetical, a state alias included: "ind" names the Independent column in
+    Alabama only, so the same line goes to the residual in Alaska."""
+    ed = _edition(
+        tmp_path,
+        [("Alabama", {"ind": "70"}), ("Alaska", {"other_parties": "80"})],
+        columns=CANDIDATE_LABELS,
+    )
+    readers = _readers(
+        tmp_path,
+        {
+            "a.tsv": [
+                _line("Alabama", CL, 2, "Unaffiliated (Ind candidate)", 70),
+                _line("Alaska", CL, 3, "Unaffiliated (Ind candidate)", 80),
+            ]
+        },
+    )
+    aliases = _aliases(tmp_path, [("Alabama", "Ind", "ind")])
+    result = _match(ed, readers, aliases=aliases)
+    rows = _rows(result)
+    assert rows[("Alabama", "ind")][0] == "second_reading"
+    assert rows[("Alaska", "other_parties")][0] == "second_reading"
+    assert result.residual_labels == {"Unaffiliated (Ind candidate)": ["Alaska"]}
+    assert result.alias_rows_used == [("Alabama", "Ind", "ind")]
 
 
 def test_a_candidate_parenthetical_resolved_by_alias_agrees_where_printed_once(

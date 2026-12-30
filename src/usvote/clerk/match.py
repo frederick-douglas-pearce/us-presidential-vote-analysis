@@ -242,7 +242,8 @@ def _candidate_party(inside: str) -> str | None:
     """The parenthetical's text before " candidate", with one trailing " party"
     removed, where a normalized parenthetical ends in " candidate" (D154): "democratic
     candidate" and "reform party candidate" give "democratic" and "reform". None where
-    it does not end so, or nothing is left."""
+    it does not end so. ``norm_label`` and :func:`_parenthetical` strip the text, so
+    something always precedes " candidate"; the final ``or None`` is defensive."""
     if not inside.endswith(_CANDIDATE_SUFFIX):
         return None
     rest = inside.removesuffix(_CANDIDATE_SUFFIX).strip()

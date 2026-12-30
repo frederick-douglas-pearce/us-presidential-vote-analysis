@@ -157,9 +157,11 @@ templates beside this file (`section-reader.md`, `table-reader.md`), filled only
    print no party carries its whole party map there (1976), and a party-column edition
    may need none. A state-section line printed "<state's label> (<party> candidate)", as
    1996's are (its headnote: "the most commonly used name is listed in parentheses"), needs no
-   alias: where its whole parenthetical names no column, `match` looks up the parenthetical's
-   text before " candidate", one trailing " party" removed, so "Liberal (Democratic
-   candidate)" is matched to the Democratic column (D154). Where the table prints such a line
+   alias where its party is a column's heading or printed party: where its whole parenthetical
+   names no column, `match` looks up the parenthetical's text before " candidate", one trailing
+   " party" removed, so "Liberal (Democratic candidate)" is matched to the Democratic column
+   (D154). A party printed another way (1996's "U.S. Taxpayers" and "Taxpayers", for the
+   heading "U.S. Taxpayers/Taxpayers") takes an edition alias. Where the table prints such a line
    under another column than its parenthetical names, the remedy is a state alias on the
    parenthetical's whole text ("Reform candidate" → the Independent column), which `match`
    reads first; step 6's stop applies to it. **Stop for the
