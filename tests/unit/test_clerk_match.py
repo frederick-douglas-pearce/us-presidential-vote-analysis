@@ -1585,6 +1585,10 @@ def test_a_parenthetical_s_text_before_candidate_names_its_column(
         "Liberal (Democratic candidates)",
         # A whole label ending in " candidate" is not read: only a parenthetical is.
         "Democratic candidate",
+        # Only a parenthetical ending in " candidate" is read: "reform party" alone
+        # names no column, and "reformcandidate" lacks the space before "candidate".
+        "Liberal (Reform Party)",
+        "Freedom (Reformcandidate)",
         # One trailing " party" is removed, not every one: "reform party" names no
         # column.
         "Freedom (Reform Party Party candidate)",
