@@ -10649,9 +10649,10 @@ for their citation.
 - **(5) A line credited from its own column is not yet possible.** D149 (2)'s last sentence
   credits a line printed in its own national-table column by a `candidate`/`figure_note`
   ruled case. On a cell no note marks, D149 (3)'s rule then asks for a credited line of that
-  candidate in the state (none exists for a line in its own column) or for what the check
-  takes as D141 (7)'s pair (another recipient's no-figure entry, or another candidate's
-  `candidate` entry that is not a bare figure note); with neither, the edition fails
+  candidate in the state (the line in its own column cannot be one: its cell maps to him, so
+  it would count twice; another credited line of his in the state would do) or for what the
+  check takes as D141 (7)'s pair (another recipient's no-figure entry, or another candidate's
+  `candidate` entry that is not a bare figure note); with none of these, the edition fails
   `clerk check`. R2 removes only the `none`-grain alternative; the conflict is D149 (3)'s.
   Such a credit (in #767 or any tie search before 1976) stops for that story's ruling.
 
