@@ -616,15 +616,23 @@ def _without_note(t: Transcription, state: str, column_id: str) -> Transcription
 DEM_NOTE = Note("9", "Alabama", "cell", "dem", None, "Unpledged line.", 6)
 
 
-def test_r1_a_candidate_outcome_on_another_candidate_s_column_fails() -> None:
-    """R1: the Republican column names Roe, so its figure is not Doe's."""
+REP_NOTE = Note("9", "Alaska", "cell", "rep", None, "Includes a fusion line.", 6)
+
+
+@pytest.mark.parametrize("noted", [True, False], ids=["noted", "unnoted"])
+def test_r1_a_candidate_outcome_on_another_candidate_s_column_fails(
+    noted: bool,
+) -> None:
+    """R1: the Republican column names Roe, so its figure is not Doe's, noted or not:
+    a note on the cell is no exception (D155 (4))."""
+    t = _with_notes(_read(), REP_NOTE) if noted else _read()
     wrong = _case("Alaska", "cell", "Republican", "candidate", "none", DOE)
-    assert _offline(_read(), heading_map=MAP_1960, cases=(*NOTED, wrong)) == [
+    assert _offline(t, heading_map=MAP_1960, cases=(*NOTED, wrong)) == [
         f"{_label(wrong)}: the column names {ROE!r}, so its figure is not {DOE!r}'s "
         "(R1, D155)"
     ]
     right = dataclasses.replace(wrong, candidate=ROE)
-    assert _offline(_read(), heading_map=MAP_1960, cases=(*NOTED, right)) == []
+    assert _offline(t, heading_map=MAP_1960, cases=(*NOTED, right)) == []
 
 
 def test_r1_reads_a_misspelled_candidate_on_his_own_column() -> None:
@@ -644,6 +652,20 @@ def test_r2_a_candidate_outcome_on_a_column_naming_none_needs_a_figure_note() ->
     ]
     noted = dataclasses.replace(bare, note_grain="figure_note")
     assert _offline(_read(), heading_map=MAP_1960, cases=(*NOTED[1:], noted)) == []
+
+
+def test_r2_reads_an_unnoted_cell_too() -> None:
+    """R2 on Alabama's Others with its note dropped. The figure-note twin is checked by
+    ``outcome_problems`` alone, since the offline check adds D149 (3)'s problem for a
+    figure note on a cell with no note of its own."""
+    t = _without_note(_read(), "Alabama", "others")
+    bare = _case("Alabama", "cell", "Others", "candidate", "none", ROE)
+    assert _offline(t, heading_map=MAP_1960, cases=(*NOTED[1:], bare)) == [
+        f"{_label(bare)}: a figure given to a candidate from a column that names none "
+        "carries a figure note (R2, D155)"
+    ]
+    noted = dataclasses.replace(bare, note_grain="figure_note")
+    assert outcome_problems(t, (noted,)) == []
 
 
 @pytest.mark.parametrize("noted", [True, False], ids=["noted", "unnoted"])
@@ -673,7 +695,8 @@ def test_r3_an_entry_with_no_note_on_an_unnoted_total_cell_fails() -> None:
 
 def test_r3_an_entry_with_no_note_on_an_unnoted_column_naming_none_fails() -> None:
     """R3 (a) on a column that names no candidate: Arizona's Others with its note
-    dropped. With the note it passes (``test_the_offline_check_passes_...``)."""
+    dropped. With the note it passes
+    (``test_the_offline_check_passes_with_every_note_ruled``)."""
     t = _without_note(_read(), "Arizona", "others")
     assert _offline(t, heading_map=MAP_1960, cases=NOTED) == [
         f"{_label(NOTED[2])}: an entry with no note of its own stands only on a noted "
@@ -1029,8 +1052,8 @@ def test_lines_credited_beyond_the_cell_fail() -> None:
 
 
 def test_a_candidate_heading_no_popular_column_fails() -> None:
-    """Byrd's figure-note companion can sit on no column of his, so R1 (D155) refuses
-    it too: a candidate who heads no column has no cell to take a figure note on."""
+    """Byrd's figure-note companion sits on Roe's Republican column, so R1 (D155)
+    refuses it too."""
     byrd = dataclasses.replace(LINE, candidate=BYRD)
     byrd_note = _case("Alabama", "cell", "Republican", "candidate", "figure_note", BYRD)
     assert _credited(_with_line(), (byrd,), (*NOTED, byrd_note)) == [

@@ -69,8 +69,8 @@ either names a candidate or names none:
 - R3 (b): a ``state_total`` outcome on a column that names a candidate carries
   ``state_total_note``, noted or not, so no figure leaves a candidate's column unseen;
 - R3 (a): a ``state_total`` outcome with grain ``none`` on a column that names no
-  candidate, the ``total`` cell or a state name is on a noted locus, so an entry stands
-  only where a note is printed.
+  candidate, the ``total`` cell or a state name is on a noted locus, so such an entry
+  stands only where a note is printed.
 
 D148 (8)'s lines printed apart (``state_total_note``, some on un-noted cells) stay
 allowed.
@@ -150,9 +150,10 @@ class RuledCase:
 #: stays in the state's total with no served note (D141 (5)), except a line printed
 #: apart from a nominee, which carries one; electors voting otherwise take D141 (7)'s
 #: pair; a district split takes an entry on each recipient's own cell, with no note. A
-#: cell no note marks, on a column that names no candidate, takes no entry (D155), so
-#: New York's 2016–2024 Other Parties cells, whose lines are credited from the candidate
-#: list (D149), have none.
+#: cell no note marks, on a column that names no candidate, takes no ``state_total``
+#: entry with grain ``none`` (D155, R3 (a)), so New York's 2016–2024 Other Parties
+#: cells, whose lines are credited from the candidate list (D149), have none; a line
+#: printed apart still takes its state-total note (D148 (8), Maryland 2016).
 # fmt: off
 CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     # 1976 (#766, D150): the Other cells' notes (Scattering, Write-in, Other, and
@@ -1077,7 +1078,8 @@ def outcome_problems(t: Transcription, cases: Iterable[RuledCase]) -> list[str]:
     """Every cell or state-name entry of ``t``'s year, among those that resolve to a
     transcribed locus, whose outcome disagrees with its column (D155, the module
     docstring's R1–R3). An entry that resolves to nothing has its own problem in
-    :func:`offline_ruling_problems`, and a no-figure entry is the full check's."""
+    :func:`offline_ruling_problems`, and a no-figure entry is left to the shape rules
+    and the full check (D155 (2))."""
     names = {c.heading: c.candidate for c in t.columns if c.vote_kind == "popular"}
     noted = note_loci(t)
     problems: list[str] = []

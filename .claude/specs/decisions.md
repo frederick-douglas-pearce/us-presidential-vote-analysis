@@ -10581,7 +10581,7 @@ aliases kept outside the repository.
 Falling back to it only where the whole parenthetical resolves nothing keeps every earlier rule
 and remedy as it was. Everything else follows D148, D150, D152 and D153 unchanged.
 
-## D155: A ruled case's outcome is checked against its column, and an un-noted cell on a column naming no candidate takes no entry (settles #802)
+## D155: A ruled case's outcome is checked against its column, and an un-noted cell on a column naming no candidate takes no entry that serves no note (settles #802)
 
 **Date:** 2026-12-30
 **Status:** Accepted by the owner on 2026-12-30 on #802's plan with the architect's review (Q1
@@ -10597,8 +10597,9 @@ transcribed locus, and `ruling_problems` that a `candidate` outcome names one of
 recipients. Two kinds of wrong entry passed both: a `candidate` outcome on a candidate's column
 naming another recipient, which `mapped_cells` would credit to him, and a `state_total`/`none`
 entry on any non-empty cell, which silently takes that cell's figure out of a candidate's column.
-No committed entry was wrong (#801's review re-derived the 2000–2024 entries independently); the
-guard is for E17-S11 to S13's (#767–#769), and must hold before E17-S14 (#770) loads anything.
+No 2000–2024 entry was wrong (#801's review re-derived them independently), and every entry
+committed since passes the rules but the three (3) deletes; the guard is for E17-S11 to S13's
+(#767–#769), and must hold before E17-S14 (#770) loads anything.
 Applied as #802 first worded them, the rules failed three committed entries: New York's
 Other Parties cell in 2016, 2020 and 2024, `state_total`/`none` on cells no note marks. They
 were written under D148 (8) as `state_total_note` entries for lines printed apart; D149 (1)
@@ -10631,23 +10632,28 @@ for their citation.
 - **(2) Scope.** An entry that resolves to no locus keeps its one existing problem, and a
   no-figure entry is left, by its kind, to the shape rules and the full check.
   `test_every_ruling_literal_year_is_a_transcribed_year` keeps every entry's year under
-  `test_every_committed_edition_is_valid`, so no committed entry escapes the rules.
+  `test_every_committed_edition_is_valid`, so every committed cell and state-name entry is
+  either read by the rules or fails the resolution check.
 - **(3) The three New York entries are deleted.** `Other Parties` names no candidate, so
   `mapped_cells` maps the cell to no candidate with or without them, and
-  `credited_line_problems` reads no `state_total` entry. Each `CreditedLine` for 2016–2024
-  keeps its citation to the candidate list (D149). One way to write the fact remains: an
-  entry where a note is printed, none otherwise. Every other committed entry, 1976–2024,
-  passes all four rules unchanged.
+  `credited_line_problems` reads them only through `mapped_cells` (its D141 (7) pair set and
+  bare-figure-note rule read no `state_total` entry), so it finds the cell mapped to no
+  candidate either way. Each `CreditedLine` for 2016–2024 keeps its citation to the candidate
+  list (D149). One way to write the fact remains: a `state_total`/`none` entry where a note is
+  printed, none otherwise (a line printed apart keeps its `state_total_note` entry, D148 (8)).
+  Every other committed entry, 1976–2024, passes all four rules unchanged.
 - **(4) R1 has no exception.** A real case breaking it, a column whose figure belongs to
   someone other than the candidate it names, stops for the owner and needs an amending
   D-entry, never a looser check. The shapes to watch in E17-S11 and S12 (#767, #768) are
   1948's States' Rights slates and 1960's and 1964's unpledged slates.
 - **(5) A line credited from its own column is not yet possible.** D149 (2)'s last sentence
   credits a line printed in its own national-table column by a `candidate`/`figure_note`
-  ruled case. On a cell no note marks, D149 (3)'s rule then asks the `figure_note` for a
-  credited line (impossible for a line in its own column) or D141 (7)'s pair, so the edition
-  fails `clerk check`. R2 removes only the `none`-grain alternative; the conflict is D149
-  (3)'s. Such a credit (in #767 or any tie search before 1976) stops for that story's ruling.
+  ruled case. On a cell no note marks, D149 (3)'s rule then asks for a credited line of that
+  candidate in the state (none exists for a line in its own column) or for what the check
+  takes as D141 (7)'s pair (another recipient's no-figure entry, or another candidate's
+  `candidate` entry that is not a bare figure note); with neither, the edition fails
+  `clerk check`. R2 removes only the `none`-grain alternative; the conflict is D149 (3)'s.
+  Such a credit (in #767 or any tie search before 1976) stops for that story's ruling.
 
 **Rationale.** The column already says whose figure a cell is, so an entry that disagrees with
 it is either a deliberate ruling, which must carry the note that serves it, or a mistake. Only
