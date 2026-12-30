@@ -1,0 +1,35 @@
+marker	state	locus	column_id	part	text	page
+1	Alabama	cell	ind		Includes candidates appearing on the following party tickets in most other States: 92,149 for Reform Party; 2,365 for U.S. Taxpayers Party; and 516 for Socialist Workers Party.	80
+2	Arkansas	cell	other_parties		Includes 932 for America First Party; 749 for Looking Back Party; and 483 for Prohibition Party.	80
+3	California	cell	taxpayers		Candidate appeared in this State on the American Independent Party ticket.	80
+4	California	cell	other_parties		Peace and Freedom Party.	80
+5	Colorado	cell	taxpayers		Candidate appeared in this State on the American Constitution Party ticket.	80
+6	Colorado	cell	swp		Candidate appeared in this State on the Socialist Workers Campaign Party ticket.	80
+7	Colorado	cell	other_parties		Prohibition Party.	80
+8	Connecticut	cell	taxpayers		Candidate appeared in this State on the Concerned Citizens Party ticket.	80
+9	Delaware	cell	reform		Candidate appeared in this State as Unaffiliated.	80
+10	Kansas	cell	ind		Includes candidates appearing on the following party tickets in most other States: 3,319 for U.S. Taxpayers Party; and 1,655 for Natural Law Party.	80
+11	Louisiana	cell	green		Candidate appeared in this state as Liberty, Ecology, Community.	80
+12	Minnesota	cell	dem		Candidate appeared in this State on the Democratic-Farmer-Labor Party ticket.	80
+13	Minnesota	cell	other_parties		Independent Grass Roots Party.	80
+14	Mississippi	cell	ind		Includes 52,222 votes for candidate appearing on Reform Party ticket in most other States.	80
+15	Nevada	cell	taxpayers		Candidate appeared in this State on Independent American Party ticket.	80
+16	New Jersey	cell	ind		Includes candidates appearing on the following party tickets in most other States: 262,134 for Reform Party; 32,465 for Green Party; 14,763 for Libertarian Party; 3,887 for Natural Law Party; 3,440 for U.S. Taxpayers Party; 1,837 for Socialist Workers Party; 1,337 for Workers World Party; and 537 for Socialist Equality Party.	80
+17	New York	cell	dem		Includes 106,547 votes for candidate appearing on Liberal Party ticket. Candidate also appeared on Democratic Party ticket in this State.	80
+18	New York	cell	rep		Includes 183,392 votes for candidate appearing on Conservative Party ticket and 11,393 votes for candidate appearing on Freedom Party ticket. Candidate also appeared on Republican Party ticket in this State.	80
+19	New York	cell	reform		Candidate appeared in this State on the Independence Party ticket.	80
+20	New York	cell	taxpayers		Candidate appeared in this State on the Right To Life Party ticket.	80
+21	North Dakota	cell	taxpayers		Candidate appeared in this State as Independent Nomination.	80
+22	Oregon	cell	green		Candidate appeared in this State on the Pacific Party ticket.	80
+23	Pennsylvania	cell	taxpayers		Candidate appeared in this State on the Constitutional Party ticket.	80
+24	South Carolina	cell	reform		Includes 36,913 votes for candidate appearing on Patriot Party ticket. Candidate also appeared on Reform Party ticket in this State.	80
+25	South Dakota	cell	ind		Includes candidates appearing on the following party tickets in most other States; 31,250 for Reform Party; 912 for U.S. Taxpayers Party; and 316 for Natural Law Party.	80
+26	Tennessee	cell	ind		Includes candidates appearing on the following party tickets in most other States: 105,918 for Reform Party; 6,427 for Green Party; 5,020 for Libertarian Party; 1,818 for U.S. Taxpayers Party; and 636 for Natural Law Party.	80
+27	Texas	cell	ind		Candidate appears on Reform Party ticket in most other States.	80
+28	Utah	cell	american		Candidate appeared in this State on the Independent American Party ticket.	80
+29	Utah	cell	other_parties		Prohibition Party.	80
+30	Vermont	cell	green		Candidate appeared in this State on the Green Coalition Party ticket.	80
+31	Vermont	cell	socialist		Candidate appeared in this State on the Liberty Union Party ticket.	80
+32	Washington	cell	ind		Includes 60,322 votes for candidate appearing on the Green Party ticket in most other States.	80
+33	Wisconsin	cell	ind		Includes candidates appearing on the following party tickets in most other States: 28,723 for Green Party; 1,379 for Natural Law Party; 1,333 for Workers World Party; 848 for Socialist Party; and 483 for Socialist Workers Party.	80
+34	Wyoming	cell	ind		Candidate appears on Reform Party ticket in most other States.	80

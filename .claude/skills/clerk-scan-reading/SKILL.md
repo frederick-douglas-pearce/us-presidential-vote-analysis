@@ -1,6 +1,6 @@
 ---
 name: clerk-scan-reading
-description: Read a scanned House Clerk "Statistics" edition (1920–1996, no text layer) twice, blind, as D150 (1) sets: render the pages upright and deskewed, tile the national table (which is transcribed from the tiles and must pass its sums), batch the state sections for blind reader subagents, match their readings with `python -m usvote.clerk match`, and resolve what is left before `clerk check`. Use in a scanned-edition transcription story (E17-S10b #807, S10c #808, S11–S13 #767–#769), from its first render.
+description: Read a scanned House Clerk "Statistics" edition (1920–1996, no text layer) twice, blind, as D150 (1) sets: render the pages upright and deskewed, tile the national table (which is transcribed from the tiles and must pass its sums), batch the state sections for blind reader subagents, match their readings with `python -m usvote.clerk match`, and resolve what is left before `clerk check`. Use in a scanned-edition transcription story (E17-S10b #807, S10c #808, S10d #833, S11–S13 #767–#769), from its first render.
 ---
 
 # Reading a scanned Clerk edition
@@ -155,7 +155,16 @@ templates beside this file (`section-reader.md`, `table-reader.md`), filled only
    residual (D152). An alias file (D151 (4)) is needed where the readers' labels do not
    name a column the way `columns.tsv` does: a candidate-column edition whose headings
    print no party carries its whole party map there (1976), and a party-column edition
-   may need none. **Stop for the
+   may need none. A state-section line printed "<state's label> (<party> candidate)", as
+   1996's are (its headnote: "the most commonly used name is listed in parentheses"), needs no
+   alias where the name before " candidate" is a column's heading or printed party: where its whole parenthetical
+   names no column, `match` looks up the parenthetical's text before " candidate", one trailing
+   " party" removed, so "Liberal (Democratic candidate)" is matched to the Democratic column
+   (D154). A name printed another way (1996's "U.S. Taxpayers" and "Taxpayers", for the
+   heading "U.S. Taxpayers/Taxpayers") takes an edition alias. Where the table prints such a line
+   under another column than its parenthetical names, the remedy is a state alias on the
+   parenthetical's whole text ("Reform candidate" → the Independent column), which `match`
+   reads first; step 6's stop applies to it. **Stop for the
    owner** before an alias row maps a label to a column the label does not itself name (a
    party to its candidate, a state's own label for a line) unless the owner has already ruled
    on it, and before `--fusion` where `research-pv-source.md` §11.3 records no fusion lines
@@ -171,6 +180,8 @@ templates beside this file (`section-reader.md`, `table-reader.md`), filled only
        *too many lines to search*: look at the images and **stop for the owner** with what
        they show.
      - *unresolved label*: an alias may resolve it (step 6's stop applies); re-run `match`.
+       For a "(<party> candidate)" line, alias the parenthetical's whole text, not the whole
+       label: an alias on the whole label still meets the parenthetical (step 6).
      - *no line*: the state section prints the figure nowhere, or a reader missed it. Look at
        the section's image. If a reader missed it, read the state again (step 5). If it is
        printed only in the national table (or only inside a lumped line), go to step 8.

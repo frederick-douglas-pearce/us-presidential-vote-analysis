@@ -226,8 +226,8 @@ def test_the_2000_2024_heading_codes_follow_d148() -> None:
     }
 
 
-#: D150 (4)'s rule for 1976 and 1980, which S10b (#807) and S10c (#808) extend to
-#: 1984–1992 and S10d (#833) is expected to extend to 1996, hand-written: these
+#: D150 (4)'s rule for 1976 and 1980, which S10b (#807), S10c (#808) and S10d (#833)
+#: extend to 1984–1996, hand-written: these
 #: headings map to these codes, and every other heading maps to the empty set.
 #: "American" and "American Independent" take none: the vocabulary's ``american`` is
 #: the 1856 party and ``american_independent`` the 1968 one, and no citation ties a
@@ -244,7 +244,7 @@ D150_HEADING_CODES: dict[str, frozenset[str]] = {
 def test_the_1976_1996_heading_codes_follow_d150() -> None:
     entries = {k: v for k, v in CLERK_HEADING_MAP.items() if 1976 <= k[0] <= 1996}
     assert entries, "no 1976–1996 heading-map entry"
-    assert {k[0] for k in entries} >= {1980, 1984, 1988, 1992}
+    assert {k[0] for k in entries} >= {1980, 1984, 1988, 1992, 1996}
     assert not {k for k in entries if k[0] == 1976}
     assert {
         (year, heading): entry.codes for (year, heading), entry in entries.items()

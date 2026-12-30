@@ -1,0 +1,19 @@
+column_id	heading	page	vote_kind	party_printed	candidate	ev_column_id
+ev_clinton	Bill Clinton	79	electoral			
+ev_dole	Bob Dole	79	electoral			
+dem	Democratic	79	popular	Democratic	William J. Clinton	ev_clinton
+rep	Republican	79	popular	Republican	Robert Dole	ev_dole
+ind	Independent	79	popular	Independent		
+reform	Reform	79	popular	Reform		
+green	Green	79	popular	Green		
+lib	Libertarian	79	popular	Libertarian		
+taxpayers	U.S. Taxpayers/Taxpayers	79	popular	U.S. Taxpayers/Taxpayers		
+natural_law	Natural Law	79	popular	Natural Law		
+ww	Workers World	79	popular	Workers World		
+swp	Socialist Workers	79	popular	Socialist Workers		
+grass_roots	Grass Roots	79	popular	Grass Roots		
+socialist	Socialist	79	popular	Socialist		
+sep	Socialist Equality	79	popular	Socialist Equality		
+american	American	79	popular	American		
+other_parties	Other Parties	79	popular			
+other	Other (Scattering, Write-ins, etc.)	79	popular			

@@ -10472,3 +10472,111 @@ there: 1996's lines sit inside the nominees' own cells.
 **Rationale.** The whole-label rule reads a label the way the edition prints it: a heading is a
 column's name, and its parenthetical is part of that name, not a second label. Everything else
 follows D150, D151 and D152 unchanged.
+
+## D154: The Clerk's 1996 national table is transcribed, and `match` reads the party name inside a "(X candidate)" parenthetical (settles E17-S10d)
+
+**Date:** 2026-12-29
+**Status:** Accepted by the owner on 2026-12-29 on #833's plan with the architect's review (O1
+the `match` rule, O2 the own-column question kept open, O3 an owner spot-check), and on the
+rulings taken during the reading: the three state aliases, no row for two note figures, and no
+`differs` for the recapitulation's part lines (4). The spot-check, the lines printed apart (7)
+and the owner's D147 (7) run are put to the owner on #833's PR and recorded there.
+**Amends:** D151 (4) (by (1)). **Builds:** D007; D137 (3); D140 (1), (2); D141 (1), (5),
+(11); D143 (5); D148 (1), (5), (7), (8); D149 (2), (6), (8); D150 (2), (4), (5); D152; D153.
+**Evidence:** #833's plan and the architect's review of it; the 1996 national table (PDF
+pp. 79–80) and state sections (pp. 2–77).
+
+**Context.** E17-S10d is the 1996 half of E17-S10c, split at #808's plan (D153). It is the last
+scanned edition in the 1976–1996 run, so with it every Clerk edition MIT also covers, 1976–2024,
+is committed. 1996's state sections print a label convention no scanned edition had shown
+`match`: their headnote (p. 2) reads "Since party names for Presidential Electors for the same
+candidate vary from state to state, the most commonly used name is listed in parentheses", and a
+line reads, for example, "Liberal (Democratic candidate)". `match` looked the whole parenthetical
+up as a label, which no column holds, so such a line fell to the residual catch-all. The 2000–2024
+editions print the same form, "(X Party candidate)", but were read from their text layers
+(#765), not by `match`.
+
+**Decision.**
+- **(1) The parenthetical's text before " candidate" (amends D151 (4)).** A parenthetical is
+  looked up whole first, as before: the edition's labels, then a state alias, then an edition
+  alias. Only where that resolves nothing and the normalized parenthetical ends in
+  " candidate", the parenthetical's text before " candidate", with one trailing " party"
+  removed, is looked up the same way. So a line labeled "Liberal (Democratic candidate)" is
+  matched to the Democratic column, and "Freedom (Reform Party candidate)" to the Reform column.
+  D153's rule still comes first (an edition's own label is not read past), the text before the
+  parenthetical is still never read, an alias still agrees only where its figure is printed
+  once, and a whole label resolved through an alias still meets its parenthetical. Where a state
+  prints such a line under another column than its parenthetical names, the remedy is a state
+  alias on the parenthetical's whole text, an owner stop as before. The rule is not limited to
+  1996. Replaying `match` with and without it over the kept 1976–1992 reader files gives
+  byte-identical output; none of their labels carries the form.
+- **(2) Columns and headings.** The edition prints party columns (§11.3). Democratic and
+  Republican are paired with Clinton and Dole by D148 (1); Perot (Reform) and Nader (Green)
+  received no electoral votes and are not spine candidates (D007; D149 (6)), so no other column
+  names a candidate. The heading printed "U.S. Tax-payers/ Taxpayers" is recorded as
+  "U.S. Taxpayers/Taxpayers", as 2000's "Constitution/al", with edition aliases for the two names
+  it prints. The heading map follows D150 (4): Democratic, Republican and Libertarian to their
+  codes, every other heading to the empty set (American: the vocabulary's is the 1856 party); the
+  two catch-alls take an entry to the empty set.
+- **(3) Readings.** 411 figures, every one `second_reading`: 361 from the candidate list and 50
+  from the recapitulation. No `eye_check`, `single` or `digit_unclear`, no correction constant
+  and no `differs`; every row and column adds up on the first pass. #732's hand reading of the
+  Democratic, Republican and Total columns (`clerk_work/732/hand_1996.tsv`, outside the
+  repository) is reading 1 for those cells, as D150 (2) set, and agrees with this story's
+  reading, 156 of 156. The blind readers' files are kept outside the repository in the story's
+  work directory.
+- **(4) Owner rulings during the reading (2026-12-29).** Three states print their Other
+  (Scattering, Write-ins, etc.) figure in both printings under a label of their own: Arkansas
+  "Unaffiliated" 823, New York "Blank/Scattering" 123,000 and Oregon "Miscellaneous" 2,329; each
+  label is aliased to that column for its state. The note marked 1 under Mississippi's
+  recapitulation (52,222, the figure the table's note 14 gives) and the note marked 1 under
+  Washington's (60,322, note 32's) each give part of an Independent cell that the candidate list
+  already supports whole; no row is written for either. The
+  recapitulation prints Arizona's and Massachusetts's Other (Scattering, Write-ins, etc.) cells,
+  New York's Democratic and Republican cells and South Carolina's Reform cell as separate lines;
+  each is a grouping the table prints as one cell (D150 (5)), not a `differs`.
+- **(5) Ruled cases.** 34 noted cells. The 31 off a nominee's column are ruled `state_total`
+  with grain `none` (D148 (5)): Independent cells that include votes for several candidates
+  (notes 1, 10, 14, 16, 25, 26, 32, 33), relabeled lines (for example note 19, New York's
+  Reform cell, "Candidate appeared in this State on the Independence Party ticket"), and Other
+  Parties cells naming minor parties. Four of the Independent cells' "Includes" notes give
+  figures that add to less than their cell (Kansas note 10, 4,974 of 5,174; Mississippi note 14, 52,222 of 53,427; Tennessee note
+  26, 119,819 of 121,239; Washington note 32, 60,322 of 62,696); none says its figures are the
+  whole, so none is a correction. Minnesota's relabeled Democratic cell (note
+  12, Democratic-Farmer-Labor) is ruled `candidate` with a `figure_note`, as 2000's notes 20 and
+  36.
+- **(6) New York.** The edition prints New York's fusion lines inside the nominees' own cells:
+  the Democratic cell's note 17 reads "Includes 106,547 votes for candidate appearing on Liberal
+  Party ticket", and the Republican cell's note 18 names the Conservative (183,392) and Freedom
+  (11,393) lines. Each cell is ruled `candidate` with a `figure_note` on its own note, as 2000's
+  notes 30 and 31 and 2008's notes 22 and 23; nothing is credited out of another cell, so 1996
+  takes no `CreditedLine`. D149 (8)'s equation holds on the cell alone: Clinton 3,649,630 +
+  106,547 = 3,756,177, and Dole 1,738,707 + 183,392 + 11,393 = 1,933,492, MIT's figures.
+- **(7) Lines printed apart (D141 (11), D143 (5)).** Every candidate-list line labeled as a
+  nominee's ("(Democratic candidate)", "(Republican candidate)") sits in that nominee's cell:
+  Minnesota's Democratic-Farmer-Labor line and New York's three. MIT lists more than one line
+  for a nominee only in New York, all inside the nominees' cells (6). No line is printed apart.
+  The cross-check rerun reproduces §11.4, 51 of 51.
+- **(8) Measure and denominator (D140 (1), (2)).** The title page prints "Showing the highest
+  vote for Presidential electors", D137 (3)'s wording; the edition does not define its totals.
+- **(9) The own-column question stays open (#806 D-b; owner, 2026-12-29).** 1996 prints its New
+  York fusion lines inside the nominees' own cells (D149 (8)), so the own-column path does not
+  arise. It is met first in 1968 New York (Liberal 311,622 in its own column,
+  `research-pv-source.md` §16) if the owner grants §16.8 F4 (b) there, and what that path needs
+  is settled at that story's plan (#767).
+- **(10) Calibration.** 411 figures, 34 notes.tsv rows; six blind readers of up to nine states
+  each, with no re-read (none for a reader's miss, a doubted digit or a tool failure), which
+  bears on #826. Rendering: of the 79 pages rendered (pp. 2–80 of 84), 53 were set by the script
+  on its own, 48 at 0° and five turned: pp. 34, 56, 74 and 80 by 270°, upright, and p. 46 by
+  180°, upside down (a New York page of House races only, in no batch; rendered again at 0° by
+  the owner's ruling, and evidence for #831). The other 26 were set by eye, 11 at 0° and 15 at
+  270° (p. 79, the national table, and 14 sideways recapitulations). No page was tilted beyond
+  0.4°.
+
+**Rationale.** The edition says what its parentheses hold, the party name most commonly used for
+the same candidate, so matching the name before " candidate" in "(X candidate)" to the column of
+that name reads the label as the edition prints it, in one place, `_candidate_party` and its
+call in `_Edition.resolve` in `usvote/clerk/match.py`, tested in `tests/unit/test_clerk_match.py`, rather than in about twenty
+aliases kept outside the repository.
+Falling back to it only where the whole parenthetical resolves nothing keeps every earlier rule
+and remedy as it was. Everything else follows D148, D150, D152 and D153 unchanged.

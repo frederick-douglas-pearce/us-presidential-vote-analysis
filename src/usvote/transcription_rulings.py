@@ -223,6 +223,45 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(1992, "Vermont", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 84, note 15 (p. 84)"),  # noqa: E501
     RuledCase(1992, "Wisconsin", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 84, note 16 (p. 84)"),  # noqa: E501
     RuledCase(1992, "District of Columbia", "cell", "Other Parties", "state_total", "none", "1992 edition, p. 84, note 17 (p. 84)"),  # noqa: E501
+    # 1996 (#833, D154): every noted cell off a nominee's column stays in the state's
+    # total; Minnesota's relabeled Democratic cell and New York's Democratic and
+    # Republican cells, which print their Liberal, Conservative and Freedom lines
+    # inside (notes 17, 18), are the nominee's figure with its note. Nothing is
+    # credited out of another cell, so 1996 takes no credited line (D149 (8)).
+    RuledCase(1996, "Alabama", "cell", "Independent", "state_total", "none", "1996 edition, p. 79, note 1 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Arkansas", "cell", "Other Parties", "state_total", "none", "1996 edition, p. 79, note 2 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "California", "cell", "Other Parties", "state_total", "none", "1996 edition, p. 79, note 4 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "California", "cell", "U.S. Taxpayers/Taxpayers", "state_total", "none", "1996 edition, p. 79, note 3 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Colorado", "cell", "Other Parties", "state_total", "none", "1996 edition, p. 79, note 7 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Colorado", "cell", "Socialist Workers", "state_total", "none", "1996 edition, p. 79, note 6 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Colorado", "cell", "U.S. Taxpayers/Taxpayers", "state_total", "none", "1996 edition, p. 79, note 5 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Connecticut", "cell", "U.S. Taxpayers/Taxpayers", "state_total", "none", "1996 edition, p. 79, note 8 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Delaware", "cell", "Reform", "state_total", "none", "1996 edition, p. 79, note 9 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Kansas", "cell", "Independent", "state_total", "none", "1996 edition, p. 79, note 10 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Louisiana", "cell", "Green", "state_total", "none", "1996 edition, p. 79, note 11 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Minnesota", "cell", "Democratic", "candidate", "figure_note", "1996 edition, p. 79, note 12 (p. 80)", "William J. Clinton"),  # noqa: E501
+    RuledCase(1996, "Minnesota", "cell", "Other Parties", "state_total", "none", "1996 edition, p. 79, note 13 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Mississippi", "cell", "Independent", "state_total", "none", "1996 edition, p. 79, note 14 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Nevada", "cell", "U.S. Taxpayers/Taxpayers", "state_total", "none", "1996 edition, p. 79, note 15 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "New Jersey", "cell", "Independent", "state_total", "none", "1996 edition, p. 79, note 16 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "New York", "cell", "Democratic", "candidate", "figure_note", "1996 edition, p. 79, note 17 (p. 80)", "William J. Clinton"),  # noqa: E501
+    RuledCase(1996, "New York", "cell", "Reform", "state_total", "none", "1996 edition, p. 79, note 19 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "New York", "cell", "Republican", "candidate", "figure_note", "1996 edition, p. 79, note 18 (p. 80)", "Robert Dole"),  # noqa: E501
+    RuledCase(1996, "New York", "cell", "U.S. Taxpayers/Taxpayers", "state_total", "none", "1996 edition, p. 79, note 20 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "North Dakota", "cell", "U.S. Taxpayers/Taxpayers", "state_total", "none", "1996 edition, p. 79, note 21 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Oregon", "cell", "Green", "state_total", "none", "1996 edition, p. 79, note 22 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Pennsylvania", "cell", "U.S. Taxpayers/Taxpayers", "state_total", "none", "1996 edition, p. 79, note 23 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "South Carolina", "cell", "Reform", "state_total", "none", "1996 edition, p. 79, note 24 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "South Dakota", "cell", "Independent", "state_total", "none", "1996 edition, p. 79, note 25 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Tennessee", "cell", "Independent", "state_total", "none", "1996 edition, p. 79, note 26 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Texas", "cell", "Independent", "state_total", "none", "1996 edition, p. 79, note 27 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Utah", "cell", "American", "state_total", "none", "1996 edition, p. 79, note 28 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Utah", "cell", "Other Parties", "state_total", "none", "1996 edition, p. 79, note 29 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Vermont", "cell", "Green", "state_total", "none", "1996 edition, p. 79, note 30 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Vermont", "cell", "Socialist", "state_total", "none", "1996 edition, p. 79, note 31 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Washington", "cell", "Independent", "state_total", "none", "1996 edition, p. 79, note 32 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Wisconsin", "cell", "Independent", "state_total", "none", "1996 edition, p. 79, note 33 (p. 80)"),  # noqa: E501
+    RuledCase(1996, "Wyoming", "cell", "Independent", "state_total", "none", "1996 edition, p. 79, note 34 (p. 80)"),  # noqa: E501
     RuledCase(2000, "Alabama", "cell", "Independent", "state_total", "none", "2000 edition, p. 75, note 1"),  # noqa: E501
     RuledCase(2000, "Arizona", "cell", "Other (Scattering, Write-ins, etc.)", "state_total", "none", "2000 edition, p. 75, note 2"),  # noqa: E501
     RuledCase(2000, "California", "cell", "Constitution/al", "state_total", "none", "2000 edition, p. 75, note 3"),  # noqa: E501

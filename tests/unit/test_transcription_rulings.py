@@ -1522,6 +1522,64 @@ def test_the_1992_ruled_cases_are_pinned_both_ways() -> None:
     } == PINNED_RULED_1992
 
 
+#: The 1996 ruled cases (D154), hand-written: (state, column) of each noted cell that
+#: stays in the state's total, then the nominees' own noted cells.
+PINNED_RULED_1996: frozenset[tuple[int, str, str, str, str, str, str]] = frozenset(
+    {
+        *(
+            (1996, state, "cell", column, "state_total", "", "none")
+            for state, column in (
+                ("Alabama", "Independent"),
+                ("Arkansas", "Other Parties"),
+                ("California", "Other Parties"),
+                ("California", "U.S. Taxpayers/Taxpayers"),
+                ("Colorado", "Other Parties"),
+                ("Colorado", "Socialist Workers"),
+                ("Colorado", "U.S. Taxpayers/Taxpayers"),
+                ("Connecticut", "U.S. Taxpayers/Taxpayers"),
+                ("Delaware", "Reform"),
+                ("Kansas", "Independent"),
+                ("Louisiana", "Green"),
+                ("Minnesota", "Other Parties"),
+                ("Mississippi", "Independent"),
+                ("Nevada", "U.S. Taxpayers/Taxpayers"),
+                ("New Jersey", "Independent"),
+                ("New York", "Reform"),
+                ("New York", "U.S. Taxpayers/Taxpayers"),
+                ("North Dakota", "U.S. Taxpayers/Taxpayers"),
+                ("Oregon", "Green"),
+                ("Pennsylvania", "U.S. Taxpayers/Taxpayers"),
+                ("South Carolina", "Reform"),
+                ("South Dakota", "Independent"),
+                ("Tennessee", "Independent"),
+                ("Texas", "Independent"),
+                ("Utah", "American"),
+                ("Utah", "Other Parties"),
+                ("Vermont", "Green"),
+                ("Vermont", "Socialist"),
+                ("Washington", "Independent"),
+                ("Wisconsin", "Independent"),
+                ("Wyoming", "Independent"),
+            )
+        ),
+        (1996, "Minnesota", "cell", "Democratic", "candidate", "William J. Clinton",
+         "figure_note"),
+        (1996, "New York", "cell", "Democratic", "candidate", "William J. Clinton",
+         "figure_note"),
+        (1996, "New York", "cell", "Republican", "candidate", "Robert Dole",
+         "figure_note"),
+    }
+)
+
+
+def test_the_1996_ruled_cases_are_pinned_both_ways() -> None:
+    assert {
+        (c.year, c.state, c.locus_kind, c.locus, c.outcome, c.candidate, c.note_grain)
+        for c in CLERK_RULED_CASES
+        if c.year == 1996
+    } == PINNED_RULED_1996
+
+
 def test_the_1976_1980_ruled_cases_are_pinned_both_ways() -> None:
     assert {
         (c.year, c.state, c.locus_kind, c.locus, c.outcome, c.candidate, c.note_grain)

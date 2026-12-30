@@ -472,7 +472,7 @@ the national table (§11.3).
 - Page citations are PDF page numbers, not printed folios.
 - The scanned-edition transcriptions (1976–1996) were checked by column totals, the state sections
   and MIT, not by a row-wise check; a row shift that MIT reproduced would go unseen (§11.5). The
-  committed 1976–1992 editions (#766, #807, #808) are checked row-wise as well: every row is
+  committed 1976–1996 editions (#766, #807, #808, #833) are checked row-wise as well: every row is
   added up against its printed total (`python -m usvote.clerk check`), and the two that do not
   add up as printed, 1976 Colorado's (one under its cells) and the 1976 TOTAL row's, which
   carries it into the national sum, are `printed_mismatch` constants (D150 (5)).
@@ -509,7 +509,8 @@ format. Rerun on the 1976 and 1980 editions #766 committed (2026-12-19), it repr
 counts and discrepant states (48 of 51; 50 of 51). Rerun on the 1984 and 1988 editions #807
 committed (2026-12-27), it reproduces them again (50 of 51, New York; 49 of 51, New Mexico
 and New York). Rerun on the 1992 edition #808 committed (2026-12-27), it reproduces them again
-(47 of 51: Florida, New York, Virginia and Wisconsin). #732 is its first user.
+(47 of 51: Florida, New York, Virginia and Wisconsin). Rerun on the 1996 edition #833
+committed (2026-12-29), it reproduces them again (51 of 51). #732 is its first user.
 
 ### 11.9 Lines printed apart from a nominee: each source's figure (#804)
 
