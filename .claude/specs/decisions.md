@@ -10539,8 +10539,8 @@ editions print the same form, "(X Party candidate)", but were read from their te
   with grain `none` (D148 (5)): Independent cells that include votes for several candidates
   (notes 1, 10, 14, 16, 25, 26, 32, 33), relabeled lines (for example note 19, New York's
   Reform cell, "Candidate appeared in this State on the Independence Party ticket"), and Other
-  Parties cells naming minor parties. Four "Includes" notes give figures that add to less than
-  their cell (Kansas note 10, 4,974 of 5,174; Mississippi note 14, 52,222 of 53,427; Tennessee note
+  Parties cells naming minor parties. Four of the Independent cells' "Includes" notes give
+  figures that add to less than their cell (Kansas note 10, 4,974 of 5,174; Mississippi note 14, 52,222 of 53,427; Tennessee note
   26, 119,819 of 121,239; Washington note 32, 60,322 of 62,696); none says its figures are the
   whole, so none is a correction. Minnesota's relabeled Democratic cell (note
   12, Democratic-Farmer-Labor) is ruled `candidate` with a `figure_note`, as 2000's notes 20 and
@@ -10575,8 +10575,8 @@ editions print the same form, "(X Party candidate)", but were read from their te
 
 **Rationale.** The edition says what its parentheses hold, the party name most commonly used for
 the same candidate, so matching the name before " candidate" in "(X candidate)" to the column of
-that name reads the label as the edition prints it, in one place, `_candidate_party` in
-`usvote/clerk/match.py`, tested in `tests/unit/test_clerk_match.py`, rather than in about twenty
+that name reads the label as the edition prints it, in one place, `_candidate_party` and its
+call in `_Edition.resolve` in `usvote/clerk/match.py`, tested in `tests/unit/test_clerk_match.py`, rather than in about twenty
 aliases kept outside the repository.
 Falling back to it only where the whole parenthetical resolves nothing keeps every earlier rule
 and remedy as it was. Everything else follows D148, D150, D152 and D153 unchanged.
