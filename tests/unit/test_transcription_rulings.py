@@ -19,7 +19,7 @@ import pytest
 from usvote import transcription as tr
 from usvote import transcription_rulings
 from usvote.getters import EC_GETTERS_WITHOUT_POPULAR_VOTE
-from usvote.transcription import Note, Transcription
+from usvote.transcription import TOTAL_COLUMN, Note, Transcription
 from usvote.transcription_headings import HeadingEntry
 from usvote.transcription_rulings import (
     CLERK_CREDITED_LINES,
@@ -700,6 +700,25 @@ def test_r3_an_entry_with_no_note_on_an_unnoted_column_naming_none_fails() -> No
     t = _without_note(_read(), "Arizona", "others")
     assert _offline(t, heading_map=MAP_1960, cases=NOTED) == [
         f"{_label(NOTED[2])}: an entry with no note of its own stands only on a noted "
+        "locus (R3, D155)"
+    ]
+
+
+def test_the_total_cell_names_no_candidate_whatever_a_column_is_headed() -> None:
+    """A ``total``-cell entry reads R3 (a), never R3 (b), even beside a popular-vote
+    column headed ``total`` that names a candidate (the offline check refuses such a
+    heading separately; ``outcome_problems`` must not read the total cell as it)."""
+    t = _read()
+    columns = tuple(
+        dataclasses.replace(c, heading=TOTAL_COLUMN, candidate=ROE)
+        if c.column_id == "others"
+        else c
+        for c in t.columns
+    )
+    t = dataclasses.replace(t, columns=columns)
+    stray = _case("Alaska", "cell", TOTAL_COLUMN, "state_total")
+    assert outcome_problems(t, (stray,)) == [
+        f"{_label(stray)}: an entry with no note of its own stands only on a noted "
         "locus (R3, D155)"
     ]
 
