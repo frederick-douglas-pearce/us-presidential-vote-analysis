@@ -40,6 +40,7 @@ from usvote.transcription_rulings import (
     mapped_cells,
     note_loci,
     offline_ruling_problems,
+    outcome_problems,
     ruled_case_shape_problems,
     ruling_problems,
 )
@@ -604,6 +605,99 @@ def test_another_year_s_entry_does_not_rule_a_locus() -> None:
     ]
 
 
+# ------------------------------------------- an outcome against its column (D155)
+
+
+def _without_note(t: Transcription, state: str, column_id: str) -> Transcription:
+    notes = tuple(n for n in t.notes if (n.state, n.column_id) != (state, column_id))
+    return dataclasses.replace(t, notes=notes)
+
+
+DEM_NOTE = Note("9", "Alabama", "cell", "dem", None, "Unpledged line.", 6)
+
+
+def test_r1_a_candidate_outcome_on_another_candidate_s_column_fails() -> None:
+    """R1: the Republican column names Roe, so its figure is not Doe's."""
+    wrong = _case("Alaska", "cell", "Republican", "candidate", "none", DOE)
+    assert _offline(_read(), heading_map=MAP_1960, cases=(*NOTED, wrong)) == [
+        f"{_label(wrong)}: the column names {ROE!r}, so its figure is not {DOE!r}'s "
+        "(R1, D155)"
+    ]
+    right = dataclasses.replace(wrong, candidate=ROE)
+    assert _offline(_read(), heading_map=MAP_1960, cases=(*NOTED, right)) == []
+
+
+def test_r1_reads_a_misspelled_candidate_on_his_own_column() -> None:
+    typo = _case("Alaska", "cell", "Democratic", "candidate", "none", "Jon Doe")
+    assert _offline(_read(), heading_map=MAP_1960, cases=(*NOTED, typo)) == [
+        f"{_label(typo)}: the column names {DOE!r}, so its figure is not 'Jon Doe''s "
+        "(R1, D155)"
+    ]
+
+
+def test_r2_a_candidate_outcome_on_a_column_naming_none_needs_a_figure_note() -> None:
+    """R2: Alabama's noted Others cell given to Roe carries a figure note."""
+    bare = _case("Alabama", "cell", "Others", "candidate", "none", ROE)
+    assert _offline(_read(), heading_map=MAP_1960, cases=(*NOTED[1:], bare)) == [
+        f"{_label(bare)}: a figure given to a candidate from a column that names none "
+        "carries a figure note (R2, D155)"
+    ]
+    noted = dataclasses.replace(bare, note_grain="figure_note")
+    assert _offline(_read(), heading_map=MAP_1960, cases=(*NOTED[1:], noted)) == []
+
+
+@pytest.mark.parametrize("noted", [True, False], ids=["noted", "unnoted"])
+def test_r3_a_figure_taken_out_of_a_candidate_s_column_needs_a_state_total_note(
+    noted: bool,
+) -> None:
+    """R3 (b): noted or not, one message: R3 (a) does not read a candidate's column."""
+    t = _with_notes(_read(), DEM_NOTE) if noted else _read()
+    taken = _case("Alabama", "cell", "Democratic", "state_total")
+    assert _offline(t, heading_map=MAP_1960, cases=(*NOTED, taken)) == [
+        f"{_label(taken)}: a figure taken out of {DOE!r}'s column carries a "
+        "state-total note (R3, D155)"
+    ]
+    with_note = dataclasses.replace(taken, note_grain="state_total_note")
+    assert _offline(t, heading_map=MAP_1960, cases=(*NOTED, with_note)) == []
+
+
+def test_r3_an_entry_with_no_note_on_an_unnoted_total_cell_fails() -> None:
+    """R3 (a) on the total cell. With its note (state_total_note) it is allowed:
+    ``test_an_entry_the_detector_does_not_require_is_allowed``."""
+    stray = _case("Alaska", "cell", "total", "state_total")
+    assert _offline(_read(), heading_map=MAP_1960, cases=(*NOTED, stray)) == [
+        f"{_label(stray)}: an entry with no note of its own stands only on a noted "
+        "locus (R3, D155)"
+    ]
+
+
+def test_r3_an_entry_with_no_note_on_an_unnoted_column_naming_none_fails() -> None:
+    """R3 (a) on a column that names no candidate: Arizona's Others with its note
+    dropped. With the note it passes (``test_the_offline_check_passes_...``)."""
+    t = _without_note(_read(), "Arizona", "others")
+    assert _offline(t, heading_map=MAP_1960, cases=NOTED) == [
+        f"{_label(NOTED[2])}: an entry with no note of its own stands only on a noted "
+        "locus (R3, D155)"
+    ]
+
+
+def test_a_line_printed_apart_on_an_unnoted_cell_is_allowed() -> None:
+    """D148 (8): R3 (a) reads grain none only."""
+    t = _without_note(_read(), "Arizona", "others")
+    apart = dataclasses.replace(NOTED[2], note_grain="state_total_note")
+    assert _offline(t, heading_map=MAP_1960, cases=(*NOTED[:2], apart)) == []
+
+
+def test_the_outcome_rules_read_neither_a_no_figure_entry_nor_another_year() -> None:
+    """A no-figure-kind entry is refused by its shape and the full check, never by
+    R1–R3, even where its locus spells a column; another year's entry is not read."""
+    odd = _case("Alaska", "no_figure_candidate", "Republican", "candidate", "none", DOE)
+    other_year = _case(
+        "Alaska", "cell", "Republican", "candidate", "none", DOE, year=1964
+    )
+    assert outcome_problems(_read(), (odd, other_year)) == []
+
+
 # ------------------------------------------------------------- the full check
 
 
@@ -678,9 +772,10 @@ def test_a_no_figure_entry_must_name_a_recipient_with_no_figure() -> None:
 
 
 def test_a_candidate_outcome_must_name_a_recipient_of_the_year() -> None:
-    """D147 (6): a misspelled candidate fails."""
-    typo = _case("Alaska", "cell", "Democratic", "candidate", "none", "Jon Doe")
-    assert _full((*NOTED, typo), ONE_EACH) == [
+    """D147 (6): a misspelled candidate fails. On a column that names no candidate, so
+    R1 (D155) does not read it and this rule is the one that fails."""
+    typo = _case("Alabama", "cell", "Others", "candidate", "figure_note", "Jon Doe")
+    assert _full((*NOTED[1:], typo), ONE_EACH) == [
         f"{_label(typo)}: 'Jon Doe' received no electoral votes in 1960"
     ]
 
@@ -871,7 +966,7 @@ def test_the_full_check_passes_a_credited_line() -> None:
 
 def test_a_credited_line_in_a_cell_that_goes_to_a_candidate_fails() -> None:
     """The cell's figure would count twice: once as Doe's, once as Roe's line."""
-    to_doe = _case("Alabama", "cell", "Others", "candidate", "none", DOE)
+    to_doe = _case("Alabama", "cell", "Others", "candidate", "figure_note", DOE)
     assert _credited(_with_line(), cases=(*NOTED[1:], to_doe, ROE_NOTE)) == [
         f"{_line_label(LINE)}: the cell goes to {DOE!r}, so the line would count twice"
     ]
@@ -934,10 +1029,15 @@ def test_lines_credited_beyond_the_cell_fail() -> None:
 
 
 def test_a_candidate_heading_no_popular_column_fails() -> None:
+    """Byrd's figure-note companion can sit on no column of his, so R1 (D155) refuses
+    it too: a candidate who heads no column has no cell to take a figure note on."""
     byrd = dataclasses.replace(LINE, candidate=BYRD)
     byrd_note = _case("Alabama", "cell", "Republican", "candidate", "figure_note", BYRD)
     assert _credited(_with_line(), (byrd,), (*NOTED, byrd_note)) == [
-        f"{_line_label(byrd)}: {BYRD!r} heads no popular-vote column of the 1960 edition"
+        f"{_line_label(byrd)}: {BYRD!r} heads no popular-vote column of the 1960 "
+        "edition",
+        f"{_label(byrd_note)}: the column names {ROE!r}, so its figure is not "
+        f"{BYRD!r}'s (R1, D155)",
     ]
 
 

@@ -52,14 +52,28 @@ against MIT (D149 (8)).
 **Two checks.** :func:`offline_ruling_problems` needs no electoral vote: the heading map
 both ways (:mod:`usvote.transcription_headings`), the literals' shape, (a) and (b)
 covered, every cell and state-name entry resolving to a transcribed locus (a no-figure
-entry resolves only in the full check), and every credited line and decided drop borne
-out.
+entry resolves only in the full check), every resolving entry's outcome agreeing with
+its column (R1–R3 below), and every credited line and decided drop borne out.
 ``python -m usvote.clerk check`` and the committed-edition test
 (``tests/unit/test_transcription.py::test_every_committed_edition_is_valid``) run it.
 :func:`ruling_problems` is the full check, the offline one included: it takes each
 state's electoral-vote recipients and the D140 (4) pairs as arguments, so this module
 commits no electoral vote (D024 §5). Each transcription story runs it against the
 warehouse's spine, and E17-S14's pipeline runs it on every loaded edition (D147).
+
+**An outcome against its column** (:func:`outcome_problems`, D155). A cell's column
+either names a candidate or names none:
+
+- R1: a ``candidate`` outcome on a column that names a candidate names that candidate;
+- R2: a ``candidate`` outcome on a column that names none carries ``figure_note``;
+- R3 (b): a ``state_total`` outcome on a column that names a candidate carries
+  ``state_total_note``, noted or not, so no figure leaves a candidate's column unseen;
+- R3 (a): a ``state_total`` outcome with grain ``none`` on a column that names no
+  candidate, the ``total`` cell or a state name is on a noted locus, so an entry stands
+  only where a note is printed.
+
+D148 (8)'s lines printed apart (``state_total_note``, some on un-noted cells) stay
+allowed.
 
 **Top-level and stdlib-only** (D141 (10), D147): it imports only
 :mod:`usvote.transcription` and :mod:`usvote.transcription_headings`
@@ -135,7 +149,10 @@ class RuledCase:
 #: a nominee's column is his figure with its note; each other noted cell or state name
 #: stays in the state's total with no served note (D141 (5)), except a line printed
 #: apart from a nominee, which carries one; electors voting otherwise take D141 (7)'s
-#: pair; a district split takes an entry on each recipient's own cell, with no note.
+#: pair; a district split takes an entry on each recipient's own cell, with no note. A
+#: cell no note marks, on a column that names no candidate, takes no entry (D155), so
+#: New York's 2016–2024 Other Parties cells, whose lines are credited from the candidate
+#: list (D149), have none.
 # fmt: off
 CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     # 1976 (#766, D150): the Other cells' notes (Scattering, Write-in, Other, and
@@ -445,7 +462,6 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(2016, "Maine", "cell", "Republican", "candidate", "none", "2016 edition, p. 83; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2016, "Maryland", "cell", "Write-in", "state_total", "state_total_note", "2016 edition, p. 83; a line printed apart (D148)"),  # noqa: E501
     RuledCase(2016, "New York", "cell", "Democratic", "candidate", "figure_note", "2016 edition, p. 83; candidate list p. 52; credited lines (D149)", "Hillary Clinton"),  # noqa: E501
-    RuledCase(2016, "New York", "cell", "Other Parties", "state_total", "none", "2016 edition, p. 83; candidate list p. 52; its nominees' lines credited (D149)"),  # noqa: E501
     RuledCase(2016, "New York", "cell", "Republican", "candidate", "figure_note", "2016 edition, p. 83; candidate list p. 52; credited lines (D149)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2016, "Texas", "cell", "Republican", "candidate", "figure_note", "2016 edition, p. 84, note 3", "Donald J. Trump"),  # noqa: E501
     RuledCase(2016, "Texas", "no_figure_candidate", "John Kasich", "no_figure", "none", "2016 edition, p. 84, note 3"),  # noqa: E501
@@ -458,14 +474,12 @@ CLERK_RULED_CASES: tuple[RuledCase, ...] = (
     RuledCase(2020, "Nebraska", "cell", "Democratic", "candidate", "none", "2020 edition, p. 77; district allocation (D148)", "Joseph R. Biden Jr."),  # noqa: E501
     RuledCase(2020, "Nebraska", "cell", "Republican", "candidate", "none", "2020 edition, p. 77; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2020, "New York", "cell", "Democratic", "candidate", "figure_note", "2020 edition, p. 77; candidate list p. 49; credited lines (D149)", "Joseph R. Biden Jr."),  # noqa: E501
-    RuledCase(2020, "New York", "cell", "Other Parties", "state_total", "none", "2020 edition, p. 77; candidate list p. 49; its nominees' lines credited (D149)"),  # noqa: E501
     RuledCase(2020, "New York", "cell", "Republican", "candidate", "figure_note", "2020 edition, p. 77; candidate list p. 49; credited lines (D149)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2024, "Maine", "cell", "Democratic", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Kamala D. Harris"),  # noqa: E501
     RuledCase(2024, "Maine", "cell", "Republican", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2024, "Nebraska", "cell", "Democratic", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Kamala D. Harris"),  # noqa: E501
     RuledCase(2024, "Nebraska", "cell", "Republican", "candidate", "none", "2024 edition, p. 83; district allocation (D148)", "Donald J. Trump"),  # noqa: E501
     RuledCase(2024, "New York", "cell", "Democratic", "candidate", "figure_note", "2024 edition, p. 83; candidate list p. 48; credited lines (D149)", "Kamala D. Harris"),  # noqa: E501
-    RuledCase(2024, "New York", "cell", "Other Parties", "state_total", "none", "2024 edition, p. 83; candidate list p. 48; its nominees' lines credited (D149)"),  # noqa: E501
     RuledCase(2024, "New York", "cell", "Republican", "candidate", "figure_note", "2024 edition, p. 83; candidate list p. 48; credited lines (D149)", "Donald J. Trump"),  # noqa: E501
 )
 # fmt: on
@@ -1027,8 +1041,9 @@ def offline_ruling_problems(
 ) -> list[str]:
     """Every ruling problem in ``t`` that needs no electoral vote: the heading map both
     ways, the three literals' shape, every noted cell and state name ruled, every cell
-    and state-name entry of ``t``'s year resolving to a transcribed locus, and every
-    credited line and decided drop of ``t``'s year borne out
+    and state-name entry of ``t``'s year resolving to a transcribed locus, each such
+    entry's outcome agreeing with its column (:func:`outcome_problems`, R1–R3), and
+    every credited line and decided drop of ``t``'s year borne out
     (:func:`credited_line_problems`, :func:`decided_drop_problems`)."""
     cases = tuple(cases)
     credited = tuple(credited)
@@ -1054,6 +1069,49 @@ def offline_ruling_problems(
         for c in mine
         if c.locus_kind != "no_figure_candidate" and not _resolves_offline(t, c)
     ]
+    problems += outcome_problems(t, mine)
+    return problems
+
+
+def outcome_problems(t: Transcription, cases: Iterable[RuledCase]) -> list[str]:
+    """Every cell or state-name entry of ``t``'s year, among those that resolve to a
+    transcribed locus, whose outcome disagrees with its column (D155, the module
+    docstring's R1–R3). An entry that resolves to nothing has its own problem in
+    :func:`offline_ruling_problems`, and a no-figure entry is the full check's."""
+    names = {c.heading: c.candidate for c in t.columns if c.vote_kind == "popular"}
+    noted = note_loci(t)
+    problems: list[str] = []
+    for c in _mine(t, cases):
+        if c.locus_kind == "no_figure_candidate" or not _resolves_offline(t, c):
+            continue
+        label = _label(c)
+        named = (
+            names.get(c.locus, "")
+            if c.locus_kind == "cell" and c.locus != TOTAL_COLUMN
+            else ""
+        )
+        if c.outcome == "candidate":
+            if named and c.candidate != named:
+                problems.append(
+                    f"{label}: the column names {named!r}, so its figure is not "
+                    f"{c.candidate!r}'s (R1, D155)"
+                )
+            elif not named and c.note_grain != "figure_note":
+                problems.append(
+                    f"{label}: a figure given to a candidate from a column that names "
+                    "none carries a figure note (R2, D155)"
+                )
+        elif c.outcome == "state_total":
+            if named and c.note_grain != "state_total_note":
+                problems.append(
+                    f"{label}: a figure taken out of {named!r}'s column carries a "
+                    "state-total note (R3, D155)"
+                )
+            elif not named and c.note_grain == "none" and c.at not in noted:
+                problems.append(
+                    f"{label}: an entry with no note of its own stands only on a noted "
+                    "locus (R3, D155)"
+                )
     return problems
 
 
