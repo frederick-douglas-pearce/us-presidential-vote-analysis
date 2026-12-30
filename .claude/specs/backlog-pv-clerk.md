@@ -986,8 +986,8 @@ No no-figure entry is expected; any the detector flags gets one, with its compan
 (D141 (7)). Also (D141 (11)) the candidate-list-tied lines for 1996, put to the owner before
 merge; and the D147 (7) rulings run on the edition. It carried the own-column question deferred
 from #806 (D-b); 1996's New York cells do not meet that path, and the owner kept D-b open (D154
-(9)). Shared ACs above. #833's body holds the full text. Dependencies: S10c (#808), #796, #819,
-E17-S8, #732, #806, #803; D139, D140, D141, D143, D149, D152, D153.
+(9)). Shared ACs above. #833's body holds the full text. Dependencies: S10c (#808), S10b (#807),
+E17-S8, #730, #732, #806, #803, #796, #819; D139, D140, D141, D143, D149, D152, D153.
 
 ### E17-S11: Transcribe the 1956–1972 editions (party columns)
 
