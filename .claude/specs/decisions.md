@@ -10580,3 +10580,85 @@ call in `_Edition.resolve` in `usvote/clerk/match.py`, tested in `tests/unit/tes
 aliases kept outside the repository.
 Falling back to it only where the whole parenthetical resolves nothing keeps every earlier rule
 and remedy as it was. Everything else follows D148, D150, D152 and D153 unchanged.
+
+## D155: A ruled case's outcome is checked against its column, and an un-noted cell on a column naming no candidate takes no entry that serves no note (settles #802)
+
+**Date:** 2026-12-30
+**Status:** Accepted by the owner on 2026-12-30 on #802's plan with the architect's review (Q1
+option B, Q2 the resolving-entries scope, Q3 this entry).
+**Amends:** D147 (6) (by (1)). **Builds:** D141 (1), (5), (7); D147 (4); D148 (8); D149 (1)–(3).
+**Evidence:** #802 (deferred from #765's code review, PR #801, round 1, findings
+guard-efficacy .2 and .3; owner ruling 2026-12-16); #802's plan and the architect's review of it;
+#804's commit 841849f, which re-graded New York's 2004–2024 Other Parties entries from
+`state_total_note` to `none`.
+
+**Context.** `offline_ruling_problems` checked a ruled case's shape and that it resolves to a
+transcribed locus, and `ruling_problems` that a `candidate` outcome names one of the year's
+recipients. Two kinds of wrong entry passed both: a `candidate` outcome on a candidate's column
+naming another recipient, which `mapped_cells` would credit to him, and a `state_total`/`none`
+entry on any non-empty cell, which silently takes that cell's figure out of a candidate's column.
+No 2000–2024 entry was wrong (#801's review re-derived them independently), and every entry
+committed since passes the rules but the three (3) deletes; the guard is for E17-S11 to S13's
+(#767–#769), and must hold before E17-S14 (#770) loads anything.
+Applied as #802 first worded them, the rules failed three committed entries: New York's
+Other Parties cell in 2016, 2020 and 2024, `state_total`/`none` on cells no note marks. They
+were written under D148 (8) as `state_total_note` entries for lines printed apart; D149 (1)
+credited those lines to the nominees from the candidate list and left the rest of the cell in
+the state's total with no served note, so #804 re-graded them to `none`, and they stood only
+for their citation.
+
+**Decision.**
+- **(1) Four rules in the offline check (amends D147 (6)).** `outcome_problems` in
+  `src/usvote/transcription_rulings.py`, run by `offline_ruling_problems` (so by
+  `python -m usvote.clerk check`, `test_every_committed_edition_is_valid` and the full check),
+  reads each cell or state-name entry of the edition's year that resolves to a transcribed
+  locus. A cell's column either names a candidate (`columns.tsv`'s `candidate`) or names none:
+  - **R1.** A `candidate` outcome on a column that names a candidate names that candidate
+    (D141 (1)).
+  - **R2.** A `candidate` outcome on a column that names none carries `figure_note`, so it
+    enters E17-S19's hand-pinned set of served note keys (owner ruling 2026-12-16; it decides
+    1952 South Carolina's grain in E17-S12, #768).
+  - **R3 (b), the safety rule.** A `state_total` outcome on a column that names a candidate
+    carries `state_total_note`, noted or not (as 1964 Alabama will), so no figure leaves a
+    candidate's column without a served note.
+  - **R3 (a), the stray-entry rule.** A `state_total` outcome with grain `none` on a column
+    that names no candidate, on the `total` cell or on a state name stands only on a noted
+    locus (`note_loci`). It does not read a candidate's column, which (b) owns, so each defect
+    has one message. A state-name entry resolves only when the name is noted, so it always
+    passes.
+
+  D148 (8)'s lines printed apart (`state_total_note`, some on un-noted cells) stay allowed:
+  (a) reads grain `none` only.
+- **(2) Scope.** An entry that resolves to no locus keeps its one existing problem, and a
+  no-figure entry is left, by its kind, to the shape rules and the full check.
+  `test_every_ruling_literal_year_is_a_transcribed_year` keeps every entry's year under
+  `test_every_committed_edition_is_valid`, so every committed cell and state-name entry is
+  either read by the rules or fails the resolution check.
+- **(3) The three New York entries are deleted.** `Other Parties` names no candidate, so
+  `mapped_cells` maps the cell to no candidate with or without them, and
+  `credited_line_problems` reads them only through `mapped_cells` (its D141 (7) pair set and
+  bare-figure-note rule read no `state_total` entry), so it finds the cell mapped to no
+  candidate either way. Each `CreditedLine` for 2016–2024 keeps its citation to the candidate
+  list (D149). One way to write the fact remains: a `state_total`/`none` entry where a note is
+  printed, none otherwise (a line printed apart keeps its `state_total_note` entry, D148 (8)).
+  Every other committed entry, 1976–2024, passes all four rules unchanged.
+- **(4) R1 has no exception.** A real case breaking it, a column whose figure belongs to
+  someone other than the candidate it names, stops for the owner and needs an amending
+  D-entry, never a looser check. The shapes to watch in E17-S11 and S12 (#767, #768) are
+  1948's States' Rights slates and 1960's and 1964's unpledged slates.
+- **(5) A line credited from its own column is not yet possible.** D149 (2)'s last sentence
+  credits a line printed in its own national-table column by a `candidate`/`figure_note`
+  ruled case. On a cell no note marks, D149 (3)'s rule then asks for a credited line of that
+  candidate in the state (the line in its own column cannot be one: its cell maps to him, so
+  it would count twice; another credited line of his in the state would do) or for what the
+  check takes as D141 (7)'s pair (another recipient's no-figure entry, or another candidate's
+  `candidate` entry that is not a bare figure note); with none of these, the edition fails
+  `clerk check`. R2 removes only the `none`-grain alternative; the conflict is D149 (3)'s.
+  Such a credit (in #767 or any tie search before 1976) stops for that story's ruling.
+
+**Rationale.** The column already says whose figure a cell is, so an entry that disagrees with
+it is either a deliberate ruling, which must carry the note that serves it, or a mistake. Only
+`columns.tsv` and `notes.tsv` are needed, so the rules belong in the offline check, which every
+transcription story runs before any electoral vote is read. Splitting R3 into a safety rule and
+a stray-entry rule gives each defect one message and keeps the literal to one spelling per
+fact.
