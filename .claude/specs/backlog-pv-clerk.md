@@ -194,7 +194,7 @@ filed from the backlog.
 | 4.2 | E17-S10b (#807) | Transcribe 1984, 1988 | high | code | yes (corrections) | S10a, S8a–S8d, #732, #806, #803, #796, #819 |
 | 4.3 | E17-S10c (#808) | Transcribe 1992 | high | code | yes (corrections) | S10b, S8a–S8d, #730, #732, #806, #803, #796, #819 |
 | 4.4 | E17-S10d (#833) | Transcribe 1996 | high | code | yes (corrections) | S10c, S10b, S8a–S8d, #730, #732, #806, #803, #796, #819 |
-| 5 | E17-S14 (#770) | Load + pv_source + per-state-year views | high | code | **yes** | S2, S8a–S8c, S9, S10a–S10d |
+| 5 | E17-S14 (#770) | Load + pv_source + per-state-year views | high | code | **yes** | S2, S8a–S8c, S9, S10a–S10d, #804 |
 | 6 | E17-S15 (#771) | Overlap gates + Clerk coverage guard | high | code | **yes** | S4, S14, S9, S10a–S10d |
 | 7 | E17-S11 (#767) | Transcribe 1956–1972 | high | code | yes (corrections) | S8a–S8d, S5, S14 |
 | 8 | E17-S12 (#768) | Transcribe 1944–1952 | high | code | yes (corrections) | S8a–S8d, S5, S14 |
@@ -1340,8 +1340,8 @@ a D052-like coverage guard.
   with the counts it prints); whether the 1% flag line gets its own reference-side pair (Clerk
   10,050 / MIT 9,950 flags at 1.005%; Clerk 9,950 / MIT 10,050 does not, at 0.995%); and a test that
   the gate-2 message and header contain "Clerk" and "MIT" and not "UCSB".
-- D149 (8): this story's Clerk-vs-MIT comparison shares E17-S14's multi-line key set (#770's
-  D149 (8) criterion).
+- D149 (8): this story's Clerk-vs-MIT comparison shares E17-S14's D149 (8) key set (#770's D149 (8)
+  criterion).
 
 ### Dependencies
 
