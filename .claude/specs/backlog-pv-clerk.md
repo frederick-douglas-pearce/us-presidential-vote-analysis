@@ -1159,6 +1159,10 @@ columns contribute to the state total), load them through `load_pv_records`, reg
   (1972, X) accepted; with (1964, X) listed, check 1 still raises for another 1964 `popular_vote`
   state with no rows and for (1968, X) with no rows. `pv/status.py` imports no `usvote` module (an
   AST test).
+- [ ] (#803; owner, 2026-12-19) D140 (4)'s set is the one `python -m usvote.clerk rulings` passes
+  as `skip`: it is `usvote.clerk.rulings.PRINTS_NO_FIGURE` (empty today), filled in place or
+  replaced under one name that `rulings` imports, never a second (year, state) set in
+  `usvote/clerk/`. A test pins that `rulings` passes it.
 - [ ] If any build step or test runs `assert_winners_have_pv` over a view carrying the Clerk, it
   takes a (year, state) exemption from D140 (4)'s set; a synthetic test exempts (1964, X), removes
   the winner's popular vote in another 1964 state, and the guard still raises.
@@ -1218,6 +1222,29 @@ columns contribute to the state total), load them through `load_pv_records`, reg
   loaded edition's year is a row of that edition's national table, except the (year, state) pairs
   in D140 (4)'s set. #764's tests check only that a committed edition's states are roster states
   (containment), because the set lives in `usvote/clerk/` and lands here.
+- [ ] D149 (2), (3): each entry in `CLERK_CREDITED_LINES` (`src/usvote/transcription_rulings.py`)
+  is loaded into its candidate's figure for the state (the cell's own candidate figures plus
+  each credited line), and the state's total is unchanged. A synthetic edition with a line
+  credited out of an Other cell, pinned by hand-written literals, gives the nominee cell plus
+  line, and a transform that ignores the literal fails. For D141 (9)'s stored party, a credited
+  line counts with the cell that holds it (an empty heading set), so the stored party stays
+  the nominee's.
+- [ ] D149 (8) (#804's AC4): the build checks a key set that is the union of every (year,
+  state, nominee) MIT shows as several lines (more than one MIT row, or a row whose party
+  label combines several parties, as 2024 New York's do), every one with an entry in
+  `CLERK_CREDITED_LINES` (which covers 2020 New York, whose single plain-labeled MIT rows
+  already include the lines), and every one named in `CLERK_MIT_DECIDED_DROPS`. A key passes
+  if the Clerk's figure (cell plus credited lines) equals MIT's, or if MIT's figure less the
+  Clerk's equals the sum of the key's drop figures; otherwise the build fails, and a drop
+  entry that matches no key fails as stale. The MIT-row part of the key set is taken from
+  MIT's rows before `_aggregate_fusion_lines` sums them, by the composition root
+  (`warehouse.py`), and passed as data to a top-level guard beside `party_check.py`, so no
+  source imports another; E17-S15's (#771) Clerk-vs-MIT comparison shares it. Each
+  direction is pinned on synthetic inputs (an uncredited multi-line key fails; a credited
+  one passes; a key present only through a credited line passes and fails as its figures
+  do; drops summing to the exact difference pass; a stale drop fails). D149 (8) records the
+  blind spot: a single plain-labeled MIT row that already includes lines, with no credited
+  line and no drop, is in no part of the key set.
 
 ### Implementation Notes
 
@@ -1230,10 +1257,12 @@ columns contribute to the state total), load them through `load_pv_records`, reg
 - D142's rationale suggests a check that the loaded rows reproduce each edition's printed column
   totals; the plan decides whether to add it (owner ruling, D143 (8): an Implementation Note, not an
   acceptance criterion).
+- **From #833 (D154 (9)):** a candidate may hold two mapped cells in one state if #767 grants an
+  own-column exception; the load must not rule that out.
 
 ### Dependencies
 
-- D139 (E17-S2), D140, D141, D143; E17-S8a–S8c, E17-S9, E17-S10a–S10d.
+- D139 (E17-S2), D140, D141, D143, D149; E17-S8a–S8c, E17-S9, E17-S10a–S10d; #804.
 
 _Story of epic E17. Phase 3._
 
@@ -1311,6 +1340,8 @@ a D052-like coverage guard.
   with the counts it prints); whether the 1% flag line gets its own reference-side pair (Clerk
   10,050 / MIT 9,950 flags at 1.005%; Clerk 9,950 / MIT 10,050 does not, at 0.995%); and a test that
   the gate-2 message and header contain "Clerk" and "MIT" and not "UCSB".
+- D149 (8): this story's Clerk-vs-MIT comparison shares E17-S14's multi-line key set (#770's
+  D149 (8) criterion).
 
 ### Dependencies
 
