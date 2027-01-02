@@ -171,6 +171,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
 # computes the Clerk-vs-MIT figures written into the overlap research file.
 # `scripts/clerk_scan_read.py` joined in #819 for the same reason: its tests load it by
 # path, and it decides which page images a blind reader is given.
+# `scripts/spec_body_sync.py` joined in #847 for the same reason: its tests load it by
+# path, and its exit status is what a plan step reads before a spec-sync story.
 files = [
     "src",
     "tests",
@@ -183,6 +185,7 @@ files = [
     "scripts/a11y_atspi_dump.py",
     "scripts/clerk_crosscheck.py",
     "scripts/clerk_scan_read.py",
+    "scripts/spec_body_sync.py",
 ]
 # Pragmatic strictness (issue #19): require annotations and surface the common
 # unsoundness (implicit Optional, unreachable code, silently-Any returns, stale
