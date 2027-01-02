@@ -39,7 +39,9 @@ deselected by default (D082; [`dashboard/CLAUDE.md`](dashboard/CLAUDE.md#tests))
 
 `tests/fixtures/ec_state_roster_by_year.json` is a committed snapshot of the **Electoral College** participation roster (public-domain Archives data), for testing UCSB roster logic offline. It is **test input only**: a test asserts nothing under `src/` reads it (D006), and it carries no electoral-vote counts (D024 §5).
 
-**Clerk cross-check (#733).** `scripts/clerk_crosscheck.py` (`checksum`, `compare`, `linediff`, `render`) compares a hand-transcribed House Clerk national table with MIT under `.claude/specs/research-pv-source.md` §11.3; the project skill `.claude/skills/clerk-crosscheck/` holds the procedure and its manual steps. It is a research tool: no UCSB input, and the Clerk corpus stays outside the repo (D138).
+**Clerk cross-check (#733).** `scripts/clerk_crosscheck.py` (`compare`, `linediff`, `render`) compares a hand-transcribed House Clerk national table with MIT under `.claude/specs/research-pv-source.md` §11.3; the project skill `.claude/skills/clerk-crosscheck/` holds the procedure and its manual steps. It is a research tool: no UCSB input, and the Clerk corpus stays outside the repo (D138).
+
+**Spec-vs-issue drift (#847).** `scripts/spec_body_sync.py` compares each filed story section of `.claude/specs/backlog-pv-clerk.md` with its live issue body (`gh issue view`), ignoring re-wrapping. A bare run checks the open stories; `--all` adds closed ones, and naming issues checks only those. It exits 1 on any difference not in its `KNOWN_DIFFERENCES`, the differences the owner ruled deliberate, each citing its ruling, or on an entry that no longer matches; 2 on an input error. Run it at the plan of a spec-sync story. A difference is reported, never fixed: which side changes is the owner's call.
 
 ```
 uv sync                          # create the venv + install deps from pyproject.toml + uv.lock
